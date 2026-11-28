@@ -2044,7 +2044,7 @@ permalink: /
       ru:{
         settingsTitle:'⚙️ Настройки',sidebarTitle:'💬 Проекты и чаты',sidebarMenuOpenAria:'Открыть меню',sidebarMenuCloseAria:'Закрыть меню',chatsTitle:'Чаты',newChat:'＋ Новый чат',clearChat:'🗑 Очистить чат',newPersonalChat:'＋ Новый личный чат',
         memoryLabel:'🧠 Долгосрочная память',memoryMenuTitle:'🧠 Память',globalMemoryTitle:'🌐 Общая память',personalMemoryTitle:'🔒 Личная память',memoryPlaceholder:'Факт, который нужно запомнить',exportChats:'Экспорт',importChats:'Импорт',
-        appearanceTitle:'Внешний вид',traceTitle:'Журнал исследования',traceDescription:'План, черновик исследователя и критика перед итоговым ответом. Это журнал выполненных этапов, а не скрытая внутренняя цепочка мыслей модели.',traceCloseAria:'Закрыть журнал',traceDownloadMarkdown:'Скачать журнал .md',traceDownloadJson:'Скачать журнал .json',traceCopyLocalLink:'Копировать локальную ссылку',traceClose:'Закрыть',traceLocalLinkHelp:'Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.',skipToChat:'Перейти к содержимому чата',codingStudioOpenAria:'Открыть aCodingi',codingStudioLinkDescriptor:'Код',notebookOpenAria:'Открыть aNoteBooki Notebook',notebookLinkDescriptor:'Блокнот',chatMessagesAria:'Сообщения чата',agentRunChatRefreshAria:'Проверить статус AgentRun',agentRunChatRefreshTitle:'Проверить статус',agentRunChatCancelAria:'Отменить AgentRun',agentRunChatDismissAria:'Скрыть статус AgentRun',agentRunChatTasksAria:'Состояние задач AgentRun',agentRunChatEventsAria:'Последние события AgentRun',agentRuntimeTasksAria:'Задачи AgentRun',agentRuntimeEventsAria:'События AgentRun',languageRussian:'Русский',languageEnglish:'English',themeLabel:'Тема',motionLabel:'Анимации',motionAuto:'Авто',motionReduced:'Уменьшить',motionOff:'Выкл.',apiKeyLabel:'Ключ API',systemPromptPlaceholder:'Свои правила для всех запросов',editSystemPromptAria:'Редактировать системный промпт',crossProviderFallbackTitle:'Разрешить резерв у другого провайдера',crossProviderFallbackWarning:'По умолчанию выключено. При включении текст запроса и контекст могут передаваться другому сервису. Сначала система пробует модели выбранного провайдера.',crossProviderFallbackStorageNotice:'Ключи хранятся в этом браузере. Резервный провайдер может получить текст запроса и контекст.',exportSettingsProfile:'Скачать профиль настроек',importSettingsProfile:'Импорт профиля',settingsProfilePrivacyNote:'Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.',downloadRecoveryBackup:'Скачать резервную копию истории',projectSettingsAction:'⚙ Настройки проекта',composerPositionLabel:'Положение поля ввода',composerBottom:'Снизу',composerTop:'Сверху, под панелью режимов',cloudCardTitle:'Мой сервер',cloudCardCopy:'',cloudBaseUrl:'URL моего сервера',cloudModel:'Модель моего сервера',cloudApiKey:'Ключ доступа к серверу',cloudConnect:'Проверить и подключить',providerLabel:'Сторонний API',providerSelectPlaceholder:'Выберите стороннего провайдера',customProviderOption:'Свой OpenAI-совместимый API',modelCatalogDefaultStatus:'Встроенный каталог моделей.',refreshAllCatalogs:'Обновить все',providerDocsLinkLabel:'Открыть страницу API-ключа',providerSetupLinkLabel:'Инструкция по подключению',cloudflareAccountLabel:'Cloudflare Account ID (32 шестнадцатеричных символа)',cloudflareAccountPlaceholder:'Account ID из Cloudflare Dashboard',cloudflareAccountHelp:'Адрес соберётся автоматически. Нужен Workers AI Read token; Account ID не секрет.',apiKeyPlaceholder:'Ключ API',pasteProviderKey:'Вставить ключ',pollinationsAuthHelp:'Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.',pollinationsConnect:'Подключить аккаунт Pollinations · PKCE',pollinationsDisconnect:'Завершить сессию Pollinations',testProviderConnection:'Проверить соединение и модель',clearProviderKey:'Удалить ключ',modelNamePlaceholder:'ID модели',
+        appearanceTitle:'Внешний вид',traceTitle:'Журнал исследования',traceDescription:'План, черновик исследователя и критика перед итоговым ответом. Это журнал выполненных этапов, а не скрытая внутренняя цепочка мыслей модели.',traceCloseAria:'Закрыть журнал',traceDownloadMarkdown:'Скачать журнал .md',traceDownloadJson:'Скачать журнал .json',traceCopyLocalLink:'Копировать локальную ссылку',traceClose:'Закрыть',traceLocalLinkHelp:'Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.',skipToChat:'Перейти к содержимому чата',codingStudioOpenAria:'Открыть aCodingi',codingStudioLinkDescriptor:'Код',notebookOpenAria:'Открыть aNoteBooki Notebook',notebookLinkDescriptor:'Блокнот',chatMessagesAria:'Сообщения чата',agentRunChatRefreshAria:'Проверить статус AgentRun',agentRunChatRefreshTitle:'Проверить статус',agentRunChatCancelAria:'Отменить AgentRun',agentRunChatDismissAria:'Скрыть статус AgentRun',agentRunChatTasksAria:'Состояние задач AgentRun',agentRunChatEventsAria:'Последние события AgentRun',agentRuntimeTasksAria:'Задачи AgentRun',agentRuntimeEventsAria:'События AgentRun',languageRussian:'Русский',languageEnglish:'English',themeLabel:'Тема',motionLabel:'Анимации',motionAuto:'Авто',motionReduced:'Уменьшить',motionOff:'Выкл.',apiKeyLabel:'Ключ API',systemPromptPlaceholder:'Свои правила для всех запросов',editSystemPromptAria:'Редактировать системный промпт',crossProviderFallbackTitle:'Спрашивать перед резервом у другого провайдера',crossProviderFallbackWarning:'После ошибки выбранного маршрута появится отдельный вопрос Yes/No перед отправкой запроса, истории, вложений и контекста другому провайдеру. Разрешение действует только для одной отправки.',crossProviderFallbackStorageNotice:'Настройка разрешает только задать вопрос. Само согласие не сохраняется; без подтверждения резервный запрос не отправляется.',exportSettingsProfile:'Скачать профиль настроек',importSettingsProfile:'Импорт профиля',settingsProfilePrivacyNote:'Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.',downloadRecoveryBackup:'Скачать резервную копию истории',projectSettingsAction:'⚙ Настройки проекта',composerPositionLabel:'Положение поля ввода',composerBottom:'Снизу',composerTop:'Сверху, под панелью режимов',cloudCardTitle:'Мой сервер',cloudCardCopy:'',cloudBaseUrl:'URL моего сервера',cloudModel:'Модель моего сервера',cloudApiKey:'Ключ доступа к серверу',cloudConnect:'Проверить и подключить',providerLabel:'Сторонний API',providerSelectPlaceholder:'Выберите стороннего провайдера',customProviderOption:'Свой OpenAI-совместимый API',modelCatalogDefaultStatus:'Встроенный каталог моделей.',refreshAllCatalogs:'Обновить все',providerDocsLinkLabel:'Открыть страницу API-ключа',providerSetupLinkLabel:'Инструкция по подключению',cloudflareAccountLabel:'Cloudflare Account ID (32 шестнадцатеричных символа)',cloudflareAccountPlaceholder:'Account ID из Cloudflare Dashboard',cloudflareAccountHelp:'Адрес соберётся автоматически. Нужен Workers AI Read token; Account ID не секрет.',apiKeyPlaceholder:'Ключ API',pasteProviderKey:'Вставить ключ',pollinationsAuthHelp:'Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.',pollinationsConnect:'Подключить аккаунт Pollinations · PKCE',pollinationsDisconnect:'Завершить сессию Pollinations',testProviderConnection:'Проверить соединение и модель',clearProviderKey:'Удалить ключ',modelNamePlaceholder:'ID модели',
         modelSearchLabel:'Поиск по каталогу моделей',modelPresetLabel:'Быстрый выбор модели · список обновляется из API',
         baseUrlLabel:'Base URL (без /chat/completions)',modelNameLabel:'Модель',systemPromptLabel:'Системный промпт',
         legacySettings:'Дополнительные настройки',settingsAppearanceGroup:'Внешний вид и доступность',settingsBehaviorGroup:'Поведение и инструкции',settingsPrivacyGroup:'Приватность и резервирование',settingsTransferGroup:'Перенос настроек',composerPlaceholder:'Напиши сообщение...',
@@ -2068,7 +2068,7 @@ permalink: /
       en:{
         settingsTitle:'⚙️ Settings',sidebarTitle:'💬 Projects & chats',sidebarMenuOpenAria:'Open navigation',sidebarMenuCloseAria:'Close navigation',chatsTitle:'Chats',newChat:'＋ New chat',clearChat:'🗑 Clear chat',newPersonalChat:'＋ New personal chat',
         memoryLabel:'🧠 Long-term memory',memoryMenuTitle:'🧠 Memory',globalMemoryTitle:'🌐 Global Memory',personalMemoryTitle:'🔒 Personal Memory',memoryPlaceholder:'A fact to remember',exportChats:'Export',importChats:'Import',
-        appearanceTitle:'Appearance',traceTitle:'Research trace',traceDescription:'The plan, researcher draft and critique are shown before the final answer. This is a record of completed stages, not hidden model reasoning.',traceCloseAria:'Close research trace',traceDownloadMarkdown:'Download trace .md',traceDownloadJson:'Download trace .json',traceCopyLocalLink:'Copy local link',traceClose:'Close',traceLocalLinkHelp:'The local link works in this browser where the history is stored. Use the trace file to transfer it to another device.',skipToChat:'Skip to chat content',codingStudioOpenAria:'Open aCodingi',codingStudioLinkDescriptor:'Code',notebookOpenAria:'Open aNoteBooki Notebook',notebookLinkDescriptor:'Notebook',chatMessagesAria:'Chat messages',agentRunChatRefreshAria:'Check AgentRun status',agentRunChatRefreshTitle:'Check status',agentRunChatCancelAria:'Cancel AgentRun',agentRunChatDismissAria:'Hide AgentRun status',agentRunChatTasksAria:'AgentRun task status',agentRunChatEventsAria:'Latest AgentRun events',agentRuntimeTasksAria:'AgentRun tasks',agentRuntimeEventsAria:'AgentRun events',languageRussian:'Russian',languageEnglish:'English',themeLabel:'Theme',motionLabel:'Motion',motionAuto:'Auto',motionReduced:'Reduce',motionOff:'Off',apiKeyLabel:'API key',systemPromptPlaceholder:'Your rules for all requests',editSystemPromptAria:'Edit system prompt',crossProviderFallbackTitle:'Allow fallback to another provider',crossProviderFallbackWarning:'Off by default. When enabled, your prompt and context may be sent to another service. The selected provider’s models are tried first.',crossProviderFallbackStorageNotice:'Keys are stored in this browser. A fallback provider may receive your prompt and context.',exportSettingsProfile:'Download settings profile',importSettingsProfile:'Import profile',settingsProfilePrivacyNote:'The profile transfers settings but intentionally excludes API keys and tokens. Import does not change secrets already stored.',downloadRecoveryBackup:'Download chat history backup',projectSettingsAction:'⚙ Project settings',composerPositionLabel:'Composer position',composerBottom:'Bottom',composerTop:'Top, below mode controls',cloudCardTitle:'My server',cloudCardCopy:'',cloudBaseUrl:'My server URL',cloudModel:'My server model',cloudApiKey:'Server access key',cloudConnect:'Check and connect',providerLabel:'Third-party API',providerSelectPlaceholder:'Choose a third-party provider',customProviderOption:'Custom OpenAI-compatible API',modelCatalogDefaultStatus:'Built-in model catalog.',refreshAllCatalogs:'Refresh all',providerDocsLinkLabel:'Open API key page',providerSetupLinkLabel:'Setup instructions',cloudflareAccountLabel:'Cloudflare Account ID (32 hexadecimal characters)',cloudflareAccountPlaceholder:'Account ID from Cloudflare Dashboard',cloudflareAccountHelp:'The endpoint is generated automatically. A Workers AI Read token is required. The Account ID is not a secret.',apiKeyPlaceholder:'API key',pasteProviderKey:'Paste key',pollinationsAuthHelp:'Use a Pollinations App Key (pk_) and OAuth PKCE. The temporary sk_ token is stored only in this tab’s sessionStorage.',pollinationsConnect:'Connect Pollinations account · PKCE',pollinationsDisconnect:'End Pollinations session',testProviderConnection:'Test connection and model',clearProviderKey:'Delete key',modelNamePlaceholder:'Model ID',
+        appearanceTitle:'Appearance',traceTitle:'Research trace',traceDescription:'The plan, researcher draft and critique are shown before the final answer. This is a record of completed stages, not hidden model reasoning.',traceCloseAria:'Close research trace',traceDownloadMarkdown:'Download trace .md',traceDownloadJson:'Download trace .json',traceCopyLocalLink:'Copy local link',traceClose:'Close',traceLocalLinkHelp:'The local link works in this browser where the history is stored. Use the trace file to transfer it to another device.',skipToChat:'Skip to chat content',codingStudioOpenAria:'Open aCodingi',codingStudioLinkDescriptor:'Code',notebookOpenAria:'Open aNoteBooki Notebook',notebookLinkDescriptor:'Notebook',chatMessagesAria:'Chat messages',agentRunChatRefreshAria:'Check AgentRun status',agentRunChatRefreshTitle:'Check status',agentRunChatCancelAria:'Cancel AgentRun',agentRunChatDismissAria:'Hide AgentRun status',agentRunChatTasksAria:'AgentRun task status',agentRunChatEventsAria:'Latest AgentRun events',agentRuntimeTasksAria:'AgentRun tasks',agentRuntimeEventsAria:'AgentRun events',languageRussian:'Russian',languageEnglish:'English',themeLabel:'Theme',motionLabel:'Motion',motionAuto:'Auto',motionReduced:'Reduce',motionOff:'Off',apiKeyLabel:'API key',systemPromptPlaceholder:'Your rules for all requests',editSystemPromptAria:'Edit system prompt',crossProviderFallbackTitle:'Ask before another-provider fallback',crossProviderFallbackWarning:'After the selected route fails, a separate Yes/No prompt appears before the request, history, attachments and project context are sent to another provider. Approval applies to one request only.',crossProviderFallbackStorageNotice:'This setting only enables the prompt. Approval is never saved; without confirmation the alternate request is not sent.',exportSettingsProfile:'Download settings profile',importSettingsProfile:'Import profile',settingsProfilePrivacyNote:'The profile transfers settings but intentionally excludes API keys and tokens. Import does not change secrets already stored.',downloadRecoveryBackup:'Download chat history backup',projectSettingsAction:'⚙ Project settings',composerPositionLabel:'Composer position',composerBottom:'Bottom',composerTop:'Top, below mode controls',cloudCardTitle:'My server',cloudCardCopy:'',cloudBaseUrl:'My server URL',cloudModel:'My server model',cloudApiKey:'Server access key',cloudConnect:'Check and connect',providerLabel:'Third-party API',providerSelectPlaceholder:'Choose a third-party provider',customProviderOption:'Custom OpenAI-compatible API',modelCatalogDefaultStatus:'Built-in model catalog.',refreshAllCatalogs:'Refresh all',providerDocsLinkLabel:'Open API key page',providerSetupLinkLabel:'Setup instructions',cloudflareAccountLabel:'Cloudflare Account ID (32 hexadecimal characters)',cloudflareAccountPlaceholder:'Account ID from Cloudflare Dashboard',cloudflareAccountHelp:'The endpoint is generated automatically. A Workers AI Read token is required. The Account ID is not a secret.',apiKeyPlaceholder:'API key',pasteProviderKey:'Paste key',pollinationsAuthHelp:'Use a Pollinations App Key (pk_) and OAuth PKCE. The temporary sk_ token is stored only in this tab’s sessionStorage.',pollinationsConnect:'Connect Pollinations account · PKCE',pollinationsDisconnect:'End Pollinations session',testProviderConnection:'Test connection and model',clearProviderKey:'Delete key',modelNamePlaceholder:'Model ID',
         modelSearchLabel:'Search model catalog',modelPresetLabel:'Quick model pick · list loads from API',
         baseUrlLabel:'Base URL (without /chat/completions)',modelNameLabel:'Model',systemPromptLabel:'System prompt',
         legacySettings:'Additional settings',settingsAppearanceGroup:'Appearance & accessibility',settingsBehaviorGroup:'Behavior & instructions',settingsPrivacyGroup:'Privacy & fallback',settingsTransferGroup:'Settings transfer',composerPlaceholder:'Write a message...',
@@ -5899,6 +5899,8 @@ let agentRuntimeRefreshPromise = null;
       return Number.isFinite(absolute) ? Math.max(0, absolute - Date.now()) : null;
     }
     async function fetchJson(url, options, signal) {
+      const chatCompletionPost = String(options?.method || 'GET').toUpperCase() === 'POST' &&
+        /\/chat\/completions\/?$/.test(new URL(url, document.baseURI).pathname);
       for (let attempt = 0; attempt < 2; attempt++) {
         throwIfAborted(signal);
         let response;
@@ -5918,11 +5920,16 @@ let agentRuntimeRefreshPromise = null;
           } catch (_) { throw new Error('API вернул ответ, который не удалось прочитать как JSON.'); }
         }
         const details = (await response.text().catch(() => '')).slice(0, 500);
-        if ([500, 502, 503, 504].includes(response.status) && attempt < 1) {
-          const retryAfter = response.headers.get('Retry-After');
-          const delay = parseRetryAfterMs(retryAfter);
-          // Honour short server back-off advice. Never retry early against a longer Retry-After.
-          if (delay === null || delay <= 10000) {
+        const retryable = chatCompletionPost ? response.status === 429 : [500, 502, 503, 504].includes(response.status);
+        if (retryable && attempt < 1) {
+          const delay = parseRetryAfterMs(response.headers.get('Retry-After'));
+          const retryAllowed = chatCompletionPost ? delay !== null && delay <= 10000 : delay === null || delay <= 10000;
+          // Chat-completion POSTs may incur usage charges and are not generally idempotent.
+          // Retry once only for an explicit rate-limit response with a short Retry-After.
+          if (retryAllowed) {
+            if (chatCompletionPost) showStatus(getUiLanguage() === 'en'
+              ? 'Provider rate limit. Retrying the same model once after Retry-After…'
+              : 'Провайдер ограничил частоту. Один повтор той же модели после Retry-After…', 'warning');
             await sleep(delay === null ? 500 : delay, signal);
             continue;
           }
@@ -6212,6 +6219,22 @@ let agentRuntimeRefreshPromise = null;
       if(error?.name==='AbortError')return 'cancelled';
       return 'network-or-cors';
     }
+    function confirmAlternateRoute(next, failed) {
+      const english = getUiLanguage() === 'en';
+      const previousProvider = PROVIDERS[failed.provider]?.label || failed.provider;
+      const nextProvider = PROVIDERS[next.provider]?.label || next.provider;
+      const providerChanged = next.provider !== failed.provider;
+      const target = nextProvider + ' · ' + next.model;
+      const previous = previousProvider + ' · ' + failed.model;
+      const message = providerChanged
+        ? (english
+            ? 'The previous route (' + previous + ') failed. Send this same request, conversation history, selected attachments and project context to ' + target + '? This is a different provider. Approval applies to this one request only and is not saved.'
+            : 'Предыдущий маршрут (' + previous + ') завершился ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта в ' + target + '? Это другой провайдер. Разрешение действует только для одной отправки и не сохраняется.')
+        : (english
+            ? 'The previous model (' + previous + ') failed. Send this same request, conversation history, selected attachments and project context to another model on the same provider: ' + target + '? Approval applies to this one request only and is not saved.'
+            : 'Предыдущая модель (' + previous + ') завершилась ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта другой модели того же провайдера: ' + target + '? Разрешение действует только для одной отправки и не сохраняется.');
+      return typeof window.confirm === 'function' && window.confirm(message);
+    }
     async function requestChatCompletion(body,signal,stageName='Ответ модели'){
       throwIfAborted(signal);const preferredProvider=safeGet(STORAGE.provider)||'alandi',preferredModel=safeGet(STORAGE.model)||body.model||DEFAULT_MODEL;
       const containsPrivateMemory=Array.isArray(body.messages)&&body.messages.some(message=>typeof message?.content==='string'&&message.content.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>'));
@@ -6220,9 +6243,16 @@ let agentRuntimeRefreshPromise = null;
       const allowCross=safeGet(STORAGE.crossProviderFallback)==='true';
       if((preferredProvider==='alandi'||preferredProvider==='custom')&&!String(safeGet(STORAGE.baseUrl)||'').trim())throw new Error('request_missing_base_url');
       if(!candidates.length)throw new Error('request_missing_provider');
-      let lastError=null;
+      let lastError=null,lastFailedCandidate=null;
       for(let i=0;i<candidates.length;i++){
         const candidate=candidates[i];throwIfAborted(signal);
+        if(lastFailedCandidate&&(candidate.provider!==preferredProvider||candidate.model!==preferredModel)){
+          if(!confirmAlternateRoute(candidate,lastFailedCandidate)){
+            lastError=new Error('provider_unavailable');lastError.code='provider_unavailable';
+            lastError.failureType='consent-denied';lastError.details='Alternate route declined; no alternate request was sent.';
+            break;
+          }
+        }
         const attemptStartedAt=Date.now(),attemptStartedIso=new Date(attemptStartedAt).toISOString();
         try{
           let candidateBody=body;
@@ -6250,16 +6280,28 @@ let agentRuntimeRefreshPromise = null;
           if(error?.name==='AbortError')throw error;lastError=error;
           const detail=String(error.details||error.message||'').toLowerCase(),modelError=[400,404].includes(error.status)&&/model/.test(detail)&&/not found|unknown|invalid|unsupported|does not exist|not available|not accessible|no such/.test(detail);
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
-          if([401,403,429].includes(error.status))break;
-          // Only a clearly model-specific error justifies choosing another model. Auth, quota,
-          // network, malformed endpoint, and transient 5xx errors are not model-selection signals.
-          if(!modelError)break;
-          if(i<candidates.length-1){const next=candidates[i+1],fallbackKey=next.provider===candidate.provider?'liveStatusModelFallback':(allowCross?'liveStatusProviderFallback':'');if(fallbackKey)showLocalizedStatus(fallbackKey,{},'warning');}
+          lastFailedCandidate=candidate;
+          // Same-provider model changes are offered only after model-specific rejection.
+          if(modelError){
+            const next=candidates[i+1];
+            if(next&&next.provider===candidate.provider){showLocalizedStatus('liveStatusModelFallback',{},'warning');continue;}
+          }
+          // Any other provider change requires an enabled offer and fresh Yes/No below.
+          if(allowCross){
+            const nextCrossProvider=candidates.findIndex((item,index)=>index>i&&item.provider!==candidate.provider);
+            if(nextCrossProvider>i){showLocalizedStatus('liveStatusProviderFallback',{},'warning');i=nextCrossProvider-1;continue;}
+          }
+          break;
         }
       }
-      const failure=new Error('request_failed');
+      const declined=lastError?.failureType==='consent-denied';
+      const failure=new Error(declined ? (getUiLanguage()==='en'
+        ? 'Alternate route was not approved. No data was sent to another model or provider.'
+        : 'Резервный маршрут не подтверждён. Данные не отправлялись другой модели или провайдеру.') : 'request_failed');
+      failure.code='provider_unavailable';
       failure.status=Number.isInteger(lastError?.status)?lastError.status:null;
-      failure.failureType=lastError?classifyRouteFailure(lastError):'unknown';
+      failure.failureType=lastError?.failureType||(lastError?classifyRouteFailure(lastError):'unknown');
+      failure.details=lastError?.details||'No compatible approved provider route is available.';
       throw failure;
     }
     function isGenericModelRefusal(value) {

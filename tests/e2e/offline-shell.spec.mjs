@@ -8,6 +8,8 @@ test('app shell is available offline after its first successful visit', async ({
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.offlineShell)).toBe('registered');
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
+  expect(await page.locator('#offlineShellValue').getAttribute('data-cached-count')).toContain('/');
   await expect(page.locator('#chatBox')).toBeVisible();
   await page.waitForFunction(() => typeof window.marked?.parse === 'function' && typeof window.DOMPurify?.sanitize === 'function');
   const rootRevision = await page.locator('meta[name="alandi-build-revision"]').getAttribute('content');

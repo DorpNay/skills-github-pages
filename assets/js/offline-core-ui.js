@@ -15,15 +15,64 @@
     while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
     return size.toFixed(unit === 0 ? 0 : 1) + ' ' + units[unit];
   };
+  async function queryOfflineShellStatus() {
+    const worker = navigator.serviceWorker?.controller;
+    if (!worker || typeof MessageChannel !== 'function') return null;
+    return new Promise(resolve => {
+      const channel = new MessageChannel();
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        channel.port1.close();
+        resolve(value);
+      };
+      const timeout = window.setTimeout(() => finish(null), 1800);
+      channel.port1.onmessage = event => {
+        const value = event.data;
+        finish(value?.type === 'ALANDI_OFFLINE_SHELL_STATUS_RESULT' ? value : null);
+      };
+      channel.port1.onmessageerror = () => finish(null);
+      try { worker.postMessage({ type: 'ALANDI_OFFLINE_SHELL_STATUS' }, [channel.port2]); }
+      catch (_) { finish(null); }
+    });
+  }
   async function refresh() {
     setText('offlineNetworkValue',
       navigator.onLine ? 'Браузер сообщает: сеть доступна' : 'Браузер сообщает: нет сети',
       navigator.onLine ? 'Browser hint: online' : 'Browser hint: offline');
     const controlled = Boolean(navigator.serviceWorker?.controller);
     const registered = document.documentElement.dataset.offlineShell === 'registered';
-    setText('offlineShellValue',
-      controlled ? 'Эта страница под контролем Service Worker' : registered ? 'Service Worker зарегистрирован; перезагрузи страницу для контроля' : 'Service Worker пока не активен',
-      controlled ? 'This page is controlled by its Service Worker' : registered ? 'Service Worker registered; reload to gain control' : 'Service Worker is not active yet');
+    const shellNode = $('offlineShellValue');
+    if (shellNode) {
+      delete shellNode.dataset.cacheReady;
+      delete shellNode.dataset.cachedCount;
+      delete shellNode.dataset.missingCount;
+    }
+    if (!controlled) {
+      setText('offlineShellValue',
+        registered ? 'Service Worker зарегистрирован; перезагрузи страницу для контроля' : 'Service Worker пока не активен',
+        registered ? 'Service Worker registered; reload to gain control' : 'Service Worker is not active yet');
+      if (shellNode) shellNode.dataset.cacheReady = 'false';
+    } else {
+      const cacheStatus = await queryOfflineShellStatus();
+      if (cacheStatus && Number.isFinite(cacheStatus.cachedCount) && Number.isFinite(cacheStatus.requiredCount)) {
+        const cached = cacheStatus.cachedCount, required = cacheStatus.requiredCount;
+        const missing = Math.max(0, required - cached);
+        if (shellNode) {
+          shellNode.dataset.cacheReady = String(cacheStatus.complete === true);
+          shellNode.dataset.cachedCount = cached + '/' + required;
+          shellNode.dataset.missingCount = String(missing);
+          shellNode.textContent = cacheStatus.complete
+            ? copy('Кэш оболочки готов: ' + cached + '/' + required + ' закреплённых ресурсов', 'Shell cache ready: ' + cached + '/' + required + ' pinned resources')
+            : copy('Кэш оболочки неполный: ' + cached + '/' + required + '; отсутствует ' + missing, 'Shell cache partial: ' + cached + '/' + required + '; missing ' + missing);
+        }
+      } else {
+        setText('offlineShellValue','Service Worker управляет страницей; статус кэша недоступен','Service Worker controls this page; cache status is unavailable');
+        if (shellNode) shellNode.dataset.cacheReady = 'unknown';
+      }
+    }
     const storage = navigator.storage;
     if (!storage) {
       setText('offlineStorageValue','Оценка хранилища недоступна в этом браузере','Storage estimate is unavailable in this browser');

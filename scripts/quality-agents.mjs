@@ -154,6 +154,9 @@ const suites = {
       includes('output_modalities=text&sort=most-popular', 'OpenRouter catalog should request text output and popularity ordering.');
       includes('task=text-generation&hide_experimental=true', 'Cloudflare catalog should be scoped to text generation and non-experimental models.');
       includes('const maxRouterCandidates = 16;', 'Cross-provider fallback must have a global attempt bound.');
+      includes('function confirmAlternateRoute(next, failed)', 'Every alternate model/provider POST must require a fresh one-request confirmation.');
+      includes('const retryable = chatCompletionPost', 'Chat-completion POST retry must be restricted to explicit rate-limit responses.');
+      includes("failure.code='provider_unavailable'", 'An exhausted or declined route must expose typed provider_unavailable.');
       includes('if ((stale || expired) && !allowStale) return null;', 'Expired or explicitly stale catalogs must not be used for automatic fallback.');
       includes('keyFingerprint, fetchedAt: Date.now(), models', 'Catalog persistence must store credential fingerprints, not credentials.');
       includes('async function refreshModelCatalog(options = {})', 'Model list refresh is a first-class action.');
@@ -218,7 +221,7 @@ const suites = {
       includes('safeSet(providerKeyStorage(provider),enteredApiKey)', 'Only an explicitly entered provider key should overwrite its stored value.');
       includes("provider==='gemini'&&enteredApiKey?[safeSet(STORAGE.apiKey,enteredApiKey)]:[]", 'Saving settings must not erase the Gemini key when the password field is blank.');
       includes('Older builds wrote every provider\'s key into the legacy Gemini slot.', 'Legacy cross-provider key contamination must be migrated safely.');
-      includes('текст запроса и контекст могут передаваться другому сервису', 'Cross-provider fallback must disclose that request content can be sent to another provider.');
+      includes('Разрешение действует только для одной отправки', 'Cross-provider fallback must require a per-request approval before transfer.');
       includes('Ключ не сохранён для выбранного провайдера.', 'Settings must explain why the API key field is blank after switching providers.');
       includes("const selectedProvider=safeGet(STORAGE.provider)||'alandi',allowCrossProvider=safeGet(STORAGE.crossProviderFallback)==='true'", 'Cross-provider fallback must be a user-controlled opt-in.');
       includes('function isGenericModelRefusal(value)', 'Generic model refusals must not be accepted as successful research stages.');

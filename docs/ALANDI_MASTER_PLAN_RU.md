@@ -779,6 +779,7 @@ Do not create a parallel backlog. These details refine the existing P1–P8 sect
 ### P2 — Direct chat and model routing
 - Keep direct chat as the zero-overhead baseline. Do not require planners, agents or external providers for ordinary chat.
 - Preserve provider/model identity, active draft, attachment, voice state and project context across mode/window visibility changes; never silently rewrite the configured route.
+- **Implementation 2026-11-28:** a request-level regression verifies that a fresh chat sends no web tool schemas while web mode is off, and exposes them only after explicit user opt-in. Existing per-chat web selection remains intact; browser acceptance is pending the exact code SHA.
 
 ### P3 — Orchestration, agents, Skills Library and training
 - Prioritize real multi-agent orchestration, subagent lifecycle, delegation, durable runs, resume/replay, timeouts, bounded retries and approval gates. Show objectively measured state/attribution in real time; distinguish queued/running/waiting/blocked/succeeded/failed/cancelled and actual progress from estimates.
@@ -800,6 +801,7 @@ Do not create a parallel backlog. These details refine the existing P1–P8 sect
 - Local storage must be device-aware: IndexedDB/OPFS for browser-owned data; file picker/import/export on constrained mobile browsers; File System Access API only where implemented/supported and permissioned. Do not promise unrestricted iPhone/iPad file access.
 - Local/server deployments must be relocatable: identical capability contracts/config manifests across GitHub/local server/VPS, model adapter registry, versioned artifacts, explicit weights swap and health/eval gates. Only the largest main model is owner-supplied; all other public artifacts have pinned hashes/licences and offline closure.
 - Offline non-web tasks must work with network denied. Internet search is a separate online capability and is the only planned external dependency for the explicitly requested web path.
+- **Implementation 2026-11-28:** the active Service Worker responds to a read-only status message with the exact count of cached pinned shell resources. Offline Core now distinguishes complete / partial / unavailable shell cache instead of equating worker registration with readiness. This is shell-cache evidence only, not full offline dependency closure or network-denied task acceptance.
 
 ### P6 — Voice, voice profile and speech output
 - Voice input/playback must not require aServi if a genuine local/browser or explicitly selected external speech capability is installed and reachable. Voice UI cannot switch a third-party chat model/provider.
@@ -813,6 +815,7 @@ Do not create a parallel backlog. These details refine the existing P1–P8 sect
 - Entering third-party provider mode while aServi is active (or vice versa) requires a concise confirmation and bounded preparation step. Keep server auth/settings/storage and provider credentials/catalogs isolated; share only intentionally neutral capabilities.
 - On transient failure, retry only safe/idempotent connection checks with bounded backoff; then try compatible models within the same provider according to policy. Do not silently transmit a prompt to another provider. Ask before switching providers and disclose destination/data/price.
 - The chat’s model badge opens a compact capability summary: tools, vision, audio, context, streaming, structured output, languages, limitations and suitable tasks; all values derive from current model metadata/probes.
+- **Implementation 2026-11-28:** every alternate model/provider chat-completion POST now requires a fresh Yes/No confirmation naming its destination and the request/history/attachments/project context scope; approval is single-request and never persisted. Declining emits typed provider_unavailable. Chat-completion POST retry is limited to one same-route retry after explicit HTTP 429 with readable Retry-After ≤10 seconds; ambiguous network and 5xx POSTs are not automatically replayed. Exact-SHA browser/CI verification remains pending.
 
 ### P8 — Owner runbook and deployment gates
 ### P8.0 — Free-first hosting refresh (2026-11-28; RESEARCHED, NOT MIGRATED)

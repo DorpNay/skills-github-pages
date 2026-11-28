@@ -653,8 +653,8 @@ test('additional Settings controls, privacy copy and transfer actions localize i
   await expect(page.locator('#composerPosition option[value="top"]')).toHaveText('Сверху, под панелью режимов');
   await expect(page.locator('#systemPromptInput')).toHaveAttribute('placeholder', 'Свои правила для всех запросов');
   await expect(page.locator('#editSystemPrompt')).toHaveAccessibleName('Редактировать системный промпт');
-  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Разрешить резерв у другого провайдера');
-  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('текст запроса и контекст могут передаваться другому сервису');
+  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Спрашивать перед резервом у другого провайдера');
+  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Разрешение действует только для одной отправки');
   await expect(page.locator('[data-action="export-settings-profile"]')).toHaveText('Скачать профиль настроек');
   await expect(page.locator('[data-action="import-settings-profile"]')).toHaveText('Импорт профиля');
 
@@ -664,8 +664,8 @@ test('additional Settings controls, privacy copy and transfer actions localize i
   await expect(page.locator('#composerPosition option[value="top"]')).toHaveText('Top, below mode controls');
   await expect(page.locator('#systemPromptInput')).toHaveAttribute('placeholder', 'Your rules for all requests');
   await expect(page.locator('#editSystemPrompt')).toHaveAccessibleName('Edit system prompt');
-  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Allow fallback to another provider');
-  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('your prompt and context may be sent to another service');
+  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Ask before another-provider fallback');
+  await expect(page.locator('#allowCrossProviderFallback').locator('xpath=..')).toContainText('Approval applies to one request only');
   await expect(page.locator('[data-action="export-settings-profile"]')).toHaveText('Download settings profile');
   await expect(page.locator('[data-action="import-settings-profile"]')).toHaveText('Import profile');
 });
@@ -8022,4 +8022,127 @@ test('root app binds delegated controls after initial load', async ({ page }) =>
   await expect(page.locator('#modeFast')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('#modeFast').click();
   await expect(page.locator('#modeFast')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('new chat sends direct requests without web tools until explicit web opt-in', async ({ page }) => {
+  const payloads = [];
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    payloads.push(body);
+    const prompt = body.messages?.filter(message => message.role === 'user').pop()?.content || '';
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'direct-default-model', choices: [{ message: {
+        role: 'assistant',
+        content: prompt.includes('explicit web opt-in') ? 'Web opt-in reached the selected model.' : 'Direct chat reached the selected model.'
+      } }] })
+    });
+  });
+  await page.addInitScript(() => {
+    localStorage.removeItem('ai_web_search');
+    localStorage.removeItem('ai_web_search_preset_v1');
+    localStorage.removeItem('ai_offline_mode');
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'direct-default-model');
+  await page.locator('#userInput').fill('ordinary direct request');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Direct chat reached the selected model.');
+  expect(payloads).toHaveLength(1);
+  const defaultTools = (payloads[0].tools || []).map(tool => tool.function?.name).filter(Boolean);
+  expect(defaultTools).not.toContain('web_search');
+  expect(defaultTools).not.toContain('read_webpage');
+  expect(payloads[0].tool_choice).toBeUndefined();
+
+  await chooseSearchMode(page, 'normal');
+  await page.locator('#userInput').fill('explicit web opt-in');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Web opt-in reached the selected model.');
+  expect(payloads).toHaveLength(2);
+  const toolNames = (payloads[1].tools || []).map(tool => tool.function?.name).filter(Boolean);
+  expect(toolNames).toContain('web_search');
+});
+
+test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) => {
+  let rateLimitCalls = 0;
+  let unavailableCalls = 0;
+  const requestUrls = [];
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    requestUrls.push(route.request().url());
+    const prompt = body.messages?.filter(message => message.role === 'user').pop()?.content || '';
+    if (prompt.includes('retry after rate limit')) {
+      rateLimitCalls += 1;
+      if (rateLimitCalls === 1) {
+        return route.fulfill({ status: 429, headers: { 'Retry-After': '0' }, contentType: 'application/json',
+          body: JSON.stringify({ error: { message: 'rate limited' } }) });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ model: 'retry-test-model', choices: [{ message: { role: 'assistant', content: 'Same route retry completed.' } }] }) });
+    }
+    unavailableCalls += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'temporarily unavailable' } }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'retry-test-model');
+  await page.locator('#userInput').fill('retry after rate limit');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Same route retry completed.');
+  expect(rateLimitCalls).toBe(2);
+  expect(requestUrls.slice(0, 2)).toEqual([
+    'https://api.example.test/v1/chat/completions',
+    'https://api.example.test/v1/chat/completions'
+  ]);
+
+  await page.locator('#userInput').fill('do not retry ambiguous server failure');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => unavailableCalls).toBe(1);
+});
+
+test('alternate model/provider POST requires fresh per-request consent', async ({ page }) => {
+  let primaryPosts = 0;
+  const alternatePosts = [];
+  const prompts = [];
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    primaryPosts += 1;
+    return route.fulfill({ status: 404, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'model not found' } }) });
+  });
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    alternatePosts.push(body);
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'groq-approved-model', choices: [{ message: {
+        role: 'assistant', content: 'Approved alternate route completed.'
+      } }] }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'primary-only-model');
+  await page.evaluate(() => {
+    localStorage.setItem('ai_api_key_groq', 'e2e-groq-key');
+    localStorage.setItem('ai_cross_provider_fallback', 'true');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); });
+  await page.locator('#userInput').fill('do not transfer without approval');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => primaryPosts).toBe(1);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  expect(alternatePosts).toHaveLength(0);
+
+  page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
+  await page.locator('#userInput').fill('I approve this one alternate request');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Approved alternate route completed.');
+  expect(primaryPosts).toBe(2);
+  expect(alternatePosts).toHaveLength(1);
+  expect(alternatePosts[0].messages.some(message =>
+    message.role === 'user' && message.content === 'I approve this one alternate request'
+  )).toBe(true);
+  expect(prompts).toHaveLength(2);
+  expect(prompts[0]).toContain('Groq');
+  expect(prompts[0]).toMatch(/different provider|другой провайдер/i);
+  expect(prompts.every(message => /one request only|одной отправки/i.test(message))).toBe(true);
 });
