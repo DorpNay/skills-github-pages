@@ -2491,3 +2491,12 @@ The 26-point owner request is mapped to P0–P8 in the master plan §0.6. The li
 - **MDN ServiceWorker.postMessage / ServiceWorkerGlobalScope message event / CacheStorage — INSPIRE.** The offline shell query uses a transferred MessagePort to ask the active worker to inspect its own named cache. It returns only the count of pinned public shell assets and missing paths; it does not inspect private API responses, user files, chat payloads or credentials. No runtime dependency is added.
 - Sources: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorker/postMessage ; https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/message_event ; https://developer.mozilla.org/en-US/docs/Web/API/CacheStorage .
 - **Disposition:** no upstream runtime, model or package imported; no private prompts/files sent externally. INSPIRE for worker/cache observability; ADAPT for retry policy. Cache status must not be marketed as full Offline Core or as network-denied task proof.
+
+
+## 2026-11-29 — Document upload admission preflight
+
+- **OWASP File Upload Cheat Sheet — INSPIRE.** Use allowlisted extensions, do not trust browser MIME metadata, and enforce server-side file-type and size checks. The browser check added here is only defense in depth; the aServi Gateway remains the security boundary and authoritative parser.
+- Source: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html .
+- **MDN File API — INSPIRE.** A browser `File` exposes its name and inherits `Blob.size`; the client can compare extension and byte count before reading or transmitting file content.
+- Sources: https://developer.mozilla.org/en-US/docs/Web/API/File ; https://developer.mozilla.org/en-US/docs/Web/API/Blob/size .
+- **Disposition:** INSPIRE only; no parser, package, model, or third-party runtime copied. Unsupported capability records and invalid limits fail closed. Gateway-side validation is still required.

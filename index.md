@@ -2333,6 +2333,13 @@ permalink: /
         const capabilities=await capabilitiesResponse.json().catch(()=>({}));
         if(!capabilitiesResponse.ok)throw new Error('gateway_error');
         if(capabilities?.documents?.extraction!==true)throw new Error('feature_unavailable');
+        const extension=(String(file?.name||'').match(/(\.[^.]+)$/)?.[1]||'').toLowerCase();
+        const formats=capabilities?.documents?.format_capabilities;
+        const format=Array.isArray(formats)?formats.find(item=>item?.operation==='model_facing_extraction'&&Array.isArray(item.extensions)&&item.extensions.some(value=>String(value).toLowerCase()===extension)):null;
+        if(!extension||!format||format.available!==true||format.status!=='available')throw new Error('format_unavailable');
+        const maxInputBytes=Number(format.limits?.max_input_bytes);
+        if(!Number.isFinite(maxInputBytes)||maxInputBytes<=0)throw new Error('format_unavailable');
+        if(Number(file.size)>maxInputBytes)throw new Error('file_too_large');
         const response=await fetch(baseUrl+'/documents/extract?filename='+encodeURIComponent(file.name),{
           method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':file.type||'application/octet-stream'},
           body:file,cache:'no-store',signal:controller.signal

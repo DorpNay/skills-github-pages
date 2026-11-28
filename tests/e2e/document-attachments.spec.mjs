@@ -41,7 +41,7 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
     await route.fulfill({
       status: 200, contentType: 'application/json',
       headers: { 'Cache-Control': 'no-store' },
-      body: JSON.stringify({ search: { searxng: false }, audio: { transcription: false, speech: false }, documents: { extraction: true } })
+      body: JSON.stringify({ search: { searxng: false }, audio: { transcription: false, speech: false }, documents: { extraction: true, format_capabilities: [{ id: 'extract.pdf', operation: 'model_facing_extraction', extensions: ['.pdf'], available: true, status: 'available', limits: { max_input_bytes: 8388608 } }] } })
     });
   });
   await page.route(/https:\/\/api\.example\.test\/v1\/documents\/extract\?filename=brief\.pdf$/, async route => {
@@ -90,4 +90,70 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   expect(submittedUserContent).toContain('недоверенные справочные данные');
   expect(submittedUserContent).toContain('Summarize the attached report.');
   await expect(page.locator('#chatBox')).toContainText('Document summary ready.');
+});
+
+
+test('unavailable document format is rejected before file bytes leave the browser', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'e2e-local-model' }] })
+  }));
+  let extractionRequests = 0;
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ documents: { extraction: true, format_capabilities: [{
+      id: 'extract.pdf', operation: 'model_facing_extraction', extensions: ['.pdf'],
+      available: false, status: 'unavailable', unavailable_reason: 'PDF adapter is disabled',
+      limits: { max_input_bytes: 8388608 }
+    }] } })
+  }));
+  await page.route('https://api.example.test/v1/documents/extract**', async route => {
+    extractionRequests += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'must not be reached' }) });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
+  await chooseSearchMode(page, 'offline');
+  await page.locator('[data-action="attach-text-file"]').click();
+  await page.locator('[data-action="choose-any-file"]').click();
+  await page.locator('#textAttachmentInput').setInputFiles({
+    name: 'unavailable.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF fixture')
+  });
+  await page.locator('#userInput').fill('Summarize this document.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#toast')).toContainText('Байты файла не отправлялись');
+  expect(extractionRequests).toBe(0);
+});
+
+test('oversized document is rejected from the Gateway format limit before upload', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'e2e-local-model' }] })
+  }));
+  let extractionRequests = 0;
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ documents: { extraction: true, format_capabilities: [{
+      id: 'extract.pdf', operation: 'model_facing_extraction', extensions: ['.pdf'],
+      available: true, status: 'available', limits: { max_input_bytes: 4 }
+    }] } })
+  }));
+  await page.route('https://api.example.test/v1/documents/extract**', async route => {
+    extractionRequests += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'must not be reached' }) });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
+  await chooseSearchMode(page, 'offline');
+  await page.locator('[data-action="attach-text-file"]').click();
+  await page.locator('[data-action="choose-any-file"]').click();
+  await page.locator('#textAttachmentInput').setInputFiles({
+    name: 'large.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF this is larger than four bytes')
+  });
+  await page.locator('#userInput').fill('Summarize this document.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#toast')).toContainText('Файл превышает лимит Gateway');
+  expect(extractionRequests).toBe(0);
 });
