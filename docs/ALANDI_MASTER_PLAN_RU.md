@@ -748,6 +748,8 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 
 ### P7 — Provider owner session (строго после landing)
 
+- **Implementation 2026-11-29:** chat-completion POSTs are not automatically replayed for ambiguous 5xx responses; the same-route retry is limited to one explicit 429 with a readable `Retry-After` ≤10 seconds. Browser-visible cross-origin retry metadata must be exposed by the provider's CORS response; if it is not readable, the client fails closed and leaves retry to the user. Same-provider model fallback and cross-provider fallback each require a fresh one-request confirmation; cross-provider routing remains opt-in and private-memory-bearing requests stay on aServi only.
+
 - [ ] P7.1 Ask owner how to finish supported provider set and UX only after landing UI acceptance.
 - [ ] P7.2 Verify Additional Providers isolation from first-party aServi and backend/server config.
 - [ ] P7.3 Verify official endpoints/CORS/auth/rate limits/error schemas and live catalog per provider using current primary sources.

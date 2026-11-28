@@ -1883,7 +1883,7 @@ test('401 stops after the selected provider rejects credentials', async ({ page 
   await expect.poll(() => calls).toBe(1);
 });
 
-test('transient 503 retries only the same model and never fans out', async ({ page }) => {
+test('ambiguous 503 chat POST is not automatically replayed or sent to another route', async ({ page }) => {
   const attemptedModels = [];
   await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
     const payload = route.request().postDataJSON();
@@ -1905,8 +1905,8 @@ test('transient 503 retries only the same model and never fans out', async ({ pa
   await page.locator('#userInput').fill('Check transient server error handling');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('HTTP 503');
-  await expect.poll(() => attemptedModels.length).toBe(2);
-  expect(attemptedModels).toEqual(['openai/gpt-oss-120b', 'openai/gpt-oss-120b']);
+  await expect.poll(() => attemptedModels.length).toBe(1);
+  expect(attemptedModels).toEqual(['openai/gpt-oss-120b']);
 });
 
 test('model-specific failure tries another model on the same provider first', async ({ page }) => {
@@ -1930,6 +1930,7 @@ test('model-specific failure tries another model on the same provider first', as
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('#userInput').fill('Check same-provider model fallback');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Fallback worked.');
@@ -1980,6 +1981,7 @@ test('dynamic chat catalog is used for bounded same-provider model fallback', as
   await page.locator('[data-action="refresh-model-catalog"]').click();
   await expect(page.locator('#modelPreset option[value="e2e-dynamic-fallback"]')).toHaveCount(1);
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('#userInput').fill('Use the model catalog for fallback');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Dynamic fallback worked.');
@@ -8074,7 +8076,7 @@ test('chat completion retries once on explicit 429 Retry-After at the same selec
     if (prompt.includes('retry after rate limit')) {
       rateLimitCalls += 1;
       if (rateLimitCalls === 1) {
-        return route.fulfill({ status: 429, headers: { 'Retry-After': '0' }, contentType: 'application/json',
+        return route.fulfill({ status: 429, headers: { 'Retry-After': '0', 'Access-Control-Expose-Headers': 'Retry-After' }, contentType: 'application/json',
           body: JSON.stringify({ error: { message: 'rate limited' } }) });
       }
       return route.fulfill({ status: 200, contentType: 'application/json',
@@ -8100,27 +8102,32 @@ test('chat completion retries once on explicit 429 Retry-After at the same selec
   await expect.poll(() => unavailableCalls).toBe(1);
 });
 
-test('alternate model/provider POST requires fresh per-request consent', async ({ page }) => {
+test('cross-provider POST requires fresh per-request consent before data transfer', async ({ page }) => {
   let primaryPosts = 0;
   const alternatePosts = [];
   const prompts = [];
-  await page.route('https://api.example.test/v1/chat/completions', async route => {
-    primaryPosts += 1;
-    return route.fulfill({ status: 404, contentType: 'application/json',
-      body: JSON.stringify({ error: { message: 'model not found' } }) });
-  });
   await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    primaryPosts += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'temporarily unavailable' } }) });
+  });
+  await page.route('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', async route => {
     const body = route.request().postDataJSON();
     alternatePosts.push(body);
     return route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ model: 'groq-approved-model', choices: [{ message: {
+      body: JSON.stringify({ model: 'gemini-approved-model', choices: [{ message: {
         role: 'assistant', content: 'Approved alternate route completed.'
       } }] }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await configureCustomProvider(page, 'primary-only-model');
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('e2e-primary-groq-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
   await page.evaluate(() => {
-    localStorage.setItem('ai_api_key_groq', 'e2e-groq-key');
+    localStorage.setItem('ai_api_key_gemini', 'e2e-alternate-gemini-key');
     localStorage.setItem('ai_cross_provider_fallback', 'true');
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -8142,7 +8149,7 @@ test('alternate model/provider POST requires fresh per-request consent', async (
     message.role === 'user' && message.content === 'I approve this one alternate request'
   )).toBe(true);
   expect(prompts).toHaveLength(2);
-  expect(prompts[0]).toContain('Groq');
+  expect(prompts[0]).toContain('Google AI Studio');
   expect(prompts[0]).toMatch(/different provider|другой провайдер/i);
   expect(prompts.every(message => /one request only|одной отправки/i.test(message))).toBe(true);
 });
