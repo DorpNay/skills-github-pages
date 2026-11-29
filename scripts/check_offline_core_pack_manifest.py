@@ -22,7 +22,7 @@ def main() -> int:
         package_script = (ROOT / "scripts/package_offline_core_artifact.sh").read_text(encoding="utf-8")
         download_script = (ROOT / "scripts/download_offline_core_pack.sh").read_text(encoding="utf-8")
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"OFFLINE PACK MANIFEST FAILED: {type(exc).__name__}: {exc}")
+        print(f"OFFLINE SUPPORT-ASSETS MANIFEST FAILED: {type(exc).__name__}: {exc}")
         return 1
     try:
         require(pack.get("schema_version") == 1, "unsupported pack schema")
@@ -47,6 +47,8 @@ def main() -> int:
         require(policy.get("pack_artifact_retention_days") == 90, "retention must be 90 days")
         for key in ("runtime_and_speech", "helpers_and_server_runtime"):
             require(0 < artifacts[key].get("max_bytes", 0) < 10_000_000_000, "artifact budget invalid")
+        estimated = sum(artifacts[key].get("estimated_bytes", 0) for key in ("runtime_and_speech", "helpers_and_server_runtime"))
+        require(pack.get("estimated_total_payload_bytes") == estimated, "support-assets total size estimate drifted")
         models_by_id = {item["id"]: item for item in models.get("packages", [])}
         voice = models_by_id.get("qwen3_tts_voice_clone_06b")
         require(voice is not None, "Qwen3-TTS candidate missing")
@@ -59,11 +61,14 @@ def main() -> int:
         require(comparator and "qwen35_4b_base_reference" in str(pack.get("excluded")), "4B comparator exclusion missing")
         require("ship: false" in provenance and "qwen3-tts-12hz-0-6b-base-voice-clone" in provenance, "voice provenance must be evaluation-only")
         require("retention-days: 90" in workflow, "workflow retention drifted")
+        require("support-assets bundle" in workflow, "workflow must label output as support assets")
+        require("support assets" in download_script, "downloader must identify support-assets output")
+        require("not the mini-edition" in package_script, "runtime archive must not claim to be the mini-edition")
         require("qwen35_base_4b" not in package_script, "4B comparator must not be downloaded")
         require("sha256sum -c SHA256SUMS" in download_script, "download script must verify each archive")
         require("sudo " not in package_script and "systemctl " not in package_script, "packaging must not configure host")
     except (KeyError, ValueError) as exc:
-        print(f"OFFLINE PACK MANIFEST FAILED: {exc}")
+        print(f"OFFLINE SUPPORT-ASSETS MANIFEST FAILED: {exc}")
         return 1
     print("OFFLINE SUPPORT-ASSETS MANIFEST OK: 3 auxiliary groups; not Offline Core/full installer; primary/4B excluded; no auto-install")
     return 0
