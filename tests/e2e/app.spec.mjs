@@ -8101,7 +8101,7 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
           'data: [DONE]',
           '',
           ''
-        ].join('\\n')
+        ].join('\n')
       });
     }
     return route.fulfill({
@@ -8110,7 +8110,7 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
       body: [
         'data: {"choices":[{"delta":{"content":"Partial output must remain visible."}}]}',
         ''
-      ].join('\\n')
+      ].join('\n')
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });

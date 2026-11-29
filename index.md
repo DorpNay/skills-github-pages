@@ -6207,9 +6207,9 @@ let agentRuntimeRefreshPromise = null;
       const result = { id: '', object: 'chat.completion', model: '', choices: [{ index: 0, message: { role: 'assistant', content: '' }, finish_reason: null }] };
       let buffer = '', sawDone = false, streamStarted = false;
       const processFrame = (frame) => {
-        const dataLines = frame.split(/\\r?\\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, ''));
+        const dataLines = frame.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, ''));
         if (!dataLines.length) return;
-        const raw = dataLines.join('\\n');
+        const raw = dataLines.join('\n');
         if (raw.trim() === '[DONE]') { sawDone = true; return; }
         let chunk;
         try { chunk = JSON.parse(raw); }
@@ -6238,7 +6238,7 @@ let agentRuntimeRefreshPromise = null;
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           let boundary;
-          while ((boundary = /\\r?\\n\\r?\\n/.exec(buffer))) {
+          while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
             processFrame(buffer.slice(0, boundary.index));
             buffer = buffer.slice(boundary.index + boundary[0].length);
           }
@@ -6273,7 +6273,7 @@ let agentRuntimeRefreshPromise = null;
         }
         if (response.ok) {
           const contentType = response.headers.get('content-type') || '';
-          if (onDelta && /text\\/event-stream/i.test(contentType)) {
+          if (onDelta && contentType.toLowerCase().includes('text/event-stream')) {
             return await readChatCompletionStream(response, signal, onDelta);
           }
           try {
