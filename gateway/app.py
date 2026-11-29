@@ -1,9 +1,11 @@
 """Small authenticated OpenAI-compatible gateway for a private Ollama instance.
 
-This service never executes tools, fetches arbitrary URLs, or stores prompt contents.
+Direct Chat turns reuse the AgentRun SQLite journal. Request/response text is stored only
+as authenticated ciphertext in the private payload vault; event metadata contains no text.
 """
 from __future__ import annotations
 import asyncio
+import base64
 import hashlib
 import io
 import json
@@ -23,18 +25,19 @@ from contextlib import asynccontextmanager, closing
 from dataclasses import dataclass, field
 from functools import wraps
 from importlib.metadata import version as distribution_version
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any, AsyncIterator, Callable, Mapping
 from urllib.parse import quote, urlsplit
 
 import httpx
 try:
-    from .agent_runtime.payloads import AgentPayloadVault
-    from .agent_runtime.store import AgentRunError, IdempotencyConflict, AgentRunStore
+    from .agent_runtime.payloads import AgentPayloadError, AgentPayloadVault
+    from .agent_runtime.store import ActiveScopeConflict, AgentRunError, IdempotencyConflict, AgentRunStore
     from .agent_runtime.worker import AgentRunBusy, AgentRunUnavailable, AgentRunWorker
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
-    from agent_runtime.payloads import AgentPayloadVault
-    from agent_runtime.store import AgentRunError, IdempotencyConflict, AgentRunStore
+    from agent_runtime.payloads import AgentPayloadError, AgentPayloadVault
+    from agent_runtime.store import ActiveScopeConflict, AgentRunError, IdempotencyConflict, AgentRunStore
     from agent_runtime.worker import AgentRunBusy, AgentRunUnavailable, AgentRunWorker
 from pypdf import PdfReader
 from pypdf.errors import LimitReachedError
@@ -201,6 +204,7 @@ class Settings:
     github_app_installation_id: str = ""
     github_app_private_key: str = field(default="", repr=False)
     github_app_allowed_repositories: tuple[str, ...] = ()
+    chat_turns_enabled: bool = False
     agent_runs_enabled: bool = False
     agent_runs_path: str = "/var/lib/alandi-gateway/agent-runs.sqlite3"
     agent_runs_encryption_key: str = field(default="", repr=False)
@@ -337,6 +341,8 @@ class Settings:
             raise ValueError("ALANDI_AUDIO_SPEECH_ENABLED requires Python executable, Piper voice name and data directory")
         if audio_speech_model and (os.path.basename(audio_speech_model) != audio_speech_model or not all(char.isalnum() or char in "._-" for char in audio_speech_model)):
             raise ValueError("ALANDI_AUDIO_SPEECH_MODEL must be a voice name, not a path")
+        api_key = os.getenv("ALANDI_API_KEY", "").strip()
+        chat_turns_enabled = bool_env("ALANDI_CHAT_TURNS_ENABLED", True) and len(api_key) >= 32
         agent_runs_enabled = bool_env("ALANDI_AGENT_RUNS_ENABLED", False)
         agent_runs_path = os.getenv(
             "ALANDI_AGENT_RUNS_PATH", "/var/lib/alandi-gateway/agent-runs.sqlite3"
@@ -375,7 +381,8 @@ class Settings:
         if agent_runs_max_pending_runs > 256:
             raise ValueError("ALANDI_AGENT_RUNS_MAX_PENDING_RUNS must be <= 256")
         return cls(
-            api_key=os.getenv("ALANDI_API_KEY", "").strip(),
+            api_key=api_key,
+            chat_turns_enabled=chat_turns_enabled,
             ollama_base_url=base,
             allowed_models=models,
             cors_origins=origins,
@@ -1221,7 +1228,211 @@ def cache_statistics(settings: Settings) -> dict[str, int | bool]:
                 "ttl_seconds": settings.cache_ttl_seconds}
 
 
-def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
+def load_or_create_chat_encryption_key(database_path: str) -> str:
+    """Create one stable local key file; never regenerate a lost/corrupt key silently."""
+    key_path = Path(database_path + ".chat-encryption.key")
+    key_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        descriptor = os.open(str(key_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        try:
+            key = key_path.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise RuntimeError("Direct Chat encryption key is unreadable") from exc
+    else:
+        key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
+        try:
+            with os.fdopen(descriptor, "w", encoding="ascii") as key_file:
+                key_file.write(key + "\n")
+                key_file.flush()
+                os.fsync(key_file.fileno())
+        except OSError as exc:
+            raise RuntimeError("Direct Chat encryption key could not be persisted") from exc
+    if len(key) != 44:
+        raise RuntimeError("Direct Chat encryption key is invalid; retained payloads were not overwritten")
+    os.chmod(key_path, 0o600)
+    return key
+
+
+def _direct_chat_failure(store: AgentRunStore, run_id: str, error_code: str,
+                         *, status_code: int | None = None) -> None:
+    """Finish a direct turn with a typed, non-sensitive error event."""
+    try:
+        run = store.get_run(run_id)
+        if run["state"] != "running":
+            return
+        metadata: dict[str, Any] = {"error_code": error_code}
+        if status_code is not None:
+            metadata["status_code"] = int(status_code)
+        store.transition_run(
+            run_id=run_id, expected_state="running", new_state="failed",
+            event_type="turn_failed", metadata=metadata,
+        )
+    except AgentRunError:
+        logger.warning("Direct Chat failure could not be journaled")
+
+
+async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
+    """Run one direct model turn independently from the AgentRun task worker."""
+    store: AgentRunStore = app.state.agent_run_store
+    vault: AgentPayloadVault = app.state.chat_payload_vault
+    config: Settings = app.state.settings
+    upstream: httpx.Response | None = None
+    slot_acquired = False
+    output = ""
+    buffer: list[str] = []
+    chunk_index = 0
+    last_flush = time.monotonic()
+
+    async def flush_output() -> None:
+        nonlocal output, buffer, chunk_index, last_flush
+        if not buffer:
+            return
+        piece = "".join(buffer)
+        buffer = []
+        candidate = output + piece
+        output_bytes = len(candidate.encode("utf-8"))
+        if output_bytes > config.agent_runs_max_payload_bytes:
+            raise AgentPayloadError("direct chat output byte limit reached")
+        vault.append(run_id=run_id, kind="output", plaintext=piece)
+        output = candidate
+        chunk_index += 1
+        store.append_run_event(
+            run_id=run_id, event_type="assistant_delta",
+            metadata={
+                "output_chars": len(output),
+                "output_bytes": output_bytes,
+                "chunk_index": chunk_index,
+            },
+            expected_state="running",
+        )
+        last_flush = time.monotonic()
+
+    try:
+        input_text = vault.get(run_id=run_id, kind="input")
+        raw_payload = json.loads(input_text)
+        payload, _ = validate_payload(raw_payload, config.allowed_models)
+        payload["stream"] = True
+
+        try:
+            await asyncio.wait_for(app.state.semaphore.acquire(), timeout=0.05)
+        except asyncio.TimeoutError:
+            _direct_chat_failure(store, run_id, "gateway_busy", status_code=429)
+            return
+        slot_acquired = True
+
+        upstream_request = app.state.client.build_request(
+            "POST", f"{config.ollama_base_url}/v1/chat/completions",
+            json=payload, headers={"Accept": "text/event-stream"},
+        )
+        upstream = await app.state.client.send(upstream_request, stream=True)
+        if upstream.status_code >= 400:
+            _direct_chat_failure(store, run_id, "upstream_rejected", status_code=upstream.status_code)
+            return
+
+        data_lines: list[str] = []
+        saw_done = False
+        async for line in upstream.aiter_lines():
+            if line.startswith("data:"):
+                data_lines.append(line[5:].lstrip())
+                continue
+            if line != "" or not data_lines:
+                continue
+            frame = "\n".join(data_lines)
+            data_lines = []
+            if frame.strip() == "[DONE]":
+                saw_done = True
+                break
+            try:
+                event = json.loads(frame)
+            except (json.JSONDecodeError, TypeError):
+                raise ValueError("malformed_upstream_sse") from None
+            if isinstance(event, dict) and event.get("error"):
+                raise ValueError("upstream_stream_error")
+            choices = event.get("choices", []) if isinstance(event, dict) else []
+            if choices and isinstance(choices[0], dict):
+                delta = choices[0].get("delta")
+                content = delta.get("content") if isinstance(delta, dict) else None
+                if isinstance(content, str) and content:
+                    buffer.append(content)
+            if buffer and (
+                sum(len(part) for part in buffer) >= 512
+                or time.monotonic() - last_flush >= 0.15
+            ):
+                await flush_output()
+
+        if data_lines and not saw_done:
+            frame = "\n".join(data_lines)
+            if frame.strip() == "[DONE]":
+                saw_done = True
+            else:
+                try:
+                    event = json.loads(frame)
+                except (json.JSONDecodeError, TypeError):
+                    raise ValueError("malformed_upstream_sse") from None
+                choices = event.get("choices", []) if isinstance(event, dict) else []
+                if choices and isinstance(choices[0], dict):
+                    delta = choices[0].get("delta")
+                    content = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(content, str) and content:
+                        buffer.append(content)
+
+        await flush_output()
+        if not saw_done:
+            _direct_chat_failure(store, run_id, "stream_incomplete")
+            return
+        if not output.strip():
+            _direct_chat_failure(store, run_id, "empty_response")
+            return
+        run = store.get_run(run_id)
+        if run["state"] == "running":
+            store.transition_run(
+                run_id=run_id, expected_state="running", new_state="succeeded",
+                event_type="run_succeeded",
+                metadata={
+                    "model_id": str(payload.get("model", "")),
+                    "output_chars": len(output),
+                    "output_bytes": len(output.encode("utf-8")),
+                    "chunk_index": chunk_index,
+                },
+            )
+    except asyncio.CancelledError:
+        try:
+            run = store.get_run(run_id)
+            if run["state"] == "running":
+                store.transition_run(
+                    run_id=run_id, expected_state="running", new_state="failed",
+                    event_type="turn_interrupted", metadata={"error_code": "gateway_shutdown"},
+                )
+        except AgentRunError:
+            logger.warning("Direct Chat shutdown state could not be journaled")
+        raise
+    except AgentPayloadError as exc:
+        if "byte limit" in str(exc):
+            _direct_chat_failure(store, run_id, "output_limit")
+        else:
+            _direct_chat_failure(store, run_id, "payload_unavailable")
+        logger.warning("Direct Chat payload operation failed")
+    except (httpx.HTTPError, asyncio.TimeoutError):
+        _direct_chat_failure(store, run_id, "upstream_unavailable")
+        logger.warning("Direct Chat upstream request failed")
+    except (AgentRunError, ValueError, TypeError, json.JSONDecodeError):
+        _direct_chat_failure(store, run_id, "turn_failed")
+        logger.warning("Direct Chat turn failed")
+    except Exception as exc:
+        _direct_chat_failure(store, run_id, "turn_failed")
+        logger.warning("Direct Chat worker failed (%s)", type(exc).__name__)
+    finally:
+        if upstream is not None:
+            try:
+                await upstream.aclose()
+            except httpx.HTTPError:
+                logger.warning("Direct Chat upstream stream close failed")
+        if slot_acquired:
+            app.state.semaphore.release()
+
+
+def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) FastAPI:
     config = settings or Settings.from_env()
     timeout = httpx.Timeout(connect=min(10.0, config.upstream_timeout_seconds),
                             read=config.upstream_timeout_seconds, write=30.0, pool=10.0)
@@ -1240,7 +1451,22 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         app.state.github_app_connector = None
         app.state.agent_run_store = None
         app.state.agent_payload_vault = None
+        app.state.chat_payload_vault = None
+        app.state.chat_turn_tasks = {}
         app.state.agent_run_worker = None
+        if config.chat_turns_enabled or config.agent_runs_enabled:
+            app.state.agent_run_store = AgentRunStore(config.agent_runs_path)
+            app.state.agent_run_store.initialize()
+        if config.chat_turns_enabled:
+            chat_key = load_or_create_chat_encryption_key(config.agent_runs_path)
+            app.state.chat_payload_vault = AgentPayloadVault(
+                config.agent_runs_path,
+                encryption_key=chat_key,
+                retention_seconds=config.agent_runs_retention_seconds,
+                max_payload_bytes=config.agent_runs_max_payload_bytes,
+            )
+            app.state.chat_payload_vault.initialize()
+            app.state.agent_run_store.interrupt_active_conversation_runs()
         if config.github_app_enabled:
             try:
                 from .connectors.github_app import GitHubAppConnector
@@ -1279,8 +1505,6 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             app.state.evidence_ledger = EvidenceLedger(config.rag_path)
             app.state.evidence_ledger.initialize()
         if config.agent_runs_enabled:
-            app.state.agent_run_store = AgentRunStore(config.agent_runs_path)
-            app.state.agent_run_store.initialize()
             app.state.agent_payload_vault = AgentPayloadVault(
                 config.agent_runs_path,
                 encryption_key=config.agent_runs_encryption_key,
@@ -1308,6 +1532,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             )
             await app.state.agent_run_worker.start()
         yield
+        chat_tasks = list(app.state.chat_turn_tasks.values())
+        for task in chat_tasks:
+            if not task.done():
+                task.cancel()
+        if chat_tasks:
+            await asyncio.gather(*chat_tasks, return_exceptions=True)
         if app.state.agent_run_worker is not None:
             await app.state.agent_run_worker.stop()
         await app.state.client.aclose()
@@ -1326,7 +1556,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         app.add_middleware(TraceContextMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-                       allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key"],
+                       allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
                        expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID"], max_age=600)
 
     @app.get("/livez")
@@ -1379,6 +1609,11 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             },
             "connectors": {"github_app": config.github_app_enabled},
             "rag": {"enabled": config.rag_enabled, "evidence_ledger": config.rag_enabled},
+            "chat_turns": {
+                "enabled": config.chat_turns_enabled,
+                "storage": "agent_run_journal+encrypted_payload_vault" if config.chat_turns_enabled else "unavailable",
+                "retention_seconds": config.agent_runs_retention_seconds,
+            },
             "agent_runs": {"enabled": config.agent_runs_enabled, "worker_concurrency": 1, "tools_enabled": False},
         }, headers={"Cache-Control": "no-store"})
 
@@ -2366,6 +2601,324 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                                 headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
             except OSError:
                 raise HTTPException(503, "Could not start the configured local TTS executable") from None
+
+    def direct_chat_run(store: AgentRunStore, run_id: str) -> dict[str, Any]:
+        try:
+            run = store.get_run(run_id)
+        except AgentRunError:
+            raise HTTPException(404, "Direct Chat turn was not found") from None
+        if run["scope_kind"] != "conversation" or run["metadata"].get("origin") != "direct_chat":
+            raise HTTPException(404, "Direct Chat turn was not found")
+        return run
+
+    def direct_chat_event_frame(event_seq: int, payload: dict[str, Any]) -> str:
+        return (
+            f"id: {event_seq}\n"
+            f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+        )
+
+    @app.post("/v1/chat/turns")
+    async def create_direct_chat_turn(
+        request: Request,
+        authorization: str | None = Header(default=None),
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        store = request.app.state.agent_run_store
+        vault = request.app.state.chat_payload_vault
+        if not config.chat_turns_enabled or store is None or vault is None:
+            raise HTTPException(503, "Durable Direct Chat is disabled")
+        if not isinstance(idempotency_key, str) or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", idempotency_key
+        ):
+            raise HTTPException(400, "A bounded Idempotency-Key header is required")
+        body_bytes = await read_limited_body(
+            request, min(config.max_body_bytes, config.agent_runs_max_payload_bytes)
+        )
+        try:
+            body = json.loads(body_bytes)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
+        if not isinstance(body, dict) or set(body) != {"chat_id", "turn_id", "request"}:
+            raise HTTPException(400, "Expected only chat_id, turn_id and request")
+        chat_id = body.get("chat_id")
+        turn_id = body.get("turn_id")
+        raw_payload = body.get("request")
+        if not isinstance(chat_id, str) or not isinstance(turn_id, str):
+            raise HTTPException(400, "chat_id and turn_id must be strings")
+        if not re.fullmatch(r"[A-Fa-f0-9-]{16,128}", turn_id):
+            raise HTTPException(400, "turn_id must be a stable opaque hexadecimal identifier")
+        try:
+            payload, _ = validate_payload(raw_payload, config.allowed_models)
+        except HTTPException:
+            raise
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Direct Chat request payload is invalid") from None
+        messages = payload.get("messages")
+        if (
+            payload.get("tools") or payload.get("functions")
+            or not isinstance(messages, list)
+            or any(
+                not isinstance(message, dict)
+                or message.get("role") not in {"system", "user", "assistant"}
+                or not isinstance(message.get("content"), str)
+                or message.get("tool_calls") or message.get("function_call")
+                for message in messages
+            )
+        ):
+            raise HTTPException(400, "Durable Direct Chat accepts text-only, no-tool conversation turns")
+        if turn_id not in request.app.state.chat_turn_tasks and (
+            len(request.app.state.chat_turn_tasks) >= config.agent_runs_max_pending_runs
+        ):
+            raise HTTPException(429, "Direct Chat has reached its active-turn limit")
+
+        payload_text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        request_digest = hashlib.sha256(payload_text.encode("utf-8")).hexdigest()
+        metadata = {
+            "origin": "direct_chat",
+            "model_id": str(payload.get("model", "")),
+            "request_sha256": request_digest,
+        }
+        try:
+            run = store.create_run(
+                run_id=turn_id,
+                idempotency_key=idempotency_key,
+                scope_kind="conversation",
+                scope_id=chat_id,
+                goal_ref=f"chat-turn:{turn_id}",
+                metadata=metadata,
+                single_active_scope=True,
+            )
+        except ActiveScopeConflict as exc:
+            return JSONResponse(
+                status_code=409,
+                content={"error": {"code": "active_turn_conflict", "active_turn_id": exc.run_id}},
+                headers={"Cache-Control": "no-store"},
+            )
+        except IdempotencyConflict:
+            return JSONResponse(
+                status_code=409,
+                content={"error": {"code": "idempotency_conflict"}},
+                headers={"Cache-Control": "no-store"},
+            )
+        except AgentRunError:
+            raise HTTPException(400, "Direct Chat turn identity or scope is invalid") from None
+
+        try:
+            vault.put(run_id=turn_id, kind="input", plaintext=payload_text)
+        except AgentPayloadError:
+            if run["state"] == "queued":
+                _direct_chat_failure(store, turn_id, "input_payload_unavailable")
+            raise HTTPException(413, "Direct Chat input exceeds the encrypted payload limit") from None
+
+        if run["state"] == "queued":
+            try:
+                run = store.transition_run(
+                    run_id=turn_id, expected_state="queued", new_state="running",
+                    event_type="run_started",
+                )
+            except AgentRunError:
+                raise HTTPException(409, "Direct Chat turn state changed; query its status before retrying") from None
+        if run["state"] == "running" and turn_id not in request.app.state.chat_turn_tasks:
+            task = asyncio.create_task(
+                _execute_direct_chat_turn(request.app, turn_id),
+                name=f"alandi-direct-chat-{turn_id[:12]}",
+            )
+            request.app.state.chat_turn_tasks[turn_id] = task
+            def remove_finished(done_task: asyncio.Task, selected_id: str = turn_id) -> None:
+                request.app.state.chat_turn_tasks.pop(selected_id, None)
+                if not done_task.cancelled():
+                    try:
+                        done_task.exception()
+                    except Exception:
+                        logger.warning("Direct Chat task completion callback failed")
+            task.add_done_callback(remove_finished)
+
+        run = store.get_run(turn_id)
+        return JSONResponse(
+            {
+                "turn_id": turn_id,
+                "chat_id": chat_id,
+                "state": run["state"],
+                "last_event_seq": run.get("last_event_seq", 0),
+                "status_url": f"/v1/chat/turns/{turn_id}",
+                "events_url": f"/v1/chat/turns/{turn_id}/events",
+                "stream_url": f"/v1/chat/turns/{turn_id}/stream",
+            },
+            status_code=202,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/v1/chat/turns/{turn_id}")
+    async def get_direct_chat_turn(
+        turn_id: str, request: Request,
+        authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.chat_turns_enabled or request.app.state.agent_run_store is None:
+            raise HTTPException(503, "Durable Direct Chat is disabled")
+        run = direct_chat_run(request.app.state.agent_run_store, turn_id)
+        return JSONResponse(
+            {"turn_id": turn_id, "chat_id": run["scope_id"], "state": run["state"],
+             "last_event_seq": run.get("last_event_seq", 0), "updated_at": run["updated_at"]},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/v1/chat/turns/{turn_id}/events")
+    async def list_direct_chat_turn_events(
+        turn_id: str, request: Request,
+        after_event_seq: int = Query(default=0, ge=0),
+        limit: int = Query(default=100, ge=1, le=500),
+        authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.chat_turns_enabled or request.app.state.agent_run_store is None:
+            raise HTTPException(503, "Durable Direct Chat is disabled")
+        store = request.app.state.agent_run_store
+        run = direct_chat_run(store, turn_id)
+        try:
+            events = store.list_events(run_id=turn_id, after_event_seq=after_event_seq, limit=limit)
+        except AgentRunError:
+            raise HTTPException(400, "Direct Chat event cursor is invalid") from None
+        return JSONResponse(
+            {"turn_id": turn_id, "state": run["state"], "events": events,
+             "last_event_seq": run.get("last_event_seq", 0),
+             "next_after_event_seq": events[-1]["event_seq"] if events else after_event_seq},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/v1/chat/turns/{turn_id}/stream")
+    async def stream_direct_chat_turn(
+        turn_id: str, request: Request,
+        after_event_seq: int = Query(default=0, ge=0),
+        authorization: str | None = Header(default=None),
+    ) -> StreamingResponse:
+        authorize(config, authorization)
+        if not config.chat_turns_enabled:
+            raise HTTPException(503, "Durable Direct Chat is disabled")
+        store = request.app.state.agent_run_store
+        vault = request.app.state.chat_payload_vault
+        if store is None or vault is None:
+            raise HTTPException(503, "Durable Direct Chat storage is unavailable")
+        direct_chat_run(store, turn_id)
+        sent_chars = 0
+        if after_event_seq:
+            try:
+                cursor_event = store.get_event(run_id=turn_id, event_seq=after_event_seq)
+                sent_chars = int(cursor_event["metadata"].get("output_chars", 0))
+            except AgentRunError:
+                raise HTTPException(400, "Direct Chat event cursor is invalid") from None
+
+        async def event_stream() -> AsyncIterator[str]:
+            cursor = after_event_seq
+            deadline = time.monotonic() + max(60.0, config.upstream_timeout_seconds + 30.0)
+            heartbeat_at = time.monotonic()
+            while True:
+                if await request.is_disconnected():
+                    return
+                current = store.get_run(turn_id)
+                try:
+                    events = store.list_events(run_id=turn_id, after_event_seq=cursor, limit=100)
+                except AgentRunError:
+                    yield direct_chat_event_frame(cursor, {"error": {
+                        "message": "Direct Chat event journal is unavailable",
+                        "type": "turn_storage_error", "terminal": True,
+                    }})
+                    return
+                if events:
+                    for event in events:
+                        cursor = int(event["event_seq"])
+                        event_type = event["event_type"]
+                        if event_type == "assistant_delta":
+                            target_chars = int(event["metadata"].get("output_chars", sent_chars))
+                            if target_chars > sent_chars:
+                                try:
+                                    full_output = vault.get(run_id=turn_id, kind="output")
+                                except AgentPayloadError:
+                                    yield direct_chat_event_frame(cursor, {"error": {
+                                        "message": "Encrypted Direct Chat response is unavailable",
+                                        "type": "turn_payload_unavailable", "terminal": True,
+                                    }})
+                                    return
+                                delta_text = full_output[sent_chars:target_chars]
+                                sent_chars = target_chars
+                                if delta_text:
+                                    yield direct_chat_event_frame(cursor, {
+                                        "id": turn_id,
+                                        "model": event["metadata"].get("model_id", ""),
+                                        "choices": [{"index": 0, "delta": {"content": delta_text},
+                                                     "finish_reason": None}],
+                                    })
+                                    continue
+                        if event_type == "run_succeeded":
+                            yield direct_chat_event_frame(cursor, {
+                                "id": turn_id, "choices": [{"index": 0, "delta": {},
+                                "finish_reason": "stop"}],
+                            })
+                            yield "data: [DONE]\n\n"
+                            return
+                        if event_type in {"turn_failed", "turn_interrupted", "run_cancelled"}:
+                            error_code = event["metadata"].get("error_code") or (
+                                "turn_cancelled" if event_type == "run_cancelled" else "turn_failed"
+                            )
+                            yield direct_chat_event_frame(cursor, {"error": {
+                                "message": str(error_code), "code": str(error_code),
+                                "type": "turn_error", "terminal": True,
+                            }})
+                            return
+                        yield direct_chat_event_frame(cursor, {
+                            "id": turn_id, "choices": [{"index": 0, "delta": {}, "finish_reason": None}],
+                        })
+                    continue
+
+                if current["state"] == "succeeded":
+                    yield direct_chat_event_frame(current.get("last_event_seq", cursor), {
+                        "id": turn_id, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                    })
+                    yield "data: [DONE]\n\n"
+                    return
+                if current["state"] in {"failed", "cancelled", "budget_exhausted"}:
+                    code = "turn_cancelled" if current["state"] == "cancelled" else "turn_interrupted"
+                    yield direct_chat_event_frame(current.get("last_event_seq", cursor), {"error": {
+                        "message": code, "code": code, "type": "turn_error", "terminal": True,
+                    }})
+                    return
+                if time.monotonic() >= deadline:
+                    yield direct_chat_event_frame(cursor, {"error": {
+                        "message": "turn_stream_wait_timeout", "type": "timeout_error", "terminal": False,
+                    }})
+                    return
+                if time.monotonic() - heartbeat_at >= 15:
+                    yield ": keep-alive\n\n"
+                    heartbeat_at = time.monotonic()
+                await asyncio.sleep(0.15)
+
+        return StreamingResponse(
+            event_stream(), media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Content-Type-Options": "nosniff"},
+        )
+
+    @app.delete("/v1/chat/turns/{turn_id}")
+    async def cancel_direct_chat_turn(
+        turn_id: str, request: Request,
+        authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.chat_turns_enabled or request.app.state.agent_run_store is None:
+            raise HTTPException(503, "Durable Direct Chat is disabled")
+        store = request.app.state.agent_run_store
+        direct_chat_run(store, turn_id)
+        try:
+            run = store.cancel_run(run_id=turn_id)
+        except AgentRunError:
+            raise HTTPException(409, "Direct Chat turn could not be cancelled") from None
+        task = request.app.state.chat_turn_tasks.get(turn_id)
+        if task is not None and not task.done():
+            task.cancel()
+        return JSONResponse(
+            {"turn_id": turn_id, "state": run["state"]},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/v1/chat/completions")
     async def completions(request: Request, authorization: str | None = Header(default=None)) -> Response:

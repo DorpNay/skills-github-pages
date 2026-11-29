@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import AsyncIterator
+
+import httpx
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+from gateway.agent_runtime.payloads import AgentPayloadError, AgentPayloadVault
+from gateway.agent_runtime.store import ActiveScopeConflict, AgentRunStore
+from gateway.app import Settings, create_app
+
+API_KEY = "chat-turn-test-key-" + ("a" * 48)
+MODEL = "qwen3.5:4b"
+
+
+class AsyncBytes(httpx.AsyncByteStream):
+    def __init__(self, content: bytes):
+        self.content = content
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield self.content
+
+    async def aclose(self) -> None:
+        return None
+
+
+def make_settings(path, **overrides):
+    values = dict(
+        api_key=API_KEY,
+        ollama_base_url="http://ollama.test:11434",
+        allowed_models=(MODEL,),
+        cors_origins=("https://dorpnay.github.io",),
+        max_body_bytes=2_000_000,
+        upstream_timeout_seconds=30.0,
+        max_inflight_requests=1,
+        cache_enabled=False,
+        chat_turns_enabled=True,
+        agent_runs_path=str(path),
+        agent_runs_retention_seconds=600,
+        agent_runs_max_payload_bytes=16_384,
+        agent_runs_max_prompt_chars=8_000,
+        agent_runs_max_pending_runs=8,
+    )
+    values.update(overrides)
+    return Settings(**values)
+
+
+def test_agent_run_journal_supports_chat_turn_identity_single_active_scope_and_cursor(tmp_path):
+    path = tmp_path / "shared.sqlite3"
+    store = AgentRunStore(path)
+    store.initialize()
+    first_id = "a" * 32
+    metadata = {"origin": "direct_chat", "model_id": MODEL, "request_sha256": hashlib.sha256(b"one").hexdigest()}
+    first = store.create_run(
+        run_id=first_id, idempotency_key="chat-turn:" + first_id,
+        scope_kind="conversation", scope_id="chat-1", goal_ref="chat-turn:" + first_id,
+        metadata=metadata, single_active_scope=True, now=10,
+    )
+    store.transition_run(run_id=first_id, expected_state="queued", new_state="running",
+                         event_type="run_started", now=11)
+    with pytest.raises(ActiveScopeConflict) as conflict:
+        store.create_run(
+            run_id="b" * 32, idempotency_key="chat-turn:" + "b" * 32,
+            scope_kind="conversation", scope_id="chat-1", goal_ref="chat-turn:" + "b" * 32,
+            metadata={**metadata, "request_sha256": hashlib.sha256(b"two").hexdigest()},
+            single_active_scope=True, now=12,
+        )
+    assert conflict.value.run_id == first_id
+    store.append_run_event(run_id=first_id, event_type="assistant_delta",
+                           metadata={"output_chars": 4, "output_bytes": 4, "chunk_index": 1}, now=13)
+    event = store.get_event(run_id=first_id, event_seq=3)
+    assert event["metadata"]["output_chars"] == 4
+    assert store.list_events(run_id=first_id, after_event_seq=2)[0]["event_seq"] == 3
+    replay = store.create_run(
+        run_id=first_id, idempotency_key="chat-turn:" + first_id,
+        scope_kind="conversation", scope_id="chat-1", goal_ref="chat-turn:" + first_id,
+        metadata=metadata, single_active_scope=True, now=14,
+    )
+    assert replay["run_id"] == first["run_id"]
+
+
+def test_agent_run_restart_fences_only_direct_chat_turns(tmp_path):
+    store = AgentRunStore(tmp_path / "shared.sqlite3")
+    store.initialize()
+    chat = store.create_run(
+        run_id="c" * 32, idempotency_key="chat-turn:" + "c" * 32,
+        scope_kind="conversation", scope_id="chat-1", goal_ref="chat-turn:" + "c" * 32,
+        metadata={"origin": "direct_chat", "request_sha256": "d" * 64},
+    )
+    store.transition_run(run_id=chat["run_id"], expected_state="queued", new_state="running",
+                         event_type="run_started")
+    agent = store.create_run(
+        run_id="e" * 32, idempotency_key="agent-run:" + "e" * 32,
+        scope_kind="conversation", scope_id="chat-1", goal_ref="agent-task:review",
+        metadata={"origin": "agent_run"},
+    )
+    store.transition_run(run_id=agent["run_id"], expected_state="queued", new_state="running",
+                         event_type="run_started")
+    assert store.interrupt_active_conversation_runs() == ["c" * 32]
+    assert store.get_run("c" * 32)["state"] == "failed"
+    assert store.get_run("e" * 32)["state"] == "running"
+
+
+def test_agent_payload_vault_appends_encrypted_output_atomically(tmp_path):
+    path = tmp_path / "payloads.sqlite3"
+    vault = AgentPayloadVault(path, encryption_key=Fernet.generate_key().decode(),
+                              retention_seconds=600, max_payload_bytes=4096)
+    vault.initialize()
+    run_id = "f" * 32
+    vault.put(run_id=run_id, kind="input", plaintext="PRIVATE_DIRECT_CHAT_PROMPT")
+    assert vault.append(run_id=run_id, kind="output", plaintext="PRIVATE_") == 8
+    assert vault.append(run_id=run_id, kind="output", plaintext="DIRECT_CHAT_ANSWER") == 26
+    assert vault.get(run_id=run_id, kind="output") == "PRIVATE_DIRECT_CHAT_ANSWER"
+    with pytest.raises(AgentPayloadError, match="byte limit"):
+        vault.append(run_id=run_id, kind="output", plaintext="x" * 5000)
+    stored = b"".join(item.read_bytes() for item in tmp_path.iterdir() if item.is_file())
+    assert b"PRIVATE_DIRECT_CHAT_PROMPT" not in stored
+    assert b"PRIVATE_DIRECT_CHAT_ANSWER" not in stored
+
+
+def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp_path):
+    calls = []
+    answer = "Durable answer: восстановление работает."
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            calls.append(json.loads(request.content))
+            frames = [
+                {"id": "chunk-1", "model": MODEL, "choices": [{"index": 0, "delta": {"content": answer[:16]}, "finish_reason": None}]},
+                {"id": "chunk-2", "model": MODEL, "choices": [{"index": 0, "delta": {"content": answer[16:]}, "finish_reason": None}]},
+            ]
+            content = "".join("data: " + json.dumps(frame, ensure_ascii=False) + "\n\n" for frame in frames) + "data: [DONE]\n\n"
+            return httpx.Response(200, headers={"content-type": "text/event-stream"},
+                                  stream=AsyncBytes(content.encode("utf-8")))
+        return httpx.Response(404, json={})
+
+    db_path = tmp_path / "chat-turns.sqlite3"
+    config = make_settings(db_path)
+    turn_id = "1" * 32
+    body = {
+        "chat_id": "chat-opaque-1",
+        "turn_id": turn_id,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "PRIVATE_DIRECT_CHAT_PROMPT"}], "stream": True},
+    }
+    headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
+    with TestClient(create_app(config, transport=httpx.MockTransport(handler))) as client:
+        unauthorized = client.post("/v1/chat/turns", json=body)
+        assert unauthorized.status_code == 401
+
+        started = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert started.status_code == 202, started.text
+        assert started.json()["turn_id"] == turn_id
+        assert started.headers["cache-control"] == "no-store"
+
+        stream = client.get(
+            f"/v1/chat/turns/{turn_id}/stream?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream"},
+        )
+        assert stream.status_code == 200
+        assert answer in stream.text
+        assert "data: [DONE]" in stream.text
+        assert stream.headers["cache-control"] == "no-store"
+
+        replay = client.get(
+            f"/v1/chat/turns/{turn_id}/events?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        assert replay.status_code == 200
+        event_seqs = [item["event_seq"] for item in replay.json()["events"]]
+        assert event_seqs == sorted(set(event_seqs))
+        assert replay.json()["state"] == "succeeded"
+
+        cursor = replay.json()["events"][1]["event_seq"]
+        resumed = client.get(
+            f"/v1/chat/turns/{turn_id}/stream?after_event_seq={cursor}",
+            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream"},
+        )
+        assert answer in resumed.text
+
+        duplicate = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert duplicate.status_code == 202
+        assert duplicate.json()["turn_id"] == turn_id
+        assert len(calls) == 1
+
+        changed = json.loads(json.dumps(body))
+        changed["request"]["messages"][0]["content"] = "DIFFERENT_PROMPT"
+        conflict = client.post("/v1/chat/turns", headers=headers, json=changed)
+        assert conflict.status_code == 409
+        assert conflict.json()["error"]["code"] == "idempotency_conflict"
+
+    stored = b"".join(item.read_bytes() for item in tmp_path.iterdir() if item.is_file())
+    assert b"PRIVATE_DIRECT_CHAT_PROMPT" not in stored
+    assert answer.encode("utf-8") not in stored
+
+
+def test_durable_direct_chat_rejects_tool_requests_and_can_be_disabled(tmp_path):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        if request.url.path == "/v1/chat/completions":
+            calls += 1
+        return httpx.Response(404, json={})
+
+    with TestClient(create_app(make_settings(tmp_path / "disabled.sqlite3", chat_turns_enabled=False),
+                               transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/chat/turns", headers={"Authorization": f"Bearer {API_KEY}"}, json={})
+        assert response.status_code == 503
+
+    turn_id = "2" * 32
+    body = {
+        "chat_id": "chat-tool",
+        "turn_id": turn_id,
+        "request": {
+            "model": MODEL,
+            "messages": [{"role": "user", "content": "do a tool"}],
+            "tools": [{"type": "function", "function": {"name": "shell", "parameters": {"type": "object"}}}],
+        },
+    }
+    with TestClient(create_app(make_settings(tmp_path / "enabled.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        response = client.post(
+            "/v1/chat/turns",
+            headers={"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id},
+            json=body,
+        )
+    assert response.status_code == 400
+    assert calls == 0

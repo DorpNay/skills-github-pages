@@ -1,6 +1,6 @@
 # aLandi Lite Gateway
 
-Минимальный аутентифицированный шлюз между статическим сайтом и частной Ollama. Он не исполняет tools, не читает произвольные URL, не сохраняет prompts и не включает агентный runtime.
+Минимальный аутентифицированный шлюз между статическим сайтом и частной Ollama. Он не исполняет произвольные tools и не читает произвольные URL. Сырые prompts не попадают в логи или event metadata; Direct Chat хранит содержимое только зашифрованным в локальном payload vault. AgentRun worker остаётся отдельной opt-in возможностью.
 
 ## Возможности
 
@@ -128,3 +128,18 @@ This is still an opt-in code path. Install the exact model tag locally before co
 - После падения процесс возобновляет задачу после истечения lease. Если encrypted input недоступен, run переводится в needs_human. Output сохраняется до завершения task, поэтому повторный worker может завершить run без второго model call.
 - CI использует MockTransport; это не проверка реальной Ollama-модели, VPS, ключевого backup/restore или браузерной панели. Не включать флаг на production до отдельного host acceptance test.
 
+
+
+## Durable Direct Chat turns
+
+ALANDI_CHAT_TURNS_ENABLED defaults to true only when a safe ALANDI_API_KEY (32+ characters) is configured. Set it to false to disable the feature. Direct no-tool text turns use:
+
+- POST /v1/chat/turns with chat_id, stable hexadecimal turn_id, Idempotency-Key, and the ordinary OpenAI-compatible request payload;
+- GET /v1/chat/turns/{turn_id} for state, GET .../events?after_event_seq=N for the append-only journal, and GET .../stream?after_event_seq=N for OpenAI-compatible SSE replay;
+- DELETE /v1/chat/turns/{turn_id} to cancel the upstream generation.
+
+Direct turns use scope_kind=conversation, origin=direct_chat, and the existing agent_run_events sequence. They have no AgentRun tasks, so the specialist worker cannot claim or execute them. One active direct turn per chat is enforced inside the SQLite write transaction. Reusing an idempotency key with the same request returns the same turn; a changed request or a second active turn is a 409.
+
+Prompts and streamed output are encrypted with Fernet in the existing agent_run_payloads table. The key is stored beside the configured SQLite database as <database path>.chat-encryption.key, created atomically with mode 0600; keep that key and the database together in owner-controlled backups. A missing/corrupt key is a fail-closed error and is never silently regenerated. Retention follows ALANDI_AGENT_RUNS_RETENTION_SECONDS; payloads are pruned while event metadata remains content-free. After a Gateway restart, active turns are fenced as turn_interrupted and are not silently sent to the model a second time. A browser reconnect can replay the stored partial response using its event cursor; the user explicitly retries an interrupted turn.
+
+The route accepts text-only direct turns without tools. Research/tool/AgentRun requests continue to use their explicit lifecycle and the existing /v1/chat/completions compatibility route.
