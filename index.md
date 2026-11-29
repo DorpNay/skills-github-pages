@@ -2673,6 +2673,7 @@ permalink: /
         }
         const content = document.createElement('div');
         content.dataset.messageContent = 'true';
+        if (message.streaming) content.setAttribute('aria-live', 'off');
         content.innerHTML = safeMarkdown(message.content || '');
         bubble.appendChild(content);
         if (message.streaming || message.interrupted) {
@@ -6274,7 +6275,10 @@ let agentRuntimeRefreshPromise = null;
         if (response.ok) {
           const contentType = response.headers.get('content-type') || '';
           if (onDelta && contentType.toLowerCase().includes('text/event-stream')) {
-            return await readChatCompletionStream(response, signal, onDelta);
+            const streamed = await readChatCompletionStream(response, signal, onDelta);
+            const cacheStatus = response.headers.get('X-AI-Cache');
+            if (cacheStatus) Object.defineProperty(streamed, '__alCacheStatus', { value: cacheStatus, enumerable: false });
+            return streamed;
           }
           try {
             const payload = await response.json();
@@ -6980,9 +6984,11 @@ let agentRuntimeRefreshPromise = null;
           data = await requestChatCompletion(body, signal, round === 0 ? 'Основной ответ' : 'Продолжение после инструмента', streamDirect ? (delta => {
             streamPreview.content = (streamPreview.content === ' ' ? '' : streamPreview.content) + delta;
             const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
+            const box = $('chatBox');
+            const stickToLatest = box.scrollHeight - box.scrollTop - box.clientHeight < 96;
             const content = row?.querySelector('[data-message-content="true"]');
-            if (content) content.innerHTML = safeMarkdown(streamPreview.content);
-            $('chatBox').scrollTop = $('chatBox').scrollHeight;
+            if (content) content.textContent = streamPreview.content;
+            if (stickToLatest) box.scrollTop = box.scrollHeight;
           }) : null);
         } catch (error) {
           if (streamPreview) {
@@ -7002,7 +7008,17 @@ let agentRuntimeRefreshPromise = null;
           throw error;
         }
         const message = data?.choices?.[0]?.message;
-        if (!message) throw new Error('API не вернул сообщение модели. Проверьте выбранную модель и совместимость endpoint.');
+        if (!message) {
+          if (streamPreview) {
+            const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
+            row?.remove();
+            const english = getUiLanguage() === 'en';
+            chat.messages.push({ role: 'assistant', content: streamPreview.content.trim() || (english ? 'The model returned no final message.' : 'Модель не вернула итоговое сообщение.'), error: true, interrupted: true });
+            updateState([...chats]);
+            const error = new Error('stream_missing_final_message'); error.partialPreserved = true; throw error;
+          }
+          throw new Error('API не вернул сообщение модели. Проверьте выбранную модель и совместимость endpoint.');
+        }
         const returnedToolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
         const overflowToolCalls = Math.max(0, returnedToolCalls.length - MAX_TOOL_CALLS_PER_RESPONSE);
         const toolCalls = returnedToolCalls.slice(0, MAX_TOOL_CALLS_PER_RESPONSE).map((call, index) => ({
