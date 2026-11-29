@@ -1,8 +1,15 @@
 {
   "schema_version": 1,
-  "id": "alandi-offline-core-pack",
+  "id": "alandi-offline-core-support-assets",
   "updated_on": "2026-11-29",
-  "purpose": "Owner-downloadable verified aLandi runtime/model artifacts; binary payloads stay outside Git and Pages.",
+  "purpose": "Owner-downloadable auxiliary runtime/model assets for future Offline Core mini-edition; this is not the mini-edition and not a full aLandi installer.",
+  "bundle_role": "optional_support_assets_only",
+  "is_complete_offline_core": false,
+  "is_full_alandi_installer": false,
+  "single_archive": false,
+  "estimated_total_payload_bytes": 14154400000,
+  "target_product_spec": "docs/ALANDI_OFFLINE_CORE_PACK_RU.md",
+  "future_core_delivery": "one compact platform-appropriate archive downloaded/exported from Settings",
   "repository_policy": {
     "weights_in_git": false,
     "primary_model_owner_supplied": true,
