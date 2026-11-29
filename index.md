@@ -9114,18 +9114,20 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         showToast(language.startsWith("en") ? en : ru);
     }
     function directTurnAuthKey() {
-        const known = ["apiKey", "providerApiKey", "alandiApiKey", "gatewayApiKey", "token"];
-        for (const name of known) {
-            if (STORAGE && STORAGE[name]) {
-                const value = directTurnStorageValue(new RegExp("^" + name + "$", "i"));
-                if (value) return value;
-            }
+        try {
+            const gateway = getAlandiGatewayConfig();
+            return gateway && typeof gateway.key === "string" ? gateway.key : "";
+        } catch (_) {
+            return "";
         }
-        return directTurnStorageValue(/api.?key|provider.?key|gateway.?token/i);
     }
     function directTurnBaseMatches(baseUrl) {
-        const configured = directTurnStorageValue(/base.?url|api.?base/i).replace(/\/+$/, "");
-        return !configured || baseUrl === configured || baseUrl.startsWith(configured + "/");
+        try {
+            const gateway = getAlandiGatewayConfig();
+            return Boolean(gateway && gateway.baseUrl === baseUrl);
+        } catch (_) {
+            return false;
+        }
     }
     function directTurnJsonError(message, status, code) {
         return new Response(JSON.stringify({error: {message, code, type: "direct_chat_error"}}), {
