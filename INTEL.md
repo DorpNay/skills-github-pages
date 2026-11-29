@@ -2541,3 +2541,10 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Evidence:** SQLite's published benchmark shows that relative performance of BLOBs in-database versus separate files depends on size, workload and filesystem; its sample results favor separate files for larger objects, but they are not a VPS benchmark. WAL introduces companion files and checkpoint/backup considerations. `secure_delete` cannot guarantee removal from FTS shadow data, WAL, snapshots or external backups.
 - **Verdict: ADAPT.** Keep the existing scoped SQLite RAG database as the authority for document, permissions and lineage; keep multi-MiB originals/derived outputs in a private filesystem sidecar. Use opaque storage names, per-scope directories, restrictive permissions, hash validation on write/read and document-linked lifecycle. Avoid a second DB/object-store service/dependency.
 - **Limits:** Benchmark on the owner host; backup both `ALANDI_RAG_PATH` and its `.artifacts` directory. Application-level deletion is not forensic erasure and does not revoke bytes already copied into external snapshots/backups.
+
+
+## 2026-11-29 — AgentRun replay/reconnect client
+- **Primary sources:** FastAPI official docs — [Stream JSON Lines](https://fastapi.tiangolo.com/tutorial/stream-json-lines/), [custom streaming responses](https://fastapi.tiangolo.com/advanced/custom-response/), [Request API](https://fastapi.tiangolo.com/reference/request/).
+- **Evidence:** FastAPI documents typed streaming generators and cancellation checkpoints. The current Gateway already supports bounded GET pagination using a monotonic per-run `event_seq`; a client cursor is sufficient for the current interaction and avoids adding an unnecessary long-lived connection or another event service.
+- **Verdict: ADAPT.** Retain the existing SQLite journal and bounded GET paging; persist only a monotonic cursor plus a 20-item allowlisted event summary tail in the owning chat. Never store event metadata, prompts, outputs or payloads in browser history.
+- **Limits:** UI still uses short polling; cross-tab fan-out, subscription broker and generated typed client remain open.

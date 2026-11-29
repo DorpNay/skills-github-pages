@@ -1652,7 +1652,23 @@ permalink: /
             multiAgentEnabled: ['none','multi_step_evidence_report'].includes(item.deepResearchMethod) ? item.deepResearchMethod === 'multi_step_evidence_report' : item.multiAgentEnabled === true,
             agentRuntimeStrategy: ['single','team_review','coder_review'].includes(item.agentRuntimeStrategy) ? item.agentRuntimeStrategy : 'single',
             executionMode: ['direct','agent'].includes(item.executionMode) ? item.executionMode : 'direct',
-            ...(typeof item.activeAgentRunId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(item.activeAgentRunId) ? { activeAgentRunId: item.activeAgentRunId } : {}),
+            ...(typeof item.activeAgentRunId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(item.activeAgentRunId) ? {
+              activeAgentRunId: item.activeAgentRunId,
+              activeAgentRunLastEventSeq: Number.isSafeInteger(item.activeAgentRunLastEventSeq)
+                ? Math.max(0, Math.min(item.activeAgentRunLastEventSeq, Number.MAX_SAFE_INTEGER)) : 0,
+              activeAgentRunEventTail: (Array.isArray(item.activeAgentRunEventTail) ? item.activeAgentRunEventTail : [])
+                .filter(event => event && typeof event === 'object' && !Array.isArray(event)
+                  && Number.isSafeInteger(event.event_seq) && event.event_seq > 0
+                  && Number.isSafeInteger(event.event_id) && event.event_id > 0
+                  && ['run_created','task_enqueued','task_claimed','task_completed','task_failed',
+                    'task_cancelled','task_lease_expired','run_started','verification_started',
+                    'run_needs_human','run_succeeded','run_failed','run_cancelled'].includes(event.event_type)
+                  && Number.isFinite(event.occurred_at) && event.occurred_at > 0)
+                .slice(-20).map(event => ({
+                  event_seq: event.event_seq, event_id: event.event_id,
+                  event_type: event.event_type, occurred_at: event.occurred_at
+                }))
+            } : {}),
             ...(item.agentRunStatusSummary&&typeof item.agentRunStatusSummary.runId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(item.agentRunStatusSummary.runId)&&['succeeded','failed','cancelled','budget_exhausted','timed_out'].includes(item.agentRunStatusSummary.state)?{agentRunStatusSummary:{runId:item.agentRunStatusSummary.runId,state:item.agentRunStatusSummary.state,updatedAt:Number.isFinite(item.agentRunStatusSummary.updatedAt)?item.agentRunStatusSummary.updatedAt:0}}:{}),
             privateMemoryUsed: item.privateMemoryUsed === true,
             customSkillName: typeof item.customSkillName==='string'?item.customSkillName.slice(0,80):'',
@@ -4136,6 +4152,29 @@ permalink: /
       if (typeof chat.multiAgentEnabled !== 'boolean') { chat.multiAgentEnabled = chat.deepResearchMethod !== 'none'; changed = true; }
       if (!['direct','agent'].includes(chat.executionMode)) { chat.executionMode = 'direct'; changed = true; }
       if (Object.prototype.hasOwnProperty.call(chat,'activeAgentRunId') && (typeof chat.activeAgentRunId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(chat.activeAgentRunId))) { delete chat.activeAgentRunId; changed = true; }
+      if (!chat.activeAgentRunId) {
+        if (Object.prototype.hasOwnProperty.call(chat,'activeAgentRunLastEventSeq')) { delete chat.activeAgentRunLastEventSeq; changed = true; }
+        if (Object.prototype.hasOwnProperty.call(chat,'activeAgentRunEventTail')) { delete chat.activeAgentRunEventTail; changed = true; }
+      } else {
+        if (!Number.isSafeInteger(chat.activeAgentRunLastEventSeq) || chat.activeAgentRunLastEventSeq < 0) {
+          chat.activeAgentRunLastEventSeq = 0; changed = true;
+        }
+        const safeTail = (Array.isArray(chat.activeAgentRunEventTail) ? chat.activeAgentRunEventTail : [])
+          .filter(event => event && typeof event === 'object' && !Array.isArray(event)
+            && Number.isSafeInteger(event.event_seq) && event.event_seq > 0
+            && Number.isSafeInteger(event.event_id) && event.event_id > 0
+            && ['run_created','task_enqueued','task_claimed','task_completed','task_failed',
+              'task_cancelled','task_lease_expired','run_started','verification_started',
+              'run_needs_human','run_succeeded','run_failed','run_cancelled'].includes(event.event_type)
+            && Number.isFinite(event.occurred_at) && event.occurred_at > 0)
+          .slice(-20).map(event => ({
+            event_seq: event.event_seq, event_id: event.event_id,
+            event_type: event.event_type, occurred_at: event.occurred_at
+          }));
+        if (JSON.stringify(safeTail) !== JSON.stringify(chat.activeAgentRunEventTail || [])) {
+          chat.activeAgentRunEventTail = safeTail; changed = true;
+        }
+      }
       if (!VALID_AGENT_RUNTIME_STRATEGIES.has(chat.agentRuntimeStrategy)) { chat.agentRuntimeStrategy = 'single'; changed = true; }
       if (!VALID_SKILL_PRESETS.has(chat.skillPreset)) { chat.skillPreset = 'auto'; changed = true; }
       if(typeof chat.customSkillName!=='string') {chat.customSkillName='';changed=true;}
@@ -5298,7 +5337,10 @@ let agentRuntimeRefreshPromise = null;
       let config;
       try {config=getAlandiGatewayConfig();}
       catch(_){renderAgentRunChatStatus();return;}
-      const run={id:chat.activeAgentRunId,afterEventId:0,startedAt:Date.now(),origin:'chat',chatId:chat.id,chatEvents:[]};
+      const savedCursor=Number.isSafeInteger(chat.activeAgentRunLastEventSeq)&&chat.activeAgentRunLastEventSeq>=0
+        ? chat.activeAgentRunLastEventSeq : 0;
+      const savedTail=Array.isArray(chat.activeAgentRunEventTail)?chat.activeAgentRunEventTail.slice(-20):[];
+      const run={id:chat.activeAgentRunId,afterEventSeq:savedCursor,startedAt:Date.now(),origin:'chat',chatId:chat.id,chatEvents:savedTail};
       agentRuntimeActiveRun=run;
       agentRuntimePollController=new AbortController();
       renderAgentRunChatStatus(run);
@@ -5310,6 +5352,8 @@ let agentRuntimeRefreshPromise = null;
         if(!new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']).has(state))return;
         ownerChat.agentRunStatusSummary={runId:run.id,state,updatedAt:Date.now()};
         delete ownerChat.activeAgentRunId;
+        delete ownerChat.activeAgentRunLastEventSeq;
+        delete ownerChat.activeAgentRunEventTail;
         if(state==='succeeded'&&snapshot.output_available===true&&typeof snapshot.output==='string') {
           ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:'',stage:'agent-run',at:new Date().toISOString()}});
         } else {
@@ -5428,8 +5472,8 @@ let agentRuntimeRefreshPromise = null;
         if (eventPath) {
           const params = new URLSearchParams(queryText);
           const keys = [...params.keys()];
-          if (keys.length !== 2 || !keys.includes('after_event_id') || !keys.includes('limit')
-              || !/^\d{1,12}$/.test(params.get('after_event_id') || '') || params.get('limit') !== '100') {
+          if (keys.length !== 2 || !keys.includes('after_event_seq') || !keys.includes('limit')
+              || !/^\d{1,16}$/.test(params.get('after_event_seq') || '') || params.get('limit') !== '100') {
             throw new Error('agent-runtime-invalid-query');
           }
         } else if (queryText) throw new Error('agent-runtime-invalid-query');
@@ -5735,7 +5779,7 @@ let agentRuntimeRefreshPromise = null;
         if(typeof runId!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(runId))throw new Error('agent-runtime-invalid-run-id');
         agentRuntimePendingSubmission=null;
         acceptedRunId=runId;
-        agentRuntimeActiveRun={id:runId,afterEventId:0,startedAt:Date.now(),origin:options.origin==='chat'?'chat':'panel',chatId:chat.id};
+        agentRuntimeActiveRun={id:runId,afterEventSeq:0,startedAt:Date.now(),origin:options.origin==='chat'?'chat':'panel',chatId:chat.id,chatEvents:[]};
         agentRuntimePollController=new AbortController();
         $('agentRuntimeCancel').disabled=false;
         $('agentRuntimeStatus').textContent=agentRuntimeStatusText(created.run.state||'queued');
@@ -5789,15 +5833,41 @@ let agentRuntimeRefreshPromise = null;
       let latestSnapshot=null;
       try {
         while(Date.now()<deadline&&!signal.aborted&&agentRuntimeActiveRun?.id===run.id) {
-          const events=await agentRuntimeFetch(config,'/agent-runs/'+encodeURIComponent(run.id)+'/events?after_event_id='+run.afterEventId+'&limit=100',{signal});
+          const events=await agentRuntimeFetch(config,'/agent-runs/'+encodeURIComponent(run.id)+'/events?after_event_seq='+run.afterEventSeq+'&limit=100',{signal});
           if(Array.isArray(events.events)) {
             run.chatEvents=Array.isArray(run.chatEvents)?run.chatEvents:[];
-            const knownIds=new Set(run.chatEvents.map(event=>event.event_id));
-            for(const event of events.events)if(event&&Number.isInteger(event.event_id)&&!knownIds.has(event.event_id)){run.chatEvents.push(event);knownIds.add(event.event_id);}
+            const knownSequences=new Set(run.chatEvents.map(event=>event.event_seq));
+            for(const event of events.events) {
+              if(!event||!Number.isSafeInteger(event.event_seq)||event.event_seq<=0
+                  ||!Number.isSafeInteger(event.event_id)||event.event_id<=0
+                  ||!['run_created','task_enqueued','task_claimed','task_completed','task_failed',
+                    'task_cancelled','task_lease_expired','run_started','verification_started',
+                    'run_needs_human','run_succeeded','run_failed','run_cancelled'].includes(event.event_type)
+                  ||!Number.isFinite(event.occurred_at)||event.occurred_at<=0
+                  ||knownSequences.has(event.event_seq))continue;
+              run.chatEvents.push({
+                event_seq:event.event_seq,event_id:event.event_id,
+                event_type:event.event_type,occurred_at:event.occurred_at
+              });
+              knownSequences.add(event.event_seq);
+            }
             run.chatEvents=run.chatEvents.slice(-20);
             renderAgentRunChatEvents(run.chatEvents);
             renderAgentRuntimeEvents(events.events);
-            if(Number.isInteger(events.next_after_event_id))run.afterEventId=Math.max(run.afterEventId,events.next_after_event_id);
+            const previousCursor=run.afterEventSeq;
+            if(Number.isSafeInteger(events.next_after_event_seq)&&events.next_after_event_seq>=run.afterEventSeq)
+              run.afterEventSeq=events.next_after_event_seq;
+            if(run.origin==='chat'&&run.afterEventSeq>previousCursor) {
+              const ownerChat=chats.find(item=>item.id===run.chatId);
+              if(ownerChat?.activeAgentRunId===run.id) {
+                ownerChat.activeAgentRunLastEventSeq=run.afterEventSeq;
+                ownerChat.activeAgentRunEventTail=run.chatEvents.slice(-20).map(event=>({
+                  event_seq:event.event_seq,event_id:event.event_id,
+                  event_type:event.event_type,occurred_at:event.occurred_at
+                }));
+                persistChats();
+              }
+            }
           }
           const snapshot=await agentRuntimeFetch(config,'/agent-runs/'+encodeURIComponent(run.id),{signal});
           run.observationError=false;
@@ -5889,6 +5959,8 @@ let agentRuntimeRefreshPromise = null;
         if(chat?.activeAgentRunId===run.id) {
           chat.agentRunStatusSummary={runId:run.id,state:run.cancelResultState,updatedAt:Date.now()};
           delete chat.activeAgentRunId;
+          delete chat.activeAgentRunLastEventSeq;
+          delete chat.activeAgentRunEventTail;
           const output=run.cancelResultState==='succeeded'&&run.latestSnapshot?.output_available===true&&typeof run.latestSnapshot.output==='string'
             ? run.latestSnapshot.output.slice(0,65536) : agentRuntimeStatusText(run.cancelResultState);
           chat.messages.push({role:'assistant',content:output,providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:$('agentRuntimeModel').value,stage:'agent-run',at:new Date().toISOString()}});
@@ -7004,6 +7076,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             if(!new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']).has(state))return;
             ownerChat.agentRunStatusSummary={runId,state,updatedAt:Date.now()};
             delete ownerChat.activeAgentRunId;
+            delete ownerChat.activeAgentRunLastEventSeq;
+            delete ownerChat.activeAgentRunEventTail;
             if(state==='succeeded'&&snapshot.output_available===true&&typeof snapshot.output==='string') {
               ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:modelId,stage:'agent-run',at:new Date().toISOString()}});
             } else {

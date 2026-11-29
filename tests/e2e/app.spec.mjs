@@ -8167,3 +8167,84 @@ test('cross-provider POST requires fresh per-request consent before data transfe
   expect(prompts[0]).toMatch(/different provider|другой провайдер/i);
   expect(prompts.every(message => /one request only|одной отправки/i.test(message))).toBe(true);
 });
+
+
+test('AgentRun reconnect resumes from the per-run event sequence and persists no event payloads', async ({ page }) => {
+  const runId = 'run-reconnect-001';
+  const chatId = 'chat-reconnect-001';
+  const eventRequests = [];
+  const pageEvent = {
+    event_seq: 6, event_id: 19, event_type: 'task_completed', occurred_at: 1795944000,
+    metadata: { private_sentinel: 'MUST_NOT_PERSIST_EVENT_METADATA' },
+    prompt: 'MUST_NOT_PERSIST_EVENT_PROMPT', output: 'MUST_NOT_PERSIST_EVENT_OUTPUT'
+  };
+  await page.route('http://127.0.0.1:9000/v1/agent-runs/' + runId + '/events**', async route => {
+    const url = new URL(route.request().url());
+    eventRequests.push({
+      after: url.searchParams.get('after_event_seq'),
+      legacy: url.searchParams.get('after_event_id')
+    });
+    const cursor = Number(url.searchParams.get('after_event_seq') || 0);
+    const events = cursor < 6 ? [pageEvent] : [];
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        run_id: runId, events, last_event_seq: 6,
+        next_after_event_seq: events.length ? 6 : cursor,
+        next_after_event_id: events.length ? 19 : 19,
+        state: 'running'
+      })
+    });
+  });
+  await page.route('http://127.0.0.1:9000/v1/agent-runs/' + runId, async route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({
+      run: { run_id: runId, state: 'running', created_at: 1795943900, last_event_seq: 6 },
+      tasks: [], events: [], last_event_seq: 6, output: null,
+      output_available: false, output_expired: false
+    })
+  }));
+
+  await page.addInitScript(({ runId, chatId }) => {
+    if (sessionStorage.getItem('agent-run-reconnect-seeded') === '1') return;
+    localStorage.clear();
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:9000/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-agent-run-key');
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: chatId, title: 'Reconnect regression', messages: [],
+      activeAgentRunId: runId, activeAgentRunLastEventSeq: 5,
+      activeAgentRunEventTail: [{
+        event_seq: 5, event_id: 18, event_type: 'run_started', occurred_at: 1795943990
+      }]
+    }]));
+    localStorage.setItem('ai_current_chat_v87', chatId);
+    sessionStorage.setItem('agent-run-reconnect-seeded', '1');
+  }, { runId, chatId });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => eventRequests.length).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats[0]?.activeAgentRunLastEventSeq;
+  })).toBe(6);
+
+  const persisted = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return {
+      cursor: chats[0]?.activeAgentRunLastEventSeq,
+      tail: chats[0]?.activeAgentRunEventTail
+    };
+  });
+  expect(persisted.cursor).toBe(6);
+  expect(persisted.tail).toEqual([
+    { event_seq: 5, event_id: 18, event_type: 'run_started', occurred_at: 1795943990 },
+    { event_seq: 6, event_id: 19, event_type: 'task_completed', occurred_at: 1795944000 }
+  ]);
+  expect(JSON.stringify(persisted)).not.toContain('MUST_NOT_PERSIST_EVENT');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => eventRequests.some(item => item.after === '6')).toBe(true);
+  expect(eventRequests.every(item => item.legacy === null)).toBe(true);
+  await expect(page.locator('#agentRunChatStatus')).toBeVisible();
+  await expect(page.locator('#agentRunChatEvents')).toContainText(/Задача завершена|Task completed/);
+});
