@@ -61,9 +61,17 @@ def test_manifest_pins_downloadable_artifacts_and_excludes_primary_model() -> No
     total = sum(item.get("size_bytes", 0) for package in downloadable for item in package.get("files", []))
     assert total == manifest["expected_download_bytes"]
     for package in downloadable:
-        for item in package.get("files", []):
-            assert item.get("size_bytes", 0) > 0
-            assert item.get("sha256") or item.get("git_blob_sha1")
+        files = package.get("files", [])
+        if files:
+            for item in files:
+                assert item.get("size_bytes", 0) > 0
+                assert item.get("sha256") or item.get("git_blob_sha1")
+        else:
+            assert package.get("estimated_download_bytes", 0) > 0
+            assert package.get("required_paths")
+    exact_bytes, estimated_bytes = MODULE.cache_size_budget(downloadable)
+    assert exact_bytes == manifest["expected_download_bytes"]
+    assert estimated_bytes == manifest["expected_estimated_snapshot_download_bytes"]
 
 
 def test_download_cli_dry_run_is_offline_and_succeeds() -> None:
@@ -75,6 +83,8 @@ def test_download_cli_dry_run_is_offline_and_succeeds() -> None:
     )
     assert result.returncode == 0, result.stderr
     assert "6033970026" in result.stdout
+    assert "2800000000" in result.stdout
+    assert "qwen3_tts_voice_clone_06b" in result.stdout
     assert "qwen35_uncensored_main" not in result.stdout
     assert "qwen35_4b_base_reference" in result.stdout
     assert "qwen3_embedding_06b_ollama" in result.stdout
@@ -341,3 +351,16 @@ def test_download_url_rejects_symlinked_partial_path(tmp_path: Path, monkeypatch
     assert outside.read_bytes() == b"do-not-touch"
     assert not target.exists()
 
+
+
+def test_snapshot_estimate_is_included_in_free_space_preflight() -> None:
+    packages = [{
+        "id": "snapshot",
+        "source": "huggingface",
+        "files": [{"size_bytes": 1000}],
+        "estimated_download_bytes": 2800,
+    }]
+    exact_bytes, estimated_bytes = MODULE.cache_size_budget(packages)
+    assert exact_bytes == 1000
+    assert estimated_bytes == 2800
+    assert MODULE.required_free_bytes(exact_bytes + estimated_bytes) > exact_bytes + estimated_bytes

@@ -382,3 +382,14 @@ artifacts:
     sha256: null
     ship: false
     status: "version_pinned_not_installed"
+
+  - id: qwen3-tts-12hz-0-6b-base-voice-clone
+    kind: tts_voice_clone_model_weights
+    upstream: "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+    source_version: "5d83992436eae1d760afd27aff78a71d676296fc; official Base snapshot; model card size 2.52 GB"
+    license_spdx: "Apache-2.0"
+    commercial_use: "model card declares Apache-2.0; voice/sample provenance and deployment consent remain separate owner requirements"
+    sha256: null
+    ship: false
+    status: "pinned_for_evaluation_acquisition_not_activated"
+    notes: "10 model languages including Russian; no Thai in the listed set. The model card demonstrates 3-second reference-voice cloning and its example loads CUDA/BF16. The pinned Actions snapshot will generate a SHA-256 inventory at acquisition; target hardware, inference quality, memory, streaming latency and aLandi adapter remain unverified. Never upload the owner's private voice samples or activate cloning without explicit consent."

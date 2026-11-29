@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-11-13",
+  "updated_on": "2026-11-29",
   "purpose": "Pinned aLandi model/runtime artifacts for local evaluation and later VPS installation. Model binaries are never committed to the GitHub Pages source repository.",
   "repository_policy": {
     "store_weights_in_git": false,
@@ -325,8 +325,37 @@
         }
       ],
       "notes": "Official Piper 1.8.0 wheel for Linux x86_64; install only after target architecture/ABI confirmation and GPL distribution review."
+    },
+    {
+      "id": "qwen3_tts_voice_clone_06b",
+      "role": "voice_clone_evaluation_candidate",
+      "source": "huggingface",
+      "repo_id": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+      "revision": "5d83992436eae1d760afd27aff78a71d676296fc",
+      "license": "Apache-2.0",
+      "estimated_download_bytes": 2800000000,
+      "download": true,
+      "allow_patterns": [
+        "README.md",
+        "*.json",
+        "*.safetensors",
+        "speech_tokenizer/*"
+      ],
+      "required_paths": [
+        "config.json",
+        "generation_config.json",
+        "model.safetensors",
+        "preprocessor_config.json",
+        "tokenizer_config.json",
+        "speech_tokenizer/config.json",
+        "speech_tokenizer/configuration.json",
+        "speech_tokenizer/model.safetensors",
+        "speech_tokenizer/preprocessor_config.json"
+      ],
+      "notes": "Optional P6 voice-cloning evaluation candidate only. The pinned official snapshot is listed as 2.52 GB and supports 10 languages including Russian; the model card demonstrates 3-second reference-voice cloning. Reserve 2.8 GB for download and staging. Upstream quickstart uses CUDA; no CPU/target-host fit or aLandi runtime adapter is verified. Do not activate by default. Personal voice samples must stay local and require the owner's explicit consent."
     }
   ],
   "expected_ollama_reference_bytes_estimate": 3939000000,
-  "expected_total_with_ollama_reference_estimate": 9972970026
+  "expected_total_with_ollama_reference_estimate": 12772970026,
+  "expected_estimated_snapshot_download_bytes": 2800000000
 }

@@ -45,6 +45,19 @@ def destination(root: Path, package_id: str, relative: str) -> Path:
     return target
 
 
+def cache_size_budget(packages: list[dict[str, Any]]) -> tuple[int, int]:
+    """Return exact pinned file bytes and additional immutable-snapshot estimates."""
+    exact_bytes = sum(
+        item.get("size_bytes", 0)
+        for package in packages if package["source"] != "ollama_cli"
+        for item in package.get("files", [])
+    )
+    estimated_snapshot_bytes = sum(
+        package.get("estimated_download_bytes", 0)
+        for package in packages if package["source"] != "ollama_cli"
+    )
+    return exact_bytes, estimated_snapshot_bytes
+
 def required_free_bytes(payload_bytes: int) -> int:
     """Return payload size plus a bounded disk-safety margin."""
     if payload_bytes <= 0:
@@ -336,27 +349,28 @@ def main() -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
-    exact_cache_bytes = sum(
-        item.get("size_bytes", 0)
-        for package in packages if package["source"] != "ollama_cli"
-        for item in package.get("files", [])
-    )
+    exact_cache_bytes, estimated_snapshot_bytes = cache_size_budget(packages)
+    planned_cache_bytes = exact_cache_bytes + estimated_snapshot_bytes
     ollama_estimate = sum(
         package.get("estimated_size_bytes", 0)
         for package in packages if package["source"] == "ollama_cli"
     )
     print(
         f"Packages: {len(packages)}; exact external-cache payload bytes: {exact_cache_bytes}; "
-        f"additional Ollama model estimate: {ollama_estimate}; cache: {cache_root}"
+        f"additional snapshot estimate: {estimated_snapshot_bytes}; "
+        f"planned cache bytes: {planned_cache_bytes}; additional Ollama model estimate: {ollama_estimate}; "
+        f"cache: {cache_root}"
     )
     if args.dry_run:
         for package in packages:
-            print(f"- {package['id']} [{package['source']}]")
+            estimate = package.get("estimated_download_bytes", 0)
+            detail = f"; estimated snapshot bytes: {estimate}" if estimate else ""
+            print(f"- {package['id']} [{package['source']}]{detail}")
         return 0
 
     cache_root.mkdir(parents=True, exist_ok=True)
-    if not args.verify_only and exact_cache_bytes:
-        required = required_free_bytes(exact_cache_bytes)
+    if not args.verify_only and planned_cache_bytes:
+        required = required_free_bytes(planned_cache_bytes)
         free = shutil.disk_usage(cache_root).free
         if free < required:
             print(
