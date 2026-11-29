@@ -1,44 +1,44 @@
 # aLandi — NOW / checkpoint для немедленного продолжения
 
 Срез: 2026-11-29 · repo `DorpNay/skills-github-pages` · branch `main`
-Code HEAD на момент snapshot: `69890ce1a71d0b747dfbe3965c950a2ffd3d1851`
-NOW обновляется отдельным docs-only commit; перед любыми изменениями всегда получить точный live `main`.
-Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · внешние источники/лицензии: `INTEL.md`.
+Последний code-bearing SHA: `2d411d42a754a567b7c1a24a5ec6ce4099912453`.
+Перед правками подтвердить live `main`, exact checks, PR/issues; этот checkpoint может быть впереди отдельным docs-only commit.
+Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источники/лицензии: `INTEL.md`.
 
 ## Owner gates и инварианты
 - Main-first, exact parent + CAS fast-forward; без force-push/rebase/reset.
-- Не merge/close PR, не делать destructive delete, не deploy/manual deploy Pages, не менять Pages workflow/settings, DNS/Tunnel/host/firewall/secrets/permissions, billing без отдельного узкого approval.
-- Pages auto-publish защищён; обычный main commit может запустить штатный build.
-- Direct chat — default. Нет silent provider/model fallback, private prompt/file/voice transfer или hidden-reasoning storage.
-- Самую большую основную чат-модель предоставляет владелец; не скачивать. Никакие тяжёлые/private/unlicensed веса не хранить в Git/Pages.
-- VERIFIED только по exact SHA + environment; CI, Pages, server/model и device — разные среды.
+- Без отдельного узкого approval: не merge/close PR, destructive delete/branch, deploy/manual Pages deploy, Pages workflow/settings, DNS/Tunnel/host/firewall/secrets/permissions, billing.
+- Pages auto-publish защищён; обычный main commit может вызвать штатный build.
+- Direct chat — default; нет silent provider/model fallback, private prompt/file/voice transfer или hidden-reasoning storage.
+- Самую большую основную чат-модель предоставляет владелец; не скачивать. Не хранить private/heavy/unlicensed weights в Git/Pages.
+- VERIFIED только на exact SHA + named environment; CI, Pages, live browser, server/model и device — разные факты.
 
-## Срез реализации
-- P0/P1: root UI и RU/EN продолжают развиваться; aCodingi partial, aNoteBooki удерживается на полезном стабильном базисе.
-- P2/P7: direct chat и per-request alternate-route consent/retry safeguards сохранены.
-- P3 PARTIAL: AgentRun journal/tasks существуют. Commit `ae28138e` добавил RU/EN accessible progress meter из persisted Gateway states (settled/leased/queued/failed/cancelled/unknown); не использует model-generated percentages. Replay across tabs, graph view, durable approvals, sandboxed execution и независимые production subagents остаются открытыми.
-- P4 PARTIAL: Source Vault staged scoped import и SHA-256 существуют. Commit `ec94523b` добавил default-off local LibreOffice Office-to-PDF endpoint + explicit pre-upload UI action; `78edd832` выровнял capability test. Commit `69890ce1` добавил content-addressed Artifact ID, schema v1, kind/timestamp, parent Artifact ID и typed derivation metadata для Office→PDF; Source Vault показывает lineage. Durable jobs, original-byte retention, unified Library/versioning и Collabora/WOPI editor открыты.
-- P5 PARTIAL: `docs/ALANDI_OFFLINE_CORE_PACK_RU.md` и Actions builder формируют bootstrap, helpers/server-runtime и runtime/speech. Загрузка и checksum ≠ установка, offline closure, parity или host readiness.
-- P6 EXPERIMENTAL: Qwen3-TTS 0.6B Base pinned in `models/artifacts.manifest.json` as a voice-cloning candidate. No aLandi voice-profile UI/storage, cloning API, RU/EN/TH/device latency proof or barge-in acceptance. Qwen lists RU but not TH; LFM3-Omni is a dialog-runtime candidate, not the clone model.
-- P8 OWNER GATE: production host, DNS/Tunnel, secrets, billing, permissions and manual deployment untouched.
+## Реализация и приоритеты
+- P0/P1: root UI и RU/EN продолжаются; aCodingi partial, aNoteBooki можно удерживать на стабильном полезном основании.
+- P2/P7: direct chat, scope safeguards и явное per-request consent для альтернативного маршрута сохранены.
+- P3 PARTIAL: AgentRun journal/tasks и RU/EN accessible progress meter показывают persisted states; replay/resume cursor across tabs, graph, durable approvals, sandbox и независимые production subagents остаются открытыми. Следующий P3 срез — replay/reconnect поверх существующего event journal; не строить второй event store.
+- P4 PARTIAL: Project Source Vault поддерживает tab-memory staging, explicit confirmation, SHA-256 Artifact IDs и typed derivation lineage. LibreOffice Office→PDF остаётся default-off. На code SHA выше: Gateway принимает и валидирует ArtifactRecord, хранит оригинал/производный файл в приватном sidecar `<ALANDI_RAG_PATH>.artifacts/`, SQLite остаётся scope/metadata/lineage index. Authenticated scoped PUT/GET проверяют SHA-256; каталог показывает реальные копии; reingest с изменившейся lineage и delete документа удаляют связанные файлы. UI сохраняет исходный Office File и PDF, карточка предлагает скачать каждую копию, upload failure компенсируется удалением новой записи. Backend tests покрывают source + converted round-trip, scope, integrity и cleanup; E2E утверждает отправку обоих файлов. Это не durable conversion queue, не multi-hop universal converter, не полная File Library version history и не Word/Excel/WOPI editor.
+- P4 OPEN: дополнительные форматы/OCR/URL capture, ingestion hardening golden eval, RAG hybrid, Notebook lifecycle/restore, backup retention и deletion policy, unified ArtifactRecord для chat/Notebook/AgentRun outputs.
+- P5 PARTIAL: Offline Core pack workflow уже формирует bootstrap, helpers/server-runtime и runtime/speech наборы. Пользовательский запрос уточнён: к финалу собрать **всё нужное для полного развёртывания и работы** в понятные скачиваемые пакеты из собственного репозитория, включая инфраструктуру/runtime/helpers/voice assets/installer/config samples/docs/checksums/licenses; исключение — крупнейшая основная модель, которую предоставляет владелец. Существующие архивы старые и не считать финальным комплектом; загрузка ≠ offline closure/установка/host readiness. Нужна короткая последовательная инструкция владельцу.
+- P6 EXPERIMENTAL: Qwen3-TTS 0.6B Base pinned as voice-cloning candidate; voice-profile UI/storage, cloning API, RU/EN/TH and device-latency proof remain open. LFM3-Omni — dialog runtime candidate, not clone model.
+- P8 OWNER GATE: live host, DNS/Tunnel, secrets, billing, permissions and manual deployment untouched.
 
-## Source decisions
-- `INTEL.md` has current upstream/license/verdict notes for LifeOS, herdr, Freebuff, Maxun, LibreOffice/Collabora, Coolify, Zoetrope, WanGP, LFM3-Omni, Chatterbox and Qwen3-TTS.
-- LifeOS/herdr/Zoetrope: INSPIRE; Freebuff: INSPIRE only, no private data; Maxun AGPL: no core embed; LibreOffice: local PDF conversion ADAPT, full WOPI editor DEFER; Coolify: INSPIRE ops; WanGP paid/hosted embed: REJECT; Chatterbox archived: DEFER; Qwen3-TTS: ADAPT evaluation.
-- Qwen speech tokenizer is already in the pinned model snapshot; do not download a duplicate tokenizer repository.
+## Source verdicts
+- `INTEL.md` содержит версии/лицензии/риски для LifeOS, herdr, Freebuff, Maxun, LibreOffice/Collabora, Coolify, Zoetrope, WanGP, LFM3-Omni, Chatterbox и Qwen3-TTS.
+- LifeOS/herdr/Zoetrope: INSPIRE; Freebuff: INSPIRE без передачи private data; Maxun AGPL: no core embed; LibreOffice: local conversion ADAPT, full WOPI DEFER; Coolify: INSPIRE ops; WanGP hosted/paid embed REJECT; Chatterbox DEFER; Qwen3-TTS ADAPT evaluation.
+- SQLite official docs reviewed; verdict ADAPT: existing scoped SQLite index + private file sidecar for large binaries. No second DB/service. Backup must include DB + sidecar; app deletion is not forensic erase. Target VPS benchmark remains open.
+- Qwen speech tokenizer already exists in pinned model snapshot; do not download a duplicate tokenizer repository.
 
-## Exact queues and checks
+## Очереди и проверки
 - Open PR #195, PR #187 and issue #111 remain untouched.
-- Gateway Lite run `46239439809` on `78edd832`: Python 3.12/3.13/3.14 all SUCCESS.
-- Pages run `46239673805` on `ae28138e`: SUCCESS.
-- Graphify run `46239674203` on `ae28138e`: SUCCESS.
-- Independent Quality run `46239674282` on `ae28138e`: Security, Context and Integrity sentinels SUCCESS; Chromium, root-app smoke and Jekyll were IN_PROGRESS at last poll. Do not claim browser VERIFIED until final result.
-- New Offline Core pack run `46239515766` on `9c1d9b1`: resolver and bootstrap/manifest job SUCCESS; bootstrap artifact 87 KB and helpers/server-runtime artifact 5.12 GB are ready; ASR/TTS/voice artifact still IN_PROGRESS at last poll.
-- Previous pack run `46239022113` completed three artifacts (bootstrap 84 KB, helpers 5.12 GB, runtime/speech 8.57 GB); its bootstrap predates the Office addition. Both pack runs have artifacts with 90-day expiry.
-- Agent Relay manual inbox/search found no shared session; no parallel agent work was claimed.
+- Lite Gateway run `46241995584` on `2d411d42`: Python 3.12 and 3.14 SUCCESS; Python 3.13 IN_PROGRESS at snapshot.
+- Pages run `46241995133` on `2d411d42`: IN_PROGRESS at snapshot.
+- Graphify run `46241995612` on `2d411d42`: IN_PROGRESS at snapshot.
+- Independent Quality run `46241935651` on prior E2E SHA `4627b28`: Security, Integrity, Context sentinels SUCCESS; Chromium, root-app smoke and Jekyll IN_PROGRESS. Not exact latest SHA; browser VERIFIED not claimed.
+- The initial binary-storage CI exposed a corrupted regex, catalog connection lifetime and v2 schema expectation; they were corrected by subsequent forward commits, and schema regression now expects v4. Do not infer green on the latest SHA until current matrix completes.
+- Agent Relay inbox/search found no shared session; no parallel agent work claimed.
 
-## Latest implementation
-- `69890ce1`: Project Source Vault now records stable content-addressed Artifact IDs and typed parent/derivation metadata for converted documents; regression asserts source/output hash linkage. Exact-head Actions are running/queued. This is metadata provenance, not durable original-binary storage.
-
-## Next
-Continue P4 immutable original/derived binary persistence with scope-aware retention/deletion, then wire the shared ArtifactRecord into chat/Notebook/AgentRun outputs. Continue P3 replay/reconnect UI over the existing AgentRun event journal; do not introduce a second event store. Keep the three-part Offline Core acquisition set as the single owner download handoff; it is split because a single artifact would exceed practical GitHub artifact limits.
+## Следующий ход
+1. Close latest exact-SHA Gateway/Pages/Graphify/Quality checks and fix only real failures; then update this checkpoint.
+2. Continue P3 event replay/reconnect over current journal.
+3. Complete P4 source lifecycle/retention and shared ArtifactRecord; then assemble the complete owner-downloadable P5 deployment pack and exact deployment runbook. No manual deploy.
