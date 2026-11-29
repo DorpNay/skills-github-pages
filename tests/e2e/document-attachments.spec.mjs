@@ -157,3 +157,67 @@ test('oversized document is rejected from the Gateway format limit before upload
   await expect(page.locator('#toast')).toContainText('Файл превышает лимит Gateway');
   expect(extractionRequests).toBe(0);
 });
+
+
+test('Project Sources stages multiple files locally and requires explicit confirmation before Gateway upload', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'e2e-local-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ documents: { extraction: true }, rag: { enabled: true } })
+  }));
+  await page.route('https://api.example.test/v1/rag/documents**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ count: 0, documents: [] })
+  }));
+  let uploadRequests = 0;
+  await page.route('https://api.example.test/v1/documents/extract**', async route => {
+    uploadRequests += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'unexpected before confirmation' }) });
+  });
+  await page.route('https://api.example.test/v1/rag/ingest', async route => {
+    uploadRequests += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
+  await page.locator('[data-action="toggle-sidebar"]').click();
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Staged source project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  const projectId = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').find(project => project.name === 'Staged source project')?.id || '');
+  expect(projectId).not.toBe('');
+  const sidebar = page.locator('#sidebar');
+  if (await sidebar.evaluate(element => element.classList.contains('-translate-x-full'))) await page.locator('[data-action="toggle-sidebar"]').click();
+  const navigation = page.locator('#projectNavigationList');
+  if (await navigation.evaluate(element => element.classList.contains('hidden'))) await page.locator('#projectNavToggle').click();
+  const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="' + projectId + '"]');
+  await row.locator('summary').click();
+  await row.locator('[data-action="open-project-settings"]').click();
+  await expect(page.locator('#projectSettingsModal')).toBeVisible();
+  await page.locator('#projectSourcesDetails > summary').click();
+  await page.locator('#projectSourceFileInput').setInputFiles([
+    { name: 'alpha.txt', mimeType: 'text/plain', buffer: Buffer.from('alpha source text') },
+    { name: 'beta.md', mimeType: 'text/markdown', buffer: Buffer.from('# Beta source') }
+  ]);
+  await expect(page.locator('#projectSourceStaging')).toBeVisible();
+  await expect(page.locator('#projectSourceStagingList')).toContainText('alpha.txt');
+  await expect(page.locator('#projectSourceStagingList')).toContainText('beta.md');
+  await expect(page.locator('#projectSourceStagingList')).toContainText('SHA-256');
+  expect(uploadRequests).toBe(0);
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('#projectSourcesImportButton').click();
+  await expect(page.locator('#projectSourceStagingList')).toContainText('alpha.txt');
+  expect(uploadRequests).toBe(0);
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#projectSourcesImportButton')).toContainText('Import staged files');
+  await page.locator('#projectSourceStagingList [data-action="remove-project-source-staged-file"]').first().click();
+  await expect(page.locator('#projectSourceStagingList')).not.toContainText('alpha.txt');
+  await expect(page.locator('#projectSourceStagingList')).toContainText('beta.md');
+  await page.locator('#projectSourcesClearButton').click();
+  await expect(page.locator('#projectSourceStaging')).toBeHidden();
+  expect(uploadRequests).toBe(0);
+});
