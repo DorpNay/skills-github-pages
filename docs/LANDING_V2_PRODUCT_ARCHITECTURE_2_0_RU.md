@@ -7,7 +7,7 @@
 > 1. Source-first Notebook — общение с выбранными источниками, доказательства и follow-up, а не просто блокнот заметок.
 > 2. Notebook Studio — подкасты, редактируемые презентации, chart-slides, диаграммы, инфографика и отчёты строго из выбранных источников.
 > 3. Coder — существующий Workspace + source-aware context, Skills, DB/tool adapters и изолированный sandbox.
-> 4. Offline Core — скачиваемый из Settings автономный комплект с локальным runtime и режимом без cloud fallback.
+> 4. Offline Core — компактная автономная mini-редакция aLandi с малыми локальными моделями для базовых чата, research agents из чата, coder, voice/audio и локального knowledge; это не installer полного aLandi. Переносимость всей системы между GitHub/другим Git host/компьютером/сервером — отдельное требование.
 > 5. AI Studio — Knowledge Packs, датасеты и узкоспециализированные модели; RAG и обучение весов не смешивать.
 > 6. Source → Skill / Agent Factory — книга, страница, изображение или другой материал в проверяемый Skill/Agent draft.
 > 7. Единый Local File Layer и честный каталог реальных возможностей.
