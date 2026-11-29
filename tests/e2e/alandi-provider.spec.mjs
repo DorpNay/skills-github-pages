@@ -344,6 +344,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('[data-action="connect-alandi-aservi"]').click();
     await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
     await page.locator('[data-action="close-settings"]').click();
+    await chooseSearchMode(page, 'offline');
 
     await page.locator('#userInput').fill('Use the durable server turn path.');
     await page.locator('#sendBtn').click();
