@@ -22,7 +22,8 @@ case "$MODE" in
       echo "Primary or 4B reference model unexpectedly present" >&2; exit 1
     fi
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
-# aLandi Offline Core — runtime и голос
+# aLandi Offline Core — optional runtime/speech support assets
+Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
 Включает ASR/TTS и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
@@ -48,7 +49,8 @@ EOF
     gh run download "$OPENSHELL_RUN_ID" --repo "$REPO" --name "openshell-v0.1.8-ubuntu24.04-x86_64" --dir "$OUT/openshell-candidate"
     gh run download "$BONSAI_RUN_ID" --repo "$REPO" --name "alandi-bonsai2-ptq1-0-$BONSAI_RUN_ID" --dir "$OUT/bonsai-candidate"
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
-# aLandi Offline Core — вспомогательные модели и серверные runtime
+# aLandi Offline Core — optional helper/server support assets
+Это вспомогательный asset bundle, не Offline Core mini-edition и не полный server installer.
 - ollama/: Qwen3.5-2B helper, Qwen3 embedding Q8_0, GLM-OCR Q8_0 и registry lock.
 - python-runtime/: offline uv caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64.
 - openshell-candidate/: OpenShell v0.1.8 — sandbox-кандидат, не установлен.
