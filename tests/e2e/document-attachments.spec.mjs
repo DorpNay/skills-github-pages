@@ -312,7 +312,12 @@ test('Office source is explicitly converted locally before scoped Project Source
   expect(ingested.scope_id).toBe(projectId);
   expect(ingested.metadata.original_name).toBe('quarterly.docx');
   expect(ingested.metadata.derived_name).toBe('quarterly.pdf');
-  expect(ingested.metadata.artifact_id).toMatch(/^sha256:/);
+  expect(ingested.metadata.artifact_id).toMatch(/^sha256:[a-f0-9]{64}$/);
+  expect(ingested.metadata.artifact_kind).toBe('converted_document');
+  expect(ingested.metadata.artifact_schema_version).toBe(1);
+  expect(ingested.metadata.parent_artifact_id).toMatch(/^sha256:[a-f0-9]{64}$/);
+  expect(ingested.metadata.parent_artifact_id).toBe('sha256:'+ingested.metadata.conversion_source_sha256);
+  expect(ingested.metadata.derivation).toMatchObject({ operation: 'office_to_pdf', engine: 'LibreOffice', source_artifact_id: ingested.metadata.parent_artifact_id, output_sha256: ingested.metadata.sha256, target_mime_type: 'application/pdf' });
   expect(ingested.metadata.conversion_source_sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(ingested.metadata.conversion_output_sha256).toBe(ingested.metadata.sha256);
   expect(ingested.metadata.conversion_engine).toBe('LibreOffice');
