@@ -1212,3 +1212,84 @@ def test_rag_ingest_accepts_only_consistent_artifact_lineage_metadata(tmp_path):
                 "artifact_created_at": "2026-11-29T00:00:00Z",
             },
         )
+
+
+def test_rag_converted_artifacts_keep_parent_and_child_bytes_and_delete_together(tmp_path):
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    original = b"PK\x03\x04original office fixture"
+    derived = b"%PDF-1.7\nconverted PDF fixture\n"
+    original_sha = hashlib.sha256(original).hexdigest()
+    derived_sha = hashlib.sha256(derived).hexdigest()
+    parent_id, child_id = "sha256:" + original_sha, "sha256:" + derived_sha
+    document_id = "converted-artifact-document"
+    metadata = {
+        "original_name": "report.docx", "derived_name": "report.pdf",
+        "mime_type": "application/pdf", "size_bytes": len(derived),
+        "sha256": derived_sha, "parser": "local-pypdf", "character_count": 27,
+        "source_type": "file", "imported_at": "2026-11-29T00:00:00Z",
+        "artifact_id": child_id, "artifact_kind": "converted_document",
+        "artifact_schema_version": 1, "artifact_created_at": "2026-11-29T00:00:00Z",
+        "parent_artifact_id": parent_id,
+        "derivation": {
+            "operation": "office_to_pdf", "engine": "LibreOffice",
+            "source_artifact_id": parent_id, "source_sha256": original_sha,
+            "output_sha256": derived_sha, "target_mime_type": "application/pdf",
+        },
+        "conversion_source_name": "report.docx", "conversion_source_sha256": original_sha,
+        "conversion_source_size_bytes": len(original), "conversion_engine": "LibreOffice",
+        "conversion_output_sha256": derived_sha, "conversion_target_format": "application/pdf",
+    }
+    payload = {
+        "document_id": document_id, "source_uri": "https://project-source.invalid/alpha/converted",
+        "scope": "project", "scope_id": "alpha", "metadata": metadata,
+        "chunks": [{"chunk_id": "chunk-1", "content": "A converted Office source with explicit lineage."}],
+    }
+
+    with client_for(config) as client:
+        ingested = client.post("/v1/rag/ingest", headers=headers, json=payload)
+        assert ingested.status_code == 200, ingested.text
+
+        for artifact_id, filename, mime_type, content in (
+            (parent_id, "report.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", original),
+            (child_id, "report.pdf", "application/pdf", derived),
+        ):
+            stored = client.put(
+                f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+                params={"scope": "project", "scope_id": "alpha", "filename": filename},
+                headers={**headers, "Content-Type": mime_type}, content=content,
+            )
+            assert stored.status_code == 200, stored.text
+
+        catalog = client.get(
+            "/v1/rag/documents", params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+        )
+        assert catalog.status_code == 200
+        artifacts = catalog.json()["documents"][0]["artifacts"]
+        assert [(item["artifact_id"], item["role"]) for item in artifacts] == [
+            (parent_id, "original"), (child_id, "derived"),
+        ]
+
+        for artifact_id, expected in ((parent_id, original), (child_id, derived)):
+            downloaded = client.get(
+                f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+                params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+            )
+            assert downloaded.status_code == 200
+            assert downloaded.content == expected
+            assert downloaded.headers["cache-control"] == "no-store"
+
+        deleted = client.delete(
+            f"/v1/rag/documents/{document_id}",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+        )
+        assert deleted.status_code == 200
+        for artifact_id in (parent_id, child_id):
+            missing = client.get(
+                f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+                params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+            )
+            assert missing.status_code == 404
+
+    artifact_root = tmp_path / "rag.sqlite3.artifacts"
+    assert list(artifact_root.rglob("*.blob")) == []
