@@ -1325,7 +1325,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     if TraceContextMiddleware is not None:
         app.add_middleware(TraceContextMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
-                       allow_credentials=False, allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+                       allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                        allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key"],
                        expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID"], max_age=600)
 
@@ -1907,6 +1907,65 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             raise HTTPException(503, "RAG index is unavailable") from None
         return JSONResponse({"documents": documents, "count": len(documents)},
                             headers={"Cache-Control": "no-store"})
+
+
+    @app.put("/v1/rag/documents/{document_id}/artifacts/{artifact_id}")
+    async def rag_put_document_artifact(
+        document_id: str, artifact_id: str, request: Request, scope: str, scope_id: str,
+        filename: str = Query(min_length=1, max_length=255),
+        authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        store = request.app.state.rag_store
+        if store is None:
+            raise HTTPException(503, "RAG artifact storage is disabled")
+        data = await read_limited_body(request, min(config.max_body_bytes, 32 * 1024 * 1024))
+        mime_type = request.headers.get("content-type", "application/octet-stream")
+        try:
+            artifact = store.put_document_artifact(
+                document_id, artifact_id, data, scope=scope, scope_id=scope_id,
+                file_name=filename, mime_type=mime_type,
+            )
+        except LookupError:
+            raise HTTPException(404, "RAG document not found in the requested scope") from None
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from None
+        except (sqlite3.Error, OSError):
+            logger.warning("RAG binary artifact storage failed")
+            raise HTTPException(503, "RAG artifact storage is unavailable") from None
+        return JSONResponse({"status": "stored", **artifact},
+                            headers={"Cache-Control": "no-store"})
+
+    @app.get("/v1/rag/documents/{document_id}/artifacts/{artifact_id}")
+    async def rag_get_document_artifact(
+        document_id: str, artifact_id: str, request: Request, scope: str, scope_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> Response:
+        authorize(config, authorization)
+        store = request.app.state.rag_store
+        if store is None:
+            raise HTTPException(503, "RAG artifact storage is disabled")
+        try:
+            stored = store.get_document_artifact(
+                document_id, artifact_id, scope=scope, scope_id=scope_id,
+            )
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from None
+        except (sqlite3.Error, OSError):
+            logger.warning("RAG binary artifact integrity or read failed")
+            raise HTTPException(503, "RAG artifact is unavailable or failed integrity verification") from None
+        if stored is None:
+            raise HTTPException(404, "Artifact not found in the requested document scope")
+        data, metadata = stored
+        return Response(
+            content=data,
+            media_type=metadata["mime_type"],
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": "attachment; filename=artifact.bin; filename*=UTF-8''" + quote(metadata["file_name"], safe=""),
+            },
+        )
 
     @app.delete("/v1/rag/documents/{document_id}")
     async def rag_delete_document(document_id: str, request: Request, scope: str, scope_id: str,

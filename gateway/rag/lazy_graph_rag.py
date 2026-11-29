@@ -12,7 +12,9 @@ import json
 import os
 import re
 import sqlite3
+import tempfile
 import time
+import uuid
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -90,9 +92,14 @@ def reciprocal_rank_fusion(rankings: list[list[str]], *, rank_constant: int = 60
 
 
 class LazyGraphRAG:
-    def __init__(self, path: str | Path, *, max_chunk_chars: int = 20_000):
+    def __init__(self, path: str | Path, *, max_chunk_chars: int = 20_000,
+                 artifact_root: str | Path | None = None):
         self.path = str(path)
         self.max_chunk_chars = max_chunk_chars
+        self.artifact_root = (
+            Path(artifact_root) if artifact_root is not None
+            else (Path(f"{self.path}.artifacts") if self.path != ":memory:" else None)
+        )
         self.fts5_secure_delete_enabled = False
 
     @staticmethod
@@ -170,6 +177,19 @@ class LazyGraphRAG:
                 concept TEXT NOT NULL,
                 PRIMARY KEY(chunk_key, concept)
             )""",
+            """CREATE TABLE IF NOT EXISTS rag_document_artifacts (
+                storage_name TEXT PRIMARY KEY,
+                document_key TEXT NOT NULL REFERENCES rag_documents(document_key) ON DELETE CASCADE,
+                artifact_id TEXT NOT NULL,
+                role TEXT NOT NULL CHECK(role IN ('original', 'derived')),
+                file_name TEXT NOT NULL,
+                mime_type TEXT NOT NULL,
+                size_bytes INTEGER NOT NULL CHECK(size_bytes > 0),
+                created_at INTEGER NOT NULL,
+                UNIQUE(document_key, artifact_id)
+            )""",
+            """CREATE INDEX IF NOT EXISTS idx_rag_document_artifacts_document
+                ON rag_document_artifacts(document_key, role)""",
             """CREATE INDEX IF NOT EXISTS idx_rag_chunk_scope
                 ON rag_chunks(scope, scope_id, document_id)""",
             """CREATE INDEX IF NOT EXISTS idx_rag_concepts
@@ -242,11 +262,16 @@ class LazyGraphRAG:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(rag_documents)").fetchall()}
             if "metadata_json" not in columns:
                 db.execute("ALTER TABLE rag_documents ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'")
-            db.execute("PRAGMA user_version=3")
+            db.execute("PRAGMA user_version=4")
             self.fts5_secure_delete_enabled = self._configure_fts5_secure_delete(db)
             db.commit()
         if self.path != ":memory:":
             os.chmod(self.path, 0o600)
+        if self.artifact_root is not None:
+            self.artifact_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if self.artifact_root.is_symlink() or not self.artifact_root.is_dir():
+                raise ValueError("RAG artifact root must be a real directory")
+            os.chmod(self.artifact_root, 0o700)
 
     def ingest_document(self, document_id: str, source_uri: str, chunks: list[dict[str, Any]], *,
                         scope: str, scope_id: str, metadata: dict[str, Any] | None = None) -> int:
@@ -264,11 +289,19 @@ class LazyGraphRAG:
             metadata = {}
         if not isinstance(metadata, dict):
             raise ValueError("metadata must be an object")
-        allowed_metadata = {"original_name", "mime_type", "size_bytes", "sha256",
-                            "parser", "character_count", "source_type", "imported_at", "preview"}
+        allowed_metadata = {
+            "original_name", "derived_name", "mime_type", "size_bytes", "sha256",
+            "parser", "character_count", "source_type", "imported_at", "preview",
+            "artifact_id", "artifact_kind", "artifact_schema_version", "artifact_created_at",
+            "parent_artifact_id", "derivation", "conversion_source_name",
+            "conversion_source_sha256", "conversion_source_size_bytes", "conversion_engine",
+            "conversion_output_sha256", "conversion_target_format",
+        }
         if set(metadata) - allowed_metadata:
             raise ValueError("metadata contains unsupported fields")
-        for key in ("original_name", "mime_type", "parser", "source_type", "imported_at"):
+        for key in ("original_name", "derived_name", "mime_type", "parser", "source_type",
+                    "imported_at", "artifact_created_at", "conversion_source_name",
+                    "conversion_engine", "conversion_target_format"):
             value = metadata.get(key)
             if value is not None and (not isinstance(value, str) or len(value) > 255 or
                                       any(ord(char) < 32 for char in value)):
@@ -285,6 +318,58 @@ class LazyGraphRAG:
         if digest is not None and (not isinstance(digest, str) or
                                    re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None):
             raise ValueError("metadata.sha256 must be a 64-character hexadecimal digest")
+        for key in ("conversion_source_sha256", "conversion_output_sha256"):
+            value = metadata.get(key)
+            if value is not None and (not isinstance(value, str) or
+                                      re.fullmatch(r"[0-9a-fA-F]{64}", value) is None):
+                raise ValueError(f"metadata.{key} must be a 64-character hexadecimal digest")
+        conversion_size = metadata.get("conversion_source_size_bytes")
+        if conversion_size is not None and (
+            isinstance(conversion_size, bool) or not isinstance(conversion_size, int) or conversion_size < 0
+        ):
+            raise ValueError("metadata.conversion_source_size_bytes must be a non-negative integer")
+        artifact_id = metadata.get("artifact_id")
+        parent_artifact_id = metadata.get("parent_artifact_id")
+        derivation = metadata.get("derivation")
+        if artifact_id is not None:
+            if (not isinstance(artifact_id, str) or
+                    re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_id) is None):
+                raise ValueError("metadata.artifact_id must be a lowercase sha256 Artifact ID")
+            if not isinstance(digest, str) or artifact_id != "sha256:" + digest.lower():
+                raise ValueError("metadata.artifact_id must match metadata.sha256")
+            if metadata.get("artifact_kind") not in {"source_document", "converted_document"}:
+                raise ValueError("metadata.artifact_kind is unsupported")
+            if metadata.get("artifact_schema_version") != 1:
+                raise ValueError("metadata.artifact_schema_version must be 1")
+            created = metadata.get("artifact_created_at")
+            if not isinstance(created, str) or not created or len(created) > 64:
+                raise ValueError("metadata.artifact_created_at is required and bounded")
+            if any(ord(char) < 32 for char in created):
+                raise ValueError("metadata.artifact_created_at contains control characters")
+            if parent_artifact_id is not None:
+                if (not isinstance(parent_artifact_id, str) or
+                        re.fullmatch(r"sha256:[0-9a-f]{64}", parent_artifact_id) is None or
+                        parent_artifact_id == artifact_id):
+                    raise ValueError("metadata.parent_artifact_id must be a distinct sha256 Artifact ID")
+                required_derivation = {
+                    "operation", "engine", "source_artifact_id", "source_sha256",
+                    "output_sha256", "target_mime_type",
+                }
+                if not isinstance(derivation, dict) or set(derivation) != required_derivation:
+                    raise ValueError("metadata.derivation has an invalid shape")
+                if (derivation.get("operation") != "office_to_pdf" or
+                        not isinstance(derivation.get("engine"), str) or
+                        not derivation["engine"] or len(derivation["engine"]) > 255 or
+                        derivation.get("source_artifact_id") != parent_artifact_id or
+                        derivation.get("source_sha256") != parent_artifact_id[7:] or
+                        derivation.get("output_sha256") != digest.lower() or
+                        derivation.get("target_mime_type") != metadata.get("mime_type") or
+                        derivation.get("target_mime_type") != "application/pdf"):
+                    raise ValueError("metadata.derivation does not match its source and output hashes")
+            elif metadata.get("artifact_kind") == "converted_document" or derivation is not None:
+                raise ValueError("Converted artifacts require a parent Artifact ID and derivation")
+        elif parent_artifact_id is not None or derivation is not None:
+            raise ValueError("Artifact lineage requires metadata.artifact_id")
         try:
             metadata_json = json.dumps(metadata, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError):
@@ -343,6 +428,155 @@ class LazyGraphRAG:
             db.commit()
             return inserted
 
+
+    @staticmethod
+    def _artifact_scope_key(scope: str, scope_id: str) -> str:
+        return hashlib.sha256(f"{scope}:{scope_id}".encode("utf-8")).hexdigest()
+
+    def _artifact_file_path(self, scope: str, scope_id: str, storage_name: str) -> Path:
+        if self.artifact_root is None:
+            raise ValueError("Binary artifact storage requires a persistent RAG database")
+        if not re.fullmatch(r"[0-9a-f]{32}", storage_name):
+            raise ValueError("Invalid internal artifact storage reference")
+        return self.artifact_root / self._artifact_scope_key(scope, scope_id) / f"{storage_name}.blob"
+
+    def put_document_artifact(self, document_id: str, artifact_id: str, data: bytes, *,
+                              scope: str, scope_id: str, file_name: str,
+                              mime_type: str) -> dict[str, Any]:
+        """Persist one immutable source/derived file under a document's validated scope."""
+        self._scope(scope, scope_id)
+        if not isinstance(document_id, str) or not document_id or len(document_id) > 160:
+            raise ValueError("Invalid document_id")
+        if not isinstance(artifact_id, str) or re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_id) is None:
+            raise ValueError("artifact_id must be a lowercase sha256 Artifact ID")
+        if not isinstance(data, bytes) or not data or len(data) > 32 * 1024 * 1024:
+            raise ValueError("Artifact bytes must be non-empty and at most 32 MiB")
+        if hashlib.sha256(data).hexdigest() != artifact_id[7:]:
+            raise ValueError("Artifact bytes do not match artifact_id")
+        if (not isinstance(file_name, str) or not file_name or len(file_name) > 255 or
+                file_name != os.path.basename(file_name) or "/" in file_name or "\\" in file_name or
+                any(ord(char) < 32 for char in file_name)):
+            raise ValueError("file_name must be a plain file name of at most 255 characters")
+        mime_type = (mime_type or "application/octet-stream").split(";", 1)[0].strip().lower()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9!#    def list_documents(self, *, scope: str, scope_id: str, limit: int = 200) -> list[dict[str, Any]]:^_.+-]*/[a-z0-9][a-z0-9!#    def list_documents(self, *, scope: str, scope_id: str, limit: int = 200) -> list[dict[str, Any]]:^_.+-]*", mime_type):
+            raise ValueError("mime_type must be a valid media type")
+        if self.artifact_root is None:
+            raise ValueError("Binary artifact storage requires a persistent RAG database")
+        document_key = self._document_key(document_id, scope, scope_id)
+        scope_directory = self.artifact_root / self._artifact_scope_key(scope, scope_id)
+        scope_directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if scope_directory.is_symlink() or not scope_directory.is_dir():
+            raise OSError("RAG artifact scope directory is not a real directory")
+        os.chmod(scope_directory, 0o700)
+
+        storage_name = uuid.uuid4().hex
+        target_path = self._artifact_file_path(scope, scope_id, storage_name)
+        temporary_path: Path | None = None
+        prior_storage_name: str | None = None
+        role = "original"
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                document = db.execute(
+                    "SELECT metadata_json FROM rag_documents WHERE document_key=? AND scope=? AND scope_id=?",
+                    (document_key, scope, scope_id),
+                ).fetchone()
+                if document is None:
+                    raise LookupError("RAG document not found in the requested scope")
+                try:
+                    metadata = json.loads(document["metadata_json"])
+                except (TypeError, ValueError):
+                    metadata = {}
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                own_artifact = metadata.get("artifact_id")
+                parent_artifact = metadata.get("parent_artifact_id")
+                if artifact_id not in {own_artifact, parent_artifact}:
+                    raise ValueError("artifact_id is not part of this document's declared lineage")
+                role = "derived" if artifact_id == own_artifact and parent_artifact else "original"
+                existing = db.execute(
+                    """SELECT storage_name, size_bytes FROM rag_document_artifacts
+                       WHERE document_key=? AND artifact_id=?""",
+                    (document_key, artifact_id),
+                ).fetchone()
+                if existing is not None:
+                    prior_storage_name = existing["storage_name"]
+                    prior_path = self._artifact_file_path(scope, scope_id, prior_storage_name)
+                    try:
+                        if (not prior_path.is_symlink() and prior_path.is_file() and
+                                prior_path.stat().st_size == len(data)):
+                            prior_bytes = prior_path.read_bytes()
+                            if hashlib.sha256(prior_bytes).hexdigest() == artifact_id[7:]:
+                                db.rollback()
+                                return {
+                                    "artifact_id": artifact_id, "role": role, "file_name": file_name,
+                                    "mime_type": mime_type, "size_bytes": len(data), "already_stored": True,
+                                }
+                    except OSError:
+                        pass
+
+                file_descriptor, temporary_name = tempfile.mkstemp(prefix=".artifact-", dir=scope_directory)
+                temporary_path = Path(temporary_name)
+                with os.fdopen(file_descriptor, "wb") as output:
+                    output.write(data)
+                    output.flush()
+                    os.fsync(output.fileno())
+                os.chmod(temporary_path, 0o600)
+                os.replace(temporary_path, target_path)
+                temporary_path = None
+                db.execute(
+                    """INSERT INTO rag_document_artifacts
+                       (storage_name, document_key, artifact_id, role, file_name, mime_type, size_bytes, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(document_key, artifact_id) DO UPDATE SET
+                       storage_name=excluded.storage_name, role=excluded.role, file_name=excluded.file_name,
+                       mime_type=excluded.mime_type, size_bytes=excluded.size_bytes, created_at=excluded.created_at""",
+                    (storage_name, document_key, artifact_id, role, file_name, mime_type, len(data), int(time.time())),
+                )
+                db.commit()
+            except Exception:
+                db.rollback()
+                if temporary_path is not None:
+                    temporary_path.unlink(missing_ok=True)
+                target_path.unlink(missing_ok=True)
+                raise
+        if prior_storage_name and prior_storage_name != storage_name:
+            self._artifact_file_path(scope, scope_id, prior_storage_name).unlink(missing_ok=True)
+        return {
+            "artifact_id": artifact_id, "role": role, "file_name": file_name,
+            "mime_type": mime_type, "size_bytes": len(data), "already_stored": False,
+        }
+
+    def get_document_artifact(self, document_id: str, artifact_id: str, *,
+                              scope: str, scope_id: str) -> tuple[bytes, dict[str, Any]] | None:
+        self._scope(scope, scope_id)
+        if not isinstance(document_id, str) or not document_id or len(document_id) > 160:
+            raise ValueError("Invalid document_id")
+        if not isinstance(artifact_id, str) or re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_id) is None:
+            raise ValueError("Invalid artifact_id")
+        document_key = self._document_key(document_id, scope, scope_id)
+        with closing(self._connect()) as db:
+            row = db.execute(
+                """SELECT artifact_id, role, file_name, mime_type, size_bytes, storage_name
+                   FROM rag_document_artifacts WHERE document_key=? AND artifact_id=?""",
+                (document_key, artifact_id),
+            ).fetchone()
+        if row is None:
+            return None
+        path = self._artifact_file_path(scope, scope_id, row["storage_name"])
+        if path.is_symlink() or not path.is_file():
+            raise OSError("Stored artifact file is missing or unsafe")
+        if path.stat().st_size != row["size_bytes"] or row["size_bytes"] > 32 * 1024 * 1024:
+            raise OSError("Stored artifact size does not match its index")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != artifact_id[7:]:
+            raise OSError("Stored artifact failed SHA-256 integrity verification")
+        return data, {
+            "artifact_id": row["artifact_id"], "role": row["role"],
+            "file_name": row["file_name"], "mime_type": row["mime_type"],
+            "size_bytes": row["size_bytes"],
+        }
+
     def list_documents(self, *, scope: str, scope_id: str, limit: int = 200) -> list[dict[str, Any]]:
         self._scope(scope, scope_id)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
@@ -366,12 +600,23 @@ class LazyGraphRAG:
                 metadata = {}
             if not isinstance(metadata, dict):
                 metadata = {}
+            artifacts = db.execute(
+                """SELECT artifact_id, role, file_name, mime_type, size_bytes
+                   FROM rag_document_artifacts WHERE document_key=?
+                   ORDER BY CASE role WHEN 'original' THEN 0 ELSE 1 END, artifact_id""",
+                (self._document_key(row["document_id"], scope, scope_id),),
+            ).fetchall()
             documents.append({
                 "document_id": row["document_id"],
                 "source_uri": row["source_uri"],
                 "created_at": row["created_at"],
                 "chunk_count": row["chunk_count"],
                 "metadata": metadata,
+                "artifacts": [{
+                    "artifact_id": item["artifact_id"], "role": item["role"],
+                    "file_name": item["file_name"], "mime_type": item["mime_type"],
+                    "size_bytes": item["size_bytes"],
+                } for item in artifacts],
             })
         return documents
 
@@ -387,6 +632,9 @@ class LazyGraphRAG:
             if row is None:
                 db.rollback()
                 return False
+            artifact_rows = db.execute(
+                "SELECT storage_name FROM rag_document_artifacts WHERE document_key=?", (document_key,)
+            ).fetchall()
             chunk_rows = db.execute("SELECT chunk_key FROM rag_chunks WHERE document_key=?", (document_key,)).fetchall()
             for chunk in chunk_rows:
                 db.execute("DELETE FROM rag_fts WHERE chunk_key=?", (chunk["chunk_key"],))
@@ -395,6 +643,8 @@ class LazyGraphRAG:
             db.execute("DELETE FROM rag_chunks WHERE document_key=?", (document_key,))
             db.execute("DELETE FROM rag_documents WHERE document_key=?", (document_key,))
             db.commit()
+        for artifact in artifact_rows:
+            self._artifact_file_path(scope, scope_id, artifact["storage_name"]).unlink(missing_ok=True)
         return True
 
     def retrieve(self, query: str, *, scope: str, scope_id: str, top_k: int = 5,

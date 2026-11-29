@@ -1099,3 +1099,116 @@ def test_agent_run_api_accepts_bounded_context_and_rejects_unknown_fields(tmp_pa
     raw_db = (tmp_path / "agent-runs.sqlite3").read_bytes()
     assert b"Selected file evidence." not in raw_db
     assert b"Keep this context." not in raw_db
+
+
+def test_rag_binary_artifacts_are_private_scoped_downloadable_and_deleted(tmp_path):
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    content = b"%PDF-1.7\nartifact test fixture\n"
+    digest = hashlib.sha256(content).hexdigest()
+    artifact_id = "sha256:" + digest
+    document_id = "artifact-document"
+    metadata = {
+        "original_name": "report.pdf", "mime_type": "application/pdf",
+        "size_bytes": len(content), "sha256": digest, "parser": "local-pypdf",
+        "character_count": 32, "source_type": "file", "imported_at": "2026-11-29T00:00:00Z",
+        "artifact_id": artifact_id, "artifact_kind": "source_document",
+        "artifact_schema_version": 1, "artifact_created_at": "2026-11-29T00:00:00Z",
+    }
+    payload = {
+        "document_id": document_id, "source_uri": "https://project-source.invalid/alpha/doc",
+        "scope": "project", "scope_id": "alpha", "metadata": metadata,
+        "chunks": [{"chunk_id": "chunk-1", "content": "A scoped source document for artifact storage."}],
+    }
+
+    with client_for(config) as client:
+        before_index = client.put(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "alpha", "filename": "report.pdf"},
+            headers=headers, content=content,
+        )
+        assert before_index.status_code == 404
+
+        ingested = client.post("/v1/rag/ingest", headers=headers, json=payload)
+        assert ingested.status_code == 200, ingested.text
+
+        wrong_hash = "sha256:" + ("0" * 64)
+        rejected = client.put(
+            f"/v1/rag/documents/{document_id}/artifacts/{wrong_hash}",
+            params={"scope": "project", "scope_id": "alpha", "filename": "report.pdf"},
+            headers=headers, content=content,
+        )
+        assert rejected.status_code == 400
+
+        unauthenticated = client.put(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "alpha", "filename": "report.pdf"},
+            content=content,
+        )
+        assert unauthenticated.status_code == 401
+
+        stored = client.put(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "alpha", "filename": "report.pdf"},
+            headers={**headers, "Content-Type": "application/pdf"}, content=content,
+        )
+        assert stored.status_code == 200, stored.text
+        assert stored.json()["artifact_id"] == artifact_id
+        assert stored.json()["role"] == "original"
+        assert stored.headers["cache-control"] == "no-store"
+
+        listed = client.get(
+            "/v1/rag/documents", params={"scope": "project", "scope_id": "alpha"},
+            headers=headers,
+        )
+        assert listed.status_code == 200
+        assert listed.json()["documents"][0]["artifacts"][0]["artifact_id"] == artifact_id
+
+        denied = client.get(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "beta"}, headers=headers,
+        )
+        assert denied.status_code == 404
+
+        downloaded = client.get(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+        )
+        assert downloaded.status_code == 200
+        assert downloaded.content == content
+        assert downloaded.headers["content-type"] == "application/pdf"
+        assert "no-store" in downloaded.headers["cache-control"]
+
+        deleted = client.delete(
+            f"/v1/rag/documents/{document_id}",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+        )
+        assert deleted.status_code == 200
+        missing = client.get(
+            f"/v1/rag/documents/{document_id}/artifacts/{artifact_id}",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers,
+        )
+        assert missing.status_code == 404
+
+    artifact_root = tmp_path / "rag.sqlite3.artifacts"
+    assert list(artifact_root.rglob("*.blob")) == []
+
+
+def test_rag_ingest_accepts_only_consistent_artifact_lineage_metadata(tmp_path):
+    from gateway.rag.lazy_graph_rag import LazyGraphRAG
+
+    rag = LazyGraphRAG(tmp_path / "rag.sqlite3")
+    rag.initialize()
+    digest = "a" * 64
+    output_digest = "b" * 64
+    with pytest.raises(ValueError, match="must match metadata.sha256"):
+        rag.ingest_document(
+            "bad-lineage", "https://example.test/document",
+            [{"chunk_id": "chunk-1", "content": "content"}],
+            scope="project", scope_id="alpha",
+            metadata={
+                "sha256": digest, "artifact_id": "sha256:" + output_digest,
+                "artifact_kind": "source_document", "artifact_schema_version": 1,
+                "artifact_created_at": "2026-11-29T00:00:00Z",
+            },
+        )
