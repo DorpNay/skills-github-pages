@@ -1196,6 +1196,7 @@ test('API authentication errors are shown without losing the original user promp
   await expect(page.locator('#chatBox')).toContainText('E2E auth error preservation check');
   await expect(page.locator('#chatBox')).toContainText('Запрос не выполнен (HTTP 401).', { timeout: 15000 });
   await expect(page.locator('#chatBox')).toContainText('Проверьте API-ключ провайдера.');
+  await expect(page.locator('#chatBox .message-stream-state')).toHaveCount(0);
   await expect.poll(async () => await page.locator('#chatBox').locator('.message-model-meta').count()).toBe(0);
 });
 

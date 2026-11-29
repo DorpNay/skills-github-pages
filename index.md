@@ -6255,13 +6255,14 @@ let agentRuntimeRefreshPromise = null;
       } catch (error) {
         try { await reader.cancel(); } catch (_) { /* reader may already be closed */ }
         error.streamStarted = streamStarted;
+        error.streamResponseStarted = true;
         error.partialContent = result.choices[0].message.content;
         throw error;
       } finally {
         try { reader.releaseLock(); } catch (_) { /* cancellation may release the lock */ }
       }
     }
-    async function fetchJson(url, options, signal, onDelta = null) {
+    async function fetchJson(url, options, signal, onDelta = null, onStreamStart = null) {
       const chatCompletionPost = String(options?.method || 'GET').toUpperCase() === 'POST' &&
         /\/chat\/completions\/?$/.test(new URL(url, document.baseURI).pathname);
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -6275,6 +6276,7 @@ let agentRuntimeRefreshPromise = null;
         if (response.ok) {
           const contentType = response.headers.get('content-type') || '';
           if (onDelta && contentType.toLowerCase().includes('text/event-stream')) {
+            onStreamStart?.();
             const streamed = await readChatCompletionStream(response, signal, onDelta);
             const cacheStatus = response.headers.get('X-AI-Cache');
             if (cacheStatus) Object.defineProperty(streamed, '__alCacheStatus', { value: cacheStatus, enumerable: false });
@@ -6282,10 +6284,6 @@ let agentRuntimeRefreshPromise = null;
           }
           try {
             const payload = await response.json();
-            if (onDelta) {
-              const content = payload?.choices?.[0]?.message?.content;
-              if (typeof content === 'string' && content) onDelta(content);
-            }
             const cacheStatus = response.headers.get('X-AI-Cache');
             if (cacheStatus && payload && typeof payload === 'object') {
               Object.defineProperty(payload, '__alCacheStatus', { value: cacheStatus, enumerable: false });
@@ -6609,7 +6607,7 @@ let agentRuntimeRefreshPromise = null;
             : 'Предыдущая модель (' + previous + ') завершилась ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта другой модели того же провайдера: ' + target + '? Разрешение действует только для одной отправки и не сохраняется.');
       return typeof window.confirm === 'function' && window.confirm(message);
     }
-    async function requestChatCompletion(body,signal,stageName='Ответ модели',onDelta=null){
+    async function requestChatCompletion(body,signal,stageName='Ответ модели',onDelta=null,onStreamStart=null){
       throwIfAborted(signal);const preferredProvider=safeGet(STORAGE.provider)||'alandi',preferredModel=safeGet(STORAGE.model)||body.model||DEFAULT_MODEL;
       const containsPrivateMemory=Array.isArray(body.messages)&&body.messages.some(message=>typeof message?.content==='string'&&message.content.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>'));
       let candidates=getApiCandidates(preferredModel);
@@ -6643,7 +6641,7 @@ let agentRuntimeRefreshPromise = null;
             /исслед|research|планировщик|синтезатор|критик|проверяющ|после инструмента/i.test(String(stageName||''));
           const requestHeaders={'Content-Type':'application/json',...(candidate.key?{'Authorization':`Bearer ${candidate.key}`}:{})};
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
-          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal,onDelta);
+          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal,onDelta,onStreamStart);
           const elapsedMs=Date.now()-attemptStartedAt;
           const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
@@ -6657,7 +6655,7 @@ let agentRuntimeRefreshPromise = null;
           lastFailedCandidate=candidate;
           // Once user-visible text has arrived, never replay the request to another route:
           // that could duplicate output, charge or side effects after an ambiguous stream failure.
-          if (error?.streamStarted) break;
+          if (error?.streamStarted || error?.streamResponseStarted) break;
           // Same-provider model changes are offered only after model-specific rejection.
           if(modelError){
             const next=candidates[i+1];
@@ -6680,6 +6678,7 @@ let agentRuntimeRefreshPromise = null;
       failure.failureType=lastError?.failureType||(lastError?classifyRouteFailure(lastError):'unknown');
       failure.details=lastError?.details||'No compatible approved provider route is available.';
       failure.streamStarted=Boolean(lastError?.streamStarted);
+      failure.streamResponseStarted=Boolean(lastError?.streamResponseStarted);
       failure.partialContent=typeof lastError?.partialContent==='string'?lastError.partialContent:'';
       throw failure;
     }
@@ -6974,22 +6973,24 @@ let agentRuntimeRefreshPromise = null;
         if (tools && round < maxToolRounds && executedToolCalls < maxToolCallsPerRun) { body.tools = tools; body.tool_choice = 'auto'; }
         showLocalizedStatus(round===0?'liveStatusModelWaiting':'liveStatusSearchProcessing');
         let streamPreview = null;
-        if (streamDirect) {
-          streamPreview = { id: 'stream-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random()), role: 'assistant', content: ' ', streaming: true };
+        const startStreamPreview = () => {
+          if (streamPreview) return;
+          streamPreview = { id: 'stream-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random()), role: 'assistant', content: '', streaming: true };
           $('chatBox').appendChild(renderMessage(streamPreview));
           $('chatBox').scrollTop = $('chatBox').scrollHeight;
-        }
+        };
         let data;
         try {
           data = await requestChatCompletion(body, signal, round === 0 ? 'Основной ответ' : 'Продолжение после инструмента', streamDirect ? (delta => {
-            streamPreview.content = (streamPreview.content === ' ' ? '' : streamPreview.content) + delta;
+            if (!streamPreview) startStreamPreview();
+            streamPreview.content += delta;
             const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
             const box = $('chatBox');
             const stickToLatest = box.scrollHeight - box.scrollTop - box.clientHeight < 96;
             const content = row?.querySelector('[data-message-content="true"]');
             if (content) content.textContent = streamPreview.content;
             if (stickToLatest) box.scrollTop = box.scrollHeight;
-          }) : null);
+          }) : null, streamDirect ? startStreamPreview : null);
         } catch (error) {
           if (streamPreview) {
             const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
