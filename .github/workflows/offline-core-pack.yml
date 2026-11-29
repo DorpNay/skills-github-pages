@@ -1,4 +1,4 @@
-name: Assemble downloadable aLandi Offline Core pack
+name: Assemble downloadable aLandi Offline Core support assets
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: alandi-offline-core-pack-${{ github.ref }}
+  group: alandi-offline-core-support-assets-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -138,10 +138,11 @@ jobs:
           cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
           cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/seal_offline_core_artifact.sh "$OUT/scripts/"
           cat > "$OUT/PACK_README_RU.md" <<'EOF'
-          # aLandi Offline Core pack
-          Три архива: bootstrap, runtime/speech и helpers/server-runtime.
+          # aLandi Offline Core — auxiliary support-assets bundle
+          Это три staging-архива (metadata/bootstrap, runtime/speech, helpers/server-runtime),
+          а не Offline Core mini-edition и не полный aLandi installer.
           Каждый архив содержит SOURCE.json и SHA256SUMS, срок хранения — 90 дней.
-          Пакет ничего не устанавливает и не содержит основной checkpoint.
+          Ничего не устанавливается; основной checkpoint не включён.
           EOF
           printf '{"schema_version":1,"source_branch":"main","source_commit":"${{ github.sha }}","install_state":"downloaded_verified_not_installed"}\n' > "$OUT/SOURCE.json"
           bash scripts/seal_offline_core_artifact.sh "$OUT"
