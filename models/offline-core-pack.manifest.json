@@ -7,7 +7,7 @@
   "is_complete_offline_core": false,
   "is_full_alandi_installer": false,
   "single_archive": false,
-  "estimated_total_payload_bytes": 14154400000,
+  "estimated_total_payload_bytes": 14154000000,
   "target_product_spec": "docs/ALANDI_OFFLINE_CORE_PACK_RU.md",
   "future_core_delivery": "one compact platform-appropriate archive downloaded/exported from Settings",
   "repository_policy": {
