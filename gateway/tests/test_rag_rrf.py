@@ -110,7 +110,7 @@ def test_v2_rag_database_adds_source_metadata_column_without_losing_documents(tm
         columns = {row[1] for row in db.execute("PRAGMA table_info(rag_documents)")}
         version = db.execute("PRAGMA user_version").fetchone()[0]
     assert "metadata_json" in columns
-    assert version == 3
+    assert version == 4
     assert rag.list_documents(scope="project", scope_id="project-a")[0]["metadata"] == {}
 
 

@@ -263,6 +263,16 @@ test('Office source is explicitly converted locally before scoped Project Source
     });
   });
   let ingested = null;
+  const artifactUploads = [];
+  await page.route(/https:\\/\\/api\\.example\\.test\\/v1\\/rag\\/documents\\/[^/]+\\/artifacts\\//, async route => {
+    artifactUploads.push({
+      url: route.request().url(),
+      method: route.request().method(),
+      body: (await route.request().postDataBuffer()).toString(),
+      contentType: route.request().headers()['content-type']
+    });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'stored' }) });
+  });
   await page.route('https://api.example.test/v1/rag/ingest', async route => {
     ingested = route.request().postDataJSON();
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
@@ -321,4 +331,10 @@ test('Office source is explicitly converted locally before scoped Project Source
   expect(ingested.metadata.conversion_source_sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(ingested.metadata.conversion_output_sha256).toBe(ingested.metadata.sha256);
   expect(ingested.metadata.conversion_engine).toBe('LibreOffice');
+  await expect.poll(() => artifactUploads.length).toBe(2);
+  expect(artifactUploads.map(item => item.method)).toEqual(['PUT', 'PUT']);
+  expect(artifactUploads[0].body).toBe('PK fake OOXML test bytes');
+  expect(artifactUploads[1].body).toContain('%PDF-1.7');
+  expect(artifactUploads[0].url).toContain(ingested.metadata.parent_artifact_id.replace(':','%3A'));
+  expect(artifactUploads[1].url).toContain(ingested.metadata.artifact_id.replace(':','%3A'));
 });
