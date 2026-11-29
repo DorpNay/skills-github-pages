@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the owner-downloadable Offline Core pack contract."""
+"""Validate the owner-downloadable Offline Core support-assets contract."""
 from __future__ import annotations
 
 import json
@@ -26,7 +26,13 @@ def main() -> int:
         return 1
     try:
         require(pack.get("schema_version") == 1, "unsupported pack schema")
-        require(pack.get("id") == "alandi-offline-core-pack", "pack id mismatch")
+        require(pack.get("id") == "alandi-offline-core-support-assets", "support-assets id mismatch")
+        require(pack.get("bundle_role") == "optional_support_assets_only", "bundle must be explicitly support-assets-only")
+        require(pack.get("is_complete_offline_core") is False, "support-assets bundle must not claim to be Offline Core")
+        require(pack.get("is_full_alandi_installer") is False, "support-assets bundle must not claim to install full aLandi")
+        require(pack.get("single_archive") is False, "current three-archive asset staging must not claim single-archive delivery")
+        require(pack.get("target_product_spec") == "docs/ALANDI_OFFLINE_CORE_PACK_RU.md", "mini-edition product spec missing")
+        require(pack.get("future_core_delivery") == "one compact platform-appropriate archive downloaded/exported from Settings", "future single-archive Settings delivery contract missing")
         artifacts = {item["id"]: item for item in pack.get("artifacts", [])}
         require(set(artifacts) == {"bootstrap", "runtime_and_speech", "helpers_and_server_runtime"}, "three pack groups required")
         expected_names = {
@@ -59,7 +65,7 @@ def main() -> int:
     except (KeyError, ValueError) as exc:
         print(f"OFFLINE PACK MANIFEST FAILED: {exc}")
         return 1
-    print("OFFLINE PACK MANIFEST OK: 3 groups; primary/4B excluded; voice candidate pinned; no auto-install")
+    print("OFFLINE SUPPORT-ASSETS MANIFEST OK: 3 auxiliary groups; not Offline Core/full installer; primary/4B excluded; no auto-install")
     return 0
 
 
