@@ -8218,8 +8218,8 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
     });
   });
 
-  await page.addInitScript(({ runId, chatId }) => {
-    if (sessionStorage.getItem('agent-run-reconnect-seeded') === '1') return;
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(({ runId, chatId }) => {
     localStorage.clear();
     localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:9000/v1');
     localStorage.setItem('ai_api_key_alandi', 'e2e-agent-run-key');
@@ -8231,10 +8231,8 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
       }]
     }]));
     localStorage.setItem('ai_current_chat_v87', chatId);
-    sessionStorage.setItem('agent-run-reconnect-seeded', '1');
   }, { runId, chatId });
-
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => eventRequests.length).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
