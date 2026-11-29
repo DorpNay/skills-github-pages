@@ -1386,15 +1386,20 @@ async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
             return
         run = store.get_run(run_id)
         if run["state"] == "running":
+            completion_metadata = {
+                "model_id": str(payload.get("model", "")),
+                "output_chars": len(output),
+                "output_bytes": len(output.encode("utf-8")),
+                "chunk_index": chunk_index,
+            }
+            run = store.transition_run(
+                run_id=run_id, expected_state="running", new_state="verifying",
+                event_type="run_verifying", metadata=completion_metadata,
+            )
+        if run["state"] == "verifying":
             store.transition_run(
-                run_id=run_id, expected_state="running", new_state="succeeded",
-                event_type="run_succeeded",
-                metadata={
-                    "model_id": str(payload.get("model", "")),
-                    "output_chars": len(output),
-                    "output_bytes": len(output.encode("utf-8")),
-                    "chunk_index": chunk_index,
-                },
+                run_id=run_id, expected_state="verifying", new_state="succeeded",
+                event_type="run_succeeded", metadata=completion_metadata,
             )
     except asyncio.CancelledError:
         try:
