@@ -63,7 +63,7 @@ def main() -> int:
         require("retention-days: 90" in workflow, "workflow retention drifted")
         require("support-assets bundle" in workflow, "workflow must label output as support assets")
         require("support-assets" in download_script, "downloader must identify support-assets output")
-        require("not the mini-edition" in package_script, "runtime archive must not claim to be the mini-edition")
+        require("не сама mini-edition" in package_script, "runtime archive must not claim to be the mini-edition")
         require("qwen35_base_4b" not in package_script, "4B comparator must not be downloaded")
         require("sha256sum -c SHA256SUMS" in download_script, "download script must verify each archive")
         require("sudo " not in package_script and "systemctl " not in package_script, "packaging must not configure host")
