@@ -1,7 +1,7 @@
 # aLandi — NOW / checkpoint для немедленного продолжения
 
 Срез: 2026-11-29 · repo `DorpNay/skills-github-pages` · branch `main`
-Последний code-bearing SHA: `848d39db543235ae5e4512db1b1300f28907fb43` (support-assets contract/checker/workflow; product mini-edition remains SPECIFIED).
+Последний code-bearing SHA: `34003ced568bd77f854f540d0e0ed68aef37c44c` (support-assets manifest/checker/workflow; product mini-edition remains SPECIFIED).
 Перед правками подтвердить live `main`, exact checks, PR/issues; этот checkpoint может быть впереди отдельным docs-only commit.
 Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источники/лицензии: `INTEL.md`.
 
@@ -31,7 +31,7 @@ Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источ�
 
 ## Очереди и проверки
 - Open PR #195, PR #187, issue #111 and new owner task issue #197 remain open/untouched.
-- Docs/contract changes through `50fb3aa3189dd17e94632532394770f045b75de1`; support-assets contract/checker/workflow changes through `848d39db543235ae5e4512db1b1300f28907fb43`. Combined-status API returned no checks for the changed commit chain; exact-head CI/Actions are not VERIFIED.
+- Docs/contract changes through `50fb3aa3189dd17e94632532394770f045b75de1`; support-assets manifest/checker/workflow changes through `34003ced568bd77f854f540d0e0ed68aef37c44c`. Combined-status API returned no checks for the changed commit chain; exact-head CI/Actions are not VERIFIED.
 - Lite Gateway run `46241995584` on `2d411d42`: Python 3.12 and 3.14 SUCCESS; Python 3.13 IN_PROGRESS at snapshot.
 - Pages run `46241995133` on `2d411d42`: IN_PROGRESS at snapshot.
 - Graphify run `46241995612` on `2d411d42`: IN_PROGRESS at snapshot.
