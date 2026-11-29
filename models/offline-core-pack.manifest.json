@@ -83,5 +83,10 @@
     "Latest successful main-branch source runs are resolved at build time.",
     "Each package is sealed with SHA256SUMS.",
     "No runtime install or host configuration changes."
-  ]
+  ],
+  "build_triggers": {
+    "push_manifest_change": "models/offline-core-pack.manifest.json",
+    "after_verified_external_acquisition": "acquire-external-model-cache.yml",
+    "manual": "workflow_dispatch"
+  }
 }

@@ -1,6 +1,11 @@
 name: Assemble downloadable aLandi Offline Core pack
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "models/offline-core-pack.manifest.json"
+      - ".github/workflows/offline-core-pack.yml"
   workflow_run:
     workflows: ["Acquire pinned external model and runtime cache"]
     types: [completed]
