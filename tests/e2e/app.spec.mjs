@@ -8178,7 +8178,15 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
     metadata: { private_sentinel: 'MUST_NOT_PERSIST_EVENT_METADATA' },
     prompt: 'MUST_NOT_PERSIST_EVENT_PROMPT', output: 'MUST_NOT_PERSIST_EVENT_OUTPUT'
   };
+  const corsHeaders = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, OPTIONS',
+    'access-control-allow-headers': 'authorization, content-type'
+  };
   await page.route('http://127.0.0.1:9000/v1/agent-runs/' + runId + '/events**', async route => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: corsHeaders });
+    }
     const url = new URL(route.request().url());
     eventRequests.push({
       after: url.searchParams.get('after_event_seq'),
@@ -8187,7 +8195,7 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
     const cursor = Number(url.searchParams.get('after_event_seq') || 0);
     const events = cursor < 6 ? [pageEvent] : [];
     return route.fulfill({
-      status: 200, contentType: 'application/json',
+      status: 200, headers: corsHeaders, contentType: 'application/json',
       body: JSON.stringify({
         run_id: runId, events, last_event_seq: 6,
         next_after_event_seq: events.length ? 6 : cursor,
@@ -8196,14 +8204,19 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
       })
     });
   });
-  await page.route('http://127.0.0.1:9000/v1/agent-runs/' + runId, async route => route.fulfill({
-    status: 200, contentType: 'application/json',
+  await page.route('http://127.0.0.1:9000/v1/agent-runs/' + runId, async route => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: corsHeaders });
+    }
+    return route.fulfill({
+    status: 200, headers: corsHeaders, contentType: 'application/json',
     body: JSON.stringify({
       run: { run_id: runId, state: 'running', created_at: 1795943900, last_event_seq: 6 },
       tasks: [], events: [], last_event_seq: 6, output: null,
       output_available: false, output_expired: false
     })
-  }));
+    });
+  });
 
   await page.addInitScript(({ runId, chatId }) => {
     if (sessionStorage.getItem('agent-run-reconnect-seeded') === '1') return;

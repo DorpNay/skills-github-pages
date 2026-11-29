@@ -7063,6 +7063,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
               chat.messages.push({role:'user',content:prompt});
             }
             chat.activeAgentRunId=runId;
+            chat.activeAgentRunLastEventSeq=0;
+            chat.activeAgentRunEventTail=[];
             updateState([...chats]);
             input.value='';autoResizeTextarea(input);
             selectedRequestProjectIds.clear();requestProjectContextByChat.delete(chat.id);
