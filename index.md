@@ -1082,6 +1082,15 @@ permalink: /
     </div>
     <div id="agentRunChatStatusDetails" class="hidden pt-2 space-y-2">
       <p id="agentRunChatElapsed" class="hidden text-[10px] text-gray-500"></p>
+      <div id="agentRunChatProgress" class="hidden space-y-1" aria-live="polite">
+        <div class="flex items-start justify-between gap-3 text-[10px]">
+          <strong class="font-semibold" data-i18n="agentRunChatProgressTitle">Ход выполнения задач</strong>
+          <span id="agentRunChatProgressText" class="text-right text-gray-400 tabular-nums"></span>
+        </div>
+        <div id="agentRunChatProgressBar" role="progressbar" aria-label="Ход выполнения задач" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="Данные о задачах отсутствуют" class="h-1.5 overflow-hidden rounded-full bg-gray-800">
+          <div id="agentRunChatProgressFill" class="h-full w-0 rounded-full bg-cyan-400 transition-[width] duration-300"></div>
+        </div>
+      </div>
       <div class="space-y-1"><strong class="text-[10px] font-semibold" data-i18n="agentRuntimeTaskTimelineTitle">Этапы задач</strong><ol id="agentRunChatTasks" class="space-y-1 text-[11px]" data-i18n-aria-label="agentRunChatTasksAria" aria-label="Состояние задач AgentRun"></ol></div>
       <div class="space-y-1"><strong class="text-[10px] font-semibold" data-i18n="agentRuntimeTimelineTitle">Хронология событий</strong><ol id="agentRunChatEvents" class="max-h-24 overflow-y-auto space-y-1 text-[10px] text-gray-400" data-i18n-aria-label="agentRunChatEventsAria" aria-label="Последние события AgentRun"></ol></div>
     </div>
@@ -5128,11 +5137,44 @@ let agentRuntimeRefreshPromise = null;
     function renderAgentRunChatTasks(tasks) {
       agentRunChatLastTasks=Array.isArray(tasks)?tasks.slice():[];
       const list=$('agentRunChatTasks');
+      const progress=$('agentRunChatProgress');
+      const progressText=$('agentRunChatProgressText');
+      const progressBar=$('agentRunChatProgressBar');
+      const progressFill=$('agentRunChatProgressFill');
       list.replaceChildren();
       const english=getUiLanguage()==='en';
       const roles={researcher:english?'Researcher':'Исследователь',reviewer:english?'Reviewer':'Рецензент',synthesis:english?'Coordinator':'Координатор','model-completion':english?'Specialist':'Специалист'};
       const states={queued:english?'Queued':'В очереди',leased:english?'Running':'Выполняется',succeeded:english?'Completed':'Завершено',failed:english?'Failed':'Ошибка',cancelled:english?'Cancelled':'Отменено'};
       const safe=(Array.isArray(tasks)?tasks:[]).filter(task=>task&&typeof task==='object'&&typeof task.task_id==='string'&&Object.prototype.hasOwnProperty.call(roles,task.task_key)).slice(0,12);
+      if(!safe.length) {
+        progress.classList.add('hidden');
+        list.classList.add('hidden');
+        progressText.textContent='';
+        progressBar.setAttribute('aria-valuemax','0');
+        progressBar.setAttribute('aria-valuenow','0');
+        progressBar.setAttribute('aria-valuetext',english?'No task data':'Данные о задачах отсутствуют');
+        progressFill.style.width='0%';
+        return;
+      }
+      const counts={queued:0,leased:0,succeeded:0,failed:0,cancelled:0};
+      for(const task of safe)if(Object.prototype.hasOwnProperty.call(counts,task.state))counts[task.state]++;
+      const unknown=safe.length-Object.values(counts).reduce((total,count)=>total+count,0);
+      const settled=counts.succeeded+counts.failed+counts.cancelled;
+      const total=safe.length;
+      const width=Math.round((settled/total)*100);
+      const summary=english
+        ? 'Settled '+settled+'/'+total+' · running '+counts.leased+' · queued '+counts.queued+' · errors '+counts.failed+' · cancelled '+counts.cancelled+' · unknown '+unknown
+        : 'Закрыто '+settled+'/'+total+' · выполняется '+counts.leased+' · очередь '+counts.queued+' · ошибки '+counts.failed+' · отменено '+counts.cancelled+' · неизвестно '+unknown;
+      const accessible=english
+        ? 'Settled '+settled+' of '+total+'; running '+counts.leased+'; queued '+counts.queued+'; failed '+counts.failed+'; cancelled '+counts.cancelled+'; unknown '+unknown
+        : 'Закрыто '+settled+' из '+total+'; выполняется '+counts.leased+'; в очереди '+counts.queued+'; ошибок '+counts.failed+'; отменено '+counts.cancelled+'; неизвестно '+unknown;
+      progressText.textContent=summary;
+      progressBar.setAttribute('aria-valuemin','0');
+      progressBar.setAttribute('aria-valuemax',String(total));
+      progressBar.setAttribute('aria-valuenow',String(settled));
+      progressBar.setAttribute('aria-valuetext',accessible);
+      progressFill.style.width=width+'%';
+      progress.classList.remove('hidden');
       for(const task of safe) {
         const item=document.createElement('li');
         item.className='flex items-center justify-between gap-3 rounded-lg border border-gray-800 px-2 py-1.5';
@@ -5140,7 +5182,7 @@ let agentRuntimeRefreshPromise = null;
         const state=document.createElement('span');state.className='text-gray-400';state.textContent=states[task.state]|| (english?'Unknown':'Неизвестно');
         item.append(role,state);list.appendChild(item);
       }
-      list.classList.toggle('hidden',safe.length===0);
+      list.classList.remove('hidden');
     }
     function createAgentRuntimeEventRow(event) {
       const label=agentRuntimeSafeEventLabel(event);
