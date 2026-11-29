@@ -458,7 +458,7 @@ class LazyGraphRAG:
                 any(ord(char) < 32 for char in file_name)):
             raise ValueError("file_name must be a plain file name of at most 255 characters")
         mime_type = (mime_type or "application/octet-stream").split(";", 1)[0].strip().lower()
-        if not re.fullmatch(r"[a-z0-9][a-z0-9!#    def list_documents(self, *, scope: str, scope_id: str, limit: int = 200) -> list[dict[str, Any]]:^_.+-]*/[a-z0-9][a-z0-9!#    def list_documents(self, *, scope: str, scope_id: str, limit: int = 200) -> list[dict[str, Any]]:^_.+-]*", mime_type):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*", mime_type):
             raise ValueError("mime_type must be a valid media type")
         if self.artifact_root is None:
             raise ValueError("Binary artifact storage requires a persistent RAG database")
