@@ -419,9 +419,9 @@ def test_document_capabilities_expose_verified_extraction_edges_and_unavailable_
 
     conversion = documents["conversion"]
     assert conversion["available"] is False
-    assert conversion["status"] == "unavailable"
-    assert "artifact" in conversion["unavailable_reason"].lower()
-    assert "extraction" in conversion["unavailable_reason"].lower()
+    assert conversion["status"] == "disabled"
+    assert "disabled" in conversion["unavailable_reason"].lower()
+    assert "ALANDI_DOCUMENT_CONVERSION_ENABLED" in conversion["unavailable_reason"]
 
 
 def test_document_capabilities_report_disabled_extraction_without_hiding_format_contracts():
