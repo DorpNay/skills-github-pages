@@ -191,3 +191,8 @@ Target Additional Settings order: (1) layout and feature switches; (2) system pr
 - **ADAPT:** OpenAI's human-review lifecycle for side-effecting tools: pause the same run, store resumable state, approve/reject, then resume that run. Approval is not a new chat turn and not a role-based permission grant.
 
 **Acceptance:** see P2.13–P2.21 in `docs/ALANDI_MASTER_PLAN_RU.md` and issue #198. Specification is not implementation; owner-server/model and native-device evidence remain separate.
+
+
+### Implementation checkpoint — Slice A (2026-11-29)
+
+**IMPLEMENTED; exact-head Chromium acceptance pending.** Simple direct turns now request streaming responses and render SSE text deltas into a temporary assistant bubble. Partial output is retained and marked interrupted on abort/error/truncation, with explicit retry. The UI avoids screen-reader token flooding by keeping the changing content out of the live region while retaining one concise lifecycle status; Markdown is sanitized/rendered through the established final-message path. The viewport follows new text only while the reader remains near the latest message. Search/tool/research and image turns retain their prior JSON path. The exact code/test SHAs and workflow evidence are recorded in `NOW.md` and P2.13–P2.21 above. Server-side turn replay/reload continuity remains open.

@@ -1,40 +1,41 @@
 # aLandi — NOW / checkpoint для немедленного продолжения
 
 Срез: 2026-11-29 · repo `DorpNay/skills-github-pages` · branch `main`
-Live main перед этим пакетом: `1d967395f72c28d02b5ca7c376522eb2fc5d8a44`; текущий commit — docs-only checkpoint, code-bearing SHA остаётся `34003ced568bd77f854f540d0e0ed68aef37c44c`.
-Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источники/лицензии: `INTEL.md`.
+Code/test checkpoint: `bd203f4433b1212b831de442b1f54416dfcef49a`; previous docs parent `58bcff2b60410ac5968c44d7eeee2e7eb31700db`; last functional source SHA `4de57fc4b708bd15cabe32cae11199923119dac6`.
+Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · sources/licenses: `INTEL.md`.
 
-## Owner gates и инварианты
-- Main-first, exact parent + guarded fast-forward; без force-push/rebase/reset.
-- Без отдельного узкого approval: не merge/close PR, destructive delete/branch, deploy/manual Pages deploy, Pages workflow/settings, DNS/Tunnel/host/firewall/secrets/permissions, billing.
-- Pages auto-publish защищён; обычный main commit может вызвать штатный build.
-- Direct chat — default; no silent provider/model fallback; private prompt/file/voice не передаются наружу без явного согласия.
-- Самую большую основную чат-модель предоставляет владелец; не скачивать. Не хранить private/heavy/unlicensed weights в Git/Pages.
-- VERIFIED только на exact SHA + named environment; CI, Pages, live browser, server/model и device — разные факты.
+## Owner gates and invariants
+- Main-first, exact parent + guarded fast-forward; no force-push/rebase/reset.
+- No unscoped merge/close PR, destructive delete, branch delete, manual Pages deploy, Pages workflow/settings, DNS/Tunnel/host/firewall/secrets/permissions, billing.
+- Pages auto-publish protected; normal main commit may trigger standard publication.
+- Direct Chat is default; no silent provider/model fallback; private prompt/file/voice stays local unless explicit consent.
+- Largest main chat model is owner-supplied; do not download. No private/heavy/unlicensed assets in Git/Pages.
+- VERIFIED only on exact SHA + named environment; CI, Pages, live browser, owner server/model and native device are separate evidence.
 
-## Реализация и приоритеты
-- **NEW PRIORITY (owner 2026-11-29): P2 Direct Chat 2.0 вместе с P0 visual/UI/site/interaction surface.** Сначала закрывать текущие P0 release blockers, параллельно готовить и затем реализовывать Direct Chat вертикальными срезами. Issue #198.
-- P0/P1: root UI и RU/EN продолжаются; aCodingi partial, aNoteBooki можно удерживать на стабильном полезном основании.
-- P2 current code audit: Gateway `stream=true` SSE passthrough + tests exist; browser `requestChatCompletion()` uses JSON-only `fetchJson()`, ordinary turn payload sets `stream:false`. Direct answer is not token-streamed in UI. Browser owns ordinary chat history; durable server-owned chat-turn replay/cross-tab active-turn guard not implemented for Direct Chat. AbortController Stop, project/memory scope, one-request route consent and attachment staging exist in pieces.
-- P2 next slices: (A) SSE client + incremental transcript + cancel/partial/incomplete recovery; (B) durable turn IDs/idempotency/replay/reconnect; (C) bounded provenance-aware context + privacy; (D) composer/drafts/attachments/message versions; (E) route/model diagnostics; (F) shared research/AgentRun/Coding status + visual/accessibility acceptance.
-- P3 PARTIAL: AgentRun journal/tasks and replay cursor checkpoint; don't build a second event store. P4 PARTIAL: tab-memory staging, SHA-256 Artifact IDs, typed lineage and private sidecar; no durable conversion queue/universal editor. P5 SPECIFIED/PARTIAL: Offline Core mini-edition and full portability separate; issue #197. P6 EXPERIMENTAL: Qwen3-TTS candidate; no production voice profile/runtime proof.
-- Current support-assets archives (~14.15 GB) are auxiliary assets only, not Offline Core and not full installer. Preserve; do not duplicate or call complete.
+## Priority and implementation
+- **Owner priority 2026-11-29:** P2 Direct Chat 2.0 together with P0 visual/UI/site/interaction surface. Preserve P0 release blockers; deliver Direct Chat as end-to-end slices. Issue #198.
+- **P2 Slice A IMPLEMENTED:** normal direct no-tool turns request `stream:true`; browser parses SSE and updates assistant bubble incrementally; partial text is retained on abort/error/truncation; retry shown; no route replay after visible text; JSON response fallback preserved; search/tool/research and image paths remain unchanged. Safe final Markdown render, concise lifecycle status, no token-by-token aria-live, follow-to-latest only while user is near bottom.
+- E2E added: successful SSE response and incomplete-stream partial recovery; EN status path included. No cancellation-after-first-token test yet. Existing Gateway supports SSE and has upstream cancellation tests; ordinary Direct Chat server-side replay is not implemented.
+- Code/test commits: `6faa76a3be7c8d896d303c4ba618801f934107f9`, `c4a49b081a337303f197a0b197ad71c350c98d49`, `4de57fc4b708bd15cabe32cae11199923119dac6`, `bd203f4433b1212b831de442b1f54416dfcef49a`.
+- Next P2 slices: (B) durable turn identity/idempotency/replay/reconnect using existing Gateway/SQLite patterns; (C) bounded provenance-aware context and privacy; (D) composer/drafts/attachments/message versions; (E) route/model diagnostics; (F) integrated research/AgentRun/Coding work surface and responsive visual/accessibility finish.
+- P3 AgentRun journal/replay partial; reuse it, do not create a second event store. P4 source/artifact lifecycle partial. P5 Offline Core mini-edition is specified, not implemented; full portability separate; issue #197. P6 Qwen3-TTS is evaluation candidate only, not production voice.
+- Support-assets archives (~14.15 GB) are auxiliary assets only, not Offline Core or full installer; preserve and do not duplicate.
 
-## External-source verdicts for Direct Chat (reviewed 2026-11-29)
-- TanStack AI streaming docs: ADAPT SSE lifecycle, AbortController propagation, incomplete-stream and backpressure patterns; no new framework dependency.
-- Vercel Chat SDK 4.45.0: INSPIRE typed events, bounded rendering and single-use approval receipts; never expose hidden reasoning.
-- LibreChat 0.8.8 (2026-09-30): INSPIRE steer/queue/approval, context/tool timing and traces; enable only with durable run boundaries.
-- OpenAI Agents JS 0.22.0-alpha.2 (2026-11-08): DEFER alpha runtime; INSPIRE exact-step steering, typed interruptions, budgets and uncertain-mutation reconciliation.
-- OpenAI guardrails/approvals docs: ADAPT same-run pause/approve/resume for side-effecting tools.
-- Detailed evidence/dispositions in `INTEL.md`; requirements/acceptance in P2.13–P2.21 and `docs/CHAT_SETTINGS_INFORMATION_ARCHITECTURE_RU.md`.
+## External-source decisions (reviewed 2026-11-29)
+- TanStack AI streaming: ADAPT SSE lifecycle, abort propagation, truncation/backpressure; no framework dependency.
+- Vercel Chat SDK 4.45.0: INSPIRE typed events and bounded rendering; hidden reasoning is never surfaced.
+- LibreChat 0.8.8 (2026-09-30): INSPIRE steer/queue/approval, context/tool timing/traces; enable only with durable state.
+- OpenAI Agents JS 0.22.0-alpha.2 (2026-11-08): DEFER runtime; INSPIRE typed interruption, exact-step steering, budgets and reconciliation.
+- OpenAI human-review docs: ADAPT same-run pause/approve/resume for side-effecting tools.
+- Evidence and verdicts: `INTEL.md`; acceptance: P2.13–P2.21 and `docs/CHAT_SETTINGS_INFORMATION_ARCHITECTURE_RU.md`.
 
-## Очереди и проверки
-- Open PR #195, PR #187, issue #111, issue #197 and new issue #198 remain open/untouched except creation of #198.
-- Live main exact SHA before this docs package: `1d967395f72c28d02b5ca7c376522eb2fc5d8a44`. Connector combined-status read returned no status rows; commit-workflow wrapper is PR-trigger-only and returned no main runs. Do not claim exact-head CI/Actions or browser/server verification.
-- Earlier P0 Chromium failures and partial P2 browser acceptance remain open; read the master plan's latest exact evidence before declaring release-ready.
-- Agent Relay shared-session/inbox result previously empty; no parallel agent work claimed.
+## Queues and checks
+- Open PR #195, PR #187, issue #111, issue #197 and new issue #198. No PR merged/closed.
+- Exact code/test SHA `bd203f4433b1212b831de442b1f54416dfcef49a`: Pages build/deploy SUCCESS (run #46270219601); Graphify SUCCESS (#46270219993); Integrity, Security, Context, root-app smoke and Jekyll SUCCESS in Quality run #46270220030. Real Chromium regression still IN_PROGRESS; published-site browser step is pending. Do not claim VERIFIED.
+- Agent Relay search for `Direct Chat streaming aLandi` returned no shared sessions; no parallel agent work claimed.
+- No owner server/model, host, DNS/Tunnel, secrets or native device actions performed.
 
-## Следующий ход
-1. Implement P2 Slice A on current main: browser SSE parser + streamed assistant transcript for simple direct turns, preserving existing JSON/tool path; add focused chunk/cancel/truncation/RU/EN regression.
-2. Continue Slice B durable turn state/replay using existing Gateway/SQLite patterns; no second journal.
-3. Keep P0 blockers and issue #197 on the canonical registry; no host/Pages/manual deployment/secret actions.
+## Next step
+1. Finish the exact-head Chromium/published-site gate for Slice A; repair only evidence-backed failures.
+2. Implement P2 Slice B with stable turn IDs, idempotency, single-active-turn and replay/reconnect on existing SQLite/Gateway foundations.
+3. Continue P0 UI blockers and P5 #197 in the canonical registry; keep owner-only infra gates untouched.
