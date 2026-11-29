@@ -276,17 +276,17 @@ for (const language of ['ru', 'en']) {
     const turnRequests = [];
     const streamRequests = [];
     const legacyCompletionRequests = [];
-    const cors = {
-      'access-control-allow-origin': 'https://dorpnay.github.io',
-      'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-      'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
-      'access-control-expose-headers': 'X-AI-Cache',
-      'access-control-max-age': '600',
-      'cache-control': 'no-store'
-    };
     await page.route('https://alandi.example.test/**', async route => {
       const request = route.request();
       const url = new URL(request.url());
+      const cors = {
+        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+        'access-control-expose-headers': 'X-AI-Cache',
+        'access-control-max-age': '600',
+        'cache-control': 'no-store'
+      };
       if (request.method() === 'OPTIONS') {
         return route.fulfill({ status: 204, headers: cors, body: '' });
       }
