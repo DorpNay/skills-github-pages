@@ -8120,6 +8120,7 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await expect(page.locator('#chatBox')).toContainText('First streamed answer.');
   expect(payloads[0].stream).toBe(true);
   await expect(page.locator('#sendBtn')).toBeEnabled();
+  await page.locator('#uiLanguage').selectOption('en');
 
   await page.locator('#userInput').fill('return an incomplete stream');
   await page.locator('#sendBtn').click();
