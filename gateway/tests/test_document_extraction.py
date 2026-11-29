@@ -80,6 +80,7 @@ def test_capabilities_require_auth_and_only_report_enabled_flags():
         "audio": {"transcription": True, "speech": False, "speech_voices": []},
         "connectors": {"github_app": False},
         "rag": {"enabled": False, "evidence_ledger": False},
+        "chat_turns": {"enabled": False, "storage": "unavailable", "retention_seconds": 604800},
         "agent_runs": {"enabled": False, "worker_concurrency": 1, "tools_enabled": False},
     }
     assert payload["documents"]["extraction"] is True

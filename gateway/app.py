@@ -2815,6 +2815,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 raise HTTPException(400, "Direct Chat event cursor is invalid") from None
 
         async def event_stream() -> AsyncIterator[str]:
+            nonlocal sent_chars
             cursor = after_event_seq
             deadline = time.monotonic() + max(60.0, config.upstream_timeout_seconds + 30.0)
             heartbeat_at = time.monotonic()
