@@ -700,6 +700,19 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 - [~] P2.21 **Acceptance gate:** deterministic unit/contract and Chromium tests for SSE framing/chunk boundaries, cancellation propagation, truncated stream, replay cursor, duplicate send, one-active-turn, context/privacy isolation, explicit route consent, attachment staging/retry, RU/EN and keyboard/mobile interaction. Exact-main CI and published-site browser are separate; owner-server/Ollama and native-device checks remain separate owner-environment gates.
 
 **Current implementation audit on main `1d967395f72c28d02b5ca7c376522eb2fc5d8a44` (FACT, code read):** `gateway/app.py` accepts `stream=true` and forwards upstream SSE; `gateway/tests/test_app.py` has SSE passthrough and cancellation-slot regression coverage. In contrast, `index.md` `requestChatCompletion()` uses JSON-only `fetchJson()`, and ordinary direct turns construct `stream:false`; text appears only after the complete response. The browser assembles bounded history locally for each request. Existing AbortController stop, route-consent, project/memory scopes and attachment staging are useful foundations, not proof of resumable server-owned Direct Chat. Server-side durable turn replay and cross-tab active-turn arbitration remain unimplemented for ordinary chat. See issue #198.
+#### Delivery checkpoint — Direct Chat durability (2026-11-30)
+
+**Статус: IMPLEMENTED; VERIFIED пока не присваивается.** В `main` реализован долговечный Direct Chat для обычных текстовых ходов без tools: `POST /v1/chat/turns`, status/events/SSE replay, `DELETE` cancellation. Прямой ход использует существующие `agent_runs`/`agent_run_events`/`agent_run_payloads`; он не создаёт AgentRun task и не забирается specialist worker.
+
+- Идентичность хода задаётся стабильным hex `turn_id` и `Idempotency-Key`; изменение запроса под тем же ключом отклоняется.
+- SQLite write transaction не допускает два активных Direct Chat turn в одном conversation scope.
+- Prompt и ответ хранятся только зашифрованными Fernet payloads; key-файл создаётся рядом с DB с правами `0600`. В event metadata остаются только типизированные статусы, digest и счётчики, без текста.
+- События имеют монотонный `event_seq`; сервер поддерживает `after_event_seq` replay. Browser bridge сохраняет только turn ID/base URL/fingerprint и при перезагрузке повторно читает поток с cursor 0; сохранение клиентского cursor — оставшаяся оптимизация.
+- Abort отправляет DELETE; после рестарта активный Direct Chat turn закрывается как `turn_interrupted` и не отправляется модели повторно автоматически.
+- Scope первой реализации ограничен text-only/no-tools. Vision, tools, research и agent execution остаются на отдельных маршрутах; старый `/v1/chat/completions` сохранён для совместимости.
+
+**Открытая приёмка:** Gateway tests на точном итоговом SHA, RU/EN browser flow, реальный owner Gateway/server и устройства. До этих проверок функция не считается VERIFIED и не подтверждает production readiness.
+
 ### P3 — Deep Research, Agents, Skills, Connectors and aCodingi execution
 
 - [ ] P3.1 **Deep Research method catalogue:** replace the truncated/obsolete menu with a task-oriented catalogue and compact settings: targeted lookup; multi-source report; compare; literature review; fact-check/source audit; evidence extraction; Notebook/source research; technical investigation; codebase research; data analysis; and follow-up/monitoring where supported. Every method defines output contract, search policy, source limits, depth, time/token budget, citation requirements, save/export target and fallback.

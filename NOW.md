@@ -1,5 +1,13 @@
 # aLandi — NOW / checkpoint для немедленного продолжения
 
+## 2026-11-30 — P2 Direct Chat delivery
+- Implementation HEAD before this documentation commit: `5f790eb9f2ae657f49d04ed6463a1f3d6a777708`.
+- **IMPLEMENTED, not VERIFIED:** Direct Chat turn API + encrypted AgentRun payloads/events + browser bridge and reload replay; text-only, no tools.
+- Privacy/lifecycle: payload text encrypted at rest; content-free event metadata; idempotent turn IDs; one active turn per conversation; cancel endpoint; restart fences orphaned turns.
+- Limits: browser resumes from event sequence 0 (server cursor API exists; client cursor persistence is pending); vision/tools/agent tasks stay on their separate paths.
+- **OPEN:** exact-HEAD Gateway CI, RU/EN browser acceptance, owner Gateway/server and device checks. No production-server readiness claim.
+- **NEXT:** confirm the Gateway/browser slice, then continue P2 state continuity and P3 real agent orchestration.
+
 Срез: 2026-11-29 · repo `DorpNay/skills-github-pages` · branch `main`
 Code/test checkpoint: `bd203f4433b1212b831de442b1f54416dfcef49a`; previous docs parent `58bcff2b60410ac5968c44d7eeee2e7eb31700db`; last functional source SHA `4de57fc4b708bd15cabe32cae11199923119dac6`.
 Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · sources/licenses: `INTEL.md`.
