@@ -1432,7 +1432,7 @@ async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
             app.state.semaphore.release()
 
 
-def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) FastAPI:
+def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
     config = settings or Settings.from_env()
     timeout = httpx.Timeout(connect=min(10.0, config.upstream_timeout_seconds),
                             read=config.upstream_timeout_seconds, write=30.0, pool=10.0)

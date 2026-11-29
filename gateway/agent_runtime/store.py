@@ -451,10 +451,10 @@ class AgentRunStore:
                  state,revision,created_at,updated_at)
                 VALUES (?,?,?,?,?,?,?,'queued',0,?,?)""",
                 (selected_run_id, idem, request_hash, kind, sid, checked_goal_ref, meta_json, timestamp, timestamp))
-            self._event(db, run_id=run_id, task_id=None, event_type="run_created",
+            self._event(db, run_id=selected_run_id, task_id=None, event_type="run_created",
                         from_state=None, to_state="queued", metadata={}, now=timestamp)
             db.commit()
-        return self.get_run(run_id)
+        return self.get_run(selected_run_id)
 
     @staticmethod
     def _run_dict(row: sqlite3.Row) -> dict[str, Any]:
