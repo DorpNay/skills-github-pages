@@ -9108,6 +9108,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if (!name) return "";
         try { return String(safeGet(STORAGE[name]) || ""); } catch (_) { return ""; }
     }
+    function directTurnNotice(ru, en) {
+        if (typeof showToast !== "function") return;
+        const language = String(document.documentElement.lang || "ru").toLowerCase();
+        showToast(language.startsWith("en") ? en : ru);
+    }
     function directTurnAuthKey() {
         const known = ["apiKey", "providerApiKey", "alandiApiKey", "gatewayApiKey", "token"];
         for (const name of known) {
@@ -9161,7 +9166,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const chatId = String(currentChatId || "");
         if (!chatId) return alandiOriginalFetch(input, init);
 
-        const chat = Array.isArray(chats) ? chats.find((item) => item && String(item.id) === chatId) : null;
         const fingerprint = directTurnFingerprint(requestUrl + "\n" + bodyText);
         const previous = readStoredDirectTurn(chatId);
         let turnId;
@@ -9263,11 +9267,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             );
             if (statusResponse.status === 404) {
                 clearStoredDirectTurn(chat.id);
-                if (typeof showToast === "function") showToast("Незавершённый запрос не был принят Gateway. Отправьте сообщение ещё раз.");
+                directTurnNotice("Незавершённый запрос не был принят Gateway. Отправьте сообщение ещё раз.",
+                    "The Gateway did not accept the unfinished turn. Please send the message again.");
                 return;
             }
             if (!statusResponse.ok) return;
-            const status = await statusResponse.json();
+            await statusResponse.json();
             const streamResponse = await alandiOriginalFetch(
                 stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId) + "/stream?after_event_seq=0",
                 {headers, cache: "no-store", signal: controller.signal}
@@ -9309,7 +9314,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                     clearStoredDirectTurn(chat.id);
                 }
             } catch (_) {}
-            if (typeof showToast === "function") showToast("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.");
+            directTurnNotice("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.",
+                "The Gateway connection was interrupted. The unfinished turn is saved for recovery.");
         }
     }
 
