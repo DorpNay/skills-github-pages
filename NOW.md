@@ -1,40 +1,41 @@
 # aLandi — NOW / checkpoint для немедленного продолжения
 
 Срез: 2026-11-29 · repo `DorpNay/skills-github-pages` · branch `main`
-Текущий HEAD: записать точный SHA после ближайшего коммита.
-Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источники/лицензии: `INTEL.md`.
+Code HEAD на момент snapshot: `ae28138e7b13b9b6cdf3293821a622460c5f02e8`
+NOW обновляется отдельным docs-only commit; перед любыми изменениями всегда получить точный live `main`.
+Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · внешние источники/лицензии: `INTEL.md`.
 
 ## Owner gates и инварианты
-- Main-first, exact parent + CAS fast-forward; никаких force-push/rebase/reset.
-- Не merge/close PR, не делать destructive delete; не менять Pages workflows/settings/manual deploy, DNS/Tunnel/host/firewall/secrets/permissions, billing без отдельного узкого разрешения.
-- Pages auto-publish protected; обычный main commit может вызвать штатный workflow.
-- Direct chat — default; нет silent provider/model fallback. Private prompts/files/voice не отправлять внешним сервисам.
-- Самую большую основную модель предоставляет владелец; не скачивать. Бинарные веса не хранить в Git/Pages.
-- VERIFIED только по exact SHA и отдельной среде; CI pass не доказывает готовность target host/device.
+- Main-first, exact parent + CAS fast-forward; без force-push/rebase/reset.
+- Не merge/close PR, не делать destructive delete, не deploy/manual deploy Pages, не менять Pages workflow/settings, DNS/Tunnel/host/firewall/secrets/permissions, billing без отдельного узкого approval.
+- Pages auto-publish защищён; обычный main commit может запустить штатный build.
+- Direct chat — default. Нет silent provider/model fallback, private prompt/file/voice transfer или hidden-reasoning storage.
+- Самую большую основную чат-модель предоставляет владелец; не скачивать. Никакие тяжёлые/private/unlicensed веса не хранить в Git/Pages.
+- VERIFIED только по exact SHA + environment; CI, Pages, server/model и device — разные среды.
 
-## Срез реализации 2026-11-29
-- `a1eefb51`: pinned Qwen3-TTS-12Hz-0.6B-Base revision `5d83992436eae1d760afd27aff78a71d676296fc` как evaluation candidate; 2.8 GB disk budget; downloader preflight учитывает estimated snapshot bytes.
-- `38547dd`: Offline Core pack manifest, checksum-sealing/download scripts, owner runbook and 3-artifact builder.
-- `7b59030` / `f16e3be`: manifest push trigger и исправление условия запуска discover job.
-- `ec94523`: local LibreOffice Office-to-PDF adapter + Project Sources staged action; default-off; operator must place it in rootless network-disabled sandbox before enabling. Not a full Office editor and not a sandbox installer.
-- `78edd83`: capability expectation aligned to `disabled`; Gateway tests passed on Python 3.12/3.13/3.14.
-- Latest known main before this checkpoint: `9c1d9b1`; refresh SHA before writes.
-- Pack run `#46239022113` on `f16e3be`: resolver/bootstrap/runtime-and-speech succeeded. Bootstrap artifact #15300947439 (84 KB; expires 2027-02-27; digest in Actions); runtime/speech artifact #15300379869 (8.57 GB; same expiry; digest in Actions). Helpers/server-runtime was still running at last poll. A newer run `#46239515766` is queued after manifest update and will create refreshed bootstrap for the Office instructions.
-- Primary model `qwen35_uncensored_main` and 4B comparator intentionally excluded. OpenShell/Bonsai are candidates, not installed sandboxes; Python caches target Ubuntu 24.04 x86_64.
-- Qwen3-TTS is an acquisition/evaluation candidate only: no chat adapter, persistent personal voice profile, target hardware performance, or RU/TH parity verified. Voice samples stay local and require explicit owner consent.
-- INTEL verdicts: LifeOS/herdr/Zoetrope INSPIRE; Freebuff INSPIRE only (privacy); Maxun AGPL, no core embed; LibreOffice conversion ADAPT/full Collabora/WOPI DEFER; Coolify INSPIRE ops; WanGP REJECT paid/hosted embedding; LFM3-Omni DEFER (speech locale gap); Chatterbox retired; Qwen3-TTS ADAPT evaluation.
-- Agent Relay had no live shared agents; no parallel work claimed.
+## Срез реализации
+- P0/P1: root UI и RU/EN продолжают развиваться; aCodingi partial, aNoteBooki удерживается на полезном стабильном базисе.
+- P2/P7: direct chat и per-request alternate-route consent/retry safeguards сохранены.
+- P3 PARTIAL: AgentRun journal/tasks существуют. Commit `ae28138e` добавил RU/EN accessible progress meter из persisted Gateway states (settled/leased/queued/failed/cancelled/unknown); не использует model-generated percentages. Replay across tabs, graph view, durable approvals, sandboxed execution и независимые production subagents остаются открытыми.
+- P4 PARTIAL: Source Vault staged scoped import и SHA-256 существуют. Commit `ec94523b` добавил default-off local LibreOffice Office-to-PDF endpoint + explicit pre-upload UI action; `78edd832` выровнял capability test. Метаданные содержат fingerprint исходника/результата и converter. Durable jobs, original-byte retention, full Artifact lineage/Library/versioning и Collabora/WOPI editor открыты.
+- P5 PARTIAL: `docs/ALANDI_OFFLINE_CORE_PACK_RU.md` и Actions builder формируют bootstrap, helpers/server-runtime и runtime/speech. Загрузка и checksum ≠ установка, offline closure, parity или host readiness.
+- P6 EXPERIMENTAL: Qwen3-TTS 0.6B Base pinned in `models/artifacts.manifest.json` as a voice-cloning candidate. No aLandi voice-profile UI/storage, cloning API, RU/EN/TH/device latency proof or barge-in acceptance. Qwen lists RU but not TH; LFM3-Omni is a dialog-runtime candidate, not the clone model.
+- P8 OWNER GATE: production host, DNS/Tunnel, secrets, billing, permissions and manual deployment untouched.
 
-## Product state
-- P0: broad Chromium release gate remains open; Pages, Gateway and browser suites are separate evidence.
-- P1: aCodingi partial; browser editor exists, general shell/sandbox unavailable. aNoteBooki stable useful base; expansion frozen.
-- P2: direct chat default; provider consent/retry constraints exist.
-- P3: AgentRun event/task strip exists. This slice adds RU/EN accessible progress meter from actual Gateway task states; exact-head browser E2E pending.
-- P4: extraction registry, staged import queue, per-file SHA-256/project scope, explicit local Office-to-PDF action exist. Durable Artifact IDs/lineage, persistent conversion queue and unified Library remain open.
-- P5: offline shell/storage diagnostics and acquisition caches exist; pack builder exists. Target install, server parity and network-denied dependency closure open.
-- P6: Whisper/Piper prototypes; voice-cloning candidate acquired; adapter/profile/quality unverified.
-- P7: per-request alternate route consent; narrow 429 retry only.
-- P8: owner-only host/DNS/Tunnel/billing/release operations remain gated.
+## Source decisions
+- `INTEL.md` has current upstream/license/verdict notes for LifeOS, herdr, Freebuff, Maxun, LibreOffice/Collabora, Coolify, Zoetrope, WanGP, LFM3-Omni, Chatterbox and Qwen3-TTS.
+- LifeOS/herdr/Zoetrope: INSPIRE; Freebuff: INSPIRE only, no private data; Maxun AGPL: no core embed; LibreOffice: local PDF conversion ADAPT, full WOPI editor DEFER; Coolify: INSPIRE ops; WanGP paid/hosted embed: REJECT; Chatterbox archived: DEFER; Qwen3-TTS: ADAPT evaluation.
+- Qwen speech tokenizer is already in the pinned model snapshot; do not download a duplicate tokenizer repository.
+
+## Exact queues and checks
+- Open PR #195, PR #187 and issue #111 remain untouched.
+- Gateway Lite run `46239439809` on `78edd832`: Python 3.12/3.13/3.14 all SUCCESS.
+- Pages run `46239673805` on `ae28138e`: SUCCESS.
+- Graphify run `46239674203` on `ae28138e`: SUCCESS.
+- Independent Quality run `46239674282` on `ae28138e`: Security, Context and Integrity sentinels SUCCESS; Chromium, root-app smoke and Jekyll were IN_PROGRESS at last poll. Do not claim browser VERIFIED until final result.
+- New Offline Core pack run `46239515766` on `9c1d9b1`: resolver and bootstrap/manifest job SUCCESS; bootstrap artifact 87 KB and helpers/server-runtime artifact 5.12 GB are ready; ASR/TTS/voice artifact still IN_PROGRESS at last poll.
+- Previous pack run `46239022113` completed three artifacts (bootstrap 84 KB, helpers 5.12 GB, runtime/speech 8.57 GB); its bootstrap predates the Office addition. Both pack runs have artifacts with 90-day expiry.
+- Agent Relay manual inbox/search found no shared session; no parallel agent work was claimed.
 
 ## Next
-Continue P4 stable Artifact IDs and provenance across conversion/import; then extend AgentRun replay/timeline over its existing event journal. Keep one event store and legacy event_id cursor compatibility.
+Retrieve only the final result of Quality run `46239674282` and artifact completion for `46239515766`. Then continue P4 immutable original/derived artifact persistence and P3 replay/reconnect UX over the existing AgentRun journal; do not introduce a second event store.
