@@ -19,7 +19,7 @@ Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источ�
 - P3 PARTIAL: AgentRun journal/tasks и RU/EN accessible progress meter показывают persisted states; replay/resume cursor across tabs, graph, durable approvals, sandbox и независимые production subagents остаются открытыми. Следующий P3 срез — replay/reconnect поверх существующего event journal; не строить второй event store.
 - P4 PARTIAL: Project Source Vault поддерживает tab-memory staging, explicit confirmation, SHA-256 Artifact IDs и typed derivation lineage. LibreOffice Office→PDF остаётся default-off. На code SHA выше: Gateway принимает и валидирует ArtifactRecord, хранит оригинал/производный файл в приватном sidecar `<ALANDI_RAG_PATH>.artifacts/`, SQLite остаётся scope/metadata/lineage index. Authenticated scoped PUT/GET проверяют SHA-256; каталог показывает реальные копии; reingest с изменившейся lineage и delete документа удаляют связанные файлы. UI сохраняет исходный Office File и PDF, карточка предлагает скачать каждую копию, upload failure компенсируется удалением новой записи. Backend tests покрывают source + converted round-trip, scope, integrity и cleanup; E2E утверждает отправку обоих файлов. Это не durable conversion queue, не multi-hop universal converter, не полная File Library version history и не Word/Excel/WOPI editor.
 - P4 OPEN: дополнительные форматы/OCR/URL capture, ingestion hardening golden eval, RAG hybrid, Notebook lifecycle/restore, backup retention и deletion policy, unified ArtifactRecord для chat/Notebook/AgentRun outputs.
-- P5 PARTIAL: Offline Core pack workflow уже формирует bootstrap, helpers/server-runtime и runtime/speech наборы. Пользовательский запрос уточнён: к финалу собрать **всё нужное для полного развёртывания и работы** в понятные скачиваемые пакеты из собственного репозитория, включая инфраструктуру/runtime/helpers/voice assets/installer/config samples/docs/checksums/licenses; исключение — крупнейшая основная модель, которую предоставляет владелец. Существующие архивы старые и не считать финальным комплектом; загрузка ≠ offline closure/установка/host readiness. Нужна короткая последовательная инструкция владельцу.
+- P5 SPECIFIED/PARTIAL: решение владельца 2026-11-29: Offline Core — компактная автономная mini-редакция aLandi (локальный чат, research agents из чата, базовый coder, voice/audio, минимальные локальные базы/индексы), **не** установочная/исполняемая основа полного aLandi. Online/Core делят локальную model-neutral память и данные; модели различаются через adapters, schema/version/IDs/conflict rules. Обе редакции используют cacheable browser shell и local persistence; Settings — один компактный archive, saved/changeable location, auto-attach при offline если архив уже доступен, предупреждение/cancel для активной вкладки и atomic recovery. Полная переносимость всего aLandi между GitHub/другим Git host/компьютером/собственным сервером — отдельное требование. Текущие три Actions-архива (около 14.15 GB по manifest) — только auxiliary support-assets, не mini-edition и не полный installer; сохранить и не дублировать. Issue #197.
 - P6 EXPERIMENTAL: Qwen3-TTS 0.6B Base pinned as voice-cloning candidate; voice-profile UI/storage, cloning API, RU/EN/TH and device-latency proof remain open. LFM3-Omni — dialog runtime candidate, not clone model.
 - P8 OWNER GATE: live host, DNS/Tunnel, secrets, billing, permissions and manual deployment untouched.
 
@@ -30,7 +30,8 @@ Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источ�
 - Qwen speech tokenizer already exists in pinned model snapshot; do not download a duplicate tokenizer repository.
 
 ## Очереди и проверки
-- Open PR #195, PR #187 and issue #111 remain untouched.
+- Open PR #195, PR #187, issue #111 and new owner task issue #197 remain open/untouched.
+- Docs/contract changes through `a6013d99b08e8424b010e2a9dc43743a0f62d9a6`; last code-bearing packaging/support-assets change `0f7727ec0abdcaf2852217379f35a5c3da6642d6`. Combined-status API returned no checks for the new commit chain; exact-head CI/Actions are not VERIFIED.
 - Lite Gateway run `46241995584` on `2d411d42`: Python 3.12 and 3.14 SUCCESS; Python 3.13 IN_PROGRESS at snapshot.
 - Pages run `46241995133` on `2d411d42`: IN_PROGRESS at snapshot.
 - Graphify run `46241995612` on `2d411d42`: IN_PROGRESS at snapshot.
@@ -39,6 +40,6 @@ Canon: AGENTS.md v4.0 · P0–P8: `docs/ALANDI_MASTER_PLAN_RU.md` · источ�
 - Agent Relay inbox/search found no shared session; no parallel agent work claimed.
 
 ## Следующий ход
-1. Close latest exact-SHA Gateway/Pages/Graphify/Quality checks and fix only real failures; then update this checkpoint.
-2. Continue P3 event replay/reconnect over current journal.
-3. Complete P4 source lifecycle/retention and shared ArtifactRecord; then assemble the complete owner-downloadable P5 deployment pack and exact deployment runbook. No manual deploy.
+1. Obtain exact-head Actions evidence for the support-assets workflow/manifest checker changes; connector currently reports no combined statuses, so do not claim VERIFIED.
+2. Continue P3 event replay/reconnect over the current journal and P4 source lifecycle/retention/shared ArtifactRecord.
+3. Implement issue #197 in order: mini-edition contract/model selection → compact single-archive Settings lifecycle → model-neutral local memory continuity → separate full-aLandi portability. Keep Pages auto-publish and owner-only infrastructure gates untouched.
