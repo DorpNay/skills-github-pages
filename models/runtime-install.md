@@ -1,14 +1,14 @@
-## 0. Download the owner-ready Offline Core pack (2026-11-29)
+## 0. Download the optional Offline Core support-assets bundle (2026-11-29)
 
-One successful pack workflow publishes three checksum-sealed, 90-day GitHub Actions artifacts. From an authenticated owner workstation:
+This is a staging bundle of auxiliary model/runtime assets, **not** Offline Core mini-edition and not a full aLandi installer. One successful workflow publishes three checksum-sealed, 90-day GitHub Actions artifacts. From an authenticated owner workstation:
 
-    bash scripts/download_offline_core_pack.sh ./alandi-offline-core-pack
+    bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
 
-The script downloads all three artifacts from the latest successful main run and verifies each SHA256SUMS. The bootstrap artifact contains model manifests, runtime lock, provenance ledger and installation instructions. docs/ALANDI_OFFLINE_CORE_PACK_RU.md explains the package groups and owner steps.
+The script downloads all three support-assets artifacts from the latest successful main run and verifies each SHA256SUMS. The metadata artifact contains model manifests, runtime lock, provenance ledger and optional asset-install references; it is not an executable bootstrap for the full product. docs/ALANDI_OFFLINE_CORE_PACK_RU.md defines the mini-edition and distinguishes it from this asset staging bundle.
 
 The runtime/speech artifact includes the pinned Qwen3-TTS 0.6B Base snapshot for evaluation (about 2.52 GB upstream, 2.8 GB disk preflight allowance). It is not installed or active. The primary qwen35_uncensored_main checkpoint and the separate qwen35_4b_base_reference comparator are intentionally excluded. The helper/runtime artifact contains only the 2B helper, embedding and OCR packages, Python caches, and separate uninstalled OpenShell/Bonsai candidates.
 
-Nothing in the pack installs a service or changes host configuration. Check target OS/architecture, disk/RAM/VRAM, model/voice licenses, artifact checksums and rollback before following the install sections below.
+Nothing in the support-assets bundle installs a service or changes host configuration. Do not treat it as a complete Offline Core or full aLandi deployment. Check target OS/architecture, disk/RAM/VRAM, model/voice licenses, artifact checksums and rollback before following the install sections below.
 
 
 ## 0.1 Historical source-artifact acquisition snapshot (2026-11-21)
