@@ -36,6 +36,14 @@ class IdempotencyConflict(AgentRunError):
     """An idempotency key was reused for a different request."""
 
 
+class ActiveScopeConflict(AgentRunError):
+    """A scope already has an active direct-chat turn."""
+
+    def __init__(self, run_id: str):
+        self.run_id = run_id
+        super().__init__("an active direct-chat turn already exists for this conversation")
+
+
 class InvalidTransition(AgentRunError):
     """The requested lifecycle transition is not allowed."""
 
@@ -77,10 +85,12 @@ _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$")
 _METADATA_ID_FIELDS = frozenset({
     "origin", "worker_id", "task_key", "error_code", "model_id", "provider_id",
     "skill_id", "skill_version", "stage", "reason_code", "validator_id", "queue_id",
+    "request_sha256",
 })
 _METADATA_INT_FIELDS = frozenset({
     "attempt", "priority", "source_count", "artifact_count", "claim_count",
     "citation_count", "token_count", "duration_ms", "schema_version",
+    "output_chars", "output_bytes", "chunk_index", "status_code",
 })
 _METADATA_BOOL_FIELDS = frozenset({"retryable", "passed", "valid"})
 _METADATA_REF_LIST_FIELDS = frozenset({
@@ -386,17 +396,28 @@ class AgentRunStore:
 
     def create_run(self, *, idempotency_key: str, scope_kind: str, scope_id: str,
                    goal_ref: str, metadata: dict[str, Any] | None = None,
+                   run_id: str | None = None, single_active_scope: bool = False,
                    now: float | None = None) -> dict[str, Any]:
         idem = _bounded_identifier(idempotency_key, field="idempotency_key", max_chars=200)
         kind, sid = self._scope(scope_kind, scope_id)
         checked_goal_ref = _bounded_identifier(goal_ref, field="goal_ref", max_chars=256)
         meta = {} if metadata is None else metadata
         meta_json = _safe_metadata_json(meta, max_bytes=16_384, field="run metadata")
+        if not isinstance(single_active_scope, bool):
+            raise AgentRunError("single_active_scope must be boolean")
+        selected_run_id = uuid.uuid4().hex if run_id is None else _bounded_identifier(
+            run_id, field="run_id", max_chars=128
+        )
+        if not re.fullmatch(r"[A-Fa-f0-9-]{16,128}", selected_run_id):
+            raise AgentRunError("run_id must contain only hexadecimal characters and hyphens")
+        request_identity = {
+            "scope_kind": kind, "scope_id": sid, "goal_ref": checked_goal_ref, "metadata": meta
+        }
+        if run_id is not None:
+            request_identity["run_id"] = selected_run_id
         request_json = _canonical_json(
-            {"scope_kind": kind, "scope_id": sid, "goal_ref": checked_goal_ref, "metadata": meta},
-            max_bytes=24_576, field="run request")
+            request_identity, max_bytes=24_576, field="run request")
         request_hash = hashlib.sha256(request_json.encode("utf-8")).hexdigest()
-        run_id = uuid.uuid4().hex
         timestamp = time.time() if now is None else float(now)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -407,11 +428,29 @@ class AgentRunStore:
                     raise IdempotencyConflict("idempotency key already belongs to a different run request")
                 db.commit()
                 return self._run_dict(prior)
+            duplicate_id = db.execute(
+                "SELECT idempotency_key FROM agent_runs WHERE run_id=?", (selected_run_id,)
+            ).fetchone()
+            if duplicate_id is not None:
+                db.rollback()
+                raise IdempotencyConflict("run_id already belongs to a different request")
+            if single_active_scope and kind == "conversation":
+                active_rows = db.execute(
+                    """SELECT run_id,metadata_json FROM agent_runs
+                       WHERE scope_kind='conversation' AND scope_id=?
+                         AND state IN ('queued','running') ORDER BY created_at LIMIT 20""",
+                    (sid,),
+                ).fetchall()
+                for active_row in active_rows:
+                    active_metadata = json.loads(active_row["metadata_json"])
+                    if active_metadata.get("origin") == "direct_chat":
+                        db.rollback()
+                        raise ActiveScopeConflict(str(active_row["run_id"]))
             db.execute("""INSERT INTO agent_runs
                 (run_id,idempotency_key,request_sha256,scope_kind,scope_id,goal_ref,metadata_json,
                  state,revision,created_at,updated_at)
                 VALUES (?,?,?,?,?,?,?,'queued',0,?,?)""",
-                (run_id, idem, request_hash, kind, sid, checked_goal_ref, meta_json, timestamp, timestamp))
+                (selected_run_id, idem, request_hash, kind, sid, checked_goal_ref, meta_json, timestamp, timestamp))
             self._event(db, run_id=run_id, task_id=None, event_type="run_created",
                         from_state=None, to_state="queued", metadata={}, now=timestamp)
             db.commit()
@@ -423,6 +462,78 @@ class AgentRunStore:
         item["metadata"] = json.loads(item.pop("metadata_json"))
         item.pop("request_sha256", None)
         return item
+
+    def append_run_event(self, *, run_id: str, event_type: str,
+                         metadata: dict[str, Any] | None = None,
+                         expected_state: str = "running",
+                         now: float | None = None) -> dict[str, Any]:
+        """Append a bounded event without changing lifecycle state (used by streamed chat turns)."""
+        _bounded_text(run_id, field="run_id", max_chars=128)
+        if not isinstance(expected_state, str) or expected_state not in RUN_STATES:
+            raise InvalidTransition("unknown expected run state")
+        timestamp = time.time() if now is None else float(now)
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT state,revision FROM agent_runs WHERE run_id=?", (run_id,)
+            ).fetchone()
+            if row is None:
+                db.rollback()
+                raise AgentRunError("run not found")
+            if row["state"] != expected_state:
+                db.rollback()
+                raise InvalidTransition("run state changed; event append is no longer allowed")
+            self._event(
+                db, run_id=run_id, task_id=None, event_type=event_type,
+                from_state=expected_state, to_state=expected_state,
+                metadata=metadata, now=timestamp,
+            )
+            updated = db.execute(
+                """UPDATE agent_runs SET revision=revision+1,updated_at=?
+                   WHERE run_id=? AND state=? AND revision=?""",
+                (timestamp, run_id, expected_state, row["revision"]),
+            )
+            if updated.rowcount != 1:
+                db.rollback()
+                raise InvalidTransition("run state changed concurrently")
+            db.commit()
+        return self.get_run(run_id)
+
+    def get_event(self, *, run_id: str, event_seq: int) -> dict[str, Any]:
+        _bounded_text(run_id, field="run_id", max_chars=128)
+        if isinstance(event_seq, bool) or not isinstance(event_seq, int) or event_seq < 1:
+            raise AgentRunError("event_seq must be a positive integer")
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT * FROM agent_run_events WHERE run_id=? AND event_seq=?",
+                (run_id, event_seq),
+            ).fetchone()
+        if row is None:
+            raise AgentRunError("event not found")
+        return {**dict(row), "metadata": json.loads(row["metadata_json"])}
+
+    def interrupt_active_conversation_runs(self) -> list[str]:
+        """Fence orphaned Direct Chat runs after a process restart; never silently replay them."""
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                """SELECT run_id,state,metadata_json FROM agent_runs
+                   WHERE scope_kind='conversation' AND state IN ('queued','running')
+                   ORDER BY created_at"""
+            ).fetchall()
+        interrupted: list[str] = []
+        for row in rows:
+            try:
+                metadata = json.loads(row["metadata_json"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+            if metadata.get("origin") != "direct_chat":
+                continue
+            self.transition_run(
+                run_id=row["run_id"], expected_state=row["state"], new_state="failed",
+                event_type="turn_interrupted", metadata={"error_code": "gateway_restarted"},
+            )
+            interrupted.append(str(row["run_id"]))
+        return interrupted
 
     def list_runnable_runs(self, *, limit: int = 50) -> list[dict[str, Any]]:
         """Return bounded runs with non-terminal tasks for the local worker poller."""

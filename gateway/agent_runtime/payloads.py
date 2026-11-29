@@ -125,6 +125,63 @@ class AgentPayloadVault:
             )
             db.commit()
 
+    def append(self, *, run_id: str, kind: str, plaintext: str,
+               now: float | None = None) -> int:
+        """Append encrypted output bytes atomically; the underlying row always contains ciphertext."""
+        run_id, kind = self._identity(run_id, kind)
+        if kind != "output":
+            raise AgentPayloadError("append is supported only for output payloads")
+        if not isinstance(plaintext, str) or not plaintext:
+            raise AgentPayloadError("appended output must be non-empty text")
+        addition = plaintext.encode("utf-8")
+        timestamp = time.time() if now is None else float(now)
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                """SELECT ciphertext,payload_sha256,created_at FROM agent_run_payloads
+                   WHERE run_id=? AND payload_kind='output'""",
+                (run_id,),
+            ).fetchone()
+            existing = b""
+            created_at = timestamp
+            if row is not None:
+                created_at = float(row["created_at"])
+                if timestamp - created_at > self.retention_seconds:
+                    db.rollback()
+                    raise AgentPayloadExpired("payload has expired")
+                try:
+                    existing = self._cipher.decrypt(
+                        bytes(row["ciphertext"]), ttl=self.retention_seconds
+                    )
+                except InvalidToken as exc:
+                    db.rollback()
+                    raise AgentPayloadError("payload cannot be decrypted or authenticated") from exc
+                if hashlib.sha256(existing).hexdigest() != row["payload_sha256"]:
+                    db.rollback()
+                    raise AgentPayloadError("payload integrity check failed")
+            combined = existing + addition
+            if len(combined) > self.max_payload_bytes:
+                db.rollback()
+                raise AgentPayloadError("payload exceeds the configured byte limit")
+            encrypted = self._cipher.encrypt(combined)
+            digest = hashlib.sha256(combined).hexdigest()
+            if row is None:
+                db.execute(
+                    """INSERT INTO agent_run_payloads
+                       (run_id,payload_kind,ciphertext,payload_sha256,created_at)
+                       VALUES (?,'output',?,?,?)""",
+                    (run_id, encrypted, digest, created_at),
+                )
+            else:
+                db.execute(
+                    """UPDATE agent_run_payloads
+                       SET ciphertext=?,payload_sha256=?
+                       WHERE run_id=? AND payload_kind='output'""",
+                    (encrypted, digest, run_id),
+                )
+            db.commit()
+        return len(combined)
+
     def get(self, *, run_id: str, kind: str, now: float | None = None) -> str:
         run_id, kind = self._identity(run_id, kind)
         timestamp = time.time() if now is None else float(now)
