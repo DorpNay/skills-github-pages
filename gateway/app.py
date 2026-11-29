@@ -2711,15 +2711,20 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 _direct_chat_failure(store, turn_id, "input_payload_unavailable")
             raise HTTPException(413, "Direct Chat input exceeds the encrypted payload limit") from None
 
+        started_by_this_request = False
         if run["state"] == "queued":
             try:
                 run = store.transition_run(
                     run_id=turn_id, expected_state="queued", new_state="running",
                     event_type="run_started",
                 )
+                started_by_this_request = True
             except AgentRunError:
-                raise HTTPException(409, "Direct Chat turn state changed; query its status before retrying") from None
-        if run["state"] == "running" and turn_id not in request.app.state.chat_turn_tasks:
+                # An idempotent concurrent POST may have won the queued -> running CAS.
+                run = store.get_run(turn_id)
+                if run["state"] == "queued":
+                    raise HTTPException(409, "Direct Chat turn state changed; query its status before retrying") from None
+        if started_by_this_request:
             task = asyncio.create_task(
                 _execute_direct_chat_turn(request.app, turn_id),
                 name=f"alandi-direct-chat-{turn_id[:12]}",
