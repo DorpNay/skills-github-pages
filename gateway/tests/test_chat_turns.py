@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
+import threading
 from typing import AsyncIterator
 
 import httpx
@@ -232,3 +234,57 @@ def test_durable_direct_chat_rejects_tool_requests_and_can_be_disabled(tmp_path)
         )
     assert response.status_code == 400
     assert calls == 0
+
+
+class BlockingAsyncBytes(httpx.AsyncByteStream):
+    def __init__(self, started: threading.Event, release: threading.Event):
+        self.started = started
+        self.release = release
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield b'data: {"choices":[{"index":0,"delta":{"content":"partial"}}]}\n\n'
+        self.started.set()
+        await asyncio.to_thread(self.release.wait, 5)
+        yield b"data: [DONE]\n\n"
+
+    async def aclose(self) -> None:
+        return None
+
+
+def test_durable_direct_chat_delete_cancels_the_running_turn(tmp_path):
+    started = threading.Event()
+    release = threading.Event()
+
+    def handler(request):
+        if request.url.path == "/v1/chat/completions":
+            return httpx.Response(
+                200, headers={"content-type": "text/event-stream"},
+                stream=BlockingAsyncBytes(started, release),
+            )
+        return httpx.Response(404, json={})
+
+    turn_id = "3" * 32
+    body = {
+        "chat_id": "chat-cancel",
+        "turn_id": turn_id,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "cancel me"}], "stream": True},
+    }
+    headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
+    with TestClient(create_app(make_settings(tmp_path / "cancel.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        created = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert created.status_code == 202
+        assert started.wait(3), "upstream stream did not start"
+        cancelled = client.delete(f"/v1/chat/turns/{turn_id}", headers=headers)
+        assert cancelled.status_code == 200
+        assert cancelled.json()["state"] == "cancelled"
+        release.set()
+        status = client.get(f"/v1/chat/turns/{turn_id}", headers={"Authorization": f"Bearer {API_KEY}"})
+        assert status.status_code == 200
+        assert status.json()["state"] == "cancelled"
+        replay = client.get(
+            f"/v1/chat/turns/{turn_id}/stream?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        assert replay.status_code == 200
+        assert "turn_cancelled" in replay.text
