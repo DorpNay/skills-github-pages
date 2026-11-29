@@ -2652,6 +2652,7 @@ permalink: /
       const isUser = message.role === 'user';
       const row = document.createElement('div');
       row.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      if (typeof message.id === 'string' && message.id) row.dataset.messageId = message.id;
       const bubble = document.createElement('div');
       bubble.className = `chat-bubble ${isUser
         ? 'bg-blue-600 text-white px-3 py-2 rounded-xl rounded-tr-sm max-w-[88%] whitespace-pre-wrap'
@@ -2671,8 +2672,18 @@ permalink: /
           bubble.appendChild(indicator);
         }
         const content = document.createElement('div');
+        content.dataset.messageContent = 'true';
         content.innerHTML = safeMarkdown(message.content || '');
         bubble.appendChild(content);
+        if (message.streaming || message.interrupted) {
+          const state = document.createElement('div');
+          state.className = 'message-stream-state mt-2 text-[10px] text-gray-400';
+          state.setAttribute('role', 'status');
+          state.textContent = message.streaming
+            ? (getUiLanguage() === 'en' ? 'Responding…' : 'Формирую ответ…')
+            : (getUiLanguage() === 'en' ? 'Interrupted · partial answer preserved' : 'Прервано · частичный ответ сохранён');
+          bubble.appendChild(state);
+        }
       }
       row.appendChild(bubble);
       const messageActionText = messageTextForCopy(message);
@@ -6184,7 +6195,72 @@ let agentRuntimeRefreshPromise = null;
       const absolute = Date.parse(value);
       return Number.isFinite(absolute) ? Math.max(0, absolute - Date.now()) : null;
     }
-    async function fetchJson(url, options, signal) {
+    async function readChatCompletionStream(response, signal, onDelta) {
+      const reader = response.body?.getReader?.();
+      if (!reader) {
+        const payload = await response.json();
+        const content = payload?.choices?.[0]?.message?.content;
+        if (typeof content === 'string' && content) onDelta?.(content);
+        return payload;
+      }
+      const decoder = new TextDecoder();
+      const result = { id: '', object: 'chat.completion', model: '', choices: [{ index: 0, message: { role: 'assistant', content: '' }, finish_reason: null }] };
+      let buffer = '', sawDone = false, streamStarted = false;
+      const processFrame = (frame) => {
+        const dataLines = frame.split(/\\r?\\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, ''));
+        if (!dataLines.length) return;
+        const raw = dataLines.join('\\n');
+        if (raw.trim() === '[DONE]') { sawDone = true; return; }
+        let chunk;
+        try { chunk = JSON.parse(raw); }
+        catch (_) { const error = new Error('stream_malformed'); error.code = 'stream_malformed'; throw error; }
+        if (chunk?.error) {
+          const error = new Error(String(chunk.error.message || 'stream_upstream_error'));
+          error.code = 'stream_upstream_error';
+          throw error;
+        }
+        if (typeof chunk.id === 'string') result.id = chunk.id;
+        if (typeof chunk.model === 'string') result.model = chunk.model;
+        for (const choice of Array.isArray(chunk.choices) ? chunk.choices : []) {
+          const delta = choice?.delta || choice?.message || {};
+          if (typeof delta.content === 'string' && delta.content) {
+            result.choices[0].message.content += delta.content;
+            streamStarted = true;
+            onDelta?.(delta.content);
+          }
+          if (choice?.finish_reason !== undefined && choice.finish_reason !== null) result.choices[0].finish_reason = choice.finish_reason;
+        }
+      };
+      try {
+        while (true) {
+          throwIfAborted(signal);
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let boundary;
+          while ((boundary = /\\r?\\n\\r?\\n/.exec(buffer))) {
+            processFrame(buffer.slice(0, boundary.index));
+            buffer = buffer.slice(boundary.index + boundary[0].length);
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) processFrame(buffer);
+        if (!sawDone) {
+          const error = new Error('stream_incomplete');
+          error.code = 'stream_incomplete';
+          throw error;
+        }
+        return result;
+      } catch (error) {
+        try { await reader.cancel(); } catch (_) { /* reader may already be closed */ }
+        error.streamStarted = streamStarted;
+        error.partialContent = result.choices[0].message.content;
+        throw error;
+      } finally {
+        try { reader.releaseLock(); } catch (_) { /* cancellation may release the lock */ }
+      }
+    }
+    async function fetchJson(url, options, signal, onDelta = null) {
       const chatCompletionPost = String(options?.method || 'GET').toUpperCase() === 'POST' &&
         /\/chat\/completions\/?$/.test(new URL(url, document.baseURI).pathname);
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -6196,8 +6272,16 @@ let agentRuntimeRefreshPromise = null;
           throw new Error('Не удалось подключиться к API. Возможны сетевой сбой или ограничение CORS провайдера. Проверьте Base URL и попробуйте запрос через собственный серверный прокси.');
         }
         if (response.ok) {
+          const contentType = response.headers.get('content-type') || '';
+          if (onDelta && /text\\/event-stream/i.test(contentType)) {
+            return await readChatCompletionStream(response, signal, onDelta);
+          }
           try {
             const payload = await response.json();
+            if (onDelta) {
+              const content = payload?.choices?.[0]?.message?.content;
+              if (typeof content === 'string' && content) onDelta(content);
+            }
             const cacheStatus = response.headers.get('X-AI-Cache');
             if (cacheStatus && payload && typeof payload === 'object') {
               Object.defineProperty(payload, '__alCacheStatus', { value: cacheStatus, enumerable: false });
@@ -6521,7 +6605,7 @@ let agentRuntimeRefreshPromise = null;
             : 'Предыдущая модель (' + previous + ') завершилась ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта другой модели того же провайдера: ' + target + '? Разрешение действует только для одной отправки и не сохраняется.');
       return typeof window.confirm === 'function' && window.confirm(message);
     }
-    async function requestChatCompletion(body,signal,stageName='Ответ модели'){
+    async function requestChatCompletion(body,signal,stageName='Ответ модели',onDelta=null){
       throwIfAborted(signal);const preferredProvider=safeGet(STORAGE.provider)||'alandi',preferredModel=safeGet(STORAGE.model)||body.model||DEFAULT_MODEL;
       const containsPrivateMemory=Array.isArray(body.messages)&&body.messages.some(message=>typeof message?.content==='string'&&message.content.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>'));
       let candidates=getApiCandidates(preferredModel);
@@ -6555,7 +6639,7 @@ let agentRuntimeRefreshPromise = null;
             /исслед|research|планировщик|синтезатор|критик|проверяющ|после инструмента/i.test(String(stageName||''));
           const requestHeaders={'Content-Type':'application/json',...(candidate.key?{'Authorization':`Bearer ${candidate.key}`}:{})};
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
-          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal);
+          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal,onDelta);
           const elapsedMs=Date.now()-attemptStartedAt;
           const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
@@ -6567,6 +6651,9 @@ let agentRuntimeRefreshPromise = null;
           const detail=String(error.details||error.message||'').toLowerCase(),modelError=[400,404].includes(error.status)&&/model/.test(detail)&&/not found|unknown|invalid|unsupported|does not exist|not available|not accessible|no such/.test(detail);
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
           lastFailedCandidate=candidate;
+          // Once user-visible text has arrived, never replay the request to another route:
+          // that could duplicate output, charge or side effects after an ambiguous stream failure.
+          if (error?.streamStarted) break;
           // Same-provider model changes are offered only after model-specific rejection.
           if(modelError){
             const next=candidates[i+1];
@@ -6588,6 +6675,8 @@ let agentRuntimeRefreshPromise = null;
       failure.status=Number.isInteger(lastError?.status)?lastError.status:null;
       failure.failureType=lastError?.failureType||(lastError?classifyRouteFailure(lastError):'unknown');
       failure.details=lastError?.details||'No compatible approved provider route is available.';
+      failure.streamStarted=Boolean(lastError?.streamStarted);
+      failure.partialContent=typeof lastError?.partialContent==='string'?lastError.partialContent:'';
       throw failure;
     }
     function isGenericModelRefusal(value) {
@@ -6876,10 +6965,42 @@ let agentRuntimeRefreshPromise = null;
           }
         }
         const localDeterministic = safeGet(STORAGE.provider)==='alandi' && !useSearch && !useMultiAgent && !tools;
-        const body = { model, messages: apiMessages, stream: false, ...(localDeterministic ? {temperature:0} : {}) };
+        const streamDirect = !tools && !useSearch && !useMultiAgent && requestImages.length === 0;
+        const body = { model, messages: apiMessages, stream: streamDirect, ...(localDeterministic ? {temperature:0} : {}) };
         if (tools && round < maxToolRounds && executedToolCalls < maxToolCallsPerRun) { body.tools = tools; body.tool_choice = 'auto'; }
         showLocalizedStatus(round===0?'liveStatusModelWaiting':'liveStatusSearchProcessing');
-        const data = await requestChatCompletion(body, signal, round === 0 ? 'Основной ответ' : 'Продолжение после инструмента');
+        let streamPreview = null;
+        if (streamDirect) {
+          streamPreview = { id: 'stream-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random()), role: 'assistant', content: ' ', streaming: true };
+          $('chatBox').appendChild(renderMessage(streamPreview));
+          $('chatBox').scrollTop = $('chatBox').scrollHeight;
+        }
+        let data;
+        try {
+          data = await requestChatCompletion(body, signal, round === 0 ? 'Основной ответ' : 'Продолжение после инструмента', streamDirect ? (delta => {
+            streamPreview.content = (streamPreview.content === ' ' ? '' : streamPreview.content) + delta;
+            const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
+            const content = row?.querySelector('[data-message-content="true"]');
+            if (content) content.innerHTML = safeMarkdown(streamPreview.content);
+            $('chatBox').scrollTop = $('chatBox').scrollHeight;
+          }) : null);
+        } catch (error) {
+          if (streamPreview) {
+            const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
+            row?.remove();
+            const partial = typeof error?.partialContent === 'string' ? error.partialContent : streamPreview.content.trim();
+            const english = getUiLanguage() === 'en';
+            chat.messages.push({
+              role: 'assistant',
+              content: partial || (english ? 'The stream stopped before the first text chunk.' : 'Поток остановился до получения первого фрагмента текста.'),
+              error: true,
+              interrupted: true
+            });
+            updateState([...chats]);
+            error.partialPreserved = true;
+          }
+          throw error;
+        }
         const message = data?.choices?.[0]?.message;
         if (!message) throw new Error('API не вернул сообщение модели. Проверьте выбранную модель и совместимость endpoint.');
         const returnedToolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
@@ -6892,6 +7013,10 @@ let agentRuntimeRefreshPromise = null;
         if (overflowToolCalls > 0 && !toolBudgetNoticeShown) {
           toolBudgetNoticeShown = true;
           showToast('Модель запросила слишком много инструментов за один ответ. Лишние вызовы остановлены безопасно.', 'error');
+        }
+        if (streamPreview) {
+          const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
+          row?.remove();
         }
         const assistantMessage = {
           role: 'assistant', content: typeof message.content === 'string' ? message.content : '',
@@ -7348,8 +7473,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           else if(error?.message==='request_failed'&&error.status===404)message=english?'Model or endpoint not found'+status+'. Check the model ID and Base URL. Your original text was preserved.':'Модель или маршрут не найдены'+status+'. Проверьте ID модели и Base URL. Исходный текст сохранён.';
           else if(error?.message==='request_failed')message=english?'Request failed'+status+'. Check provider settings and connection. Your original text was preserved.':'Запрос не выполнен'+status+'. Проверьте настройки провайдера и подключение. Исходный текст сохранён.';
           else message=english?'The request could not be completed. Your draft was preserved.':'Не удалось выполнить запрос. Черновик сохранён.';
-          chat.messages.push({ role: 'assistant', content: '❌ '+message, error: true });
-          updateState([...chats]);
+          if (!error.partialPreserved) {
+            chat.messages.push({ role: 'assistant', content: '❌ '+message, error: true });
+            updateState([...chats]);
+          }
         }
       } finally {
         if (activeController === controller) {

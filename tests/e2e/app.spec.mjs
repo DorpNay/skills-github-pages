@@ -8079,6 +8079,57 @@ test('new chat sends direct requests without web tools until explicit web opt-in
   expect(toolNames).toContain('web_search');
 });
 
+
+test('Direct Chat streams SSE deltas into the transcript and preserves an incomplete partial answer', async ({ page }) => {
+  const payloads = [];
+  let calls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const payload = route.request().postDataJSON();
+    payloads.push(payload);
+    calls += 1;
+    if (calls === 1) {
+      return route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+        body: [
+          'data: {"id":"stream-1","model":"stream-test-model","choices":[{"delta":{"role":"assistant"}}]}',
+          '',
+          'data: {"choices":[{"delta":{"content":"First streamed "}}]}',
+          '',
+          'data: {"choices":[{"delta":{"content":"answer."},"finish_reason":"stop"}]}',
+          '',
+          'data: [DONE]',
+          '',
+          ''
+        ].join('\\n')
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      body: [
+        'data: {"choices":[{"delta":{"content":"Partial output must remain visible."}}]}',
+        ''
+      ].join('\\n')
+    });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'stream-test-model');
+  await page.locator('#userInput').fill('stream a direct answer');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('First streamed answer.');
+  expect(payloads[0].stream).toBe(true);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+
+  await page.locator('#userInput').fill('return an incomplete stream');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Partial output must remain visible.');
+  await expect(page.locator('#chatBox .retry-action').last()).toBeVisible();
+  await expect(page.locator('#chatBox .message-stream-state').last()).toContainText('Interrupted');
+  expect(payloads[1].stream).toBe(true);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+});
+
 test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) => {
   let rateLimitCalls = 0;
   let unavailableCalls = 0;
