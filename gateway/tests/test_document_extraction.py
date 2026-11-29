@@ -84,7 +84,7 @@ def test_capabilities_require_auth_and_only_report_enabled_flags():
     }
     assert payload["documents"]["extraction"] is True
     assert payload["documents"]["format_capabilities"]
-    assert payload["documents"]["conversion"]["status"] == "unavailable"
+    assert payload["documents"]["conversion"]["status"] == "disabled"
 
 
     with client(config()) as app:
@@ -92,6 +92,82 @@ def test_capabilities_require_auth_and_only_report_enabled_flags():
         response = app.post("/v1/documents/extract?filename=notes.txt", content=b"hello", headers=AUTH)
         assert response.status_code == 503
 
+
+
+
+def test_local_office_conversion_is_default_off_and_reports_a_real_binary(monkeypatch):
+    import gateway.app as gateway_app
+
+    with client(config()) as app:
+        disabled = app.get("/v1/capabilities", headers=AUTH).json()["documents"]["conversion"]
+    assert disabled["available"] is False
+    assert disabled["status"] == "disabled"
+
+    monkeypatch.setattr(gateway_app.shutil, "which", lambda _binary: "/usr/bin/soffice")
+    with client(config(document_conversion_enabled=True, document_conversion_isolation_ack=True, document_conversion_binary="soffice")) as app:
+        enabled = app.get("/v1/capabilities", headers=AUTH).json()["documents"]["conversion"]
+    assert enabled["available"] is True
+    assert enabled["status"] == "available"
+    assert enabled["engine"] == "LibreOffice"
+    assert ".docx" in enabled["input_extensions"]
+    assert enabled["output_format"] == "application/pdf"
+
+
+def test_local_office_conversion_returns_pdf_and_hash_headers(monkeypatch):
+    import os
+    import gateway.app as gateway_app
+
+    monkeypatch.setattr(gateway_app.shutil, "which", lambda _binary: "/usr/bin/soffice")
+
+    class FakeProcess:
+        returncode = 0
+
+        async def communicate(self):
+            return b"", b""
+
+    async def fake_create_subprocess_exec(*args, **kwargs):
+        args = list(args)
+        output_dir = args[args.index("--outdir") + 1]
+        with open(os.path.join(output_dir, "source.pdf"), "wb") as result:
+            result.write(b"%PDF-1.7\\nlocal converted test\\n")
+        return FakeProcess()
+
+    monkeypatch.setattr(gateway_app.asyncio, "create_subprocess_exec", fake_create_subprocess_exec)
+    body = zip_bytes({
+        "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+        "word/document.xml": '<document/>',
+    })
+    with client(config(document_conversion_enabled=True, document_conversion_isolation_ack=True, document_conversion_binary="soffice")) as app:
+        response = app.post("/v1/documents/convert?filename=brief.docx", content=body, headers=AUTH)
+
+    import hashlib
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-alandi-converter"] == "LibreOffice"
+    assert response.headers["x-alandi-source-sha256"] == hashlib.sha256(body).hexdigest()
+    assert response.headers["x-alandi-output-sha256"] == hashlib.sha256(response.content).hexdigest()
+    assert response.content.startswith(b"%PDF-")
+    assert "brief.pdf" in response.headers["content-disposition"]
+
+
+def test_local_office_conversion_fails_closed_for_disabled_and_invalid_inputs(monkeypatch):
+    import gateway.app as gateway_app
+
+    monkeypatch.setattr(gateway_app.shutil, "which", lambda _binary: "/usr/bin/soffice")
+    with client(config(document_conversion_enabled=False)) as app:
+        disabled = app.post("/v1/documents/convert?filename=brief.docx", content=b"PKbad", headers=AUTH)
+    with client(config(document_conversion_enabled=True, document_conversion_isolation_ack=True)) as app:
+        invalid = app.post("/v1/documents/convert?filename=brief.docx", content=b"not an archive", headers=AUTH)
+        unsupported = app.post("/v1/documents/convert?filename=brief.pages", content=b"data", headers=AUTH)
+
+    with client(config(document_conversion_enabled=True, document_conversion_isolation_ack=False)) as app:
+        isolation_missing = app.post("/v1/documents/convert?filename=brief.docx", content=b"PKbad", headers=AUTH)
+
+    assert disabled.status_code == 503
+    assert isolation_missing.status_code == 503
+    assert invalid.status_code == 400
+    assert unsupported.status_code == 415
 
 def test_extracts_utf8_text_and_marks_content_as_non_cached():
     with client(config(document_extraction_enabled=True)) as app:

@@ -66,6 +66,10 @@ def test_manifest_pins_downloadable_artifacts_and_excludes_primary_model() -> No
             for item in files:
                 assert item.get("size_bytes", 0) > 0
                 assert item.get("sha256") or item.get("git_blob_sha1")
+        elif package["source"] == "ollama_cli":
+            # Ollama packages are pinned by tag+digest, not Hugging Face snapshot paths.
+            assert package.get("model_tag")
+            assert package.get("expected_digest_prefix")
         else:
             assert package.get("estimated_download_bytes", 0) > 0
             assert package.get("required_paths")

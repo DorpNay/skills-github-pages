@@ -13,6 +13,7 @@ import platform
 import posixpath
 import re
 import secrets
+import shutil
 import sqlite3
 import tempfile
 import time
@@ -24,7 +25,7 @@ from functools import wraps
 from importlib.metadata import version as distribution_version
 from types import MappingProxyType
 from typing import Any, AsyncIterator, Callable, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 try:
@@ -183,6 +184,10 @@ class Settings:
     document_extraction_enabled: bool = False
     document_extraction_max_bytes: int = 8 * 1024 * 1024
     document_extraction_max_chars: int = 80_000
+    # Optional local Office-to-PDF path; explicitly disabled until isolated by the operator.
+    document_conversion_enabled: bool = False
+    document_conversion_isolation_ack: bool = False
+    document_conversion_binary: str = "soffice"
     model_size_advisory_mb: int = 6144
     oauth_enabled: bool = False
     oauth_path: str = "/var/lib/alandi-gateway/oauth.sqlite3"
@@ -412,6 +417,9 @@ class Settings:
             document_extraction_enabled=bool_env("ALANDI_DOCUMENT_EXTRACTION_ENABLED", False),
             document_extraction_max_bytes=int_env("ALANDI_DOCUMENT_EXTRACTION_MAX_BYTES", 8 * 1024 * 1024, 1024),
             document_extraction_max_chars=int_env("ALANDI_DOCUMENT_EXTRACTION_MAX_CHARS", 80_000, 1000),
+            document_conversion_enabled=bool_env("ALANDI_DOCUMENT_CONVERSION_ENABLED", False),
+            document_conversion_isolation_ack=bool_env("ALANDI_DOCUMENT_CONVERSION_ISOLATED", False),
+            document_conversion_binary=os.getenv("ALANDI_DOCUMENT_CONVERSION_BINARY", "soffice").strip() or "soffice",
             model_size_advisory_mb=int_env(model_size_budget_env, 6144, 256),
             oauth_enabled=oauth_enabled,
             oauth_path=os.getenv("OAUTH_TOKEN_VAULT_PATH", "/var/lib/alandi-gateway/oauth.sqlite3").strip() or "/var/lib/alandi-gateway/oauth.sqlite3",
@@ -764,14 +772,42 @@ def document_format_capability_payload(
     }
 
 
-def document_conversion_capability_payload() -> dict[str, Any]:
+OFFICE_CONVERSION_EXTENSIONS = frozenset({
+    ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp",
+})
+OFFICE_ZIP_EXTENSIONS = frozenset({".docx", ".odt", ".xlsx", ".ods", ".pptx", ".odp"})
+OFFICE_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+OFFICE_CONVERSION_MAX_OUTPUT_BYTES = 32 * 1024 * 1024
+
+
+def document_conversion_capability_payload(settings: Settings) -> dict[str, Any]:
+    binary = shutil.which(settings.document_conversion_binary)
+    if not settings.document_conversion_enabled:
+        status = "disabled"
+        reason = "Local Office conversion is disabled by ALANDI_DOCUMENT_CONVERSION_ENABLED."
+    elif not settings.document_conversion_isolation_ack:
+        status = "unavailable"
+        reason = "The operator has not confirmed that LibreOffice runs inside an isolated, network-disabled sandbox."
+    elif not binary:
+        status = "unavailable"
+        reason = "LibreOffice executable is not installed or is not executable."
+    else:
+        status = "available"
+        reason = None
     return {
-        "available": False,
-        "status": "unavailable",
-        "unavailable_reason": (
-            "No user-facing conversion adapter or durable artifact-job pipeline is implemented; "
-            "model-facing extraction returns derived text and is not a file conversion."
-        ),
+        "available": status == "available",
+        "status": status,
+        "engine": "LibreOffice" if status == "available" else None,
+        "output_format": "application/pdf",
+        "input_extensions": sorted(OFFICE_CONVERSION_EXTENSIONS),
+        "limits": {
+            "max_input_bytes": settings.document_extraction_max_bytes,
+            "max_output_bytes": OFFICE_CONVERSION_MAX_OUTPUT_BYTES,
+            "timeout_seconds": 45,
+        },
+        "unavailable_reason": reason,
+        "license_note": "LibreOffice is a multi-license project; review the exact distributed components and notices.",
+        "source_url": "https://www.libreoffice.org/about-us/licenses/",
     }
 
 
@@ -1339,7 +1375,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                     document_format_capability_payload(item, config)
                     for item in DOCUMENT_FORMAT_CAPABILITIES
                 ],
-                "conversion": document_conversion_capability_payload(),
+                "conversion": document_conversion_capability_payload(config),
             },
             "connectors": {"github_app": config.github_app_enabled},
             "rag": {"enabled": config.rag_enabled, "evidence_ledger": config.rag_enabled},
@@ -1987,6 +2023,103 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         return JSONResponse({"provider": "searxng", "query": query, "results": results, "count": len(results)},
                             headers={"Cache-Control": "no-store"})
 
+
+
+    @app.post("/v1/documents/convert")
+    async def convert_document(request: Request, filename: str = Query(min_length=1, max_length=255),
+                               authorization: str | None = Header(default=None)) -> Response:
+        authorize(config, authorization)
+        if not config.document_conversion_enabled:
+            raise HTTPException(503, "Local document conversion is disabled")
+        if not config.document_conversion_isolation_ack:
+            raise HTTPException(503, "Local Office conversion requires explicit confirmation of runtime sandbox isolation")
+        converter = shutil.which(config.document_conversion_binary)
+        if not converter:
+            raise HTTPException(503, "Configured local LibreOffice executable is unavailable")
+        if filename != os.path.basename(filename) or any(ord(char) < 32 for char in filename):
+            raise HTTPException(400, "filename must be a plain file name")
+        extension = os.path.splitext(filename)[1].lower()
+        if extension not in OFFICE_CONVERSION_EXTENSIONS:
+            raise HTTPException(415, "This Office format is not supported by the local PDF converter")
+        data = await read_limited_body(request, config.document_extraction_max_bytes)
+        if not data:
+            raise HTTPException(400, "Document body is empty")
+        if extension in OFFICE_ZIP_EXTENSIONS and not data.startswith(b"PK"):
+            raise HTTPException(400, "Office ZIP signature is invalid")
+        if extension in {".doc", ".xls", ".ppt"} and not data.startswith(OFFICE_OLE_MAGIC):
+            raise HTTPException(400, "Legacy Office binary signature is invalid")
+        if extension == ".rtf" and not data.lstrip().startswith(b"{\\rtf"):
+            raise HTTPException(400, "RTF signature is invalid")
+
+        source_digest = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory(prefix="alandi-office-") as temp_dir:
+            os.chmod(temp_dir, 0o700)
+            output_dir = os.path.join(temp_dir, "output")
+            profile_dir = os.path.join(temp_dir, "profile")
+            os.mkdir(output_dir, 0o700)
+            os.mkdir(profile_dir, 0o700)
+            input_path = os.path.join(temp_dir, "source" + extension)
+            output_path = os.path.join(output_dir, "source.pdf")
+            with open(input_path, "xb") as source_file:
+                source_file.write(data)
+
+            # Do not pass Gateway keys or service secrets to the document parser process.
+            converter_env = {
+                key: os.environ[key]
+                for key in ("PATH", "LANG", "LC_ALL", "TZ")
+                if key in os.environ
+            }
+            converter_env.update({
+                "HOME": temp_dir,
+                "TMPDIR": temp_dir,
+                "TMP": temp_dir,
+                "TEMP": temp_dir,
+                "SAL_USE_VCLPLUGIN": "svp",
+            })
+            profile_uri = "file://" + quote(os.path.abspath(profile_dir).replace(os.sep, "/"), safe="/:")
+            try:
+                process = await asyncio.create_subprocess_exec(
+                    converter,
+                    "-env:UserInstallation=" + profile_uri,
+                    "--headless", "--nologo", "--nodefault", "--nolockcheck", "--norestore", "--safe-mode",
+                    "--convert-to", "pdf:writer_pdf_Export", "--outdir", output_dir, input_path,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    cwd=temp_dir,
+                    env=converter_env,
+                )
+                await await_local_process(process, process.communicate(), timeout_seconds=45)
+            except asyncio.TimeoutError:
+                raise HTTPException(504, "Local Office conversion timed out") from None
+            except OSError:
+                raise HTTPException(503, "LibreOffice could not be started") from None
+
+            if process.returncode != 0 or not os.path.isfile(output_path):
+                raise HTTPException(422, "LibreOffice could not convert this document")
+            output_size = os.path.getsize(output_path)
+            if output_size <= 0 or output_size > OFFICE_CONVERSION_MAX_OUTPUT_BYTES:
+                raise HTTPException(413, "Converted PDF is empty or exceeds the output limit")
+            with open(output_path, "rb") as converted_file:
+                output = converted_file.read(OFFICE_CONVERSION_MAX_OUTPUT_BYTES + 1)
+            if len(output) != output_size or not output.startswith(b"%PDF-"):
+                raise HTTPException(422, "LibreOffice returned an invalid PDF")
+            output_digest = hashlib.sha256(output).hexdigest()
+
+        stem = re.sub(r"[^A-Za-z0-9._ -]+", "_", os.path.splitext(filename)[0]).strip(" .")[:120] or "document"
+        download_name = stem + ".pdf"
+        return Response(
+            content=output,
+            media_type="application/pdf",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-aLandi-Converter": "LibreOffice",
+                "X-aLandi-Source-SHA256": source_digest,
+                "X-aLandi-Output-SHA256": output_digest,
+                "Content-Disposition": "attachment; filename=document.pdf; filename*=UTF-8''" + quote(download_name, safe=""),
+            },
+        )
 
     @app.post("/v1/documents/extract")
     async def extract_document(request: Request, filename: str = Query(min_length=1, max_length=255),

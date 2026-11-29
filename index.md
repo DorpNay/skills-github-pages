@@ -3012,7 +3012,7 @@ permalink: /
         for(const file of files){
           if(projectSourceStaging.length>=12){rejection='projectSourcesQueueFull';break;}
           const extension=String(file.name.split('.').pop()||'').toLowerCase();
-          if(!['pdf','docx','xlsx','txt','md','csv','json'].includes(extension)||file.name.length>255||/[\u0000-\u001f]/.test(file.name)){rejection='projectSourcesUnsupported';continue;}
+          if(!['pdf','docx','xlsx','txt','md','csv','json','doc','odt','rtf','xls','ods','ppt','pptx','odp'].includes(extension)||file.name.length>255||/[\u0000-\u001f]/.test(file.name)){rejection='projectSourcesUnsupported';continue;}
           if(file.size>PROJECT_SOURCE_MAX_BYTES){rejection='projectSourcesTooLarge';continue;}
           const queuedBytes=projectSourceStaging.reduce((total,entry)=>total+entry.file.size,0);
           if(queuedBytes+file.size>32*1024*1024){rejection='projectSourcesQueueFull';break;}
@@ -3031,6 +3031,48 @@ permalink: /
         renderProjectSourceStaging();
       }
     }
+    async function convertProjectSourceStagedFile(stagingId){
+      if(projectSourceStagingBusy||projectSourcesBusy)return;
+      const entry=projectSourceStaging.find(item=>item.id===stagingId);
+      if(!entry||entry.provenance)return;
+      if(!projectSourcesConversionAvailable){
+        setProjectSourcesStatus('projectSourcesDisabled',{suffix:getUiLanguage()==='en'?' · local LibreOffice conversion is unavailable':' · локальная конвертация LibreOffice недоступна'});
+        return;
+      }
+      const projectId=selectedProjectSourceId();
+      if(!projectId||entry.projectId!==projectId){setProjectSourcesStatus('projectSourcesQueueDifferentProject');return;}
+      let config;
+      try{config=getAlandiGatewayConfig();}catch(_){setProjectSourcesStatus('projectSourcesError');return;}
+      projectSourceStagingBusy=true;renderProjectSourceStaging();
+      const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),90000);
+      try{
+        const response=await fetch(config.baseUrl+'/documents/convert?filename='+encodeURIComponent(entry.file.name),{
+          method:'POST',headers:{Authorization:'Bearer '+config.key,'Content-Type':entry.file.type||'application/octet-stream'},
+          body:entry.file,credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal
+        });
+        if(!response.ok){
+          const error=await response.json().catch(()=>null);
+          throw new Error(String(error?.detail||('HTTP '+response.status)).slice(0,200));
+        }
+        const type=String(response.headers.get('content-type')||'').split(';')[0].toLowerCase();
+        if(type!=='application/pdf')throw new Error('The local converter did not return a PDF.');
+        const output=await response.blob();
+        if(output.size<8||output.size>32*1024*1024)throw new Error('The converted PDF is empty or exceeds the 32 MiB limit.');
+        const stem=entry.file.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}._ -]+/gu,'_').trim()||'document';
+        const converted=new File([output],stem+'.pdf',{type:'application/pdf',lastModified:Date.now()});
+        const sourceName=entry.file.name,sourceSha256=entry.sha256,sourceSizeBytes=entry.file.size;
+        const digest=await sha256FileHex(converted);
+        entry.provenance={sourceName,sourceSha256,sourceSizeBytes,engine:response.headers.get('x-alandi-converter')||'LibreOffice'};
+        entry.file=converted;entry.sha256=digest;
+        setProjectSourcesStatus('projectSourcesStagingReady',{prefix:'1 · ',suffix:getUiLanguage()==='en'?' · converted to PDF; original hash retained':' · PDF готов; хеш исходника сохранён'});
+      }catch(error){
+        const suffix=error?.name==='AbortError'?'timeout':String(error?.message||'conversion failed').slice(0,120);
+        setProjectSourcesStatus('projectSourcesError',{suffix:': '+suffix});
+      }finally{
+        window.clearTimeout(timeout);projectSourceStagingBusy=false;renderProjectSourceStaging();
+      }
+    }
+
     async function importProjectSourceStaging(){
       const projectId=selectedProjectSourceId();
       if(projectSourceStagingBusy||projectSourcesBusy||!projectSourceStaging.length)return;
@@ -3042,7 +3084,7 @@ permalink: /
       try{
         for(const entry of [...projectSourceStaging]){
           if(selectedProjectSourceId()!==projectId)break;
-          const imported=await uploadProjectSource(entry.file,entry.sha256,projectId);
+          const imported=await uploadProjectSource(entry.file,entry.sha256,projectId,entry.provenance||null);
           if(!imported)break;
           projectSourceStaging=projectSourceStaging.filter(item=>item.id!==entry.id);
           renderProjectSourceStaging();
@@ -3051,7 +3093,7 @@ permalink: /
         projectSourceStagingBusy=false;renderProjectSourceStaging();
       }
     }
-    async function uploadProjectSource(file,stagedDigest='',targetProjectId=''){
+    async function uploadProjectSource(file,stagedDigest='',targetProjectId='',provenance=null){
       const projectId=targetProjectId||selectedProjectSourceId();if(!projectId||projectId!==selectedProjectSourceId()){setProjectSourcesStatus('projectSourcesNoProject');return false;}if(!file){setProjectSourcesStatus('projectSourcesSelectFile');return false;}
       const extension=String(file.name.split('.').pop()||'').toLowerCase();if(!['pdf','docx','xlsx','txt','md','csv','json'].includes(extension)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(file.size>PROJECT_SOURCE_MAX_BYTES){setProjectSourcesStatus('projectSourcesTooLarge');return false;}if(file.name.length>255||/[\u0000-\u001f]/.test(file.name)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(projectSourcesBusy)return false;
       projectSourcesBusy=true;syncProjectSourcesControls();
@@ -3063,7 +3105,7 @@ permalink: /
         const extracted=await projectSourcesRequest(config,'/documents/extract?filename='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
         const text=String(extracted.text||'').trim();if(!text)throw new Error('The local parser returned no extractable text.');const chunks=splitProjectSourceText(text);if(!chunks.length)throw new Error('The local parser returned no indexable text.');
         setProjectSourcesStatus('projectSourcesIndexing',{suffix:' '+chunks.length});
-        const documentId=crypto.randomUUID(),metadata={original_name:file.name.slice(0,255),mime_type:file.type||'application/octet-stream',size_bytes:file.size,sha256:digest,parser:String(extracted.parser||'unknown').slice(0,255),character_count:Number(extracted.characters)||text.length,source_type:'file',imported_at:new Date().toISOString(),preview:chunks[0].content.slice(0,1200)};
+        const documentId=crypto.randomUUID(),metadata={original_name:(provenance?.sourceName||file.name).slice(0,255),derived_name:file.name.slice(0,255),mime_type:file.type||'application/octet-stream',size_bytes:file.size,sha256:digest,artifact_id:'sha256:'+digest,parser:String(extracted.parser||'unknown').slice(0,255),character_count:Number(extracted.characters)||text.length,source_type:'file',imported_at:new Date().toISOString(),preview:chunks[0].content.slice(0,1200),...(provenance?{conversion_source_name:String(provenance.sourceName).slice(0,255),conversion_source_sha256:String(provenance.sourceSha256),conversion_source_size_bytes:Number(provenance.sourceSizeBytes)||0,conversion_engine:String(provenance.engine||'LibreOffice'),conversion_output_sha256:digest,conversion_target_format:'application/pdf'}:{})};
         const sourceUri='https://project-source.invalid/'+encodeURIComponent(projectId)+'/'+documentId;
         if(selectedProjectSourceId()!==projectId)throw new Error('Project selection changed before the source was indexed.');
         await projectSourcesRequest(config,'/rag/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_id:documentId,source_uri:sourceUri,scope:'project',scope_id:projectId,metadata,chunks})});
@@ -8318,6 +8360,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'suggest-helper-memory': await suggestProjectMemoryWithHelper();break;
           case 'select-project-source-file': if(selectedProjectSourceId())$('projectSourceFileInput').click();else setProjectSourcesStatus('projectSourcesNoProject');break;
           case 'import-project-source-staging': await importProjectSourceStaging();break;
+          case 'convert-project-source-staged-file': await convertProjectSourceStagedFile(control.dataset.stagingId);break;
           case 'remove-project-source-staged-file': removeProjectSourceStagedFile(control.dataset.stagingId);break;
           case 'clear-project-source-staging': clearProjectSourceStaging();break;
           case 'refresh-project-sources': await loadProjectSources();break;

@@ -221,3 +221,99 @@ test('Project Sources stages multiple files locally and requires explicit confir
   await expect(page.locator('#projectSourceStaging')).toBeHidden();
   expect(uploadRequests).toBe(0);
 });
+
+
+test('Office source is explicitly converted locally before scoped Project Sources import', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'e2e-local-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({
+      documents: { extraction: true, conversion: { available: true, status: 'available' }, format_capabilities: [{ id: 'extract.docx', operation: 'model_facing_extraction', extensions: ['.docx'], available: true, status: 'available', limits: { max_input_bytes: 8388608 } }] },
+      rag: { enabled: true }
+    })
+  }));
+  await page.route('https://api.example.test/v1/rag/documents**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ count: 0, documents: [] })
+  }));
+
+  let conversionCalls = 0;
+  let conversionSource = null;
+  await page.route('https://api.example.test/v1/documents/convert?filename=quarterly.docx', async route => {
+    conversionCalls += 1;
+    conversionSource = (await route.request().postDataBuffer()).toString();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      headers: { 'Cache-Control': 'no-store', 'X-aLandi-Converter': 'LibreOffice' },
+      body: Buffer.from('%PDF-1.7\\nlocal e2e PDF\\n')
+    });
+  });
+  let extractionCalls = 0;
+  let extractedFilename = '';
+  await page.route('https://api.example.test/v1/documents/extract?filename=quarterly.pdf', async route => {
+    extractionCalls += 1;
+    extractedFilename = new URL(route.request().url()).searchParams.get('filename') || '';
+    await route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ filename: 'quarterly.pdf', parser: 'local-pypdf', characters: 22, text: 'Quarterly report body.' })
+    });
+  });
+  let ingested = null;
+  await page.route('https://api.example.test/v1/rag/ingest', async route => {
+    ingested = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
+  await page.locator('[data-action="toggle-sidebar"]').click();
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Office conversion project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  const projectId = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').find(project => project.name === 'Office conversion project')?.id || '');
+  expect(projectId).not.toBe('');
+  const sidebar = page.locator('#sidebar');
+  if (await sidebar.evaluate(element => element.classList.contains('-translate-x-full'))) await page.locator('[data-action="toggle-sidebar"]').click();
+  const navigation = page.locator('#projectNavigationList');
+  if (await navigation.evaluate(element => element.classList.contains('hidden'))) await page.locator('#projectNavToggle').click();
+  const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="' + projectId + '"]');
+  await row.locator('summary').click();
+  await row.locator('[data-action="open-project-settings"]').click();
+  await expect(page.locator('#projectSettingsModal')).toBeVisible();
+  await page.locator('#projectSourcesDetails > summary').click();
+  await page.locator('#projectSourceFileInput').setInputFiles({
+    name: 'quarterly.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: Buffer.from('PK fake OOXML test bytes')
+  });
+  await expect(page.locator('#projectSourceStagingList')).toContainText('quarterly.docx');
+  const convertButton = page.locator('#projectSourceStagingList [data-action="convert-project-source-staged-file"]');
+  await expect(convertButton).toBeEnabled();
+  expect(conversionCalls).toBe(0);
+
+  await convertButton.click();
+  await expect(page.locator('#projectSourceStagingList')).toContainText('quarterly.docx → quarterly.pdf');
+  expect(conversionCalls).toBe(1);
+  expect(conversionSource).toBe('PK fake OOXML test bytes');
+  expect(extractionCalls).toBe(0);
+  expect(ingested).toBeNull();
+  await expect(page.locator('#projectSourcesImportButton')).toBeEnabled();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#projectSourcesImportButton').click();
+
+  await expect.poll(() => ingested).not.toBeNull();
+  expect(extractedFilename).toBe('quarterly.pdf');
+  expect(ingested.scope).toBe('project');
+  expect(ingested.scope_id).toBe(projectId);
+  expect(ingested.metadata.original_name).toBe('quarterly.docx');
+  expect(ingested.metadata.derived_name).toBe('quarterly.pdf');
+  expect(ingested.metadata.artifact_id).toMatch(/^sha256:/);
+  expect(ingested.metadata.conversion_source_sha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(ingested.metadata.conversion_output_sha256).toBe(ingested.metadata.sha256);
+  expect(ingested.metadata.conversion_engine).toBe('LibreOffice');
+});

@@ -9,6 +9,15 @@
 - Метаданные context_length в /v1/models; значение обязано совпадать с контекстом, реально настроенным для Ollama.
 - Prompts не пишутся в логи; upstream errors не раскрывают raw body.
 
+## Локальная конвертация офисных документов
+
+- `POST /v1/documents/convert?filename=report.docx` принимает Office-файл и возвращает PDF. Поддерживаются DOC/DOCX/ODT/RTF, XLS/XLSX/ODS, PPT/PPTX/ODP.
+- Требуется локальный `soffice`; функция выключена по умолчанию: `ALANDI_DOCUMENT_CONVERSION_ENABLED=false`. Для включения оператор устанавливает LibreOffice и задаёт `ALANDI_DOCUMENT_CONVERSION_ENABLED=true`, `ALANDI_DOCUMENT_CONVERSION_ISOLATED=true` и `ALANDI_DOCUMENT_CONVERSION_BINARY=/usr/bin/soffice`. `ISOLATED` — подтверждение оператора, а не механизм sandbox.
+- Конвертер запускается без shell во временном каталоге с отдельным профилем, с тайм-аутом 45 секунд, лимитом входа Gateway и пределом результата 32 MiB. Проверяются сигнатура исходника, код завершения, PDF magic и SHA-256 исходника/результата; ответ `no-store`, временные файлы удаляются.
+- **Изоляция обязательна до включения:** Gateway/LibreOffice должны работать под отдельным непривилегированным пользователем внутри rootless контейнера с `--network=none`, read-only rootfs, temp volume и CPU/RAM/PID limits. Один `--headless` или `--safe-mode` не является sandbox.
+- Это экспорт в PDF, а не полноценное редактирование и не гарантия сохранения макросов/вложенных объектов/точной верстки. Редактирование Office внутри окна aLandi требует отдельного self-hosted Collabora Online/WOPI, scoped storage, auth и versioned save-flow.
+- LibreOffice имеет многокомпонентную лицензионную структуру; перед распространением сохраняйте notices и проверяйте используемые компоненты: https://www.libreoffice.org/about-us/licenses/ .
+
 ## Локальное извлечение документов
 
 - `GET /v1/capabilities` (Bearer auth) сообщает только включённые серверные функции: SearXNG, локальные ASR/TTS и извлечение документов; секреты и пути моделей не раскрываются.
