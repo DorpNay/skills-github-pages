@@ -269,3 +269,93 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
   expect(chatPayloads.some(payload => payload.tools?.some(tool => tool.function?.name === 'web_search'))).toBe(true);
   expect(externalSearchRequests).toEqual([]);
 });
+
+
+for (const language of ['ru', 'en']) {
+  test('Direct Chat uses the durable server turn API (' + language + ')', async ({ page }) => {
+    const turnRequests = [];
+    const streamRequests = [];
+    const legacyCompletionRequests = [];
+    const cors = {
+      'access-control-allow-origin': 'https://dorpnay.github.io',
+      'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+      'access-control-expose-headers': 'X-AI-Cache',
+      'access-control-max-age': '600',
+      'cache-control': 'no-store'
+    };
+    await page.route('https://alandi.example.test/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: cors, body: '' });
+      }
+      if (url.pathname === '/healthz') {
+        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+      }
+      if (url.pathname === '/v1/models') {
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+        });
+      }
+      if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+        const payload = request.postDataJSON();
+        turnRequests.push({ payload, headers: request.headers() });
+        return route.fulfill({
+          status: 202, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ turn_id: payload.turn_id, state: 'queued' })
+        });
+      }
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
+        streamRequests.push(request.url());
+        const turnId = url.pathname.split('/')[4];
+        const frames = [
+          'id: 1\\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: { content: 'Durable server turn works.' }, finish_reason: null }]
+          }) + '\\n\\n',
+          'id: 2\\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+          }) + '\\n\\n',
+          'data: [DONE]\\n\\n'
+        ].join('');
+        return route.fulfill({
+          status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames
+        });
+      }
+      if (url.pathname === '/v1/chat/completions') {
+        legacyCompletionRequests.push(request.url());
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Legacy path was used.' } }] })
+        });
+      }
+      return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudModel').fill('qwen3.5:4b');
+    await page.locator('#cloudApiKey').fill('e2e-durable-chat-placeholder-key-0123456789');
+    await page.locator('[data-action="connect-alandi-aservi"]').click();
+    await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+    await page.locator('[data-action="close-settings"]').click();
+
+    await page.locator('#userInput').fill('Use the durable server turn path.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Durable server turn works.', { timeout: 15000 });
+
+    expect(turnRequests).toHaveLength(1);
+    expect(turnRequests[0].payload.request.stream).toBe(true);
+    expect(turnRequests[0].payload.request.messages.at(-1).content).toBe('Use the durable server turn path.');
+    expect(turnRequests[0].headers['x-chat-id']).toBe(turnRequests[0].payload.chat_id);
+    expect(turnRequests[0].headers['x-turn-id']).toBe(turnRequests[0].payload.turn_id);
+    expect(turnRequests[0].headers['idempotency-key']).toBe('chat-turn:' + turnRequests[0].payload.turn_id);
+    expect(streamRequests).toHaveLength(1);
+    expect(legacyCompletionRequests).toEqual([]);
+  });
+}
