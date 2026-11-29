@@ -15,7 +15,7 @@
     while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
     return size.toFixed(unit === 0 ? 0 : 1) + ' ' + units[unit];
   };
-  async function queryOfflineShellStatus() {
+  async function sendOfflineShellMessage(type, responseType, timeoutMs = 1800) {
     const worker = navigator.serviceWorker?.controller;
     if (!worker || typeof MessageChannel !== 'function') return null;
     return new Promise(resolve => {
@@ -28,15 +28,30 @@
         channel.port1.close();
         resolve(value);
       };
-      const timeout = window.setTimeout(() => finish(null), 1800);
+      const timeout = window.setTimeout(() => finish(null), timeoutMs);
       channel.port1.onmessage = event => {
         const value = event.data;
-        finish(value?.type === 'ALANDI_OFFLINE_SHELL_STATUS_RESULT' ? value : null);
+        finish(value?.type === responseType ? value : null);
       };
       channel.port1.onmessageerror = () => finish(null);
-      try { worker.postMessage({ type: 'ALANDI_OFFLINE_SHELL_STATUS' }, [channel.port2]); }
+      try { worker.postMessage({ type }, [channel.port2]); }
       catch (_) { finish(null); }
     });
+  }
+  const queryOfflineShellStatus = () => sendOfflineShellMessage('ALANDI_OFFLINE_SHELL_STATUS', 'ALANDI_OFFLINE_SHELL_STATUS_RESULT');
+  function renderMissingShellPaths(paths) {
+    const list = $('offlineShellMissingPaths');
+    if (!list) return;
+    list.replaceChildren();
+    const missing = Array.isArray(paths) ? paths.slice(0, 20) : [];
+    const visible = missing.length > 0;
+    list.hidden = !visible;
+    list.classList.toggle('hidden', !visible);
+    for (const path of missing) {
+      const item = document.createElement('li');
+      item.textContent = String(path);
+      list.appendChild(item);
+    }
   }
   async function refresh() {
     setText('offlineNetworkValue',
@@ -45,6 +60,9 @@
     const controlled = Boolean(navigator.serviceWorker?.controller);
     const registered = document.documentElement.dataset.offlineShell === 'registered';
     const shellNode = $('offlineShellValue');
+    const repairButton = $('offlineCoreRepairButton');
+    if (repairButton) { repairButton.hidden = true; repairButton.classList.add('hidden'); }
+    renderMissingShellPaths([]);
     if (shellNode) {
       delete shellNode.dataset.cacheReady;
       delete shellNode.dataset.cachedCount;
@@ -67,6 +85,13 @@
           shellNode.textContent = cacheStatus.complete
             ? copy('Кэш оболочки готов: ' + cached + '/' + required + ' закреплённых ресурсов', 'Shell cache ready: ' + cached + '/' + required + ' pinned resources')
             : copy('Кэш оболочки неполный: ' + cached + '/' + required + '; отсутствует ' + missing, 'Shell cache partial: ' + cached + '/' + required + '; missing ' + missing);
+        }
+        const missingPaths = Array.isArray(cacheStatus.missingPaths) ? cacheStatus.missingPaths : [];
+        renderMissingShellPaths(missingPaths);
+        if (repairButton) {
+          const canRepair = cacheStatus.complete !== true && missingPaths.length > 0;
+          repairButton.hidden = !canRepair;
+          repairButton.classList.toggle('hidden', !canRepair);
         }
       } else {
         setText('offlineShellValue','Service Worker управляет страницей; статус кэша недоступен','Service Worker controls this page; cache status is unavailable');
@@ -128,6 +153,25 @@
       button.disabled = false;
     }
   }
+  async function repairOfflineShell() {
+    const button = $('offlineCoreRepairButton'), status = $('offlineCoreStatus');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    status.textContent = copy('Проверяю и восстанавливаю отсутствующие публичные ресурсы…','Checking and repairing missing public resources…');
+    try {
+      const result = await sendOfflineShellMessage('ALANDI_OFFLINE_SHELL_REPAIR', 'ALANDI_OFFLINE_SHELL_REPAIR_RESULT', 20000);
+      if (!result) throw new Error('The Service Worker did not return a repair result.');
+      await refresh();
+      status.textContent = result.complete
+        ? copy('Офлайн-оболочка восстановлена. Приватные API и файлы не затрагивались.','Offline shell repaired. Private APIs and files were not touched.')
+        : copy('Часть ресурсов пока недоступна (' + (result.missingPaths?.length || 0) + '). Проверь соединение и повтори восстановление.','Some resources remain unavailable (' + (result.missingPaths?.length || 0) + '). Check connectivity and retry the repair.');
+    } catch (error) {
+      status.textContent = copy('Не удалось восстановить оболочку: ','Could not repair the shell: ') + error.message;
+      await refresh();
+    } finally {
+      button.disabled = false;
+    }
+  }
   function applyLocale() {
     const en = language() === 'en';
     document.querySelectorAll('[data-offline-ru][data-offline-en]').forEach(node => {
@@ -140,6 +184,7 @@
   }
   function init() {
     $('offlineCorePersistButton')?.addEventListener('click', () => void requestPersistence());
+    $('offlineCoreRepairButton')?.addEventListener('click', () => void repairOfflineShell());
     $('uiLanguage')?.addEventListener('change', applyLocale);
     window.addEventListener('online', () => void refresh());
     window.addEventListener('offline', () => void refresh());

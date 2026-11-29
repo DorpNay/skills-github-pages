@@ -75,24 +75,47 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
-  if (event.data?.type !== 'ALANDI_OFFLINE_SHELL_STATUS') return;
+  const messageType = event.data?.type;
+  const repairing = messageType === 'ALANDI_OFFLINE_SHELL_REPAIR';
+  if (messageType !== 'ALANDI_OFFLINE_SHELL_STATUS' && !repairing) return;
   const port = event.ports?.[0];
   if (!port) return;
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(CACHE_NAME);
+      let repairedCount = 0;
+      if (repairing) {
+        const missingBeforeRepair = [];
+        for (const path of SHELL_PATHS) {
+          const url = new URL(path, scopeUrl);
+          if (!await cache.match(cacheKey(url))) missingBeforeRepair.push(path);
+        }
+        for (const path of missingBeforeRepair) {
+          const url = new URL(path, scopeUrl);
+          if (!isInScope(url) || isSensitivePath(url)) continue;
+          try {
+            const response = await fetch(url.href, { cache: 'no-store', credentials: 'same-origin', redirect: 'error' });
+            if (response.ok && response.type === 'basic') {
+              await cache.put(cacheKey(url), response);
+              repairedCount += 1;
+            }
+          } catch (_) {
+            // Keep the shell visibly partial; the user can retry after connectivity returns.
+          }
+        }
+      }
       const checks = await Promise.all(SHELL_PATHS.map(async path => {
         const url = new URL(path, scopeUrl);
         return { path, cached: Boolean(await cache.match(cacheKey(url))) };
       }));
       const metadataPresent = Boolean(await cache.match(CACHE_META_URL));
       const missingPaths = checks.filter(item => !item.cached).map(item => item.path);
-      port.postMessage({ type: 'ALANDI_OFFLINE_SHELL_STATUS_RESULT', revision, cacheName: CACHE_NAME,
+      port.postMessage({ type: repairing ? 'ALANDI_OFFLINE_SHELL_REPAIR_RESULT' : 'ALANDI_OFFLINE_SHELL_STATUS_RESULT', revision, cacheName: CACHE_NAME,
         cachedCount: checks.length - missingPaths.length, requiredCount: checks.length,
-        complete: metadataPresent && missingPaths.length === 0, missingPaths });
+        complete: metadataPresent && missingPaths.length === 0, missingPaths, ...(repairing ? { repairedCount } : {}) });
     } catch (_) {
-      port.postMessage({ type: 'ALANDI_OFFLINE_SHELL_STATUS_RESULT', revision, cacheName: CACHE_NAME,
-        cachedCount: 0, requiredCount: SHELL_PATHS.length, complete: false, error: 'cache-status-unavailable' });
+      port.postMessage({ type: repairing ? 'ALANDI_OFFLINE_SHELL_REPAIR_RESULT' : 'ALANDI_OFFLINE_SHELL_STATUS_RESULT', revision, cacheName: CACHE_NAME,
+        cachedCount: 0, requiredCount: SHELL_PATHS.length, complete: false, missingPaths: [...SHELL_PATHS], error: 'cache-status-unavailable', ...(repairing ? { repairedCount: 0 } : {}) });
     }
   })());
 });

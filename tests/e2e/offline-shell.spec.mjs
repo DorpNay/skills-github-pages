@@ -74,6 +74,8 @@ test('Offline Core displays browser storage state and requests persistence only 
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-action="toggle-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
   await expect(page.locator('#offlineCoreSettings')).toBeAttached();
   await expect(page.locator('#offlineNetworkValue')).not.toHaveText('');
   await expect(page.locator('#offlineStorageValue')).not.toHaveText('');
@@ -85,4 +87,28 @@ test('Offline Core displays browser storage state and requests persistence only 
   await expect(page.locator('#offlineCoreStatus')).toContainText('The browser granted persistent storage.');
   expect(await page.evaluate(() => window.__persistRequests)).toBe(1);
   await expect(page.locator('#offlineCorePersistButton')).toBeHidden();
+});
+
+
+test('Offline Core lists missing shell resources and repairs them only after an explicit click', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+  await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
+  await page.locator('[data-action="toggle-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  await page.evaluate(async () => {
+    const workerUrl = new URL(navigator.serviceWorker.controller.scriptURL);
+    const revision = workerUrl.searchParams.get('v') || 'dev';
+    const cache = await caches.open('alandi-shell-' + revision.slice(0, 16));
+    await cache.delete(new URL('assets/js/vendor/purify-3.4.16.min.js', location.href).href);
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.locator('#offlineShellValue')).toHaveAttribute('data-cache-ready', 'false');
+  await expect(page.locator('#offlineShellMissingPaths')).toContainText('purify-3.4.16.min.js');
+  const repair = page.locator('#offlineCoreRepairButton');
+  await expect(repair).toBeVisible();
+  await repair.click();
+  await expect(page.locator('#offlineShellValue')).toHaveAttribute('data-cache-ready', 'true');
+  await expect(page.locator('#offlineShellMissingPaths')).toBeHidden();
+  await expect(page.locator('#offlineCoreStatus')).toContainText('Offline shell repaired.');
 });
