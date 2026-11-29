@@ -82,6 +82,8 @@
   "notes": [
     "Latest successful main-branch source runs are resolved at build time.",
     "Each package is sealed with SHA256SUMS.",
+    "Bootstrap runbook includes local Office-to-PDF preparation and operator-only sandbox acknowledgement; conversion stays disabled by default.",
+    "Voice cloning remains an owner-consented local evaluation; samples and profiles never enter Actions or Pages.",
     "No runtime install or host configuration changes."
   ],
   "build_triggers": {
