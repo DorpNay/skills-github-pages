@@ -149,3 +149,45 @@ The older four-stage planner/researcher/critic/synthesizer pipeline in this hist
 Target Additional Settings order: (1) layout and feature switches; (2) system prompt; (3) Offline Core + storage/export/backup; (4) technical essentials; (5) collapsed appearance, typography, contrast and animation. Every group starts closed except layout and system prompt. Provider switching belongs to the separate external-provider area and requires visible impact, confirmation and rollback; aServi and third-party keys stay separate.
 
 **Code audit to resolve before P2 acceptance:** the 2026-11-16 implementation audit records a new-chat path that may start with web search enabled and attach web tools by default. Verify the current request payload and legacy migration; do not mark direct-chat/no-tools default implemented from documentation alone.
+
+
+## Owner reprioritization — 2026-11-29: Direct Chat 2.0 + interaction system
+
+**Priority:** Direct Chat is the immediate product feature priority, delivered together with the shared shell's visual system, site presentation, interface, settings and user control. Existing P0 release blockers and acceptance remain binding; this is not permission to skip them.
+
+### Observed implementation (main SHA 1d967395f72c28d02b5ca7c376522eb2fc5d8a44)
+
+- `gateway/app.py` already accepts `stream=true`, forwards upstream SSE and closes the upstream response on stream completion/cancellation. `gateway/tests/test_app.py` includes SSE passthrough and a regression for cancellation before upstream headers releasing the concurrency slot.
+- The browser's `requestChatCompletion()` still uses JSON-only `fetchJson()`; ordinary direct requests are constructed with `stream:false`. Therefore the existing server streaming capability is not yet delivered as incremental text in the normal chat transcript.
+- The browser owns the ordinary chat transcript and builds bounded recent history for each model request. The ordinary chat does not yet have a durable server-owned turn/event cursor and reload replay contract comparable to the separate AgentRun journal.
+- Stop is wired through `AbortController`; project/memory scopes, request-level alternate-route consent and staged attachments exist in the current client. Their presence does not prove complete turn recovery or full browser acceptance.
+
+### Product contract
+
+1. **Direct first:** a normal turn is one direct request to the selected model. Search, agents, research, coding tools and external routes are opt-in capabilities, not hidden planner overhead.
+2. **Live answer:** stream deltas into the actual assistant message; show real lifecycle and model/route attribution; preserve partial output on stop/failure; mark incomplete streams honestly.
+3. **Safe continuity:** stable chat/turn identity, idempotency, one active turn per chat, replay cursor, reconnect after reload and duplicate-tab arbitration. Do not resend an ambiguous non-idempotent POST.
+4. **Inspectable context:** one bounded packet from recent turns, project/source selections, approved memory and attachments; retain provenance and scope; disclose truncation/compaction; no private-scope leakage.
+5. **Composer quality:** recoverable per-chat drafts, staged attachments with per-file progress/errors, clear send/stop/retry state, edit/branch/version semantics, queue/steer only when the backend safely supports it.
+6. **Control plane:** requested versus actual provider/model, capability and readiness state, measurable latency/usage only when available, explicit one-request consent for alternate routes, no silent fallback.
+7. **Work surface:** research, AgentRun, aCodingi and document artifacts remain attached to the originating conversation, with typed events and truthful status. Direct chat remains usable without opening a separate agent/research control centre.
+8. **Visual and accessibility contract:** one coherent shared frame; message/composer hierarchy; mobile/desktop layout; RU/EN; keyboard/focus/ARIA; screen-reader batching; contrast/touch targets; reduced motion/transparency; empty/loading/error/recovery states.
+
+### Delivery order (complete vertical slices)
+
+- **Slice A — live Direct Chat:** SSE parser with chunk-boundary/multiline handling, incremental transcript rendering, server cancellation, partial-output retention, incomplete-stream detection and explicit retry. Preserve JSON-only/tool flows until their streaming protocol is separately handled.
+- **Slice B — durable turns:** server-owned turn identity, idempotency, single-active-turn guard, append-only event/response retention, replay cursor, reload/reconnect and duplicate-tab reconciliation.
+- **Slice C — context and memory:** deterministic context packet, budgets, source provenance, compaction marker, scope isolation, privacy disclosure and context meter.
+- **Slice D — composer and artifacts:** drafts, attachment queue, per-file lifecycle, message edit/branch/version, citations/source pane, artifact links and long-thread navigation.
+- **Slice E — route/settings/status UX:** route badge, capability catalog, health diagnostics, actual model attribution, error recovery and one-request route consent.
+- **Slice F — unified work surface and visual finish:** real research/AgentRun/Coding status cards, collapsible event details, approvals, responsive visual refinement and accessibility acceptance.
+
+### Upstream practices selected (not wholesale dependencies)
+
+- **ADAPT:** TanStack AI's stream lifecycle guidance — use a shared cancellation signal, incremental chunks, explicit incomplete-stream detection, preserve received partial text and respect backpressure. Do not add TanStack AI runtime to the existing vanilla JS + FastAPI stack solely for this.
+- **INSPIRE:** Vercel Chat SDK's typed stream chunks and bounded rendering work; keep user-visible status distinct from hidden reasoning. Do not render or persist raw reasoning chunks.
+- **INSPIRE:** LibreChat 0.8.8's steer/queue/approval controls, run timing, context usage and trace visibility; expose only features backed by aLandi's own durable run and permission contracts.
+- **DEFER:** OpenAI Agents JS 0.22.0-alpha.2 native Session/Turn/steering APIs; it is an alpha and a separate runtime, so do not introduce it into the current direct-chat path. Reuse ideas such as exact-step steering, typed interruptions and explicit budgets only after our API contract exists.
+- **ADAPT:** OpenAI's human-review lifecycle for side-effecting tools: pause the same run, store resumable state, approve/reject, then resume that run. Approval is not a new chat turn and not a role-based permission grant.
+
+**Acceptance:** see P2.13–P2.21 in `docs/ALANDI_MASTER_PLAN_RU.md` and issue #198. Specification is not implementation; owner-server/model and native-device evidence remain separate.
