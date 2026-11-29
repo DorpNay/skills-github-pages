@@ -7041,6 +7041,7 @@ let agentRuntimeRefreshPromise = null;
         };
         if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo={...lastSuccessfulRoute};
         chat.messages.push(assistantMessage);
+            clearStoredDirectTurn(chat.id);
         updateState([...chats]);
 
         if (!toolCalls.length) {
@@ -9061,6 +9062,272 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
   })();
-  </script>
+  
+    // Durable Direct Chat bridge: no prompt text or API credentials are persisted here.
+    function directTurnStorageKey(chatId) {
+        return "alandi:chat:direct-turn:" + String(chatId || "");
+    }
+    function readStoredDirectTurn(chatId) {
+        try {
+            const raw = window.localStorage.getItem(directTurnStorageKey(chatId));
+            const item = raw ? JSON.parse(raw) : null;
+            if (!item || !/^[A-Fa-f0-9-]{16,128}$/.test(String(item.turnId || ""))) return null;
+            if (typeof item.baseUrl !== "string" || !/^https?:\/\//i.test(item.baseUrl)) return null;
+            return item;
+        } catch (_) {
+            return null;
+        }
+    }
+    function writeStoredDirectTurn(chatId, item) {
+        try { window.localStorage.setItem(directTurnStorageKey(chatId), JSON.stringify(item)); }
+        catch (_) { /* Storage can be unavailable in private/restricted browser modes. */ }
+    }
+    function clearStoredDirectTurn(chatId) {
+        try { window.localStorage.removeItem(directTurnStorageKey(chatId)); }
+        catch (_) { /* Best-effort cleanup; server-side retention remains bounded. */ }
+    }
+    function makeDirectTurnId() {
+        try {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+        } catch (_) {
+            return Date.now().toString(16) + Math.random().toString(16).slice(2);
+        }
+    }
+    function directTurnFingerprint(value) {
+        const textValue = String(value || "");
+        let hash = 2166136261;
+        for (let i = 0; i < textValue.length; i += 1) {
+            hash = Math.imul(hash ^ textValue.charCodeAt(i), 16777619);
+        }
+        return (hash >>> 0).toString(16);
+    }
+    function directTurnStorageValue(namePattern) {
+        const name = Object.keys(STORAGE || {}).find((key) => namePattern.test(key));
+        if (!name) return "";
+        try { return String(safeGet(STORAGE[name]) || ""); } catch (_) { return ""; }
+    }
+    function directTurnAuthKey() {
+        const known = ["apiKey", "providerApiKey", "alandiApiKey", "gatewayApiKey", "token"];
+        for (const name of known) {
+            if (STORAGE && STORAGE[name]) {
+                const value = directTurnStorageValue(new RegExp("^" + name + "$", "i"));
+                if (value) return value;
+            }
+        }
+        return directTurnStorageValue(/api.?key|provider.?key|gateway.?token/i);
+    }
+    function directTurnBaseMatches(baseUrl) {
+        const configured = directTurnStorageValue(/base.?url|api.?base/i).replace(/\/+$/, "");
+        return !configured || baseUrl === configured || baseUrl.startsWith(configured + "/");
+    }
+    function directTurnJsonError(message, status, code) {
+        return new Response(JSON.stringify({error: {message, code, type: "direct_chat_error"}}), {
+            status,
+            headers: {"Content-Type": "application/json", "Cache-Control": "no-store"}
+        });
+    }
+
+    const alandiOriginalFetch = window.fetch.bind(window);
+    window.fetch = async function alandiDurableChatFetch(input, init = {}) {
+        const requestUrl = typeof input === "string" ? input : (input && input.url) || "";
+        const requestMethod = String(init.method || (input && input.method) || "GET").toUpperCase();
+        if (requestMethod !== "POST" || !/\/v1\/chat\/completions(?:[?#].*)?$/i.test(requestUrl)) {
+            return alandiOriginalFetch(input, init);
+        }
+        const provider = directTurnStorageValue(/^provider$/i).toLowerCase();
+        if (provider !== "alandi") return alandiOriginalFetch(input, init);
+
+        let bodyText = typeof init.body === "string" ? init.body : "";
+        if (!bodyText && typeof Request !== "undefined" && input instanceof Request) {
+            try { bodyText = await input.clone().text(); } catch (_) { return alandiOriginalFetch(input, init); }
+        }
+        let requestPayload;
+        try { requestPayload = JSON.parse(bodyText); } catch (_) { return alandiOriginalFetch(input, init); }
+        if (
+            requestPayload.stream !== true || requestPayload.tools || requestPayload.functions
+            || !Array.isArray(requestPayload.messages)
+            || requestPayload.messages.some((message) =>
+                !message || !["system", "user", "assistant"].includes(message.role)
+                || typeof message.content !== "string" || message.tool_calls || message.function_call
+            )
+        ) return alandiOriginalFetch(input, init);
+
+        const urlMatch = requestUrl.match(/^(.*\/v1)\/chat\/completions(?:[?#].*)?$/i);
+        if (!urlMatch) return alandiOriginalFetch(input, init);
+        const apiBase = urlMatch[1].replace(/\/+$/, "");
+        if (!directTurnBaseMatches(apiBase)) return alandiOriginalFetch(input, init);
+        const chatId = String(currentChatId || "");
+        if (!chatId) return alandiOriginalFetch(input, init);
+
+        const chat = Array.isArray(chats) ? chats.find((item) => item && String(item.id) === chatId) : null;
+        const fingerprint = directTurnFingerprint(requestUrl + "\n" + bodyText);
+        const previous = readStoredDirectTurn(chatId);
+        let turnId;
+        if (previous) {
+            if (!previous.fingerprint || previous.fingerprint !== fingerprint) {
+                return directTurnJsonError(
+                    "A previous Direct Chat turn is still active. Reconnect to it before starting another turn.",
+                    409,
+                    "active_turn_pending"
+                );
+            }
+            if (previous.baseUrl !== apiBase) {
+                return directTurnJsonError("The active turn belongs to a different Gateway endpoint.", 409, "gateway_scope_changed");
+            }
+            turnId = previous.turnId;
+        } else {
+            turnId = makeDirectTurnId();
+            writeStoredDirectTurn(chatId, {
+                turnId,
+                baseUrl: apiBase,
+                fingerprint,
+                lastEventSeq: 0
+            });
+        }
+
+        const headers = new Headers(init.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined));
+        headers.set("Content-Type", "application/json");
+        headers.set("Accept", "application/json");
+        headers.set("Idempotency-Key", "chat-turn:" + turnId);
+        headers.set("X-Chat-ID", chatId);
+        headers.set("X-Turn-ID", turnId);
+        const signal = init.signal || (typeof Request !== "undefined" && input instanceof Request ? input.signal : undefined);
+        const turnEndpoint = apiBase + "/chat/turns";
+        try {
+            const accepted = await alandiOriginalFetch(turnEndpoint, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({chat_id: chatId, turn_id: turnId, request: requestPayload}),
+                signal,
+                cache: "no-store"
+            });
+            if (!accepted.ok) {
+                let payload = null;
+                try { payload = await accepted.clone().json(); } catch (_) {}
+                const activeId = payload && payload.error && payload.error.active_turn_id;
+                if (accepted.status === 409 && activeId && /^[A-Fa-f0-9-]{16,128}$/.test(activeId)) {
+                    writeStoredDirectTurn(chatId, {
+                        turnId: activeId, baseUrl: apiBase, fingerprint: "", lastEventSeq: 0
+                    });
+                } else {
+                    clearStoredDirectTurn(chatId);
+                }
+                return accepted;
+            }
+            const streamUrl = turnEndpoint + "/" + encodeURIComponent(turnId)
+                + "/stream?after_event_seq=0";
+            const streamHeaders = new Headers(headers);
+            streamHeaders.set("Accept", "text/event-stream");
+            const streamed = await alandiOriginalFetch(streamUrl, {
+                method: "GET",
+                headers: streamHeaders,
+                signal,
+                cache: "no-store"
+            });
+            if (!streamed.ok) return streamed;
+            return streamed;
+        } catch (error) {
+            if (signal && signal.aborted) {
+                try {
+                    await alandiOriginalFetch(turnEndpoint + "/" + encodeURIComponent(turnId), {
+                        method: "DELETE",
+                        headers,
+                        keepalive: true,
+                        cache: "no-store"
+                    });
+                } catch (_) {}
+                clearStoredDirectTurn(chatId);
+            }
+            throw error;
+        }
+    };
+
+    async function resumeActiveDirectChatTurn(chat) {
+        if (!chat || !chat.id) return;
+        const stored = readStoredDirectTurn(chat.id);
+        if (!stored || directTurnStorageValue(/^provider$/i).toLowerCase() !== "alandi") return;
+        if (!directTurnBaseMatches(stored.baseUrl)) return;
+        const apiKey = directTurnAuthKey();
+        if (!apiKey) return;
+        const headers = new Headers({
+            "Authorization": "Bearer " + apiKey,
+            "Accept": "text/event-stream"
+        });
+        const controller = new AbortController();
+        try {
+            const statusResponse = await alandiOriginalFetch(
+                stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
+                {headers, cache: "no-store", signal: controller.signal}
+            );
+            if (statusResponse.status === 404) {
+                clearStoredDirectTurn(chat.id);
+                if (typeof showToast === "function") showToast("Незавершённый запрос не был принят Gateway. Отправьте сообщение ещё раз.");
+                return;
+            }
+            if (!statusResponse.ok) return;
+            const status = await statusResponse.json();
+            const streamResponse = await alandiOriginalFetch(
+                stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId) + "/stream?after_event_seq=0",
+                {headers, cache: "no-store", signal: controller.signal}
+            );
+            if (!streamResponse.ok) return;
+            const result = await readChatCompletionStream(streamResponse, controller.signal);
+            const assistantText = result && result.choices && result.choices[0]
+                && result.choices[0].message && result.choices[0].message.content;
+            if (typeof assistantText === "string" && assistantText.trim()) {
+                const messages = Array.isArray(chat.messages) ? chat.messages : [];
+                const lastUserIndex = messages.map((message) => message && message.role).lastIndexOf("user");
+                while (
+                    messages.length - 1 > lastUserIndex
+                    && messages[messages.length - 1]
+                    && messages[messages.length - 1].role === "assistant"
+                    && messages[messages.length - 1].error === true
+                ) messages.pop();
+                const last = messages[messages.length - 1];
+                if (!(last && last.role === "assistant" && last.content === assistantText)) {
+                    messages.push({role: "assistant", content: assistantText});
+                }
+                chat.messages = messages;
+                clearStoredDirectTurn(chat.id);
+                if (typeof persistChats === "function") persistChats();
+                if (typeof updateState === "function") updateState([...chats]);
+            }
+        } catch (error) {
+            try {
+                const statusResponse = await alandiOriginalFetch(
+                    stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
+                    {headers, cache: "no-store"}
+                );
+                if (statusResponse.ok) {
+                    const status = await statusResponse.json();
+                    if (["failed", "cancelled", "budget_exhausted"].includes(status.state)) {
+                        clearStoredDirectTurn(chat.id);
+                    }
+                } else if (statusResponse.status === 404) {
+                    clearStoredDirectTurn(chat.id);
+                }
+            } catch (_) {}
+            if (typeof showToast === "function") showToast("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.");
+        }
+    }
+
+    let directTurnResumeAttempts = 0;
+    const startDirectTurnRecovery = () => {
+        const chat = Array.isArray(chats) ? chats.find((item) => item && String(item.id) === String(currentChatId)) : null;
+        if (chat) {
+            void resumeActiveDirectChatTurn(chat);
+            return;
+        }
+        if (directTurnResumeAttempts++ < 20) setTimeout(startDirectTurnRecovery, 250);
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(startDirectTurnRecovery, 0), {once: true});
+    } else {
+        setTimeout(startDirectTurnRecovery, 0);
+    }
+
+</script>
 </body>
 </html>
