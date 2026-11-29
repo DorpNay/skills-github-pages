@@ -403,6 +403,15 @@ class LazyGraphRAG:
         with closing(self._connect()) as db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
+            previous_document = db.execute(
+                "SELECT metadata_json FROM rag_documents WHERE document_key=?", (document_key,)
+            ).fetchone()
+            obsolete_artifacts = []
+            if previous_document is not None and previous_document["metadata_json"] != metadata_json:
+                obsolete_artifacts = db.execute(
+                    "SELECT storage_name FROM rag_document_artifacts WHERE document_key=?", (document_key,)
+                ).fetchall()
+                db.execute("DELETE FROM rag_document_artifacts WHERE document_key=?", (document_key,))
             prior = db.execute("SELECT chunk_key FROM rag_chunks WHERE document_key=?", (document_key,)).fetchall()
             for item in prior:
                 db.execute("DELETE FROM rag_fts WHERE chunk_key=?", (item["chunk_key"],))
@@ -426,6 +435,8 @@ class LazyGraphRAG:
                                [(chunk_key, concept) for concept in concepts(content)])
                 inserted += 1
             db.commit()
+            for artifact in obsolete_artifacts:
+                self._artifact_file_path(scope, scope_id, artifact["storage_name"]).unlink(missing_ok=True)
             return inserted
 
 
@@ -592,6 +603,17 @@ class LazyGraphRAG:
                 ORDER BY d.created_at DESC, d.document_id ASC
                 LIMIT ?
             """, (scope, scope_id, limit)).fetchall()
+            artifact_rows = db.execute(
+                """SELECT a.document_key, a.artifact_id, a.role, a.file_name, a.mime_type, a.size_bytes
+                   FROM rag_document_artifacts a
+                   JOIN rag_documents d ON d.document_key=a.document_key
+                   WHERE d.scope=? AND d.scope_id=?
+                   ORDER BY a.document_key, CASE a.role WHEN 'original' THEN 0 ELSE 1 END, a.artifact_id""",
+                (scope, scope_id),
+            ).fetchall()
+            artifacts_by_document: dict[str, list[sqlite3.Row]] = {}
+            for item in artifact_rows:
+                artifacts_by_document.setdefault(item["document_key"], []).append(item)
         documents: list[dict[str, Any]] = []
         for row in rows:
             try:
@@ -600,12 +622,9 @@ class LazyGraphRAG:
                 metadata = {}
             if not isinstance(metadata, dict):
                 metadata = {}
-            artifacts = db.execute(
-                """SELECT artifact_id, role, file_name, mime_type, size_bytes
-                   FROM rag_document_artifacts WHERE document_key=?
-                   ORDER BY CASE role WHEN 'original' THEN 0 ELSE 1 END, artifact_id""",
-                (self._document_key(row["document_id"], scope, scope_id),),
-            ).fetchall()
+            artifacts = artifacts_by_document.get(
+                self._document_key(row["document_id"], scope, scope_id), []
+            )
             documents.append({
                 "document_id": row["document_id"],
                 "source_uri": row["source_uri"],
