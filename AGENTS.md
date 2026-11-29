@@ -71,7 +71,7 @@ Two failed attempts at the same fix → re-diagnose from evidence, no shotgun ed
 
 **P4** Source Vault: safe extraction, pre-upload conversion, stable Artifact IDs, lineage, File Library, export.
 
-**P5** portable Offline Core, local/server parity, persistence, pinned artifacts, install/update/rollback.
+**P5** compact autonomous Offline Core mini-edition (basic chat, chat-invoked research agents, coder, voice/audio and minimal local knowledge); separately, portability of the complete aLandi installation across GitHub/other Git hosts, owner computer and owner server.
 
 **P6** ASR/VAD/TTS, voice profiles, audio pipelines after license/quality/device proof.
 
@@ -83,7 +83,7 @@ Order and status live in `NOW.md` + master plan; this list is not evidence of re
 
 ## 4. Invariants
 
-Free static shell HTML/CSS/JS + Jekyll/Pages; Pages is a public client — never backend, inference or SaaS host. Keep aServi/FastAPI/private Ollama until measurement + ADR justify replacement. Offline Core performs every non-web task without Pages/GitHub/cloud DB/third-party APIs after install on a local or owner-controlled server; web search is a separate online capability.
+Free static shell HTML/CSS/JS + Jekyll/Pages; Pages is a public client — never backend, inference or SaaS host. Keep aServi/FastAPI/private Ollama until measurement + ADR justify replacement. The complete aLandi system must be relocatable between GitHub/other Git hosts, an owner computer and an owner-controlled server without depending on GitHub/Pages as its runtime. Offline Core is a compact autonomous mini-edition of aLandi, not the installer/runtime foundation of the full product: it provides meaningful basic local chat, research agents invoked from chat, a basic coder, voice/audio and minimal local databases/knowledge using compact compatible models. Heavy agent/research management menus may be omitted. Online and Offline Core use a shared local data/memory contract with model adapters, stable IDs, schema migrations and conflict handling; model differences must not fork memory semantics or imply cloud transfer. Both editions use a cacheable browser shell and local persistence. Switching to the local edition must warn an active tab, allow cancellation without disturbing the current connection/state, and apply/recover atomically. Web search remains an explicitly online capability; no silent cloud/provider fallback.
 
 No cloud/provider fallback for private prompts or files; never switch provider/model silently — emit typed `provider_unavailable`. Direct chat is the default path; agents, workflows and extra models are opt-in. One root frame; project/chat/source/provider/model/draft/run/permission state never leaks across scopes. Every control has a real handler, state, result, error, cancel and test — or is honestly `unavailable`. UI shows real typed events and attribution: no fake parallelism, invented percentages or stored hidden reasoning.
 
