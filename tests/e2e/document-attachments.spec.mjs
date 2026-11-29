@@ -264,7 +264,7 @@ test('Office source is explicitly converted locally before scoped Project Source
   });
   let ingested = null;
   const artifactUploads = [];
-  await page.route(/\\/v1\\/rag\\/documents\\/[^/]+\\/artifacts\\//, async route => {
+  await page.route(/\/v1\/rag\/documents\/[^/]+\/artifacts\//, async route => {
     artifactUploads.push({
       url: route.request().url(),
       method: route.request().method(),
