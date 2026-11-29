@@ -18,6 +18,11 @@ on:
       - "scripts/check_project_metadata.py"
       - "gateway/requirements-dev.txt"
       - "models/**"
+      - "scripts/check_offline_core_pack_manifest.py"
+      - "scripts/package_offline_core_artifact.sh"
+      - "scripts/seal_offline_core_artifact.sh"
+      - "scripts/download_offline_core_pack.sh"
+      - ".github/workflows/offline-core-pack.yml"
       - "infra/sandbox/**"
       - ".github/workflows/license-manifest.yml"
   pull_request:
