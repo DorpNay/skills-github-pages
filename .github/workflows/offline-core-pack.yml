@@ -1,0 +1,150 @@
+name: Assemble downloadable aLandi Offline Core pack
+
+on:
+  workflow_run:
+    workflows: ["Acquire pinned external model and runtime cache"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: alandi-offline-core-pack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Resolve verified source artifacts
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    outputs:
+      external_run_id: ${{ steps.sources.outputs.external_run_id }}
+      ollama_run_id: ${{ steps.sources.outputs.ollama_run_id }}
+      python_run_id: ${{ steps.sources.outputs.python_run_id }}
+      openshell_run_id: ${{ steps.sources.outputs.openshell_run_id }}
+      bonsai_run_id: ${{ steps.sources.outputs.bonsai_run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve latest successful main-branch source runs
+        id: sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_EXTERNAL_RUN_ID: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_success() {
+            local workflow="$1"
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&status=completed&per_page=50" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")][0].id // empty'
+          }
+          external="$SOURCE_EXTERNAL_RUN_ID"
+          if [[ -z "$external" ]]; then external="$(latest_success acquire-external-model-cache.yml)"; else
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$external" \
+              --jq 'select(.head_branch == "main" and .conclusion == "success" and (.path | endswith("acquire-external-model-cache.yml"))) | .id' >/dev/null
+          fi
+          ollama="$(latest_success acquire-ollama-helper-models.yml)"
+          python="$(latest_success python-runtime-cache.yml)"
+          openshell="$(latest_success acquire-openshell.yml)"
+          bonsai="$(latest_success acquire-prismml-bonsai.yml)"
+          [[ "$external" =~ ^[0-9]+$ ]] || { echo "External source run missing" >&2; exit 1; }
+          [[ "$ollama" =~ ^[0-9]+$ ]] || { echo "Ollama source run missing" >&2; exit 1; }
+          [[ "$python" =~ ^[0-9]+$ ]] || { echo "Python source run missing" >&2; exit 1; }
+          [[ "$openshell" =~ ^[0-9]+$ ]] || { echo "OpenShell source run missing" >&2; exit 1; }
+          [[ "$bonsai" =~ ^[0-9]+$ ]] || { echo "Bonsai source run missing" >&2; exit 1; }
+          {
+            echo "external_run_id=$external"
+            echo "ollama_run_id=$ollama"
+            echo "python_run_id=$python"
+            echo "openshell_run_id=$openshell"
+            echo "bonsai_run_id=$bonsai"
+          } >> "$GITHUB_OUTPUT"
+
+  runtime-and-speech:
+    name: Package ASR, TTS and voice-cloning candidate
+    needs: discover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble and seal runtime/speech package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXTERNAL_RUN_ID: ${{ needs.discover.outputs.external_run_id }}
+        run: bash scripts/package_offline_core_artifact.sh runtime "$RUNNER_TEMP/alandi-offline-core-runtime"
+      - name: Upload owner-downloadable runtime/speech pack
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alandi-offline-core-01-runtime-and-speech-v1
+          path: ${{ runner.temp }}/alandi-offline-core-runtime
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+  helpers-and-server-runtime:
+    name: Package auxiliary models and portable server caches
+    needs: discover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble and seal helper/runtime package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLLAMA_RUN_ID: ${{ needs.discover.outputs.ollama_run_id }}
+          PYTHON_RUN_ID: ${{ needs.discover.outputs.python_run_id }}
+          OPENSHELL_RUN_ID: ${{ needs.discover.outputs.openshell_run_id }}
+          BONSAI_RUN_ID: ${{ needs.discover.outputs.bonsai_run_id }}
+        run: bash scripts/package_offline_core_artifact.sh support "$RUNNER_TEMP/alandi-offline-core-support"
+      - name: Upload owner-downloadable helper/runtime pack
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alandi-offline-core-02-helpers-and-server-runtime-v1
+          path: ${{ runner.temp }}/alandi-offline-core-support
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+  bootstrap:
+    name: Package manifests and owner instructions
+    needs: discover
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assemble bootstrap package
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/alandi-offline-core-bootstrap"
+          mkdir -p "$OUT/models" "$OUT/infra/license" "$OUT/docs" "$OUT/scripts"
+          cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md "$OUT/models/"
+          cp infra/license/provenance_manifest.yaml "$OUT/infra/license/"
+          cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
+          cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/seal_offline_core_artifact.sh "$OUT/scripts/"
+          cat > "$OUT/PACK_README_RU.md" <<'EOF'
+          # aLandi Offline Core pack
+          Три архива: bootstrap, runtime/speech и helpers/server-runtime.
+          Каждый архив содержит SOURCE.json и SHA256SUMS, срок хранения — 90 дней.
+          Пакет ничего не устанавливает и не содержит основной checkpoint.
+          EOF
+          printf '{"schema_version":1,"source_branch":"main","source_commit":"${{ github.sha }}","install_state":"downloaded_verified_not_installed"}\n' > "$OUT/SOURCE.json"
+          bash scripts/seal_offline_core_artifact.sh "$OUT"
+      - name: Upload bootstrap package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alandi-offline-core-00-bootstrap-v1
+          path: ${{ runner.temp }}/alandi-offline-core-bootstrap
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

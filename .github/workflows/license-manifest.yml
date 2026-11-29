@@ -64,6 +64,10 @@ jobs:
         run: python scripts/check_license_manifest.py
       - name: Validate pinned model/runtime and sandbox artifact inventory
         run: python scripts/check_model_runtime_lock.py
+      - name: Validate owner-downloadable Offline Core pack contract
+        run: |
+          python scripts/check_offline_core_pack_manifest.py
+          bash -n scripts/seal_offline_core_artifact.sh scripts/package_offline_core_artifact.sh scripts/download_offline_core_pack.sh
       - name: Validate INTEL triad and deterministic artifact state
         run: |
           python scripts/check_intel_triad.py

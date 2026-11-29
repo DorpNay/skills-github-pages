@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "alandi-offline-core-pack",
+  "updated_on": "2026-11-29",
+  "purpose": "Owner-downloadable verified aLandi runtime/model artifacts; binary payloads stay outside Git and Pages.",
+  "repository_policy": {
+    "weights_in_git": false,
+    "primary_model_owner_supplied": true,
+    "pack_artifact_retention_days": 90,
+    "automatic_installation": false,
+    "required_host_preflight": true
+  },
+  "artifacts": [
+    {
+      "id": "bootstrap",
+      "name": "alandi-offline-core-00-bootstrap-v1",
+      "max_bytes": 100000000,
+      "contents": [
+        "model manifest",
+        "runtime lock",
+        "provenance ledger",
+        "runbook",
+        "download scripts"
+      ]
+    },
+    {
+      "id": "runtime_and_speech",
+      "name": "alandi-offline-core-01-runtime-and-speech-v1",
+      "source_workflow": "acquire-external-model-cache.yml",
+      "estimated_bytes": 8854000000,
+      "max_bytes": 9500000000,
+      "contents": [
+        "Ollama Linux AMD64 runtime",
+        "Whisper.cpp ASR",
+        "Qwen3-ASR",
+        "Piper RU/EN",
+        "Silero VAD",
+        "Tesseract RU/EN/TH",
+        "Qwen3-TTS voice-clone evaluation candidate"
+      ],
+      "install_state": "downloaded_and_hash_inventoried_not_installed"
+    },
+    {
+      "id": "helpers_and_server_runtime",
+      "name": "alandi-offline-core-02-helpers-and-server-runtime-v1",
+      "source_workflows": [
+        "acquire-ollama-helper-models.yml",
+        "python-runtime-cache.yml",
+        "acquire-openshell.yml",
+        "acquire-prismml-bonsai.yml"
+      ],
+      "estimated_bytes": 5300000000,
+      "max_bytes": 8000000000,
+      "contents": [
+        "Qwen3.5-2B helper",
+        "Qwen3 embedding 0.6B Q8_0",
+        "GLM-OCR Q8_0",
+        "Ubuntu 24.04 x86_64 Python caches",
+        "OpenShell v0.1.8 candidate",
+        "Bonsai PTQ1_0 candidate"
+      ],
+      "install_state": "downloaded_candidates_not_installed"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "qwen35_uncensored_main",
+      "reason": "Largest primary checkpoint is owner-supplied and never downloaded by this workflow."
+    },
+    {
+      "id": "qwen35_4b_base_reference",
+      "reason": "3.3 GB evaluation comparator is excluded from the deployable helper bundle."
+    }
+  ],
+  "initial_source_runs": {
+    "external_model_cache": 44900155001,
+    "ollama_helpers": 44900155025,
+    "python_runtime": 44900155000,
+    "openshell": 44900155047,
+    "bonsai": 44900155036
+  },
+  "notes": [
+    "Latest successful main-branch source runs are resolved at build time.",
+    "Each package is sealed with SHA256SUMS.",
+    "No runtime install or host configuration changes."
+  ]
+}

@@ -1,4 +1,17 @@
-## 0.1 Download the latest verified Actions artifacts (2026-11-21)
+## 0. Download the owner-ready Offline Core pack (2026-11-29)
+
+One successful pack workflow publishes three checksum-sealed, 90-day GitHub Actions artifacts. From an authenticated owner workstation:
+
+    bash scripts/download_offline_core_pack.sh ./alandi-offline-core-pack
+
+The script downloads all three artifacts from the latest successful main run and verifies each SHA256SUMS. The bootstrap artifact contains model manifests, runtime lock, provenance ledger and installation instructions. docs/ALANDI_OFFLINE_CORE_PACK_RU.md explains the package groups and owner steps.
+
+The runtime/speech artifact includes the pinned Qwen3-TTS 0.6B Base snapshot for evaluation (about 2.52 GB upstream, 2.8 GB disk preflight allowance). It is not installed or active. The primary qwen35_uncensored_main checkpoint and the separate qwen35_4b_base_reference comparator are intentionally excluded. The helper/runtime artifact contains only the 2B helper, embedding and OCR packages, Python caches, and separate uninstalled OpenShell/Bonsai candidates.
+
+Nothing in the pack installs a service or changes host configuration. Check target OS/architecture, disk/RAM/VRAM, model/voice licenses, artifact checksums and rollback before following the install sections below.
+
+
+## 0.1 Historical source-artifact acquisition snapshot (2026-11-21)
 
 The refreshed acquisition and provenance workflows passed on source HEAD `014b5340`. These commands download verified staging artifacts; they do not install or enable services. Use an authenticated owner workstation or the verified target host:
 

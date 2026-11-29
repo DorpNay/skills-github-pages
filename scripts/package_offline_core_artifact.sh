@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -eo pipefail
+MODE="$1"
+OUT="$2"
+REPO="DorpNay/skills-github-pages"
+if [[ -n "$GITHUB_REPOSITORY" ]]; then REPO="$GITHUB_REPOSITORY"; fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
+if [[ -z "$MODE" || -z "$OUT" ]]; then echo "Usage: $0 runtime|support OUT_DIR" >&2; exit 2; fi
+command -v gh >/dev/null || { echo "GitHub CLI is required" >&2; exit 2; }
+mkdir -p "$OUT"
+
+case "$MODE" in
+  runtime)
+    [[ -n "$EXTERNAL_RUN_ID" ]] || { echo "EXTERNAL_RUN_ID is required" >&2; exit 2; }
+    mkdir -p "$OUT/payload"
+    gh run download "$EXTERNAL_RUN_ID" --repo "$REPO" --name "alandi-external-model-cache-$EXTERNAL_RUN_ID" --dir "$OUT/payload"
+    find "$OUT/payload" -type d -name qwen3_tts_voice_clone_06b -print -quit | grep -q . || {
+      echo "Pinned Qwen3-TTS snapshot missing; refusing incomplete voice pack" >&2; exit 1;
+    }
+    if find "$OUT/payload" -type d \( -name qwen35_uncensored_main -o -name qwen35_4b_base_reference \) -print -quit | grep -q .; then
+      echo "Primary or 4B reference model unexpectedly present" >&2; exit 1
+    fi
+    cat > "$OUT/PACK_README_RU.md" <<'EOF'
+# aLandi Offline Core — runtime и голос
+Включает ASR/TTS и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
+Основной checkpoint и Qwen3.5-4B comparator исключены.
+EOF
+    printf '{"schema_version":1,"source_workflow":"acquire-external-model-cache.yml","source_run_id":%s,"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$EXTERNAL_RUN_ID" > "$OUT/SOURCE.json"
+    "$SEAL" "$OUT"
+    bytes="$(du -sb "$OUT" | cut -f1)"
+    if (( bytes > 9500000000 )); then echo "Runtime pack exceeds 9.5 GB: $bytes" >&2; exit 1; fi
+    ;;
+  support)
+    [[ -n "$OLLAMA_RUN_ID" ]] || { echo "OLLAMA_RUN_ID missing" >&2; exit 2; }
+    [[ -n "$PYTHON_RUN_ID" ]] || { echo "PYTHON_RUN_ID missing" >&2; exit 2; }
+    [[ -n "$OPENSHELL_RUN_ID" ]] || { echo "OPENSHELL_RUN_ID missing" >&2; exit 2; }
+    [[ -n "$BONSAI_RUN_ID" ]] || { echo "BONSAI_RUN_ID missing" >&2; exit 2; }
+    mkdir -p "$OUT/ollama/qwen35-helper-2b" "$OUT/ollama/qwen3-embedding-06b-q8-0" \
+      "$OUT/ollama/glm-ocr-q8-0" "$OUT/ollama/registry-lock" \
+      "$OUT/python-runtime" "$OUT/openshell-candidate" "$OUT/bonsai-candidate"
+    gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-qwen35-helper-2b-$OLLAMA_RUN_ID" --dir "$OUT/ollama/qwen35-helper-2b"
+    gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-qwen3-embedding-06b-q8-0-$OLLAMA_RUN_ID" --dir "$OUT/ollama/qwen3-embedding-06b-q8-0"
+    gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-glm-ocr-q8-0-$OLLAMA_RUN_ID" --dir "$OUT/ollama/glm-ocr-q8-0"
+    gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-ollama-helper-lock-$OLLAMA_RUN_ID" --dir "$OUT/ollama/registry-lock"
+    gh run download "$PYTHON_RUN_ID" --repo "$REPO" --dir "$OUT/python-runtime"
+    gh run download "$OPENSHELL_RUN_ID" --repo "$REPO" --name "openshell-v0.1.8-ubuntu24.04-x86_64" --dir "$OUT/openshell-candidate"
+    gh run download "$BONSAI_RUN_ID" --repo "$REPO" --name "alandi-bonsai2-ptq1-0-$BONSAI_RUN_ID" --dir "$OUT/bonsai-candidate"
+    cat > "$OUT/PACK_README_RU.md" <<'EOF'
+# aLandi Offline Core — вспомогательные модели и серверные runtime
+- ollama/: Qwen3.5-2B helper, Qwen3 embedding Q8_0, GLM-OCR Q8_0 и registry lock.
+- python-runtime/: offline uv caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64.
+- openshell-candidate/: OpenShell v0.1.8 — sandbox-кандидат, не установлен.
+- bonsai-candidate/: Bonsai PTQ1_0 — экспериментальный кандидат, не Ollama-compatible.
+Qwen3.5-4B comparator намеренно исключён. Проверяйте ОС, архитектуру, лицензию,
+permissions, network, hardware и rollback перед установкой.
+EOF
+    printf '{"schema_version":1,"source_runs":{"ollama_helpers":%s,"python_runtime":%s,"openshell":%s,"bonsai":%s},"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$OLLAMA_RUN_ID" "$PYTHON_RUN_ID" "$OPENSHELL_RUN_ID" "$BONSAI_RUN_ID" > "$OUT/SOURCE.json"
+    "$SEAL" "$OUT"
+    bytes="$(du -sb "$OUT" | cut -f1)"
+    if (( bytes > 8000000000 )); then echo "Support pack exceeds 8 GB: $bytes" >&2; exit 1; fi
+    ;;
+  *)
+    echo "Unknown package mode: $MODE" >&2
+    exit 2
+    ;;
+esac
+echo "PACKAGE_READY mode=$MODE bytes=$(du -sb "$OUT" | cut -f1)"
