@@ -16,6 +16,43 @@
 
 **Текущая оценка каталога:** 1197 URL-упоминаний в файле на момент расширения; это не число уникальных проверенных источников. Для прогресса считай только дедуплицированные записи с provenance и verdict, а не все URL в тексте.
 
+### Стандарт качества и учёта каталога
+
+**Уровни evidence:**
+- DISCOVERED — найдено по поиску; допустимо только как lead, не основание для интеграции.
+- PRIMARY-VERIFIED — проверен первичный источник, точная версия, дата и применимые условия.
+- TECHNICALLY-REVIEWED — просмотрены полный релевантный tree, API/runtime, зависимости, лицензии, security и privacy.
+- TRIALED — выполнен изолированный прототип или воспроизводимый benchmark; зафиксированы среда и ограничения.
+- INTEGRATED — адаптация вошла в main; указаны commit, tests и rollback.
+- VERIFIED — интегрированный сценарий прошёл acceptance на точном SHA и в соответствующей среде.
+- STALE — upstream/версия/документ изменились или evidence больше нельзя считать актуальным.
+
+Эти уровни не взаимозаменяемы. Наличие ссылки или README не означает PRIMARY-VERIFIED. Успешная upstream сборка не означает TRIALED в целевой среде aLandi. INTEGRATED не означает VERIFIED.
+
+**Шаблон записи (заполнять только подтверждённые поля):**
+- ID / P-ID / acceptance:
+- Название / canonical URL / publisher / source type:
+- Upstream owner / repository lineage / fork relationship:
+- Reviewed at / release date / immutable tag+commit / artifact SHA-256:
+- License code / transitive dependencies / NOTICE / model-weight-dataset-asset terms:
+- Security advisories / CVE / install scripts / binary and archive risks:
+- Runtime / API version / supported platforms / maintenance status:
+- Network / telemetry / analytics / external services / data retention:
+- CPU / RAM / VRAM / disk / startup / latency / concurrency:
+- Offline fit / dependency closure / local operation:
+- aLandi fit / authoritative component / data and event contract:
+- Findings / known limitations / unresolved gates:
+- Verdict COPY / ADAPT / INSPIRE / DEFER / REJECT + rationale:
+- Evidence level / status / reviewed by process:
+- Related acceptance / implementation commit / tests / environment:
+- Upgrade strategy / pin policy / rollback / kill criteria:
+
+**Правило учёта:** один upstream продукт или независимый стандарт — одна основная карточка; дополнительные docs, releases, advisories и benchmark reports добавляются как evidence внутри неё. Fork учитывается отдельно только при самостоятельной поддержке, существенном diff или независимой лицензии/lineage. Не считать поисковый сниппет, повторный URL, mirror, release page и README разными источниками.
+
+**Правило актуальности:** версии, security advisories, цены, API и поддержка меняются — проверяй непосредственно перед интеграцией. Для стабильных стандартов и исторических источников сохраняй reviewed date и не перепроверяй без причины. При новом major release или security incident ставь старую запись STALE до повторной оценки.
+
+**Приоритет пополнения:** сначала источники, непосредственно закрывающие открытые P0–P8 acceptance; затем проверенные альтернативы для high-risk/expensive components; затем общие standards и reference implementations. Каталог не должен превращаться в рейтинг популярности или коллекцию несвязанных закладок.
+
 ## Owner-supplied repository audits — 2026-11-30
 
 Inputs: aLandi_stack_audit_RU.md (30 findings) and aLandi_models_agents_audit_RU.md (16 findings), supplied by the owner. Both describe a read-only inspection of a clone of main dated 2026-11-30; the reports explicitly say they did not run CI/tests, refresh upstream versions/model cards or inspect the live owner VPS. The models/agents audit explicitly excludes a security review. Treat code examples as proposals, not tested patches.
