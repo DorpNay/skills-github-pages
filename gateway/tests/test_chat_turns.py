@@ -236,6 +236,15 @@ def test_durable_direct_chat_rejects_tool_requests_and_can_be_disabled(tmp_path)
     assert calls == 0
 
 
+class SignallingAsyncBytes(AsyncBytes):
+    def __init__(self, content: bytes, finished: threading.Event):
+        super().__init__(content)
+        self.finished = finished
+
+    async def aclose(self) -> None:
+        self.finished.set()
+
+
 class BlockingAsyncBytes(httpx.AsyncByteStream):
     def __init__(self, started: threading.Event, release: threading.Event):
         self.started = started
@@ -288,3 +297,98 @@ def test_durable_direct_chat_delete_cancels_the_running_turn(tmp_path):
         )
         assert replay.status_code == 200
         assert "turn_cancelled" in replay.text
+
+
+
+def test_durable_direct_chat_preserves_partial_output_when_upstream_stream_is_truncated(tmp_path):
+    finished = threading.Event()
+    partial = "partial answer before disconnect"
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            frame = {"choices": [{"index": 0, "delta": {"content": partial}, "finish_reason": None}]}
+            return httpx.Response(
+                200, headers={"content-type": "text/event-stream"},
+                stream=SignallingAsyncBytes(
+                    ("data: " + json.dumps(frame, ensure_ascii=False) + "\\n\\n").encode("utf-8"),
+                    finished,
+                ),
+            )
+        return httpx.Response(404, json={})
+
+    turn_id = "4" * 32
+    body = {
+        "chat_id": "chat-truncated",
+        "turn_id": turn_id,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "continue safely"}], "stream": True},
+    }
+    headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
+    with TestClient(create_app(make_settings(tmp_path / "truncated.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        created = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert created.status_code == 202
+        assert finished.wait(3), "upstream stream did not close"
+
+        status = client.get(f"/v1/chat/turns/{turn_id}",
+                            headers={"Authorization": f"Bearer {API_KEY}"})
+        assert status.status_code == 200
+        assert status.json()["state"] == "failed"
+
+        replay = client.get(
+            f"/v1/chat/turns/{turn_id}/stream?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream"},
+        )
+        assert replay.status_code == 200
+        assert partial in replay.text
+        assert "stream_incomplete" in replay.text
+        assert "turn_failed" in replay.text
+
+
+def test_durable_direct_chat_classifies_error_in_final_unterminated_sse_frame(tmp_path):
+    finished = threading.Event()
+    private_error = "PRIVATE_UPSTREAM_DIAGNOSTIC"
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            # No trailing newline: this exercises the parser's final-frame branch.
+            frame = {"error": {"message": private_error}}
+            return httpx.Response(
+                200, headers={"content-type": "text/event-stream"},
+                stream=SignallingAsyncBytes(
+                    ("data: " + json.dumps(frame) ).encode("utf-8"),
+                    finished,
+                ),
+            )
+        return httpx.Response(404, json={})
+
+    turn_id = "5" * 32
+    body = {
+        "chat_id": "chat-final-error",
+        "turn_id": turn_id,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "test error handling"}], "stream": True},
+    }
+    headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
+    with TestClient(create_app(make_settings(tmp_path / "final-error.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        created = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert created.status_code == 202
+        assert finished.wait(3), "upstream stream did not close"
+
+        status = client.get(f"/v1/chat/turns/{turn_id}",
+                            headers={"Authorization": f"Bearer {API_KEY}"})
+        assert status.status_code == 200
+        assert status.json()["state"] == "failed"
+
+        events = client.get(
+            f"/v1/chat/turns/{turn_id}/events?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        assert events.status_code == 200
+        failures = [event for event in events.json()["events"] if event["event_type"] == "turn_failed"]
+        assert failures
+        assert failures[-1]["metadata"]["error_code"] == "turn_failed"
+        assert private_error not in events.text
