@@ -1659,6 +1659,56 @@ permalink: /
         console.warn('Не удалось сохранить резервную копию повреждённой истории; исходные данные не будут перезаписаны:', error);
       }
     }
+    function sanitizeProviderInfo(value) {
+      if(!value||typeof value!=='object'||Array.isArray(value))return null;
+      const cleanText=(input,max)=>typeof input==='string'?input.slice(0,max):'';
+      const cleanElapsed=input=>Number.isFinite(input)&&input>=0?Math.min(3600000,Math.round(input)):null;
+      const cleanAttempt=input=>{
+        if(!input||typeof input!=='object'||Array.isArray(input))return null;
+        return {
+          provider:cleanText(input.provider,64),providerLabel:cleanText(input.providerLabel,120),
+          requestedProvider:cleanText(input.requestedProvider,64),requestedProviderLabel:cleanText(input.requestedProviderLabel,120),
+          model:cleanText(input.model,160),requestedModel:cleanText(input.requestedModel,160),stage:cleanText(input.stage,120),
+          ...(Number.isInteger(input.attemptIndex)?{attemptIndex:Math.max(1,Math.min(16,input.attemptIndex))}:{}),
+          at:cleanText(input.at,40),...(cleanElapsed(input.elapsedMs)!==null?{elapsedMs:cleanElapsed(input.elapsedMs)}:{}),
+          ...(typeof input.success==='boolean'?{success:input.success}:{}),
+          ...(Number.isInteger(input.status)?{status:Math.max(100,Math.min(599,input.status))}:{}),failureType:cleanText(input.failureType,80)
+        };
+      };
+      const attempts=Array.isArray(value.attempts)?value.attempts.map(cleanAttempt).filter(Boolean).slice(-8):[];
+      return {
+        provider:cleanText(value.provider,64),providerLabel:cleanText(value.providerLabel,120),
+        requestedProvider:cleanText(value.requestedProvider,64),requestedProviderLabel:cleanText(value.requestedProviderLabel,120),
+        model:cleanText(value.model,160),requestedModel:cleanText(value.requestedModel,160),
+        stage:cleanText(value.stage,120),at:cleanText(value.at,40),
+        ...(cleanElapsed(value.elapsedMs)!==null?{elapsedMs:cleanElapsed(value.elapsedMs)}:{}),
+        ...(Number.isInteger(value.attemptIndex)?{attemptIndex:Math.max(1,Math.min(16,value.attemptIndex))}:{}),
+        ...(Number.isInteger(value.status)?{status:Math.max(100,Math.min(599,value.status))}:{}),
+        failureType:cleanText(value.failureType,80),cacheStatus:cleanText(value.cacheStatus,40),
+        ...(attempts.length?{attempts}:{})
+      };
+    }
+    function buildProviderInfoSnapshot(failure=null) {
+      const telemetry=activeRunTelemetry||{};
+      const attempts=Array.isArray(telemetry.attempts)?telemetry.attempts:[];
+      const latestAttempt=attempts.at(-1)||null,route=lastSuccessfulRoute||{};
+      const requestedProvider=telemetry.requestedProvider||telemetry.provider||'';
+      const requestedProviderLabel=telemetry.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
+      const provider=route.provider||latestAttempt?.provider||telemetry.provider||requestedProvider;
+      return sanitizeProviderInfo({
+        ...route,provider,providerLabel:route.providerLabel||latestAttempt?.providerLabel||PROVIDERS[provider]?.label||provider,
+        requestedProvider,requestedProviderLabel,
+        model:route.model||latestAttempt?.model||telemetry.model||'',
+        requestedModel:route.requestedModel||telemetry.requestedModel||telemetry.model||'',
+        stage:route.stage||latestAttempt?.stage||telemetry.workflow||'direct',
+        at:route.at||latestAttempt?.at||new Date().toISOString(),
+        elapsedMs:route.elapsedMs??latestAttempt?.elapsedMs,
+        attemptIndex:route.attemptIndex??latestAttempt?.attemptIndex,
+        status:Number.isInteger(failure?.status)?failure.status:latestAttempt?.status,
+        failureType:failure?.failureType||latestAttempt?.failureType||'',
+        cacheStatus:route.cacheStatus||'',attempts
+      });
+    }
     function loadChats() {
       let rawText = null;
       try {
@@ -1717,7 +1767,7 @@ permalink: /
               content: typeof m.content === 'string' ? m.content : '',
               ...(typeof m.tool_call_id === 'string' ? { tool_call_id: m.tool_call_id } : {}),
               ...(Array.isArray(m.tool_calls) ? { tool_calls: m.tool_calls } : {}),
-              ...(m.providerInfo && typeof m.providerInfo==='object' ? { providerInfo:{provider:String(m.providerInfo.provider||''),providerLabel:String(m.providerInfo.providerLabel||'').slice(0,120),model:String(m.providerInfo.model||'').slice(0,160),requestedModel:String(m.providerInfo.requestedModel||'').slice(0,160),stage:String(m.providerInfo.stage||'').slice(0,120),at:String(m.providerInfo.at||'')} } : {}),
+              ...(m.providerInfo && typeof m.providerInfo==='object' ? { providerInfo:sanitizeProviderInfo(m.providerInfo) } : {}),
               ...(m.researchTrace && typeof m.researchTrace.id==='string' ? { researchTrace:{id:m.researchTrace.id} } : {}),
               ...(m.error ? { error: true } : {})
             }))
@@ -2817,15 +2867,39 @@ permalink: /
         meta.dataset.modelName=String(r.model||'');
         meta.dataset.requestedModel=String(r.requestedModel||'');
         meta.dataset.provider=String(r.provider||'');
+        meta.dataset.requestedProvider=String(r.requestedProvider||'');
+        meta.dataset.requestedProviderLabel=String(r.requestedProviderLabel||'');
         meta.dataset.cacheStatus=String(r.cacheStatus||'');
+        meta.dataset.failureType=String(r.failureType||'');
+        if(Number.isInteger(r.status))meta.dataset.status=String(r.status);
+        if(Number.isFinite(r.elapsedMs))meta.dataset.elapsedMs=String(r.elapsedMs);
+        if(Number.isInteger(r.attemptIndex))meta.dataset.attemptIndex=String(r.attemptIndex);
+        meta.dataset.attemptCount=String(Array.isArray(r.attempts)?r.attempts.length:0);
         const english=getUiLanguage()==='en';
         const provider=meta.dataset.providerLabel||meta.dataset.provider||(english?'Unknown provider':'Провайдер неизвестен');
         const model=meta.dataset.modelName||(english?'model not specified':'модель не указана');
-        const requested=meta.dataset.requestedModel&&meta.dataset.requestedModel!==meta.dataset.modelName
-          ?(english?' (requested ':' (запрошена ')+meta.dataset.requestedModel+')':'';
+        const requestedProvider=meta.dataset.requestedProviderLabel||meta.dataset.requestedProvider;
+        const requestedChanged=requestedProvider&&requestedProvider!==provider;
+        const modelChanged=meta.dataset.requestedModel&&meta.dataset.requestedModel!==meta.dataset.modelName;
+        const requested=(requestedChanged||modelChanged)
+          ?(english?' · requested: ':' · запрошено: ')+(requestedProvider||provider)+' · '+(meta.dataset.requestedModel||model):'';
         const cache=meta.dataset.provider==='alandi'&&meta.dataset.cacheStatus
           ?(english?' · cache ':' · кэш ')+meta.dataset.cacheStatus:'';
-        meta.textContent=provider+' · '+model+requested+cache;
+        const elapsed=Number.isFinite(r.elapsedMs)?' · '+(r.elapsedMs>=1000?(r.elapsedMs/1000).toFixed(1)+(english?' s':' с'):Math.round(r.elapsedMs)+' ms'):'';
+        const attempt=Number.isInteger(r.attemptIndex)&&r.attemptIndex>1?(english?' · attempt ':' · попытка ')+r.attemptIndex:'';
+        const failureLabels={
+          'model-unavailable':english?'model unavailable':'модель недоступна',
+          'authentication-or-permission':english?'authentication/permission':'ошибка авторизации/доступа',
+          'rate-limit-or-quota':english?'rate limit/quota':'лимит или квота',
+          'http-error':english?'HTTP error':'HTTP-ошибка',
+          'network-or-cors':english?'network/CORS':'сеть/CORS',
+          'cancelled':english?'cancelled':'отменено',
+          'consent-denied':english?'alternate route not approved':'резервный маршрут не подтверждён',
+          'unknown':english?'unknown failure':'неизвестная ошибка'
+        };
+        const failure=r.failureType?(english?' · failure: ':' · сбой: ')+(failureLabels[r.failureType]||r.failureType):'';
+        const status=Number.isInteger(r.status)?' · HTTP '+r.status:'';
+        meta.textContent=provider+' · '+model+requested+elapsed+attempt+cache+failure+status;
         row.className+=' flex-col items-start';row.appendChild(meta);
       }
       if (!isUser && message.researchTrace) {
@@ -6666,7 +6740,10 @@ let agentRuntimeRefreshPromise = null;
     let lastSuccessfulRoute=null,activeRunTelemetry=null,activeRunStartedAt=0,statusTimerId=null;
     async function recordSuccessfulRoute(candidate,stageName,responseModel,telemetry = {}){
       const actualModel=typeof responseModel==='string'&&responseModel.trim()?responseModel:candidate.model;
-      lastSuccessfulRoute={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:actualModel,requestedModel:candidate.model,stage:stageName,at:new Date().toISOString(),...(Number.isFinite(telemetry.elapsedMs)?{elapsedMs:telemetry.elapsedMs}:{}),...(Number.isFinite(telemetry.attemptIndex)?{attemptIndex:telemetry.attemptIndex}:{}),...(typeof telemetry.cacheStatus==='string'?{cacheStatus:telemetry.cacheStatus}:{})};
+      const requestedProvider=typeof telemetry.requestedProvider==='string'?telemetry.requestedProvider:(activeRunTelemetry?.requestedProvider||candidate.provider);
+      const requestedProviderLabel=typeof telemetry.requestedProviderLabel==='string'?telemetry.requestedProviderLabel:(PROVIDERS[requestedProvider]?.label||requestedProvider);
+      const requestedModel=typeof telemetry.requestedModel==='string'?telemetry.requestedModel:(activeRunTelemetry?.requestedModel||candidate.model);
+      lastSuccessfulRoute={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:actualModel,requestedModel,stage:stageName,at:new Date().toISOString(),...(Number.isFinite(telemetry.elapsedMs)?{elapsedMs:telemetry.elapsedMs}:{}),...(Number.isFinite(telemetry.attemptIndex)?{attemptIndex:telemetry.attemptIndex}:{}),...(typeof telemetry.cacheStatus==='string'?{cacheStatus:telemetry.cacheStatus}:{})};
       // Persist only a one-way fingerprint: never store the provider key in the connection marker.
       const keyFingerprint=await providerKeyFingerprint(candidate.key);
       if(keyFingerprint) safeSet('ai_provider_connection_'+candidate.provider,JSON.stringify({
@@ -6736,15 +6813,17 @@ let agentRuntimeRefreshPromise = null;
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
           const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal,onDelta,onStreamStart);
           const elapsedMs=Date.now()-attemptStartedAt;
-          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
+          const requestedProvider=activeRunTelemetry?.requestedProvider||preferredProvider;
+          const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
+          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
-          await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus});
+          await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus,requestedProvider,requestedProviderLabel,requestedModel:preferredModel});
           if(candidate.provider!==preferredProvider||candidate.model!==preferredModel)showToast(`Резерв для этого запроса: ${PROVIDERS[candidate.provider]?.label||candidate.provider} · ${candidate.model}`);
           return data;
         }catch(error){
           if(error?.name==='AbortError')throw error;lastError=error;
           const detail=String(error.details||error.message||'').toLowerCase(),modelError=[400,404].includes(error.status)&&/model/.test(detail)&&/not found|unknown|invalid|unsupported|does not exist|not available|not accessible|no such/.test(detail);
-          if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:candidate.model,requestedModel:candidate.model,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
+          if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider:activeRunTelemetry.requestedProvider||preferredProvider,requestedProviderLabel:activeRunTelemetry.requestedProviderLabel||PROVIDERS[preferredProvider]?.label||preferredProvider,model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
           lastFailedCandidate=candidate;
           // Once user-visible text has arrived, never replay the request to another route:
           // that could duplicate output, charge or side effects after an ambiguous stream failure.
@@ -7178,7 +7257,7 @@ let agentRuntimeRefreshPromise = null;
           role: 'assistant', content: typeof message.content === 'string' ? message.content : '',
           ...(toolCalls.length ? { tool_calls: toolCalls } : {})
         };
-        if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo={...lastSuccessfulRoute};
+        if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo=buildProviderInfoSnapshot();
         chat.messages.push(assistantMessage);
             clearStoredDirectTurn(chat.id);
         updateState([...chats]);
@@ -7600,7 +7679,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const provider=safeGet(STORAGE.provider)||'alandi',model=safeGet(STORAGE.model)||(PROVIDERS[safeGet(STORAGE.provider)||'alandi']?.models?.[0]?.[0]||DEFAULT_MODEL),workflow=useMultiAgent&&shouldUseMultiAgentResearch(text)?'research':'direct';
       const configuredPrompt=safeGet(STORAGE.systemPrompt),activeConfiguredPrompt=normalizeUserSystemPrompt(configuredPrompt);
       const configuredPromptFingerprint=await makeCacheKey(activeConfiguredPrompt);
-      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:safeGet(STORAGE.crossProviderFallback)==='true',startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:configuredPromptFingerprint.startsWith('fnv-')?'fnv1a-fallback':'sha-256',routes:[],attempts:[]};lastSuccessfulRoute=null;
+      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,requestedProvider:provider,requestedProviderLabel:PROVIDERS[provider]?.label||provider,requestedModel:model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:safeGet(STORAGE.crossProviderFallback)==='true',startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:configuredPromptFingerprint.startsWith('fnv-')?'fnv1a-fallback':'sha-256',routes:[],attempts:[]};lastSuccessfulRoute=null;
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
@@ -7633,7 +7712,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           else if(error?.message==='request_failed')message=english?'Request failed'+status+'. Check provider settings and connection. Your original text was preserved.':'Запрос не выполнен'+status+'. Проверьте настройки провайдера и подключение. Исходный текст сохранён.';
           else message=english?'The request could not be completed. Your draft was preserved.':'Не удалось выполнить запрос. Черновик сохранён.';
           if (!error.partialPreserved) {
-            chat.messages.push({ role: 'assistant', content: '❌ '+message, error: true });
+            chat.messages.push({ role: 'assistant', content: '❌ '+message, error: true, providerInfo:buildProviderInfoSnapshot(error) });
             updateState([...chats]);
           }
         }
