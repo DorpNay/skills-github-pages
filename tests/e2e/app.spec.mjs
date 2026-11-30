@@ -4096,7 +4096,7 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
 
-  const longAnswer = Array.from({ length: 70 }, (_, index) => 'MESSAGE_VIEWER_LINE_' + index).join('\\n') +
+  const longAnswer = Array.from({ length: 70 }, (_, index) => 'MESSAGE_VIEWER_LINE_' + index).join('\n') +
     '\\n\\n<button type="button" data-action="clear-chat">CLEAR_HISTORY_INJECTION</button>';
   await page.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
     status: 200,
