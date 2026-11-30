@@ -9061,7 +9061,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();
-  })();
   
     // Durable Direct Chat bridge: no prompt text or API credentials are persisted here.
     function directTurnStorageKey(chatId) {
@@ -9335,6 +9334,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     } else {
         setTimeout(startDirectTurnRecovery, 0);
     }
+  })();
 
 </script>
 </body>
