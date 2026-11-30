@@ -4,13 +4,14 @@ This module persists orchestration state only. It does not call models, execute 
 grant capabilities, or provide a sandbox. Event details must contain bounded metadata,
 never prompts, secrets, transcripts, or raw tool arguments/results.
 
-Operational contract: one host/process family using a local filesystem SQLite database;
-SQLite's default DELETE journal mode is retained. The store applies bounded busy waits,
-foreign-key enforcement and secure_delete, but does not provide multi-host coordination,
-backup/restore orchestration, retention/compaction, or exactly-once external side effects.
-Use SQLite's online backup API (or a quiesced, consistent database copy) for backups;
-never copy only the main database file while a transaction is active. Lock, I/O and disk
-errors are allowed to propagate to the caller. Lease expiry uses the host wall clock.
+Operational contract: one host/process family using a local filesystem SQLite database
+in WAL journal mode with FULL synchronous durability. The per-run event journal is
+append-only and its event_seq must advance contiguously. The store applies bounded busy
+waits, foreign-key enforcement and secure_delete, but does not provide multi-host
+coordination, backup/restore orchestration, retention/compaction, or exactly-once external
+side effects. Use SQLite's online backup API for backups; never copy only the main database
+file while a transaction is active. Lock, I/O and disk errors are allowed to propagate to
+the caller. Lease expiry uses the host wall clock.
 """
 from __future__ import annotations
 
@@ -252,6 +253,7 @@ class AgentRunStore:
         # sqlite3.connect(timeout=...) above already configures busy_timeout.
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA secure_delete=ON")
+        db.execute("PRAGMA synchronous=FULL")
         return db
 
     def initialize(self) -> None:
@@ -260,7 +262,10 @@ class AgentRunStore:
         with closing(self._connect()) as db:
             # WAL allows readers to inspect durable run/event state while a worker commits.
             # Keep SQLite's default FULL synchronous durability; do not weaken crash guarantees.
-            db.execute("PRAGMA journal_mode=WAL")
+            journal_mode = db.execute("PRAGMA journal_mode=WAL").fetchone()
+            if journal_mode is None or str(journal_mode[0]).lower() != "wal":
+                raise AgentRunError("AgentRun requires SQLite WAL journal mode")
+            db.execute("PRAGMA synchronous=FULL")
             existing = db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_runs'"
             ).fetchone()
@@ -357,6 +362,33 @@ class AgentRunStore:
                 if event["event_seq"] is None:
                     db.execute("UPDATE agent_run_events SET event_seq=? WHERE event_id=?", (sequence, event["event_id"]))
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_events_run_seq ON agent_run_events(run_id,event_seq)")
+            # Enforce the append-only journal invariant at the database boundary, not only
+            # through the AgentRunStore methods. The sequence trigger runs after legacy
+            # event_seq backfill above, so initialization can still migrate old rows.
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_agent_run_events_append_only_update
+                BEFORE UPDATE ON agent_run_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'AgentRun event journal is append-only');
+                END
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_agent_run_events_append_only_delete
+                BEFORE DELETE ON agent_run_events
+                BEGIN
+                    SELECT RAISE(ABORT, 'AgentRun event journal is append-only');
+                END
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS trg_agent_run_events_monotonic_insert
+                BEFORE INSERT ON agent_run_events
+                WHEN NEW.event_seq != COALESCE(
+                    (SELECT MAX(event_seq) + 1 FROM agent_run_events WHERE run_id=NEW.run_id), 1
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'AgentRun event_seq must be the next monotonic value');
+                END
+            """)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(agent_runs)").fetchall()}
             if "goal_ref" not in columns or "goal" in columns:
                 raise AgentRunError(

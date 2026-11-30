@@ -187,6 +187,55 @@ def test_event_cursor_limit_and_metadata_bounds(tmp_path):
     assert store.get_run(run["run_id"])["state"] == "queued"
 
 
+
+def test_event_journal_is_wal_append_only_and_database_enforces_monotonic_sequence(tmp_path):
+    db_path = tmp_path / "append-only-events.sqlite3"
+    store = AgentRunStore(db_path)
+    store.initialize()
+
+    connection = store._connect()
+    try:
+        assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
+        assert connection.execute("PRAGMA synchronous").fetchone()[0] == 2  # FULL
+    finally:
+        connection.close()
+
+    run = store.create_run(idempotency_key="append-only-1", scope_kind="global",
+                           scope_id="global", goal_ref="task:append-only", now=1)
+    first = store.list_events(run_id=run["run_id"], limit=10)[0]
+
+    raw = sqlite3.connect(db_path)
+    try:
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            raw.execute("UPDATE agent_run_events SET event_type='tampered' WHERE event_id=?",
+                        (first["event_id"],))
+        raw.rollback()
+
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            raw.execute("DELETE FROM agent_run_events WHERE event_id=?", (first["event_id"],))
+        raw.rollback()
+
+        with pytest.raises(sqlite3.IntegrityError, match="monotonic"):
+            raw.execute(
+                """INSERT INTO agent_run_events
+                   (run_id,event_seq,task_id,event_type,from_state,to_state,metadata_json,occurred_at)
+                   VALUES (?, ?, NULL, 'sequence_gap', NULL, NULL, '{}', 2.0)""",
+                (run["run_id"], first["event_seq"] + 2),
+            )
+        raw.rollback()
+    finally:
+        raw.close()
+
+    started = store.transition_run(run_id=run["run_id"], expected_state="queued",
+                                   new_state="running", event_type="run_started", now=3)
+    by_event_id = store.list_events(run_id=run["run_id"], after_event_id=first["event_id"])
+    by_event_seq = store.list_events(run_id=run["run_id"], after_event_seq=first["event_seq"])
+    assert started["last_event_seq"] == first["event_seq"] + 1
+    assert len(by_event_id) == len(by_event_seq) == 1
+    assert by_event_id[0]["event_id"] == by_event_seq[0]["event_id"]
+    assert by_event_seq[0]["event_seq"] == started["last_event_seq"]
+
+
 def test_file_backing_is_required_for_durable_store(tmp_path):
     with pytest.raises(AgentRunError, match="file-backed"):
         AgentRunStore(":memory:")

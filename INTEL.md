@@ -2676,3 +2676,10 @@ These are source-specific findings, not permission to transplant whole projects.
 - **W3C WAI-ARIA APG modal dialog pattern:** https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ — modal background must be inert; Tab/Shift+Tab stay inside; Escape closes; focus enters the dialog and returns to the invoker on close. **Disposition: ADAPT as acceptance criteria.** Do not set `aria-modal=true` unless the background is actually blocked.
 - **WCAG 2.2 SC 1.4.10 Reflow:** https://www.w3.org/WAI/WCAG22/Understanding/reflow.html — vertical-reading content must reflow at 320 CSS px width without loss of information/functionality or two-dimensional scrolling, except inherently two-dimensional content; the criterion also defines the horizontal-content 256 CSS px height case. **Disposition: ADAPT as a regression gate.**
 - These sources are guidance, not permission to add a new design-system dependency. Preserve aLandi's existing 16px editable-field and 44px touch-target baselines; verify the real menus/dialogs at 320px, keyboard-only and assistive-technology environments separately.
+
+
+## 2026-11-30 — AgentRun SQLite journal invariants
+- **Primary sources:** SQLite [Write-Ahead Logging](https://www.sqlite.org/wal.html), [PRAGMA synchronous](https://www.sqlite.org/pragma.html#pragma_synchronous), and [CREATE TRIGGER](https://www.sqlite.org/lang_createtrigger.html).
+- **Implementation:** AgentRun requires file-backed WAL mode and sets `synchronous=FULL` for every store connection. Database triggers reject event UPDATE/DELETE and reject INSERT unless `event_seq` is exactly the next sequence for that run. Legacy sequence backfill is completed before immutability triggers are created; the old `event_id` cursor remains supported.
+- **Verdict: ADAPT.** Enforce the existing SQLite/WAL contract at the database boundary; no second event store, DB, framework or dependency added.
+- **Limits:** this does not add retention/compaction, multi-host coordination, backup/restore orchestration, or exactly-once external side effects. Focused regression and exact-head CI are required before calling the slice VERIFIED.

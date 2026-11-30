@@ -1,8 +1,8 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
-- Live main before this slice: `86f0c9d86e15cafe641fb83c699195a624793e3b`. P2.14 now persists SSE cursors only for assistant text-delta frames (whose Gateway journal entries carry `output_chars`), not lifecycle/no-op/finish frames. Sibling tabs refresh same-origin transcript state on a content-free completion notice, guarded by user-message prefix checks and preserving the local composer draft/focus. RU/EN E2E covers both behaviors; exact-head CI pending.
-- Quality `46419191626` on `86f0c9d` was superseded by this follow-up before completion. Its Jekyll, required root-app smoke, Integrity, Security and Context jobs passed; Chromium was still running. Pages `46419190626` and Graphify `46419191470` passed. This follow-up needs its own exact-head run.
+- Live main before this slice: `b157454c65520fc1f7d78d756518a0e5d6730efa`. P2.14 persists SSE cursors only for assistant text-delta frames (whose Gateway journal entries carry `output_chars`), not lifecycle/no-op/finish frames. Sibling tabs refresh same-origin transcript state on a content-free completion notice, guarded by user-message prefix checks and preserving the local composer draft/focus. RU/EN E2E covers those behaviors. This follow-up hardens P3.6: AgentRun now requires WAL/FULL durability and has DB-enforced append-only event and monotonic event_seq guards; focused regression added.
+- Quality run `46420690533` on `b157454` passed Jekyll, required root-app smoke, Integrity, Security and Context; real Chromium was still running at checkpoint. This follow-up requires its own exact-head Gateway/Quality checks. Pages and Graphify status are tracked separately from the Gateway/runtime acceptance.
 - P0 — shared root UI, navigation, global AgentRun cockpit and public-site/security boundaries are partially implemented. Root smoke passes; full RU/EN/mobile/keyboard/assistive-technology acceptance remains open.
 - P1 — one shared shell with aLandi/aNoteBooki/aCodingi modes; Notebook and Coding Project local persistence are partial. Coding workspace has no process sandbox, shell or test runner.
 - P2.13 — ordinary text Direct Chat SSE, partial-output preservation, cancel and token-limit disclosure implemented.
@@ -11,7 +11,7 @@
 - P2.16 — per-chat text drafts and IndexedDB attachment staging/restore/removal/cleanup partial; durable upload jobs and edit/branch/version/regenerate/long-thread navigation open.
 - P2.17 — requested-vs-actual route provenance and allowlisted attempt trace partial; provider capability/liveness/inference and reported usage/cost remain open.
 - P2.18/P2.19 — RU/EN status announcements and shared AgentRun message details partial; native screen-reader, keyboard-only and mobile acceptance open.
-- P3 — AgentRun fixed profiles, bounded sequential team/coder-review DAG, WAL/event_seq replay and real status cockpit partial. Worker concurrency is one; tools are disabled; no shell, approvals, auto-router, multi-run broker or coding sandbox.
+- P3 — AgentRun fixed profiles, bounded sequential team/coder-review DAG, WAL/FULL event journal, DB-enforced append-only monotonic replay and real status cockpit partial. Worker concurrency is one; tools are disabled; no shell, complete approval lifecycle, auto-router, multi-run broker or coding sandbox.
 - P4 — Notebook and Source Vault ingestion/extraction are partial. Durable conversion jobs, complete SourceRecord/BlockRef/artifact lineage and Studio pipelines remain open; Notebook expansion stays frozen.
 - P5 — Offline Core mini-edition is specified, not implemented. Existing three Actions archives are auxiliary support assets only, not a single archive, installer or offline-ready product. Largest primary model remains owner-supplied; no host install is claimed.
 - P6 — voice/ASR/TTS/voice-cloning candidates and acquired assets only; no verified production adapter, target-host benchmark or native-device acceptance.
@@ -24,7 +24,7 @@
 - AG-UI 1.0 (MIT): INSPIRE as a versioned typed-event compatibility target; no SDK dependency added.
 - OpenHands SDK (MIT): DEFER until rootless sandbox, filesystem/network/resource policy, approvals, audit and rollback exist.
 - Paperclip (MIT): INSPIRE selected governance patterns; reject whole-platform transplant because it adds a competing Node/Postgres control plane.
-- Owner HELM prototype: INSPIRE presentation ideas only; reject demo/mock state as runtime. Real aLandi cockpit remains backed by Gateway snapshots/events.
+- Owner HELM prototype: ADAPT presentation and information architecture only; reject demo/mock state as runtime. Real aLandi cockpit remains backed by Gateway snapshots/events.
 - INTEL.md is the source/license/verdict register. Do not infer a source license for models, weights or datasets from the host application's license.
 
 ## Invariants and owner gates
@@ -36,4 +36,4 @@
 - VERIFIED requires exact SHA and environment. CI, Pages build, published browser, owner VPS/model and native device are distinct evidence.
 
 ## Next
-Finish the exact-head Chromium run, triage every failure rather than assuming the earlier fixture fix explains the suite, then continue bounded P0/P2/P3/P5 implementation slices.
+Verify the new AgentRun journal regression and exact-head Chromium run; triage all failures, then continue P0/P2/P3/P4/P5 slices. Live host/model/device acceptance remains a separate gate.
