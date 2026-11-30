@@ -1,6 +1,23 @@
 # Connected assistant-side tools and external-source register
 
-**Review date:** 2026-11-25. This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
+**Review date:** 2026-11-30 (earlier source reviews remain historically dated in their entries). This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
+
+## Owner-supplied repository audits — 2026-11-30
+
+Inputs: aLandi_stack_audit_RU.md (30 findings) and aLandi_models_agents_audit_RU.md (16 findings), supplied by the owner. Both describe a read-only inspection of a clone of main dated 2026-11-30; the reports explicitly say they did not run CI/tests, refresh upstream versions/model cards or inspect the live owner VPS. The models/agents audit explicitly excludes a security review. Treat code examples as proposals, not tested patches.
+
+**Disposition: ADAPT** confirmed, low-risk repository/runtime corrections; **DEFER** changes needing version/licence confirmation, model-quality evaluation, hardware measurements, owner decisions or wider migrations. Applied as an aLandi-native patch on main:
+- Stack audit: findings 1–4 — stop regenerating the committed lock before uv lock --check; include root tests/ in pytest/CI; align two Python gates to 3.13 for the declared Python 3.12+ project; deduplicate Quality Sentinels paths and add missing JS/SW/Notebook/Workspace PR triggers.
+- Stack audit: finding 11 — explicitly exclude private/backend/model/research/documentation roots from public Jekyll output; keep only the root app and frontend routes in the public surface. Finding 13 — ignore .sqlite3, WAL/SHM sidecars and .db; the tracked Vosk archive was not removed and Git history was not rewritten.
+- Stack audit: findings 20–21 — bypass Service Worker caching for every request with Authorization; reject placeholder build revisions; remove unconditional skipWaiting so an update waits for clients of the current worker to release it. clients.claim remains for normal activation/first-install control; an explicit owner-facing “Apply update” prompt remains open.
+- Stack audit: findings 23–24 — rate-limit the unauthenticated readiness probe with a 5-second cache, remove auth_configured from public health output, and reject known public example-key prefixes in the runtime authorization predicate.
+- Models/agents audit: M2, M3, M13, M15 — add a conservative heuristic prompt budget that never truncates trusted system instructions, a task-keyword subset of fixed allowlisted coder Skills, capture provider-reported finish/token/timing metrics (including explicit truncation), and water-fill/head-tail clipping for specialist synthesis.
+- No third-party framework, dependency, model, voice, dataset or binary was copied from either audit; no owner host/service/secrets were changed.
+
+**DEFERRED / not applied:** stale exclude-newer-package overrides and duplicate requirements source migration pending a full lock/export review; npm lock and always-on Ruff/Bandit/Semgrep pending a coherent pinned Node/static-analysis lane; GitHub Skills template removal, temp/archive deletion, licence attribution changes and history cleanup pending explicit content/legal review; index.md to index.html, CSP/inline-JS extraction, SRI and Pyodide offline packaging pending a separate root-app security/build slice; model-native context autosizing, think/sampling changes, timeout/residency/keep_alive, CPU affinity, KV/PSI monitoring and ASR resource reservations pending exact model/runtime documentation and measured target hardware; RAG morphology/FTS ranking pending RU/EN evaluation; ToolDAG execution remains fail-closed. These are not silently considered completed.
+
+**Evidence boundary:** commits 22ecfc3 and 0e14e61 contain the implementation; follow-up test assertion commit a87798e aligns old health expectations with the new public contract. The exact-HEAD Gateway/Pages/Graphify/Chromium results are tracked in NOW.md; no live owner Gateway/Ollama or native device acceptance is claimed.
+
 
 ## Connected assistant-side tools and plugins
 
