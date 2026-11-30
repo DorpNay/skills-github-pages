@@ -401,3 +401,55 @@ def test_durable_direct_chat_classifies_error_in_final_unterminated_sse_frame(tm
         assert failures
         assert failures[-1]["metadata"]["error_code"] == "turn_failed"
         assert private_error not in events.text
+
+
+
+@pytest.mark.parametrize("status_code", [401, 429, 503])
+def test_durable_direct_chat_redacts_upstream_auth_quota_and_unavailable_errors(tmp_path, status_code):
+    finished = threading.Event()
+    private_error = "PRIVATE_UPSTREAM_HTTP_BODY"
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            return httpx.Response(
+                status_code,
+                headers={"content-type": "application/json"},
+                stream=SignallingAsyncBytes(
+                    json.dumps({"error": {"message": private_error}}).encode("utf-8"),
+                    finished,
+                ),
+            )
+        return httpx.Response(404, json={})
+
+    turn_id = ("6" if status_code == 401 else "7" if status_code == 429 else "8") * 32
+    body = {
+        "chat_id": f"chat-upstream-{status_code}",
+        "turn_id": turn_id,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "test upstream status"}], "stream": True},
+    }
+    headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
+    with TestClient(create_app(make_settings(tmp_path / f"upstream-{status_code}.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        created = client.post("/v1/chat/turns", headers=headers, json=body)
+        assert created.status_code == 202
+        assert finished.wait(3), "upstream response did not close"
+
+        status = client.get(f"/v1/chat/turns/{turn_id}",
+                            headers={"Authorization": f"Bearer {API_KEY}"})
+        assert status.status_code == 200
+        assert status.json()["state"] == "failed"
+
+        events = client.get(
+            f"/v1/chat/turns/{turn_id}/events?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        assert events.status_code == 200
+        failures = [event for event in events.json()["events"] if event["event_type"] == "turn_failed"]
+        assert failures
+        assert failures[-1]["metadata"] == {
+            "error_code": "upstream_rejected",
+            "status_code": status_code,
+        }
+        assert private_error not in events.text
