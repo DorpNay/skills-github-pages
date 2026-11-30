@@ -6,6 +6,17 @@ REPO="DorpNay/skills-github-pages"
 if [[ -n "$GITHUB_REPOSITORY" ]]; then REPO="$GITHUB_REPOSITORY"; fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
+OPENSHELL_MANIFESTS=( "$SCRIPT_DIR"/../infra/sandbox/openshell-v*-manifest.yaml )
+if [[ ${#OPENSHELL_MANIFESTS[@]} -ne 1 ]]; then
+  echo "Expected exactly one pinned OpenShell manifest" >&2
+  exit 1
+fi
+OPENSHELL_VERSION="$(sed -n 's/^version: "\([^"]*\)"/\1/p' "${OPENSHELL_MANIFESTS[0]}")"
+[[ "$OPENSHELL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  echo "OpenShell manifest version is missing or invalid" >&2
+  exit 1
+}
+OPENSHELL_ARTIFACT="openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64"
 if [[ -z "$MODE" || -z "$OUT" ]]; then echo "Usage: $0 runtime|support OUT_DIR" >&2; exit 2; fi
 command -v gh >/dev/null || { echo "GitHub CLI is required" >&2; exit 2; }
 mkdir -p "$OUT"
@@ -46,14 +57,18 @@ EOF
     gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-glm-ocr-q8-0-$OLLAMA_RUN_ID" --dir "$OUT/ollama/glm-ocr-q8-0"
     gh run download "$OLLAMA_RUN_ID" --repo "$REPO" --name "alandi-ollama-helper-lock-$OLLAMA_RUN_ID" --dir "$OUT/ollama/registry-lock"
     gh run download "$PYTHON_RUN_ID" --repo "$REPO" --dir "$OUT/python-runtime"
-    gh run download "$OPENSHELL_RUN_ID" --repo "$REPO" --name "openshell-v0.1.8-ubuntu24.04-x86_64" --dir "$OUT/openshell-candidate"
+    gh run download "$OPENSHELL_RUN_ID" --repo "$REPO" --name "$OPENSHELL_ARTIFACT" --dir "$OUT/openshell-candidate"
+    ( cd "$OUT/openshell-candidate" && sha256sum --check SHA256SUMS )
+    [[ -f "$OUT/openshell-candidate/openshell-v${OPENSHELL_VERSION}-manifest.yaml" ]] || {
+      echo "Pinned OpenShell manifest missing from acquisition artifact" >&2; exit 1;
+    }
     gh run download "$BONSAI_RUN_ID" --repo "$REPO" --name "alandi-bonsai2-ptq1-0-$BONSAI_RUN_ID" --dir "$OUT/bonsai-candidate"
-    cat > "$OUT/PACK_README_RU.md" <<'EOF'
+    cat > "$OUT/PACK_README_RU.md" <<EOF
 # aLandi Offline Core — optional helper/server support assets
 Это вспомогательный asset bundle, не Offline Core mini-edition и не полный server installer.
 - ollama/: Qwen3.5-2B helper, Qwen3 embedding Q8_0, GLM-OCR Q8_0 и registry lock.
 - python-runtime/: offline uv caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64.
-- openshell-candidate/: OpenShell v0.1.8 — sandbox-кандидат, не установлен.
+- openshell-candidate/: OpenShell v${OPENSHELL_VERSION} — sandbox-кандидат, не установлен.
 - bonsai-candidate/: Bonsai PTQ1_0 — экспериментальный кандидат, не Ollama-compatible.
 Qwen3.5-4B comparator намеренно исключён. Проверяйте ОС, архитектуру, лицензию,
 permissions, network, hardware и rollback перед установкой.
