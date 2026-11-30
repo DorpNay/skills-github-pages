@@ -593,29 +593,29 @@ for (const language of ['ru', 'en']) {
         streamUrls.push(request.url());
         const turnId = url.pathname.split('/')[4];
         const cursor = url.searchParams.get('after_event_seq') || '0';
-        const noOpFrame = (eventSeq) => 'id: ' + eventSeq + '\\ndata: ' + JSON.stringify({
+        const noOpFrame = (eventSeq) => 'id: ' + eventSeq + '\ndata: ' + JSON.stringify({
           id: turnId, model: 'qwen3.5:4b',
           choices: [{ index: 0, delta: {}, finish_reason: null }]
-        }) + '\\n\\n';
+        }) + '\n\n';
         const frames = cursor === '0'
           ? [
-              'id: 1\\ndata: ' + JSON.stringify({
+              'id: 1\ndata: ' + JSON.stringify({
                 id: turnId, model: 'qwen3.5:4b',
                 choices: [{ index: 0, delta: { content: 'Recovered prefix' }, finish_reason: null }]
-              }) + '\\n\\n',
+              }) + '\n\n',
               noOpFrame(2)
             ].join('')
           : [
               noOpFrame(2),
-              'id: 3\\ndata: ' + JSON.stringify({
+              'id: 3\ndata: ' + JSON.stringify({
                 id: turnId, model: 'qwen3.5:4b',
                 choices: [{ index: 0, delta: { content: ' and suffix' }, finish_reason: null }]
-              }) + '\\n\\n',
-              'id: 4\\ndata: ' + JSON.stringify({
+              }) + '\n\n',
+              'id: 4\ndata: ' + JSON.stringify({
                 id: turnId, model: 'qwen3.5:4b',
                 choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
-              }) + '\\n\\n',
-              'data: [DONE]\\n\\n'
+              }) + '\n\n',
+              'data: [DONE]\n\n'
             ].join('');
         return route.fulfill({
           status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames
