@@ -1959,6 +1959,17 @@ test('model-specific failure tries another model on the same provider first', as
   await expect(routeMeta).toHaveAttribute('data-attempt-index', '2');
   await expect(routeMeta).toContainText('запрошено: Groq · openai/gpt-oss-120b');
   await expect(routeMeta).toContainText(/ms|с/);
+  await expect(routeMeta).toHaveAttribute('data-attempt-count', '2');
+  const routeAttempts = page.locator('#chatBox .message-route-attempts').last();
+  await expect(routeAttempts.locator('summary')).toHaveText('Показать попытки маршрута (2)');
+  await routeAttempts.locator('summary').click();
+  await expect(routeAttempts.locator('ol')).toContainText('модель недоступна');
+  await expect(routeAttempts.locator('ol')).toContainText('HTTP 404');
+  await expect(routeAttempts.locator('ol')).toContainText('успешно');
+  await page.locator('#uiLanguage').selectOption('en');
+  const englishAttempts = page.locator('#chatBox .message-route-attempts').last();
+  await expect(englishAttempts.locator('summary')).toHaveText('Show route attempts (2)');
+  await expect(englishAttempts.locator('ol')).toContainText('model unavailable');
   await expect.poll(() => attemptedModels.length).toBe(2);
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();

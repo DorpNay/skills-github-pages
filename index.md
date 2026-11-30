@@ -2912,6 +2912,32 @@ permalink: /
         const status=Number.isInteger(r.status)?' · HTTP '+r.status:'';
         meta.textContent=provider+' · '+model+requested+elapsed+attempt+cache+failure+status;
         row.className+=' flex-col items-start';row.appendChild(meta);
+        const routeAttempts=Array.isArray(r.attempts)?r.attempts:[];
+        if(routeAttempts.length>1){
+          const details=document.createElement('details');
+          details.className='message-route-attempts mt-1 text-[10px] text-gray-400';
+          const summary=document.createElement('summary');
+          summary.className='cursor-pointer py-1 underline underline-offset-2';
+          summary.textContent=english?'Show route attempts ('+routeAttempts.length+')':'Показать попытки маршрута ('+routeAttempts.length+')';
+          const list=document.createElement('ol');
+          list.className='ml-4 list-decimal space-y-1 py-1';
+          routeAttempts.forEach((attemptRecord,index)=>{
+            const item=document.createElement('li');
+            const attemptProvider=String(attemptRecord.providerLabel||attemptRecord.provider||(english?'Unknown provider':'Неизвестный провайдер'));
+            const attemptModel=String(attemptRecord.model||(english?'model not specified':'модель не указана'));
+            const attemptStage=String(attemptRecord.stage||'');
+            const attemptElapsed=Number.isFinite(attemptRecord.elapsedMs)
+              ?' · '+(attemptRecord.elapsedMs>=1000?(attemptRecord.elapsedMs/1000).toFixed(1)+(english?' s':' с'):Math.round(attemptRecord.elapsedMs)+' ms'):'';
+            const attemptOutcome=attemptRecord.success===true
+              ?(english?'success':'успешно')
+              :(failureLabels[attemptRecord.failureType]||(english?'failed':'ошибка'));
+            const attemptStatus=Number.isInteger(attemptRecord.status)?' · HTTP '+attemptRecord.status:'';
+            item.textContent=(index+1)+'. '+attemptProvider+' · '+attemptModel+(attemptStage?' · '+attemptStage:'')+' · '+attemptOutcome+attemptElapsed+attemptStatus;
+            list.appendChild(item);
+          });
+          details.append(summary,list);
+          row.appendChild(details);
+        }
       }
       if (!isUser && message.researchTrace) {
         const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-2 mt-1';
