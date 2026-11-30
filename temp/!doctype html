@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="ru" data-theme="abyss">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HELM — кокпит агентных систем · 2026</title>
+<style>
+/* ============================ TOKENS ============================ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --rib:48px; --deck:92px; --railw:66px; --ctxw:298px; --dockw:344px;
+  --r:11px; --rs:7px;
+  --cyan:#2fe0ff; --blue:#4d7cff; --green:#a6ff3d; --amber:#ffb020;
+  --red:#ff3b52; --magenta:#ff45cf; --violet:#a97bff; --teal:#19c9a0;
+  --acc:#2fe0ff;
+  --atmo:.75; --glow:.55; --grain:.32;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --ease:cubic-bezier(.２,.8,.2,1);
+}
+:root[data-theme=abyss]{
+  --bg:#05090f; --bg2:#080f18; --surf:#0c1622; --surf2:#11202f; --surf3:#16293c;
+  --line:#1d3348; --line2:#16283a; --txt:#e8f0f8; --warm:#efe4d4;
+  --muted:#93a9c2; --dim:#61799a; --hi:rgba(255,255,255,.05); --hi2:rgba(255,255,255,.09);
+  --scrim:rgba(3,7,12,.74); --shadow:0 18px 48px rgba(0,0,0,.6);
+}
+:root[data-theme=graphite]{
+  --bg:#0a0908; --bg2:#110f0d; --surf:#171513; --surf2:#1f1c19; --surf3:#282420;
+  --line:#37312b; --line2:#282320; --txt:#f4eee6; --warm:#f8ead6;
+  --muted:#b5a89a; --dim:#82766a; --hi:rgba(255,238,214,.055); --hi2:rgba(255,238,214,.1);
+  --scrim:rgba(9,7,5,.74); --shadow:0 18px 48px rgba(0,0,0,.62);
+}
+:root[data-theme=polaris]{
+  --bg:#e9eef4; --bg2:#dfe6ef; --surf:#ffffff; --surf2:#f3f7fb; --surf3:#e8eff7;
+  --line:#c6d3e2; --line2:#dae3ee; --txt:#0c1a28; --warm:#2b2318;
+  --muted:#4d637e; --dim:#74879f; --hi:rgba(12,32,60,.045); --hi2:rgba(12,32,60,.085);
+  --scrim:rgba(22,34,50,.42); --shadow:0 18px 44px rgba(30,50,80,.18);
+}
+:root{
+  --accT:color-mix(in oklab, var(--acc) 76%, var(--txt));
+  --okT:color-mix(in oklab, var(--green) 72%, var(--txt));
+  --warnT:color-mix(in oklab, var(--amber) 78%, var(--txt));
+  --badT:color-mix(in oklab, var(--red) 80%, var(--txt));
+  --magT:color-mix(in oklab, var(--magenta) 78%, var(--txt));
+  --vioT:color-mix(in oklab, var(--violet) 78%, var(--txt));
+  --bluT:color-mix(in oklab, var(--blue) 78%, var(--txt));
+  --teaT:color-mix(in oklab, var(--teal) 76%, var(--txt));
+}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--txt); font-family:var(--sans);
+  font-size:13px; line-height:1.45; overflow:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+/* ============================ ATMOSPHERE ============================ */
+#aurora{position:fixed;inset:-20%;z-index:0;pointer-events:none;opacity:var(--atmo);
+  background:
+    radial-gradient(38% 42% at 18% 22%, color-mix(in oklab,var(--acc) 30%, transparent) 0%, transparent 62%),
+    radial-gradient(34% 38% at 82% 16%, color-mix(in oklab,var(--magenta) 24%, transparent) 0%, transparent 60%),
+    radial-gradient(46% 46% at 68% 88%, color-mix(in oklab,var(--blue) 26%, transparent) 0%, transparent 64%),
+    radial-gradient(30% 34% at 30% 78%, color-mix(in oklab,var(--teal) 18%, transparent) 0%, transparent 60%);
+  filter:blur(46px); animation:drift 44s var(--ease) infinite alternate}
+@keyframes drift{
+  0%{transform:translate3d(-2%,-1%,0) scale(1.02) rotate(0deg)}
+  50%{transform:translate3d(3%,2%,0) scale(1.08) rotate(3deg)}
+  100%{transform:translate3d(-3%,3%,0) scale(1.03) rotate(-2deg)}
+}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.72}
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:var(--grain);mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+.scan{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(180deg,transparent 0 2px,rgba(0,0,0,.16) 2px 3px)}
+:root[data-theme=polaris] .scan{opacity:.12}
+/* ============================ SCROLLBARS ============================ */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in oklab,var(--acc) 55%,var(--line)) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:color-mix(in oklab,var(--bg2) 80%,transparent);border-radius:8px}
+::-webkit-scrollbar-thumb{border-radius:8px;border:2px solid transparent;background-clip:padding-box;
+  background:linear-gradient(180deg,color-mix(in oklab,var(--acc) 70%,var(--blue)),color-mix(in oklab,var(--blue) 60%,var(--violet)))}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--acc),var(--magenta));background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+/* ============================ SHELL ============================ */
+.ribbon{position:fixed;top:0;left:0;right:0;height:var(--rib);z-index:60;display:flex;align-items:center;gap:8px;
+  padding:0 10px;background:color-mix(in oklab,var(--surf) 88%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--hi)}
+.shell{position:fixed;top:var(--rib);bottom:var(--deck);left:0;right:0;z-index:10;display:grid;
+  grid-template-columns:var(--railw) var(--ctxw) minmax(0,1fr) var(--dockw)}
+.deck{position:fixed;bottom:0;left:0;right:0;height:var(--deck);z-index:60;
+  background:color-mix(in oklab,var(--surf) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.rail{border-right:1px solid var(--line);background:color-mix(in oklab,var(--bg2) 70%,transparent);
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;overflow:auto}
+.ctx{border-right:1px solid var(--line);background:color-mix(in oklab,var(--surf) 55%,transparent);overflow:auto;padding:10px}
+.canvas{overflow:auto;padding:12px 14px 20px;position:relative}
+.dock{border-left:1px solid var(--line);background:color-mix(in oklab,var(--surf) 62%,transparent);
+  display:grid;grid-template-rows:minmax(120px,1fr) auto;overflow:hidden}
+.inspector{overflow:auto;padding:10px;border-bottom:1px solid var(--line)}
+.controls{overflow:auto;padding:10px;max-height:52vh;background:color-mix(in oklab,var(--bg2) 55%,transparent)}
+/* ============================ ATOMS ============================ */
+.brand{display:flex;align-items:baseline;gap:6px;font-weight:800;letter-spacing:.14em;font-size:14px;
+  background:linear-gradient(92deg,var(--acc),var(--blue) 55%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{font:600 9px/1 var(--mono);letter-spacing:.12em;padding:4px 5px;border-radius:5px;border:1px solid var(--line);color:var(--dim)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:7px;
+  border:1px solid var(--line);background:var(--surf2);font:600 11px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.chip.act{cursor:pointer;transition:.16s var(--ease)}
+.chip.act:hover{border-color:var(--acc);color:var(--accT);box-shadow:0 0 0 3px color-mix(in oklab,var(--acc) 12%,transparent)}
+.chip b{color:var(--txt);font-weight:700}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.dot.ok{background:var(--green);box-shadow:0 0 8px color-mix(in oklab,var(--green) 60%,transparent)}
+.dot.warn{background:var(--amber);box-shadow:0 0 8px color-mix(in oklab,var(--amber) 60%,transparent)}
+.dot.bad{background:var(--red);box-shadow:0 0 8px color-mix(in oklab,var(--red) 60%,transparent)}
+.dot.run{background:var(--acc);animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--rs);
+  border:1px solid var(--line);background:var(--surf2);color:var(--txt);font:600 11.5px/1 var(--sans);cursor:pointer;
+  transition:.15s var(--ease);white-space:nowrap}
+.btn:hover{border-color:color-mix(in oklab,var(--acc) 60%,var(--line));background:var(--surf3);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.pri{background:linear-gradient(96deg,var(--acc),var(--blue));border-color:transparent;color:#04121c;font-weight:800;
+  box-shadow:0 4px 18px color-mix(in oklab,var(--acc) calc(var(--glow)*40%),transparent)}
+.btn.pri:hover{filter:brightness(1.1)}
+.btn.bad{color:var(--badT);border-color:color-mix(in oklab,var(--red) 40%,var(--line))}
+.btn.bad:hover{background:color-mix(in oklab,var(--red) 16%,var(--surf2))}
+.btn.warn{color:var(--warnT);border-color:color-mix(in oklab,var(--amber) 40%,var(--line))}
+.btn.ok{color:var(--okT);border-color:color-mix(in oklab,var(--green) 38%,var(--line))}
+.btn.sm{height:23px;padding:0 7px;font-size:10.5px}
+.btn.ico{width:28px;padding:0}
+.btn.on{border-color:var(--acc);color:var(--accT);background:color-mix(in oklab,var(--acc) 12%,var(--surf2))}
+input,select,textarea{font-family:var(--sans);font-size:12px;color:var(--txt);background:var(--surf2);
+  border:1px solid var(--line);border-radius:var(--rs);padding:6px 8px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in oklab,var(--acc) 14%,transparent)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:20px;padding:0;background:transparent;border:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;
+  background:linear-gradient(90deg,color-mix(in oklab,var(--acc) 70%,var(--blue)),var(--line))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border-radius:50%;
+  background:var(--txt);border:2px solid var(--acc);box-shadow:0 0 10px color-mix(in oklab,var(--acc) calc(var(--glow)*70%),transparent)}
+input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--txt);border:2px solid var(--acc)}
+input[type=color]{width:34px;height:24px;padding:1px;border-radius:6px;cursor:pointer}
+input[type=checkbox]{width:14px;height:14px;accent-color:var(--acc);cursor:pointer}
+label{font-size:11px;color:var(--muted)}
+.lbl{font:700 9px/1 var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.card{background:color-mix(in oklab,var(--surf) 88%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.card.hi{border-color:color-mix(in oklab,var(--acc) 45%,var(--line));box-shadow:0 0 0 1px color-mix(in oklab,var(--acc) 12%,transparent),0 8px 26px rgba(0,0,0,.28)}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hd h3{font-size:12px;font-weight:700;letter-spacing:.02em}
+.sp{flex:1}
+.mut{color:var(--muted)}.dim{color:var(--dim)}
+.grid{display:grid;gap:9px}
+.row{display:flex;align-items:center;gap:8px}
+.wrap{flex-wrap:wrap}
+.sep{height:1px;background:var(--line2);margin:9px 0}
+.pill{font:700 9.5px/1 var(--mono);padding:3px 6px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+.pill.acc{color:var(--accT);border-color:color-mix(in oklab,var(--acc) 45%,var(--line));background:color-mix(in oklab,var(--acc) 10%,transparent)}
+.pill.ok{color:var(--okT);border-color:color-mix(in oklab,var(--green) 40%,var(--line));background:color-mix(in oklab,var(--green) 9%,transparent)}
+.pill.warn{color:var(--warnT);border-color:color-mix(in oklab,var(--amber) 45%,var(--line));background:color-mix(in oklab,var(--amber) 10%,transparent)}
+.pill.bad{color:var(--badT);border-color:color-mix(in oklab,var(--red) 45%,var(--line));background:color-mix(in oklab,var(--red) 10%,transparent)}
+.pill.mag{color:var(--magT);border-color:color-mix(in oklab,var(--magenta) 45%,var(--line));background:color-mix(in oklab,var(--magenta) 10%,transparent)}
+.pill.vio{color:var(--vioT);border-color:color-mix(in oklab,var(--violet) 45%,var(--line));background:color-mix(in oklab,var(--violet) 10%,transparent)}
+.bar{height:5px;border-radius:4px;background:var(--line2);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--blue));transition:width .25s var(--ease)}
+.bar.warn>i{background:linear-gradient(90deg,var(--amber),var(--red))}
+.bar.ok>i{background:linear-gradient(90deg,var(--teal),var(--green))}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{text-align:left;font:700 9px/1 var(--mono);letter-spacing:.13em;color:var(--dim);padding:6px 7px;border-bottom:1px solid var(--line);text-transform:uppercase;position:sticky;top:0;background:var(--surf);z-index:2}
+td{padding:6px 7px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr:hover{background:var(--hi)}
+tbody tr.sel{background:color-mix(in oklab,var(--acc) 9%,transparent)}
+.empty{padding:26px;text-align:center;color:var(--dim);font-size:12px;border:1px dashed var(--line);border-radius:var(--r)}
+kbd{font:600 10px/1 var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 4px;color:var(--muted);background:var(--surf2)}
+/* rail */
+.rbtn{width:46px;height:44px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--dim);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:.16s var(--ease);position:relative}
+.rbtn span{font:700 7.5px/1 var(--mono);letter-spacing:.06em}
+.rbtn:hover{color:var(--txt);background:var(--hi);border-color:var(--line2)}
+.rbtn.on{color:var(--accT);background:color-mix(in oklab,var(--acc) 13%,transparent);border-color:color-mix(in oklab,var(--acc) 40%,var(--line))}
+.rbtn.on::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.rbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* fleet */
+.arow{display:grid;grid-template-columns:20px 26px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 9px;border:1px solid var(--line2);
+  border-radius:9px;background:color-mix(in oklab,var(--surf) 70%,transparent);cursor:pointer;transition:.14s var(--ease);position:relative}
+.arow:hover{border-color:color-mix(in oklab,var(--acc) 45%,var(--line));background:var(--surf2);transform:translateX(2px)}
+.arow.sel{border-color:var(--acc);background:color-mix(in oklab,var(--acc) 8%,var(--surf2))}
+.arow.drag{opacity:.4}
+.arow.over{border-top:2px solid var(--acc)}
+.glyph{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:800 11px/1 var(--mono);border:1px solid var(--line);background:var(--surf3)}
+.aname{font-weight:700;font-size:12px;display:flex;align-items:center;gap:6px}
+.ameta{font:500 10px/1.4 var(--mono);color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;margin-top:3px}
+.facet{margin-bottom:10px}
+.fval{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:6px;cursor:pointer;font-size:11px;color:var(--muted)}
+.fval:hover{background:var(--hi);color:var(--txt)}
+.fval.on{color:var(--accT);background:color-mix(in oklab,var(--acc) 10%,transparent)}
+.fval .n{margin-left:auto;font:600 9.5px/1 var(--mono);color:var(--dim)}
+/* stream */
+.stream{display:flex;flex-direction:column;gap:5px;padding:4px 2px}
+.ev{display:grid;grid-template-columns:52px 16px minmax(0,1fr);gap:8px;align-items:start;padding:4px 6px;border-radius:7px;
+  border-left:2px solid transparent;animation:evin .22s var(--ease)}
+@keyframes evin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.ev:hover{background:var(--hi)}
+.ev .t{font:500 9.5px/1.5 var(--mono);color:var(--dim)}
+.ev .i{font:700 10px/1.5 var(--mono);text-align:center}
+.ev .b{font-size:11.5px;word-break:break-word}
+.ev.tool{border-left-color:color-mix(in oklab,var(--acc) 55%,transparent);background:color-mix(in oklab,var(--acc) 5%,transparent)}
+.ev.gate{border-left-color:var(--amber);background:color-mix(in oklab,var(--amber) 9%,transparent)}
+.ev.bad{border-left-color:var(--red);background:color-mix(in oklab,var(--red) 8%,transparent)}
+.ev.ok{border-left-color:var(--green)}
+.ev.mag{border-left-color:var(--magenta)}
+.ev.vio{border-left-color:var(--violet)}
+.ev .nar{font-family:var(--mono);font-size:11px;color:var(--warm)}
+.taint{display:inline-block;font:700 8.5px/1 var(--mono);padding:2px 4px;border-radius:4px;border:1px dashed color-mix(in oklab,var(--amber) 60%,var(--line));color:var(--warnT);margin-left:5px}
+/* diff */
+.diff{font:11px/1.55 var(--mono);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.diff .fh{display:flex;gap:8px;align-items:center;padding:5px 8px;background:var(--surf2);border-bottom:1px solid var(--line2);font-weight:700}
+.diff .ln{padding:1px 8px;white-space:pre-wrap;word-break:break-all}
+.diff .ln.add{background:color-mix(in oklab,var(--green) 11%,transparent);color:var(--okT)}
+.diff .ln.del{background:color-mix(in oklab,var(--red) 11%,transparent);color:var(--badT)}
+.diff .ln.ctx{color:var(--dim)}
+.diff.rej{opacity:.42;filter:grayscale(.6)}
+/* overlays */
+.scrim{position:fixed;inset:0;z-index:80;background:var(--scrim);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:.2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.modal{position:fixed;z-index:90;inset:0;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.mbox{width:min(760px,96vw);max-height:88vh;overflow:auto;background:var(--surf);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);animation:m_in .22s var(--ease)}
+@keyframes m_in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.mbox.wide{width:min(1080px,97vw)}
+.mhd{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surf);z-index:3}
+.mbd{padding:13px}
+.palette{position:fixed;z-index:95;top:12vh;left:50%;transform:translateX(-50%);width:min(680px,94vw);display:none}
+.palette.on{display:block;animation:m_in .18s var(--ease)}
+.pbox{background:var(--surf);border:1px solid color-mix(in oklab,var(--acc) 40%,var(--line));border-radius:13px;box-shadow:var(--shadow),0 0 60px color-mix(in oklab,var(--acc) calc(var(--glow)*22%),transparent);overflow:hidden}
+.pin{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.pin input{border:0;background:transparent;font-size:15px;padding:0}
+.pin input:focus{box-shadow:none}
+.plist{max-height:52vh;overflow:auto;padding:6px}
+.pitem{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;align-items:center;padding:7px 9px;border-radius:8px;cursor:pointer}
+.pitem.on{background:color-mix(in oklab,var(--acc) 14%,transparent);outline:1px solid color-mix(in oklab,var(--acc) 40%,transparent)}
+.pitem .k{font:700 10px/1 var(--mono);color:var(--accT)}
+.toasts{position:fixed;right:12px;bottom:calc(var(--deck) + 12px);z-index:92;display:flex;flex-direction:column;gap:8px;width:min(360px,92vw)}
+.toast{background:var(--surf);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:9px 11px;
+  box-shadow:var(--shadow);animation:tin .24s var(--ease);position:relative;overflow:hidden}
+@keyframes tin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.toast.ok{border-left-color:var(--green)}.toast.warn{border-left-color:var(--amber)}.toast.bad{border-left-color:var(--red)}
+.toast .tp{position:absolute;left:0;bottom:0;height:2px;background:var(--acc);opacity:.6}
+.peek{position:fixed;z-index:93;width:290px;background:var(--surf);border:1px solid color-mix(in oklab,var(--acc) 35%,var(--line));
+  border-radius:11px;padding:10px;box-shadow:var(--shadow);pointer-events:none;display:none}
+.peek.on{display:block;animation:m_in .14s var(--ease)}
+.hud{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);display:none;pointer-events:none}
+.hud.on{display:block}
+.hudbox{background:color-mix(in oklab,var(--surf) 92%,transparent);border:1px solid color-mix(in oklab,var(--acc) 40%,var(--line));
+  border-radius:16px;padding:18px 24px;box-shadow:var(--shadow);backdrop-filter:blur(8px);display:flex;gap:26px}
+.hudbox div{text-align:center}
+.hudbox b{display:block;font:800 26px/1.1 var(--mono);color:var(--accT)}
+.pop{position:fixed;z-index:94;background:var(--surf);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);
+  padding:9px;width:300px;display:none;max-height:70vh;overflow:auto}
+.pop.on{display:block;animation:m_in .14s var(--ease)}
+/* deck */
+.deckin{display:grid;grid-template-rows:auto auto;height:100%;padding:6px 12px 7px;gap:5px}
+.nar{display:flex;align-items:center;gap:9px;font:12px/1.3 var(--mono);color:var(--warm);min-height:19px}
+.nar .ph{font-weight:800;color:var(--accT);letter-spacing:.04em}
+.telem{display:flex;align-items:center;gap:7px;overflow-x:auto;padding-bottom:2px}
+.spark{width:64px;height:18px}
+.scrub{flex:1;min-width:90px}
+.gauge{width:26px;height:26px;flex:none}
+/* topology */
+.topo{width:100%;height:100%;min-height:340px;border:1px solid var(--line);border-radius:var(--r);background:
+  radial-gradient(60% 60% at 50% 40%,color-mix(in oklab,var(--acc) 6%,transparent),transparent 70%),var(--bg2);cursor:grab}
+.topo:active{cursor:grabbing}
+.tnode{cursor:pointer}
+.tnode text{font-family:var(--mono);fill:var(--txt);pointer-events:none}
+/* charts */
+.chart{width:100%;display:block;overflow:visible}
+.chart text{font-family:var(--mono);fill:var(--muted)}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .gl{stroke:var(--line2);stroke-width:1;stroke-dasharray:2 4}
+/* controls */
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line2)}
+.ctl:last-child{border-bottom:0}
+.ctl .cl{font:600 10.5px/1.2 var(--sans);color:var(--muted)}
+.ctl .cv{font:700 10.5px/1 var(--mono);color:var(--accT);text-align:right}
+.ctl input[type=range]{grid-column:1/-1}
+.seg{display:flex;gap:2px;background:var(--surf2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg button{flex:1;height:20px;border:0;border-radius:5px;background:transparent;color:var(--dim);font:700 9.5px/1 var(--mono);cursor:pointer}
+.seg button.on{background:color-mix(in oklab,var(--acc) 22%,transparent);color:var(--accT)}
+.sw{width:34px;height:19px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);position:relative;cursor:pointer;flex:none}
+.sw i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--dim);transition:.18s var(--ease)}
+.sw.on{background:color-mix(in oklab,var(--acc) 26%,transparent);border-color:var(--acc)}
+.sw.on i{left:17px;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:20px;height:20px;border-radius:5px;border:1px solid var(--line);background:var(--surf2);color:var(--txt);cursor:pointer;font:700 12px/1 var(--mono)}
+.step b{font:700 11px/1 var(--mono);min-width:20px;text-align:center;color:var(--accT)}
+/* mobile */
+.mobar{display:none}
+@media(max-width:1380px){:root{--ctxw:262px;--dockw:312px}}
+@media(max-width:1180px){
+  .shell{grid-template-columns:var(--railw) minmax(0,1fr)}
+  .ctx{position:fixed;top:var(--rib);bottom:var(--deck);left:var(--railw);width:300px;z-index:70;transform:translateX(-104%);
+    transition:.24s var(--ease);background:var(--surf);box-shadow:var(--shadow)}
+  .ctx.on{transform:none}
+  .dock{position:fixed;top:var(--rib);bottom:var(--deck);right:0;width:min(340px,92vw);z-index:70;transform:translateX(104%);
+    transition:.24s var(--ease);background:var(--surf);box-shadow:var(--shadow)}
+  .dock.on{transform:none}
+  .mobar{display:flex}
+}
+@media(max-width:760px){
+  :root{--rib:44px;--deck:118px;--railw:0px}
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:46px minmax(0,1fr)}
+  .rail{flex-direction:row;width:100%;height:46px;border-right:0;border-bottom:1px solid var(--line);padding:0 6px;justify-content:flex-start;overflow-x:auto}
+  .rbtn{width:52px;height:38px;flex:none}
+  .rbtn.on::before{left:8px;right:8px;top:auto;bottom:-4px;width:auto;height:3px}
+  .ctx{left:0;width:min(320px,94vw)}
+  .canvas{padding:9px}
+  .ribbon{gap:6px;padding:0 7px;overflow-x:auto}
+  .hide-s{display:none!important}
+  .deckin{padding:5px 8px}
+  .telem{gap:5px}
+  .hudbox{gap:14px;padding:12px 14px}.hudbox b{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="aurora"></div><canvas id="fx"></canvas><div class="grain"></div><div class="scan"></div>
+
+<header class="ribbon">
+  <div class="brand">HELM</div>
+  <span class="tag hide-s">v26.11</span>
+  <span class="tag" style="color:var(--warnT);border-color:color-mix(in oklab,var(--amber) 40%,var(--line))" title="Автономная демонстрация: телеметрия синтетическая, движок симуляции локальный">SIM</span>
+  <button class="chip act" data-act="popMode" id="modeChip"><span class="dot run"></span><b>L3</b><span id="modeName">approve-plan</span></button>
+  <button class="chip act hide-s" data-act="popScope">scope <b id="scopeTxt">repo@feat-x</b></button>
+  <div class="chip hide-s" style="min-width:132px">
+    <span class="lbl">$</span><div class="bar" style="width:56px"><i id="ribBurn" style="width:0%"></i></div>
+    <b class="mono" id="ribCost">0.00</b><span class="dim mono" id="ribCap">/6.0</span>
+  </div>
+  <span class="chip hide-s" id="sandChip">microVM</span>
+  <span class="chip hide-s" id="egrChip">egress:7</span>
+  <button class="chip act hide-s" data-act="copyTrace" id="traceChip">trace —</button>
+  <div class="sp"></div>
+  <button class="btn ico mobar" data-act="ctxToggle" title="Панель контекста">☰</button>
+  <button class="btn ico" data-act="palette" title="Палитра ⌘K">⌘</button>
+  <button class="btn ico" data-act="methods" title="Методическая база 2026">?</button>
+  <button class="btn ico" data-act="audio" id="audBtn" title="Звук">♪</button>
+  <button class="btn ico mobar" data-act="dockToggle" title="Пульт">⚙</button>
+  <button class="btn warn sm" data-act="pause" id="pauseBtn" title="Пауза ⌘.">❚❚ Пауза</button>
+  <button class="btn bad sm hide-s" data-act="cancel" title="Отмена + компенсация">■ Отмена</button>
+  <button class="btn bad sm ico" data-act="quarantine" title="Карантин ⌘⇧.">⛔</button>
+</header>
+
+<div class="shell">
+  <nav class="rail" id="rail"></nav>
+  <aside class="ctx" id="ctx"></aside>
+  <main class="canvas" id="canvas"></main>
+  <aside class="dock" id="dock">
+    <div class="inspector" id="inspector"></div>
+    <div class="controls" id="controls">
+      <div class="hd"><span class="lbl">Пульт · live</span><div class="sp"></div>
+        <button class="btn sm" data-act="cfgReset" title="Сброс">↺</button>
+        <button class="btn sm" data-act="cfgRand" title="Рандомизация">⚄</button>
+        <button class="btn sm" data-act="exportSession" title="Экспорт сессии">⇩</button>
+      </div>
+      <div class="ctl"><span class="cl">Скорость потока</span><span class="cv" id="v_speed">1.5×</span><input type="range" min=".25" max="6" step=".05" value="1.5" data-bind="speed"></div>
+      <div class="ctl"><span class="cl">Параллелизм субагентов</span>
+        <div class="step"><button data-act="concD">−</button><b id="v_conc">4</b><button data-act="concU">+</button></div></div>
+      <div class="ctl"><span class="cl">Порог компакции</span><span class="cv" id="v_compact">78%</span><input type="range" min="40" max="95" value="78" data-bind="compact"></div>
+      <div class="ctl"><span class="cl">Бюджет прогона</span><span class="cv" id="v_budget">$6.0</span><input type="range" min=".5" max="25" step=".5" value="6" data-bind="budget"></div>
+      <div class="ctl"><span class="cl">Автономия</span><span class="cv" id="v_aut">L3</span>
+        <div class="seg" style="grid-column:1/-1" id="segAut"></div></div>
+      <div class="ctl"><span class="cl">Порог риска гейта</span><span class="cv" id="v_frict">III</span><input type="range" min="1" max="5" value="3" data-bind="frict"></div>
+      <div class="ctl"><span class="cl">Нестабильность провайдера</span><span class="cv" id="v_chaos">18%</span><input type="range" min="0" max="70" value="18" data-bind="chaos"></div>
+      <div class="ctl"><span class="cl">Плотность нарратива</span><span class="cv" id="v_dens">Работа</span>
+        <div class="seg" style="grid-column:1/-1"><button data-act="dens" data-v="1">Обзор</button><button data-act="dens" data-v="2" class="on">Работа</button><button data-act="dens" data-v="3">Трасса</button></div></div>
+      <div class="ctl"><span class="cl">Семантический зум графа</span><span class="cv" id="v_zoom">роли</span><input type="range" min="0" max="2" step="1" value="1" data-bind="zoom"></div>
+      <div class="ctl"><span class="cl">Атмосфера</span><span class="cv" id="v_atmo">75</span><input type="range" min="0" max="100" value="75" data-bind="atmo"></div>
+      <div class="ctl"><span class="cl">Свечение</span><span class="cv" id="v_glow">55</span><input type="range" min="0" max="100" value="55" data-bind="glow"></div>
+      <div class="ctl"><span class="cl">Зерно</span><span class="cv" id="v_grain">32</span><input type="range" min="0" max="100" value="32" data-bind="grain"></div>
+      <div class="ctl"><span class="cl">Частицы</span><span class="cv" id="v_part">60</span><input type="range" min="0" max="160" value="60" data-bind="part"></div>
+      <div class="ctl"><span class="cl">Акцент</span><input type="color" value="#2fe0ff" data-bind="accent"></div>
+      <div class="ctl"><span class="cl">Тема</span><select data-bind="theme" style="width:130px"><option value="abyss">Абисс</option><option value="graphite">Графит</option><option value="polaris">Поларис</option></select></div>
+      <div class="ctl"><span class="cl">Качество рендера</span><select data-bind="quality" style="width:130px"><option value="high">Высокое</option><option value="med">Среднее</option><option value="low">Экономное</option></select></div>
+      <div class="ctl"><span class="cl">Пакеты на рёбрах</span><div class="sw on" data-act="sw" data-k="packets"><i></i></div></div>
+      <div class="ctl"><span class="cl">Сетка и направляющие</span><div class="sw on" data-act="sw" data-k="grid"><i></i></div></div>
+      <div class="ctl"><span class="cl">Громкость</span><span class="cv" id="v_vol">50</span><input type="range" min="0" max="100" value="50" data-bind="vol"></div>
+    </div>
+  </aside>
+</div>
+
+<footer class="deck">
+  <div class="deckin">
+    <div class="nar">
+      <span class="dot" id="deckDot"></span>
+      <span class="ph" id="narPh">ГОТОВ</span>
+      <span id="narTxt" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Выберите агента и запустите прогон</span>
+      <button class="btn sm" data-act="densCycle" id="densBtn">⌥2</button>
+      <button class="btn sm hide-s" data-act="focus" id="focusBtn">Фокус</button>
+    </div>
+    <div class="telem">
+      <span class="chip" id="stChip"><span class="dot"></span><b>idle</b></span>
+      <span class="chip" id="stepChip">шаги <b>0/0</b></span>
+      <span class="chip" id="timeChip">00:00</span>
+      <span class="chip hide-s" id="etaChip">ETA —</span>
+      <span class="chip" id="costChip">$<b>0.00</b></span>
+      <svg class="gauge" viewBox="0 0 36 36" id="ctxGauge"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line2)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 94.2" transform="rotate(-90 18 18)" id="ctxArc"/><text x="18" y="21" text-anchor="middle" font-size="9" font-family="var(--mono)" fill="var(--muted)" id="ctxTxt">0</text></svg>
+      <span class="chip hide-s" id="concChip">n/m <b>0/4</b></span>
+      <span class="chip hide-s" id="cacheChip">cache <b>78%</b></span>
+      <svg class="spark hide-s" id="spark" viewBox="0 0 64 18" preserveAspectRatio="none"></svg>
+      <span class="chip act" id="liveChip" data-act="goLive">LIVE</span>
+      <input type="range" class="scrub" id="scrub" min="0" max="0" value="0" data-bind="scrub" title="Time-travel по журналу событий">
+      <span class="chip mono hide-s" id="seqChip">0 evt</span>
+    </div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim" data-act="closeAll"></div>
+<div class="palette" id="palette">
+  <div class="pbox">
+    <div class="pin"><span style="color:var(--accT);font:700 13px var(--mono)">⌘K</span>
+      <input id="pinput" placeholder="> действия · @ агенты · # инструменты · : модели · ! политики · ? методы" autocomplete="off">
+      <kbd>esc</kbd></div>
+    <div class="plist" id="plist"></div>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toasts" id="toasts"></div>
+<div class="peek" id="peek"></div>
+<div class="pop" id="pop"></div>
+<div class="hud" id="hud"><div class="hudbox" id="hudbox"></div></div>
+
+<script>
+"use strict";
+/* ==================================================================
+   HELM · 2026 — event-sourced agent cockpit
+   view = fold(events) · один rAF · делегирование событий
+   ================================================================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(n,d=2)=>Number(n).toFixed(d);
+const pad=n=>String(n).padStart(2,"0");
+const mmss=ms=>pad(Math.floor(ms/60000))+":"+pad(Math.floor(ms/1000)%60);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PAL=["--acc","--blue","--green","--amber","--magenta","--violet","--teal","--red"];
+const cssv=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const hue=i=>cssv(PAL[i%PAL.length]);
+function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function wilson(ok,n,z=1.96){if(!n)return 0;const p=ok/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return (c-m)/d}
+function fz(q,t){q=q.toLowerCase();t=String(t).toLowerCase();let i=0,s=0,st=0;for(let j=0;j<t.length&&i<q.length;j++){if(t[j]===q[i]){s+=1+st*2+((j===0||/[\s\-_.@/#]/.test(t[j-1]))?4:0);st++;i++}else st=0}return i===q.length?s:0}
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+
+/* ----------------------------- SEEDS ----------------------------- */
+const TOPO={solo:"Одиночный",pipeline:"Конвейер",router:"Диспетчер",orchestrator:"Оркестратор",debate:"Дебаты",blackboard:"Доска",swarm:"Рой",market:"Аукцион",graph:"Граф",daemon:"Демон",human:"Человек-узел"};
+const AUTN=["manual","suggest","approve-action","approve-plan","bounded-auto","auto"];
+const ORIG={template:"Шаблон",authored:"С нуля",fork:"Форк",imported:"Импорт",generated:"Сгенерирован",builtin:"Встроенный"};
+const ADAPT={static:"Статичный",offline:"Офлайн-тюнинг",memory:"Память-адаптив",skill:"Навыки",self:"Самоизменение"};
+const PERS={ephemeral:"Эфемерный",session:"Сессия",persistent:"Постоянный",scheduled:"По расписанию",event:"По событию"};
+const SUBS={local:"Локально",container:"Контейнер",microvm:"microVM",wasm:"WASM",remote:"A2A-удалённо",human:"Человек"};
+const RIGHTS={read:"Только чтение",write:"Песочница-запись",egress:"Egress-allowlist",prod:"Прод-запись+гейт",spend:"Мандат расходов"};
+const LIFE={draft:"draft",shadow:"shadow",canary:"canary",ga:"GA",deprecated:"deprecated",quarantined:"карантин"};
+
+function mkA(id,name,topology,autonomy,origin,adaptivity,persistence,substrate,rights,o){
+  return Object.assign({id,name,slug:id,topology,autonomy,origin,adaptivity,persistence,substrate,rights,
+    version:"1.0.0",hash:Math.random().toString(16).slice(2,6),signed:true,lifecycle:"ga",
+    runs:120,ok:110,cost:.03,p95:4.2,risk:2,last:6,tags:[],model:"aurora-4.1-pro",
+    tools:["fs.read"],evals:91,evalDays:4,canary:0,gen:1,parents:[],
+    limits:{maxSteps:24,maxHops:12,depth:3,wall:180,usd:6,conc:4},
+    genome:{prompt:"role/"+id+".md",tools:3,params:{temp:.4,top_p:.9},memory:"blocks:3",topology},
+    deleted:false},o);
+}
+const AGENTS=[
+ mkA("scout","Разведчик","solo",4,"template","memory","ephemeral","microvm","egress",{version:"3.2.0",runs:412,ok:389,cost:.021,p95:3.1,risk:1,tags:["поиск","веб"],model:"aurora-4.1-flash",tools:["web.fetch","fs.read","vector.query"],evals:94,evalDays:3,last:1}),
+ mkA("reviewer","Ревьюер кода","orchestrator",3,"authored","offline","persistent","container","write",{version:"2.4.1",runs:1268,ok:1194,cost:.031,p95:4.2,risk:3,tags:["код","ревью"],model:"vega-code-70b",tools:["fs.read","fs.write","git.diff","ci.run"],evals:96,evalDays:2,last:0}),
+ mkA("refactor","Рой рефакторинга","swarm",4,"generated","skill","session","microvm","write",{version:"0.9.3",runs:214,ok:186,cost:.088,p95:9.4,risk:3,tags:["рефакторинг","рой"],model:"aurora-4.1-pro",tools:["fs.read","fs.write","ast.rewrite","ci.run"],evals:88,evalDays:1,lifecycle:"canary",canary:25,gen:7,last:3}),
+ mkA("analyst","Аналитик данных","pipeline",2,"template","static","session","container","read",{version:"1.8.0",runs:640,ok:601,cost:.044,p95:6.1,risk:2,tags:["данные","sql"],model:"atlas-longctx",tools:["sql.query","fs.read","chart.render"],evals:93,evalDays:6,last:9}),
+ mkA("council","Совет критиков","debate",3,"authored","static","ephemeral","container","read",{version:"2.0.0",runs:158,ok:141,cost:.132,p95:14.8,risk:2,tags:["дебаты","качество"],model:"nimbus-reason-x",tools:["vector.query","fs.read"],evals:97,evalDays:5,last:22}),
+ mkA("sentinel","Сторож прода","daemon",2,"imported","static","event","remote","prod",{version:"4.1.2",runs:8940,ok:8871,cost:.006,p95:1.4,risk:4,tags:["ops","инциденты"],model:"orion-mini",tools:["metrics.read","deploy.rollback","pager.send"],evals:99,evalDays:1,signed:false,last:0}),
+ mkA("scribe","Летописец","solo",1,"builtin","static","persistent","local","read",{version:"1.0.4",runs:2210,ok:2180,cost:.004,p95:1.1,risk:1,tags:["журнал"],model:"kestrel-local-8b",tools:["fs.read","fs.append"],evals:90,evalDays:12,last:2}),
+ mkA("broker","Брокер задач","market",4,"authored","offline","session","container","spend",{version:"1.3.0",runs:96,ok:83,cost:.210,p95:18.2,risk:4,tags:["аукцион","расходы"],model:"aurora-4.1-pro",tools:["market.bid","fs.read","pay.authorize"],evals:86,evalDays:8,last:31}),
+ mkA("architect","Архитектор","graph",3,"authored","offline","persistent","container","write",{version:"3.0.1",runs:388,ok:366,cost:.072,p95:8.8,risk:3,tags:["проектирование"],model:"nimbus-reason-x",tools:["fs.read","fs.write","graph.validate"],evals:95,evalDays:3,last:5}),
+ mkA("lab","Лаборатория","blackboard",4,"generated","self","session","microvm","write",{version:"0.4.0",runs:41,ok:31,cost:.340,p95:26.5,risk:4,tags:["эволюция","исследования"],model:"nimbus-reason-x",tools:["fs.read","fs.write","eval.run","genome.mutate"],evals:79,evalDays:1,lifecycle:"shadow",gen:4,last:14}),
+ mkA("front","Диспетчер входящих","router",5,"template","static","ephemeral","wasm","read",{version:"2.2.0",runs:15420,ok:15102,cost:.002,p95:.6,risk:1,tags:["маршрутизация"],model:"orion-mini",tools:["classify","route.pick"],evals:98,evalDays:2,last:0}),
+ mkA("operator","Оператор","human",0,"builtin","static","persistent","human","read",{version:"1.0.0",runs:302,ok:302,cost:0,p95:120,risk:4,tags:["человек"],model:"—",tools:["human.review"],evals:100,evalDays:0,last:8}),
+ mkA("migrator","Мигратор БД","pipeline",2,"imported","static","ephemeral","microvm","prod",{version:"0.7.1",runs:74,ok:58,cost:.055,p95:12.1,risk:4,tags:["бд","миграции"],model:"vega-code-70b",tools:["sql.migrate","fs.read","backup.snap"],evals:74,evalDays:26,lifecycle:"deprecated",signed:false,last:120}),
+ mkA("tutor","Наставник","solo",1,"fork","memory","persistent","local","read",{version:"1.2.0",runs:530,ok:512,cost:.009,p95:2.4,risk:1,tags:["обучение"],model:"aurora-4.1-flash",tools:["vector.query","fs.read"],evals:92,evalDays:7,last:4,parents:["scribe"]})
+];
+const MODELS=[
+ {id:"aurora-4.1-pro",prov:"Northlight",ctx:400000,in:2.4,out:9.6,cache:.24,p95:3.9,q:96,tools:1,struct:1,reason:"high",res:"EU",ok:1840,fail:74,health:[3.4,3.6,3.9,4.2,3.8,3.7,4.0,3.9]},
+ {id:"aurora-4.1-flash",prov:"Northlight",ctx:200000,in:.35,out:1.4,cache:.04,p95:1.2,q:88,tools:1,struct:1,reason:"low",res:"EU",ok:9200,fail:210,health:[1.1,1.2,1.0,1.3,1.2,1.1,1.4,1.2]},
+ {id:"nimbus-reason-x",prov:"Cirrus",ctx:512000,in:5.2,out:21,cache:.5,p95:11.4,q:98,tools:1,struct:1,reason:"max",res:"EU",ok:640,fail:19,health:[10.2,11.8,12.4,11.1,10.8,12.0,11.4,11.2]},
+ {id:"vega-code-70b",prov:"Vega Labs",ctx:256000,in:1.1,out:3.4,cache:.11,p95:2.8,q:93,tools:1,struct:1,reason:"med",res:"EU",ok:3100,fail:120,health:[2.6,2.9,2.7,3.1,2.8,2.6,2.9,2.8]},
+ {id:"atlas-longctx",prov:"Cirrus",ctx:1000000,in:3.1,out:9.0,cache:.3,p95:7.6,q:91,tools:1,struct:0,reason:"med",res:"US",ok:820,fail:44,health:[7.1,7.9,8.2,7.4,7.6,8.0,7.3,7.6]},
+ {id:"orion-mini",prov:"Northlight",ctx:128000,in:.09,out:.36,cache:.01,p95:.5,q:79,tools:1,struct:1,reason:"off",res:"EU",ok:24000,fail:520,health:[.4,.5,.5,.6,.5,.4,.5,.5]},
+ {id:"kestrel-local-8b",prov:"Локально",ctx:64000,in:0,out:0,cache:0,p95:1.9,q:71,tools:0,struct:1,reason:"off",res:"local",ok:5400,fail:390,health:[1.7,1.9,2.1,1.8,2.0,1.9,1.8,1.9]}
+];
+const TOOLSERVERS=[
+ {id:"fs-core",trust:"signed",tools:[
+   {n:"fs.read",eff:"read",taint:"repo",p95:.08,cost:0,scope:"fs:read",idem:1},
+   {n:"fs.write",eff:"write",taint:"repo",p95:.14,cost:0,scope:"fs:write",idem:0},
+   {n:"fs.append",eff:"write",taint:"repo",p95:.06,cost:0,scope:"fs:write",idem:0}]},
+ {id:"git-bridge",trust:"signed",tools:[
+   {n:"git.diff",eff:"read",taint:"repo",p95:.22,cost:0,scope:"git:read",idem:1},
+   {n:"ast.rewrite",eff:"write",taint:"repo",p95:1.4,cost:.004,scope:"fs:write",idem:0}]},
+ {id:"web-fetch",trust:"community",tools:[
+   {n:"web.fetch",eff:"external",taint:"web",p95:1.9,cost:.002,scope:"net:egress",idem:1},
+   {n:"classify",eff:"read",taint:"derived",p95:.05,cost:0,scope:"local",idem:1}]},
+ {id:"sql-readonly",trust:"signed",tools:[
+   {n:"sql.query",eff:"read",taint:"db",p95:.9,cost:.001,scope:"db:read",idem:1},
+   {n:"sql.migrate",eff:"irreversible",taint:"db",p95:6.2,cost:.02,scope:"db:write",idem:0}]},
+ {id:"deploy-api",trust:"org",tools:[
+   {n:"deploy.rollback",eff:"irreversible",taint:"prod",p95:4.1,cost:.01,scope:"prod:write",idem:0},
+   {n:"metrics.read",eff:"read",taint:"prod",p95:.3,cost:0,scope:"prod:read",idem:1},
+   {n:"pager.send",eff:"external",taint:"derived",p95:.4,cost:.003,scope:"notify",idem:0}]},
+ {id:"vector-mem",trust:"signed",tools:[
+   {n:"vector.query",eff:"read",taint:"memory",p95:.12,cost:.0004,scope:"mem:read",idem:1},
+   {n:"eval.run",eff:"read",taint:"derived",p95:8.4,cost:.06,scope:"eval:run",idem:1}]},
+ {id:"market-pay",trust:"org",tools:[
+   {n:"market.bid",eff:"external",taint:"market",p95:.7,cost:.001,scope:"market:bid",idem:0},
+   {n:"pay.authorize",eff:"irreversible",taint:"market",p95:1.1,cost:0,scope:"spend:mandate",idem:0}]},
+ {id:"ci-runner",trust:"signed",tools:[
+   {n:"ci.run",eff:"external",taint:"ci",p95:12.4,cost:.03,scope:"ci:run",idem:1},
+   {n:"graph.validate",eff:"read",taint:"repo",p95:.5,cost:0,scope:"fs:read",idem:1},
+   {n:"genome.mutate",eff:"write",taint:"derived",p95:2.2,cost:.09,scope:"genome:write",idem:0},
+   {n:"route.pick",eff:"read",taint:"derived",p95:.02,cost:0,scope:"local",idem:1},
+   {n:"human.review",eff:"external",taint:"human",p95:120,cost:0,scope:"human:ask",idem:0},
+   {n:"backup.snap",eff:"write",taint:"db",p95:3.3,cost:.008,scope:"db:write",idem:0},
+   {n:"chart.render",eff:"read",taint:"derived",p95:.4,cost:0,scope:"local",idem:1}]}
+];
+const ALLTOOLS=TOOLSERVERS.flatMap(s=>s.tools.map(t=>Object.assign({server:s.id,trust:s.trust,on:true},t)));
+const MEMORY=[
+ {id:"persona",name:"persona",kind:"semantic",tok:1240,pin:true,ttl:"∞",src:"org/policy",writes:"gated"},
+ {id:"task",name:"task/PR-482",kind:"episodic",tok:8420,pin:true,ttl:"прогон",src:"run",writes:"auto"},
+ {id:"scratch",name:"scratch",kind:"procedural",tok:3110,pin:false,ttl:"15 мин",src:"run",writes:"auto"},
+ {id:"corpus",name:"repo-index",kind:"semantic",tok:41200,pin:false,ttl:"7 дней",src:"RAG",writes:"gated"},
+ {id:"kg",name:"temporal-kg",kind:"semantic",tok:16800,pin:false,ttl:"bi-temporal",src:"Graphiti-профиль",writes:"gated"},
+ {id:"skills",name:"skill-library",kind:"procedural",tok:5400,pin:false,ttl:"версии",src:"Voyager-профиль",writes:"gated"}
+];
+const LEDGER=[
+ {gen:7,agent:"refactor",mut:"prompt-reflect",why:"GEPA-профиль: рефлексия над 12 провалами handoff",d:.041,ci:.012,cost:.088,stage:"canary",pct:25,ds:"evals@2026.11",by:"n.volkova",sig:"a3f9c1"},
+ {gen:6,agent:"refactor",mut:"tool-add",why:"Добавлен ast.rewrite вместо регексп-замен",d:.028,ci:.010,cost:.081,stage:"ga",pct:100,ds:"evals@2026.10",by:"auto",sig:"7b21e0"},
+ {gen:5,agent:"refactor",mut:"topology",why:"swarm → swarm+lease: устранены гонки записи",d:.052,ci:.019,cost:.094,stage:"rolled_back",pct:0,ds:"evals@2026.10",by:"auto",sig:"cc90aa"},
+ {gen:4,agent:"lab",mut:"self-code",why:"DGM-профиль: переписан планировщик подграфов",d:.017,ci:.024,cost:.340,stage:"shadow",pct:0,ds:"holdout@2026.11",by:"pending",sig:"—"},
+ {gen:3,agent:"lab",mut:"memory-policy",why:"Компакция с би-темпоральным KG вместо FIFO",d:.033,ci:.014,cost:.298,stage:"ga",pct:100,ds:"evals@2026.09",by:"n.volkova",sig:"1e77b4"},
+ {gen:12,agent:"reviewer",mut:"params",why:"MIPROv2-профиль: temp .4→.25, top_p .9→.8",d:.009,ci:.004,cost:.031,stage:"ga",pct:100,ds:"evals@2026.11",by:"auto",sig:"9ad3f2"},
+ {gen:11,agent:"reviewer",mut:"prompt-reflect",why:"Явный чек-лист миграций после 3 инцидентов",d:.026,ci:.008,cost:.030,stage:"ga",pct:100,ds:"evals@2026.10",by:"auto",sig:"44be18"},
+ {gen:2,agent:"scout",mut:"routing",why:"Томпсон-сэмплинг закрепил flash на 71% вызовов",d:.004,ci:.006,cost:.021,stage:"ga",pct:100,ds:"evals@2026.11",by:"auto",sig:"b0c5d9"}
+];
+const POLICIES=[
+ {id:"p1",on:true,txt:'permit(principal in Agent::"team-core", action == Action::"fs.read", resource);',note:"Чтение репозитория — базовый грант"},
+ {id:"p2",on:true,txt:'permit(principal, action == Action::"web.fetch", resource) when { resource.host in context.egress_allowlist };',note:"Egress только по allowlist"},
+ {id:"p3",on:true,txt:'forbid(principal, action == Action::"fs.write", resource) unless { resource.path.startsWith("/workspace/") && context.run.mode != "dry-run" };',note:"Запись вне песочницы запрещена"},
+ {id:"p4",on:true,txt:'forbid(principal, action in [Action::"sql.migrate", Action::"deploy.rollback", Action::"pay.authorize"], resource) unless { context.gate.approved == true && context.run.autonomy >= 2 };',note:"Необратимое — только через гейт"},
+ {id:"p5",on:true,txt:'forbid(principal, action, resource) when { context.data.taint == "web" && context.action.effect == "irreversible" };',note:"CaMeL-профиль: недоверенные данные не управляют необратимым"},
+ {id:"p6",on:true,txt:'forbid(principal, action == Action::"genome.mutate", resource) unless { resource.path.startsWith("/genome/mutable/") };',note:"Неизменяемое ядро политик вне мутаций"}
+];
+const METHODS=[
+ ["Протоколы и телеметрия",[["MCP · редакции 2026","Инструменты, ресурсы, elicitation; OAuth-ресурс-сервер и индикаторы ресурса"],["A2A · профиль Linux Foundation","Agent Card, жизненный цикл задачи, push-уведомления — внешний контур агентов"],["AG-UI-совместимая лента","Типизированные события + JSON Patch дельты состояния; UI = fold(events)"],["OTel GenAI semconv (2026)","invoke_agent / execute_tool / chat; сквозной W3C Trace Context"],["SSE resumable + кредитный backpressure","Last-Event-ID, коалесцирование 30 Гц, снапшот+дельты для ресинка"]]],
+ ["Оркестрация и рантайм",[["Durable execution","Журнал событий как источник истины; replay и fork из чекпоинта"],["Saga-компенсации","Отмена прогона откатывает записанные артефакты, а не «забывает» их"],["Object-capability + DIFC","Узкие токены-полномочия с TTL; метки происхождения данных"],["DRF-квоты и семафоры","Честное разделение параллелизма между субагентами"],["microVM / WASM песочница","Изоляция исполнения и egress-прокси по allowlist"]]],
+ ["Обучение и промоушен",[["Рефлексивная эволюция промптов","GEPA-профиль: мутации из разбора провалов, а не случайный поиск"],["Байесовский роутинг","Томпсон-сэмплинг по Beta(успех, провал) внутри допустимого множества"],["SPRT / anytime-valid","Ранняя остановка canary без «подглядывания» в p-value"],["Non-inferiority по безопасности","Отдельный holdout, ротация, детект контаминации"],["Wilson lower bound","Сортировка по нижней границе доверительного интервала успеха"]]],
+ ["Человек и эргономика",[["ISA-18.2 / EEMUA-191","Бюджет прерываний, дедуп, shelving с истечением, анти-дребезг"],["Endsley SA · 3 уровня","Обзор → Работа → Трасса как три плотности интерфейса"],["Sheridan–Verplank / Endsley–Kaber","Автономия L0…L5 по функциям, а не один глобальный тумблер"],["Sarter–Woods · mode confusion","Постоянный анонсиатор режима, эскалация со скоупом и TTL"],["INP < 200 мс · Doherty 400 мс","Бюджеты отклика проверяются на каждом действии"]]],
+ ["Рендер и дизайн",[["OKLCH / color-mix","Перцептивно ровные производные акцента и семантики"],["Design Tokens","Единый набор токенов поверхности, линий, текста и движения"],["Один rAF-цикл","Движок, частицы, пакеты графа и телеметрия в одном кадре"],["Семантический зум + LOD","Кластеры → роли → живые токены без потери плавности"],["WCAG 2.2 AA","Форма и подпись дублируют цвет; клавиатурный путь ко всем действиям"]]]
+];
+
+/* ----------------------------- STATE ----------------------------- */
+const DEF_CFG={speed:1.5,conc:4,compact:78,budget:6,autonomy:3,frict:3,chaos:18,dens:2,zoom:1,atmo:75,glow:55,grain:32,part:60,accent:"#2fe0ff",theme:"abyss",quality:"high",packets:true,grid:true,vol:50};
+const S={
+  section:"console", agents:AGENTS, models:MODELS, tools:ALLTOOLS, memory:MEMORY, ledger:LEDGER, policies:POLICIES,
+  views:[{id:"freq",name:"Часто используемые",q:"",f:{},sort:"relevance",sys:true},
+         {id:"attn",name:"Требуют внимания",q:"",f:{lifecycle:["canary","shadow","deprecated","quarantined"]},sort:"risk",sys:true},
+         {id:"learn",name:"Обучаемые",q:"",f:{adaptivity:["skill","self"]},sort:"success",sys:true},
+         {id:"ext",name:"Внешние (A2A)",q:"",f:{substrate:["remote"],origin:["imported"]},sort:"name",sys:true},
+         {id:"cost",name:"Дорогие",q:"",f:{},sort:"cost",sys:true}],
+  activeView:"freq", q:"", f:{}, sort:"relevance", group:"none", density:"comfortable", order:AGENTS.map(a=>a.id),
+  sel:new Set(), inspect:{type:"agent",id:"reviewer"}, editId:null,
+  runAgent:"reviewer", intent:"Проверить PR #482: миграция схемы, индекс и откат", mods:{dry:false,shadow:false,pair:false},
+  run:null, events:[], view:null, playhead:0, live:true, runs:[], gate:null, gateQueue:[], shelved:[],
+  audit:[], toasts:[], undo:[], compare:[], artifacts:[], cfg:Object.assign({},DEF_CFG),
+  scope:{name:"repo@feat-x",layer:"run"}, overrides:{}, audio:true, focus:false, topoPos:{}, topoZoom:1,
+  selSpan:null, selTool:null, selMem:null, selPol:null, simRes:null, paretoSel:null
+};
+const CTXLIMIT=()=>{const m=S.models.find(x=>x.id===(S.run?S.run.model:S.agents.find(a=>a.id===S.runAgent).model));return m?m.ctx:200000};
+const agent=id=>S.agents.find(a=>a.id===id);
+const model=id=>S.models.find(m=>m.id===id);
+const tool=n=>S.tools.find(t=>t.n===n);
+
+/* ----------------------------- PERSIST ----------------------------- */
+const LS="helm.v26";
+function save(){try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,views:S.views.filter(v=>!v.sys),order:S.order,
+  agents:S.agents.map(a=>({id:a.id,lifecycle:a.lifecycle,autonomy:a.autonomy,deleted:a.deleted,name:a.name,canary:a.canary,model:a.model,runs:a.runs,ok:a.ok,last:a.last})),
+  tools:S.tools.map(t=>({n:t.n,on:t.on})),policies:S.policies}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(LS)||"null");if(!d)return;
+  Object.assign(S.cfg,d.cfg||{});
+  if(d.views)S.views=S.views.concat(d.views);
+  if(d.order){const known=new Set(S.agents.map(a=>a.id));S.order=d.order.filter(i=>known.has(i)).concat(S.agents.map(a=>a.id).filter(i=>!d.order.includes(i)))}
+  if(d.agents)d.agents.forEach(x=>{const a=agent(x.id);if(a)Object.assign(a,x)});
+  if(d.tools)d.tools.forEach(x=>{const t=tool(x.n);if(t)t.on=x.on});
+  if(d.policies)S.policies=d.policies;
+}catch(e){}}
+
+/* ----------------------------- AUDIO ----------------------------- */
+let AC=null,MG=null;
+function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=S.audio?S.cfg.vol/100*.22:0;MG.connect(AC.destination)}catch(e){AC=null}}
+function blip(kind){
+  if(!AC||!S.audio)return; const t=AC.currentTime;
+  const spec={gate:[[520,0,.09],[780,.11,.12]],allow:[[880,0,.06]],done:[[523,0,.09],[659,.08,.09],[880,.16,.16]],
+    bad:[[150,0,.18],[96,.09,.2]],tick:[[1200,0,.03]],start:[[320,0,.07],[640,.06,.1]]}[kind]||[[600,0,.05]];
+  spec.forEach(([f,d,l])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==="bad"?"sawtooth":"sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.5,t+d+.008);g.gain.exponentialRampToValueAtTime(.0008,t+d+l);
+    o.connect(g);g.connect(MG);o.start(t+d);o.stop(t+d+l+.03)});
+}
+function syncAudio(){if(MG)MG.gain.value=S.audio?S.cfg.vol/100*.22:0;const b=$("#audBtn");b.textContent=S.audio?"♪":"✕";b.classList.toggle("on",S.audio);b.title=S.audio?"Звук включён — выключить":"Звук выключен — включить"}
+
+/* ----------------------------- PLAN ----------------------------- */
+function buildPlan(a,intent,rand){
+  const st=(name,lane,tooln,risk,deps,taint,write)=>({id:uid("s"),name,lane,tool:tooln,risk,deps:deps||[],taint:taint||"repo",write:!!write,
+    dur:2200+rand()*3000,tin:600+Math.floor(rand()*2600),tout:180+Math.floor(rand()*700),phase:"queued",p:0,start:null,end:null,cost:0,anomaly:null,fired:false,hold:0,model:a.model});
+  const L=a.name;
+  switch(a.topology){
+    case "orchestrator":{const p=st("План ревью",L,"git.diff",1);
+      const w1=st("Схема и миграции","Воркер A","fs.read",2,[p.id]),w2=st("Индексы и запросы","Воркер B","sql.query",2,[p.id],"db"),w3=st("Тесты и откат","Воркер C","ci.run",2,[p.id],"ci");
+      const agg=st("Свод и правки",L,"fs.write",3,[w1.id,w2.id,w3.id],"repo",true);return [p,w1,w2,w3,agg]}
+    case "swarm":{const s1=st("Захват файла","Хост-1","fs.read",1),s2=st("AST-перепись","Хост-2","ast.rewrite",3,[s1.id],"repo",true),
+      s3=st("Смежные импорты","Хост-3","fs.write",3,[s2.id],"repo",true),s4=st("Прогон CI","Хост-1","ci.run",2,[s3.id],"ci"),
+      s5=st("Передача владения","Хост-2","git.diff",1,[s4.id]);return [s1,s2,s3,s4,s5]}
+    case "debate":{const i0=st("Постановка","Модератор","fs.read",1);
+      const c1=st("Критик A","Критик A","vector.query",1,[i0.id]),c2=st("Критик B","Критик B","vector.query",1,[i0.id]),c3=st("Критик C","Критик C","vector.query",1,[i0.id]);
+      const j=st("Судья: агрегация","Судья","fs.write",3,[c1.id,c2.id,c3.id],"repo",true);return [i0,c1,c2,c3,j]}
+    case "pipeline":{const p1=st("Приём","Приём","fs.read",1),p2=st("Обогащение","Обогащение","sql.query",2,[p1.id],"db"),
+      p3=st("Проверка","Проверка","ci.run",2,[p2.id],"ci"),p4=st("Выдача","Выдача","fs.write",3,[p3.id],"repo",true);return [p1,p2,p3,p4]}
+    case "router":{const c=st("Классификация",L,"classify",1),r=st("Выбор специалиста",L,"route.pick",1,[c.id]),
+      x=st("Исполнение","Специалист","web.fetch",2,[r.id],"web"),y=st("Ответ",L,"fs.append",2,[x.id],"repo",true);return [c,r,x,y]}
+    case "market":{const b=st("Аукцион заявок",L,"market.bid",2,[],"market"),as=st("Назначение",L,"route.pick",1,[b.id]),
+      ex=st("Исполнение","Подрядчик","fs.write",3,[as.id],"repo",true),pay=st("Расчёт","Брокер","pay.authorize",4,[ex.id],"market");return [b,as,ex,pay]}
+    case "blackboard":{const i0=st("Инициализация доски",L,"fs.read",1),
+      c1=st("Вклад: гипотезы","Лаборант A","vector.query",1,[i0.id]),c2=st("Вклад: эксперимент","Лаборант B","eval.run",2,[i0.id]),
+      c3=st("Вклад: мутация","Лаборант C","genome.mutate",4,[c2.id],"derived",true),cur=st("Курирование",L,"fs.write",3,[c1.id,c3.id],"repo",true);return [i0,c1,c2,c3,cur]}
+    case "graph":{const g1=st("Валидация графа",L,"graph.validate",1),g2=st("Трансформация",L,"ast.rewrite",3,[g1.id],"repo",true),
+      g3=st("Верификация",L,"ci.run",2,[g2.id],"ci"),g4=st("Коммит",L,"fs.write",3,[g3.id],"repo",true);return [g1,g2,g3,g4]}
+    case "daemon":{const d1=st("Наблюдение",L,"metrics.read",1,[],"prod"),d2=st("Детект аномалии",L,"classify",1,[d1.id],"prod"),
+      d3=st("Откат релиза",L,"deploy.rollback",4,[d2.id],"prod"),d4=st("Оповещение",L,"pager.send",3,[d3.id],"derived");return [d1,d2,d3,d4]}
+    case "human":{const h1=st("Подготовка",L,"fs.read",1),h2=st("Решение оператора","Оператор","human.review",4,[h1.id],"human"),
+      h3=st("Применение",L,"fs.write",3,[h2.id],"repo",true);return [h1,h2,h3]}
+    default:{const s1=st("Разбор задачи",L,"fs.read",1),s2=st("Сбор источников",L,"web.fetch",2,[s1.id],"web"),
+      s3=st("Синтез",L,"vector.query",1,[s2.id],"memory"),s4=st("Черновик отчёта",L,"fs.write",3,[s3.id],"repo",true);return [s1,s2,s3,s4]}
+  }
+}
+const DIFFS=[
+ {file:"db/migrations/0482_add_index.sql",hunks:[
+   {h:"@@ -12,6 +12,11 @@ CREATE INDEX",lines:[[" ","CREATE INDEX CONCURRENTLY idx_events_ts ON events(ts);"],["-","DROP INDEX idx_events_user;"],["+","-- откатываемо: сохраняем старый индекс до подтверждения"],["+","ALTER INDEX idx_events_user RENAME TO idx_events_user_legacy;"],["+","CREATE INDEX CONCURRENTLY idx_events_user_v2 ON events(user_id, ts DESC);"]],acc:null},
+   {h:"@@ -40,3 +45,7 @@ ROLLBACK",lines:[[" ","-- down"],["+","DROP INDEX IF EXISTS idx_events_user_v2;"],["+","ALTER INDEX idx_events_user_legacy RENAME TO idx_events_user;"]],acc:null}]},
+ {file:"src/api/events.ts",hunks:[
+   {h:"@@ -88,7 +88,9 @@ export async function list",lines:[[" ","  const q = db.select().from(events);"],["-","  return q.limit(500);"],["+","  return q.where(gte(events.ts, since)).limit(pageSize);"],["+","  // курсор вместо offset: стабильная пагинация под нагрузкой"]],acc:null}]}
+];
+const NARR={
+ "fs.read":["Читает","src/api/events.ts, db/migrations/0482*.sql"],
+ "web.fetch":["Собирает","3 источника по allowlist"],
+ "vector.query":["Ищет","repo-index · top-k 12"],
+ "fs.write":["Правит","2 файла · 3 ханка"],
+ "sql.query":["Запрашивает","events · план запроса"],
+ "ci.run":["Гоняет","ci: unit + migration-check"],
+ "ast.rewrite":["Переписывает","AST · 14 узлов"],
+ "git.diff":["Сверяет","diff PR #482"],
+ "deploy.rollback":["Откатывает","release 2026.11.28-3"],
+ "metrics.read":["Смотрит","p95 / error-rate"],
+ "pay.authorize":["Авторизует","мандат расходов"],
+ "genome.mutate":["Мутирует","genome/mutable/planner"],
+ "human.review":["Ждёт","решение оператора"]
+};
+
+/* ----------------------------- FOLD ----------------------------- */
+function emptyView(){return{state:"idle",t:0,cost:0,tin:0,tout:0,ctx:0,cache:78,steps:{},order:[],lanes:[],msgs:[],gates:[],spans:[],
+  artifacts:[],active:0,model:"",agent:"",intent:"",mods:{},dropped:[],flags:{},done:0,total:0,lastEvt:0,runId:null,why:{}}}
+function apply(v,e){
+  v.t=e.t;v.lastEvt=e.t;
+  const st=e.step?v.steps[e.step]:null;
+  switch(e.type){
+    case "run.started":
+      v.state="working";v.runId=e.runId;v.agent=e.agent;v.intent=e.intent;v.model=e.model;v.mods=e.mods;
+      e.plan.forEach(s=>{v.steps[s.id]=Object.assign({},s,{phase:"queued",p:0,start:null,end:null,cost:0});v.order.push(s.id)});
+      v.lanes=[...new Set(e.plan.map(s=>s.lane))];v.total=e.plan.length;
+      v.msgs.push({k:"sys",t:e.t,txt:"Прогон "+e.runId+" · "+e.agent+" · "+e.model+(e.mods.dry?" · dry-run":"")+(e.mods.shadow?" · shadow":"")});break;
+    case "step.started": if(st){st.phase="working";st.start=e.t;st.model=e.model;v.active++;v.why[e.step]=e.why;
+      v.spans.push({id:e.step,name:st.name,lane:st.lane,start:e.t,end:null,tool:st.tool,cost:0,tin:0,tout:0,status:"run",model:e.model});
+      v.msgs.push({k:"step",t:e.t,txt:st.lane+" › "+st.name,lane:st.lane})}break;
+    case "text.delta": if(st){st.p=e.p;v.tout+=e.n;v.ctx+=e.n;st.tout=(st.tout||0)+e.n;
+      const last=v.msgs[v.msgs.length-1];
+      if(last&&last.k==="text"&&last.step===e.step){last.txt+=e.txt;last.t=e.t}else v.msgs.push({k:"text",t:e.t,txt:e.txt,step:e.step,lane:st.lane})}break;
+    case "tool.start": if(st){st.phase="tool";v.msgs.push({k:"tool",t:e.t,txt:(NARR[st.tool]||["Вызывает",st.tool])[0]+" · "+st.tool+" · "+((NARR[st.tool]||["",""])[1]),lane:st.lane,taint:e.taint,step:e.step})}break;
+    case "tool.result": if(st){st.phase="working";const sp=v.spans.find(s=>s.id===e.step);if(sp){sp.tin=e.tin;sp.tout=e.tout;sp.cost=e.usd;sp.status="ok"}
+      v.msgs.push({k:"res",t:e.t,txt:"✓ "+st.tool+" · "+e.ms+" мс · in "+e.tin+" out "+e.tout+" · $"+fmt(e.usd,4),lane:st.lane})}break;
+    case "usage": v.cost+=e.usd;v.tin+=e.tin;v.ctx+=e.tin;st&&(st.cost+=e.usd);v.cache=e.cache;break;
+    case "step.finished": if(st){st.phase="done";st.end=e.t;st.p=1;v.active--;v.done++;const sp=v.spans.find(s=>s.id===e.step);if(sp){sp.end=e.t;sp.status="ok"}}break;
+    case "step.failed": if(st){st.phase="failed";st.end=e.t;v.active--;v.done++;const sp=v.spans.find(s=>s.id===e.step);if(sp){sp.end=e.t;sp.status="bad"}
+      v.msgs.push({k:"bad",t:e.t,txt:"✕ "+st.name+" — "+e.why,lane:st.lane})}break;
+    case "handoff": v.msgs.push({k:"mag",t:e.t,txt:"⇄ Передача "+e.from+" → "+e.to+" · передано "+e.kept+" tok · отброшено "+e.dropped+" tok",lane:e.to});break;
+    case "gate.requested": v.gates.push(e.gate);v.state="awaiting_approval";
+      v.msgs.push({k:"gate",t:e.t,txt:"⚠ Гейт "+e.gate.id+" · tier "+e.gate.tier+" · "+e.gate.what,lane:e.gate.lane});break;
+    case "gate.resolved":{const g=v.gates.find(x=>x.id===e.gate);if(g)g.resolved=e.decision;
+      v.msgs.push({k:e.decision==="allow"?"ok":"bad",t:e.t,txt:(e.decision==="allow"?"✔ Разрешено":"✖ Отклонено")+" · "+e.gate+" · скоуп: "+e.scope});
+      if(e.decision==="allow")v.state="working";break}
+    case "rate_limited": v.flags.rate=e.until;v.msgs.push({k:"gate",t:e.t,txt:"429 rate-limit · "+e.model+" · повтор через "+fmt(e.wait/1000,1)+" с",lane:e.lane});break;
+    case "degraded": v.model=e.to;v.flags.degraded=e.from+"→"+e.to;v.msgs.push({k:"gate",t:e.t,txt:"Деградация модели "+e.from+" → "+e.to+" · circuit breaker",lane:e.lane});break;
+    case "stalled": v.flags.stall=e.until;v.msgs.push({k:"gate",t:e.t,txt:"Тишина "+fmt(e.ms/1000,1)+" с · "+e.lane+" · watchdog",lane:e.lane});break;
+    case "livelock": v.flags.loop=e.n;v.msgs.push({k:"bad",t:e.t,txt:"Обнаружен цикл ×"+e.n+" · state-hash совпал · ветка прервана",lane:e.lane});break;
+    case "compacted": v.ctx=e.after;v.dropped=e.dropped;v.msgs.push({k:"vio",t:e.t,txt:"Компакция контекста "+e.before+"→"+e.after+" tok · выброшено: "+e.dropped.join(", ")});break;
+    case "budget": v.state="budget_blocked";v.msgs.push({k:"bad",t:e.t,txt:"Бюджет исчерпан: $"+fmt(e.cost)+" / $"+fmt(e.cap)});break;
+    case "artifact": v.artifacts.push(e.art);v.msgs.push({k:"ok",t:e.t,txt:"Артефакт: "+e.art.file+" · "+e.art.hunks.length+" ханка"});break;
+    case "hunk":{const a=v.artifacts.find(x=>x.file===e.file);if(a&&a.hunks[e.i])a.hunks[e.i].acc=e.acc;
+      v.msgs.push({k:e.acc?"ok":"bad",t:e.t,txt:(e.acc?"Принят":"Отклонён")+" ханк "+(e.i+1)+" · "+e.file});break}
+    case "compensation": v.msgs.push({k:"bad",t:e.t,txt:"↺ Компенсация: "+e.what});break;
+    case "run.finished": v.state=e.state;v.active=0;v.msgs.push({k:e.state==="completed"?"ok":"bad",t:e.t,
+      txt:"■ Прогон "+e.state+" · "+mmss(e.t)+" · $"+fmt(v.cost)+" · шагов "+v.done+"/"+v.total});break;
+    case "policy.block": v.msgs.push({k:"bad",t:e.t,txt:"⛔ Политика запретила "+e.tool+" · "+e.rule});break;
+  }
+  return v;
+}
+function fold(evts){const v=emptyView();for(const e of evts)apply(v,e);return v}
+
+/* ----------------------------- ENGINE ----------------------------- */
+function push(type,data){
+  const e=Object.assign({seq:S.events.length,t:S.run?S.run.t:0,type},data||{});
+  S.events.push(e);if(S.view)apply(S.view,e);S.playhead=S.events.length;
+  const sc=$("#scrub");sc.max=S.events.length;sc.value=S.playhead;
+  dirty.stream=true;dirty.plan=true;
+  return e;
+}
+function pickModel(a,st){
+  const cands=S.models.filter(m=>(m.tools||!st.tool.startsWith("ast"))&&m.ctx>=64000);
+  const hard=cands.filter(m=>m.res!=="US"||S.scope.name.startsWith("us-"));
+  const scored=hard.map(m=>{const price=(m.in*st.tin+m.out*st.tout)/1e6;
+    const beta=(m.ok+1)/(m.ok+m.fail+2);
+    const th=beta+ (rng32(m.ok*7+m.fail)()-.5)*.04;
+    return{m,score:th*100-lambdaCost()*price*100-muLat()*m.p95,price,th}});
+  scored.sort((x,y)=>y.score-x.score);
+  const win=scored[0];
+  return{model:win.m.id,why:["Жёсткие правила: резидентность EU/local, контекст ≥64k → "+hard.length+" кандидатов",
+    "Pareto quality×cost×latency: цена вызова $"+fmt(win.price,4)+", p95 "+win.m.p95+" с",
+    "Томпсон-сэмплинг: Beta("+win.m.ok+","+win.m.fail+") → "+fmt(win.th,3)+" · счёт "+fmt(win.score,1)]};
+}
+const lambdaCost=()=>0.6+ (S.cfg.budget<=3?1.2:0);
+const muLat=()=>0.35;
+function gateTier(){return S.cfg.frict}
+function needGate(st){
+  if(S.mods.dry||S.mods.shadow)return false;
+  const t=tool(st.tool); if(t&&!t.on)return false;
+  return st.risk>=gateTier();
+}
+function policyCheck(st){
+  const t=tool(st.tool);if(!t)return null;
+  if(t.eff==="irreversible"&&st.taint==="web"&&S.policies.find(p=>p.id==="p5"&&p.on))return"p5 · CaMeL: недоверенные данные → необратимое";
+  if(t.eff==="irreversible"&&S.cfg.autonomy<2&&S.policies.find(p=>p.id==="p4"&&p.on))return"p4 · необратимое требует гейт и L≥2";
+  return null;
+}
+function startRun(agentId,intent,seed){
+  const a=agent(agentId);if(!a||a.deleted)return;
+  if(S.run&&S.run.state!=="completed"&&S.run.state!=="canceled"&&S.run.state!=="rejected"&&S.run.state!=="quarantined")archiveRun();
+  const rand=rng32(seed||Math.floor(Math.random()*1e9));
+  const plan=buildPlan(a,intent,rand);
+  const pk=pickModel(a,plan[0]);
+  S.run={id:"r"+Math.random().toString(36).slice(2,7),agentId,intent,t:0,state:"working",plan,rand,model:pk.model,seed:seed||Date.now()%1e9,mods:Object.assign({},S.mods),budgetHit:false};
+  S.events=[];S.view=emptyView();S.playhead=0;S.live=true;S.gate=null;S.gateQueue=[];S.artifacts=[];
+  push("run.started",{runId:S.run.id,agent:a.name,model:pk.model,intent,mods:S.run.mods,plan:plan.map(s=>({id:s.id,name:s.name,lane:s.lane,tool:s.tool,risk:s.risk,deps:s.deps,taint:s.taint,write:s.write,dur:s.dur,tin:s.tin,tout:s.tout}))});
+  S.view.why={};
+  a.last=0;S.inspect={type:"agent",id:a.id};
+  audit("run.start",a.name+" · "+S.run.id);
+  blip("start");renderAll();toast("ok","Прогон запущен",a.name+" · "+S.run.id+" · "+pk.model);
+}
+function archiveRun(){
+  if(!S.run)return;
+  S.runs.unshift({id:S.run.id,agent:S.run.agentId,intent:S.run.intent,state:S.view.state,cost:S.view.cost,t:S.view.t,
+    events:S.events.slice(),steps:S.view.total,done:S.view.done,model:S.view.model,seed:S.run.seed,mods:S.run.mods});
+  if(S.runs.length>14)S.runs.pop();
+}
+function engineTick(dtReal){
+  if(!S.run||!S.live)return;
+  const v=S.view;
+  if(v.state!=="working")return;
+  const dt=dtReal*S.cfg.speed;S.run.t+=dt;
+  const steps=S.run.plan.map(s=>v.steps[s.id]);
+  // activate
+  let active=steps.filter(s=>s.phase==="working"||s.phase==="tool"||s.phase==="gate").length;
+  for(const s of steps){
+    if(active>=S.cfg.conc)break;
+    if(s.phase!=="queued")continue;
+    if(!s.deps.every(d=>v.steps[d]&&v.steps[d].phase==="done"))continue;
+    const prev=steps.filter(x=>x.phase==="done"&&x.lane!==s.lane).slice(-1)[0];
+    if(prev&&s.lane!==prev.lane&&S.run.agentId&&agent(S.runAgent).topology==="swarm")
+      push("handoff",{from:prev.lane,to:s.lane,kept:Math.floor(1200+S.run.rand()*2400),dropped:Math.floor(S.run.rand()*900)});
+    const pk=pickModel(agent(S.runAgent),s);s.model=pk.model;
+    push("step.started",{step:s.id,model:pk.model,why:pk.why});
+    // anomaly roll
+    if(S.run.rand()<S.cfg.chaos/100*.55){
+      const kinds=["rate_limited","degraded","stalled","livelock"];
+      s.anomaly=kinds[Math.floor(S.run.rand()*kinds.length)];s.fired=false;
+    }
+    const pol=policyCheck(s);
+    if(pol){push("policy.block",{step:s.id,tool:s.tool,rule:pol});push("step.failed",{step:s.id,why:"запрещено политикой"});continue}
+    active++;
+  }
+  // progress
+  for(const s of steps){
+    if(s.phase!=="working"&&s.phase!=="tool")continue;
+    if(s.hold>0){s.hold-=dt;continue}
+    if(s.anomaly&&!s.fired&&s.p>.38){
+      s.fired=true;
+      if(s.anomaly==="rate_limited"){push("rate_limited",{model:s.model,wait:2600,lane:s.lane,until:S.run.t+2600});s.hold=2600}
+      else if(s.anomaly==="degraded"){const fb=S.models.find(m=>m.id!==s.model&&m.q>=85);push("degraded",{from:s.model,to:fb.id,lane:s.lane});s.model=fb.id}
+      else if(s.anomaly==="stalled"){push("stalled",{ms:6000,lane:s.lane,until:S.run.t+6000});s.hold=6000}
+      else{push("livelock",{n:3,lane:s.lane});s.hold=1200;s.p=Math.max(.2,s.p-.25)}
+    }
+    const before=s.p;
+    s.p=clamp(s.p+dt/s.dur,0,1);
+    if(before<.12&&s.p>=.12){
+      const t=tool(s.tool);
+      push("tool.start",{step:s.id,taint:s.taint});
+      if(needGate(s)){openGate(s);return}
+    }
+    if(s.p>.16&&s.p<.86){
+      s.acc=(s.acc||0)+dt;
+      if(s.acc>170){s.acc=0;const n=8+Math.floor(S.run.rand()*22);
+        push("text.delta",{step:s.id,n,p:s.p,txt:fragment(s,S.run.rand)});}
+    }
+    if(before<.9&&s.p>=.9){
+      const m=model(s.model)||S.models[0];
+      const usd=(m.in*s.tin+m.out*s.tout)/1e6*(1-(m.cache?m.cache*.5:0));
+      push("tool.result",{step:s.id,ms:Math.floor(s.dur*.7),tin:s.tin,tout:s.tout,usd});
+      push("usage",{usd,tin:s.tin,cache:Math.floor(62+S.run.rand()*34)});
+      if(s.write&&!S.mods.dry){const d=DIFFS[Math.floor(S.run.rand()*DIFFS.length)];
+        const art={file:d.file,hunks:JSON.parse(JSON.stringify(d.hunks))};
+        if(!v.artifacts.find(a=>a.file===art.file))push("artifact",{art});}
+    }
+    if(s.p>=1){push("step.finished",{step:s.id})}
+  }
+  // compaction
+  const lim=CTXLIMIT();
+  if(v.ctx/lim*100>=S.cfg.compact){
+    const before=v.ctx,after=Math.floor(v.ctx*.58);
+    push("compacted",{before,after,dropped:["scratch/старые ветки","web.fetch: дубли"," episodic: >20 мин"]});
+  }
+  // budget
+  if(v.cost>=S.cfg.budget&&!S.run.budgetHit){S.run.budgetHit=true;push("budget",{cost:v.cost,cap:S.cfg.budget});
+    openGate(null,{kind:"budget"});return}
+  // finish
+  if(steps.every(s=>s.phase==="done"||s.phase==="failed")){
+    const failed=steps.some(s=>s.phase==="failed");
+    finish(failed?"failed":"completed");
+  }
+}
+function fragment(s,rand){
+  const bank=["…сверяю контракты схемы ","…индекс покрывает фильтр по ts ","…нашёл расхождение в откате ","…проверяю курсорную пагинацию ",
+   "…собираю证据 из трёх файлов ","…план запроса использует новый индекс ","…отмечаю риск блокировки таблицы ","…тест миграции проходит ",
+   "…переношу правку в смежный модуль ","…фиксирую решение в журнале "];
+  return bank[Math.floor(rand()*bank.length)].replace("证据","свидетельства");
+}
+function finish(state){
+  push("run.finished",{state});
+  const a=agent(S.runAgent);
+  if(a){a.runs++;if(state==="completed")a.ok++;a.last=0;
+    a.cost=+( (a.cost*(a.runs-1)+S.view.cost)/a.runs ).toFixed(4);}
+  audit("run."+state,S.run.id+" · $"+fmt(S.view.cost));
+  blip(state==="completed"?"done":"bad");
+  toast(state==="completed"?"ok":"bad",state==="completed"?"Прогон завершён":"Прогон завершился с ошибкой",
+    S.run.id+" · "+mmss(S.view.t)+" · $"+fmt(S.view.cost));
+  archiveRun();save();renderAll();
+}
+/* gates */
+function openGate(step,extra){
+  const t=step?tool(step.tool):null;
+  const g=Object.assign({id:"g"+Math.random().toString(36).slice(2,6),step:step?step.id:null,tier:step?step.risk:4,
+    what:step?step.name:"Исчерпан бюджет прогона",tool:step?step.tool:"budget.raise",lane:step?step.lane:"—",
+    taint:step?step.taint:"derived",kind:step?"action":"budget",
+    blast:step?[t?t.eff:"read",step.taint==="web"?"источник: веб (недоверенный)":"источник: репозиторий",
+      step.write?"2 файла / 3 ханка":"без записи",step.risk>=4?"необратимо во внешней системе":"обратимо в песочнице"]:
+      ["расходы $"+fmt(S.view.cost)+" из $"+fmt(S.cfg.budget),"остановлено шагов: "+S.view.active],
+    reason:step?"Политика: риск tier "+step.risk+" ≥ порога "+gateTier()+" при автономии L"+S.cfg.autonomy:"Достигнут жёсткий лимит расходов",
+    file:step&&step.write?DIFFS[0]:null,at:Date.now()},extra||{});
+  S.view.state=g.kind==="budget"?"budget_blocked":"awaiting_approval";
+  push("gate.requested",{gate:g});
+  S.gate=g;renderGate();blip("gate");audit("gate.request",g.id+" · "+g.what);
+  if(step){const st=S.view.steps[step.id];if(st)st.phase="gate"}
+}
+function resolveGate(decision,scope){
+  const g=S.gate;if(!g)return;
+  push("gate.resolved",{gate:g.id,decision,scope});
+  audit("gate."+decision,g.id+" · скоуп "+scope);
+  if(decision==="allow"){
+    if(g.kind==="budget"){S.cfg.budget=+(S.cfg.budget*1.6).toFixed(1);syncCtl();S.run.budgetHit=false;S.view.state="working";
+      toast("warn","Лимит поднят","Новый бюджет $"+fmt(S.cfg.budget,1));}
+    else{const st=S.view.steps[g.step];if(st)st.phase="working";S.view.state="working"}
+    if(scope==="always"){const rule={id:uid("p"),on:true,txt:'permit(principal == Agent::"'+S.runAgent+'", action == Action::"'+g.tool+'", resource) when { resource.scope == "'+S.scope.name+'" };',note:"Создано из гейта "+g.id};
+      S.policies.push(rule);toast("ok","Правило создано",rule.txt.slice(0,60)+"…")}
+    blip("allow");
+  }else if(decision==="deny"){
+    if(g.step){push("step.failed",{step:g.step,why:"отклонено оператором"})}
+    S.view.artifacts.forEach(a=>push("compensation",{what:"откат черновика "+a.file}));
+    S.gate=null;closeModal();finish("rejected");return;
+  }else{ // shelve
+    S.shelved.push(Object.assign({},g,{until:Date.now()+120000}));
+    toast("warn","Гейт отложен","Возврат через 2 мин · прогон остановлен");
+  }
+  S.gate=null;closeModal();renderAll();save();
+}
+function renderGate(){
+  const g=S.gate;if(!g)return;
+  const files=g.file?`<div class="sep"></div><div class="lbl" style="margin-bottom:6px">Diff · превью последствий</div>${diffHTML({file:g.file.file,hunks:g.file.hunks},true)}`:"";
+  $("#mbox").className="mbox";
+  $("#mbox").innerHTML=`
+   <div class="mhd"><span class="dot warn"></span><h3 style="font-size:13px;font-weight:800">Требуется решение · ${esc(g.id)}</h3>
+     <span class="pill warn">tier ${g.tier}</span><span class="pill">${esc(g.lane)}</span>
+     ${g.taint==="web"?'<span class="taint">TAINT: WEB</span>':""}<div class="sp"></div><span class="dim mono">без таймаута</span></div>
+   <div class="mbd">
+     <div class="grid" style="grid-template-columns:1fr 1fr">
+       <div class="card"><div class="lbl">Что произойдёт</div><div style="font-size:14px;font-weight:700;margin:5px 0">${esc(g.what)}</div>
+         <div class="mono dim" style="font-size:11px">${esc(g.tool)}</div></div>
+       <div class="card"><div class="lbl">Радиус поражения</div><ul style="margin:6px 0 0 15px;font-size:11.5px;color:var(--muted)">
+         ${g.blast.map(b=>"<li>"+esc(b)+"</li>").join("")}</ul></div>
+     </div>
+     <div class="card" style="margin-top:9px;border-color:color-mix(in oklab,var(--amber) 35%,var(--line))">
+       <div class="lbl">Почему спрашиваю</div><div style="font-size:11.5px;margin-top:4px">${esc(g.reason)}</div></div>
+     ${files}
+     <div class="sep"></div>
+     <div class="row wrap">
+       <button class="btn pri" data-act="gateAllow" data-scope="once">Разрешить один раз</button>
+       <button class="btn" data-act="gateAllow" data-scope="run">На этот прогон</button>
+       <button class="btn" data-act="gateAllow" data-scope="resource">На этот ресурс</button>
+       <button class="btn ok" data-act="gateAllow" data-scope="always">Всегда → создаст правило</button>
+       <div class="sp"></div>
+       <button class="btn warn" data-act="gateShelve">Отложить 2 мин</button>
+       <button class="btn bad" data-act="gateDeny">Отклонить + компенсация</button>
+     </div>
+     <div class="dim" style="font-size:10.5px;margin-top:8px">Согласие со скоупом «всегда» генерирует правило политики и попадает в подписанный аудит. Таймер никогда не разрешает действие автоматически.</div>
+   </div>`;
+  openModal();
+}
+/* ----------------------------- AUDIT ----------------------------- */
+let chain="00000000";
+function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")}
+function audit(kind,txt){chain=h32(chain+kind+txt);S.audit.unshift({seq:S.audit.length+1,kind,txt,hash:chain,prev:chain,ts:new Date().toLocaleTimeString("ru-RU")});if(S.audit.length>200)S.audit.pop()}
+
+/* ----------------------------- TOASTS / UNDO ----------------------------- */
+function toast(kind,title,body,undo){
+  const id=uid("t");const t={id,kind,title,body,undo,at:Date.now(),life:undo?9000:5200};
+  S.toasts.push(t);if(S.toasts.length>3)S.toasts.shift();renderToasts();if(!undo)blip("tick");
+  setTimeout(()=>{S.toasts=S.toasts.filter(x=>x.id!==id);renderToasts()},t.life);
+}
+function renderToasts(){
+  $("#toasts").innerHTML=S.toasts.map(t=>`<div class="toast ${t.kind}"><div class="row"><b style="font-size:12px">${esc(t.title)}</b><div class="sp"></div>
+    ${t.undo?'<button class="btn sm" data-act="undo" data-id="'+t.id+'">Отменить</button>':""}
+    <button class="btn sm ico" data-act="toastX" data-id="${t.id}">✕</button></div>
+    <div class="dim" style="font-size:11px;margin-top:3px">${esc(t.body||"")}</div>
+    <div class="tp" style="width:100%;animation:tprog ${t.life}ms linear forwards"></div></div>`).join("");
+}
+const styleTP=document.createElement("style");styleTP.textContent="@keyframes tprog{to{width:0}}";document.head.appendChild(styleTP);
+function doUndo(id){
+  const t=S.toasts.find(x=>x.id===id);if(!t||!t.undo)return;
+  t.undo();S.toasts=S.toasts.filter(x=>x.id!==id);renderToasts();renderAll();toast("ok","Отменено","Действие откачено компенсацией");
+}
+
+/* ----------------------------- FILTER / SORT ----------------------------- */
+function visibleAgents(){
+  let list=S.agents.filter(a=>!a.deleted);
+  const f=S.f;
+  for(const k in f){const arr=f[k];if(arr&&arr.length)list=list.filter(a=>arr.includes(String(a[k])))}
+  if(S.q){const q=S.q.replace(/^[@>#:!]/,"");list=list.map(a=>({a,s:fz(q,a.name+" "+a.slug+" "+a.tags.join(" ")+" "+TOPO[a.topology])})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s).map(x=>x.a)}
+  const fr=a=>Math.max(1,20*Math.exp(-a.last/12));
+  const cmp={
+    relevance:(a,b)=>(S.q?0:fr(b)-fr(a)),
+    success:(a,b)=>wilson(b.ok,b.runs)-wilson(a.ok,a.runs),
+    cost:(a,b)=>b.cost-a.cost,
+    latency:(a,b)=>b.p95-a.p95,
+    risk:(a,b)=>b.risk-a.risk,
+    last:(a,b)=>a.last-b.last,
+    name:(a,b)=>a.name.localeCompare(b.name,"ru"),
+    manual:(a,b)=>S.order.indexOf(a.id)-S.order.indexOf(b.id)
+  }[S.sort]||(()=>0);
+  if(!S.q||S.sort!=="relevance")list=list.slice().sort(cmp);
+  return list;
+}
+function facetCount(k,v){return S.agents.filter(a=>!a.deleted&&String(a[k])===String(v)).length}
+
+/* ----------------------------- RENDER: RAIL / CTX ----------------------------- */
+const SECTIONS=[
+ ["console","Консоль","M4 6h16M4 12h10M4 18h7"],
+ ["fleet","Агенты","M12 3l7 4v10l-7 4-7-4V7z M12 12l7-4M12 12v9M12 12L5 8"],
+ ["topology","Топология","M5 7a2 2 0 104 0a2 2 0 10-4 0M15 5a2 2 0 104 0a2 2 0 10-4 0M15 17a2 2 0 104 0a2 2 0 10-4 0M9 7h6M7 9v6h8"],
+ ["tools","Инструменты","M14 4l6 6-3 3-6-6zM11 7L4 14v6h6l7-7"],
+ ["models","Модели","M4 17V9M9 17V5M14 17v-6M19 17v-9"],
+ ["memory","Память","M5 5h14v14H5zM9 9h6v6H9z"],
+ ["evolution","Эволюция","M4 19c6 0 6-14 16-14M4 19h4M16 5h4"],
+ ["traces","Трассы","M3 12h4l3-7 4 14 3-7h4"],
+ ["governance","Управление","M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z"],
+ ["settings","Настройки","M12 9a3 3 0 100 6a3 3 0 100-6M4 12h2M18 12h2M12 4v2M12 18v2M6 6l1.5 1.5M16.5 16.5L18 18M18 6l-1.5 1.5M7.5 16.5L6 18"]
+];
+function renderRail(){
+  $("#rail").innerHTML=SECTIONS.map(([id,name,path])=>
+    `<button class="rbtn ${S.section===id?"on":""}" data-act="nav" data-id="${id}" title="${name}">
+      <svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name.slice(0,7).toUpperCase()}</span></button>`).join("");
+}
+function renderCtx(){
+  const c=$("#ctx");const s=S.section;
+  if(s==="fleet"){
+    const axes=[["topology","Топология",TOPO],["autonomy","Автономия",Object.fromEntries(AUTN.map((n,i)=>[i,"L"+i+" "+n]))],
+      ["origin","Происхождение",ORIG],["adaptivity","Адаптивность",ADAPT],["persistence","Персистентность",PERS],
+      ["substrate","Среда",SUBS],["rights","Права",RIGHTS],["lifecycle","Жизненный цикл",LIFE]];
+    c.innerHTML=`<div class="hd"><span class="lbl">Представления</span><div class="sp"></div>
+      <button class="btn sm ico" data-act="saveView" title="Сохранить текущий срез">＋</button></div>
+      ${S.views.map(v=>`<div class="fval ${S.activeView===v.id?"on":""}" data-act="view" data-id="${v.id}">
+        <span>${v.sys?"◈":"◇"}</span><span>${esc(v.name)}</span>
+        ${v.sys?"":'<button class="btn sm ico" data-act="delView" data-id="'+v.id+'" style="height:17px;width:17px">✕</button>'}</div>`).join("")}
+      <div class="sep"></div>
+      <div class="row" style="margin-bottom:8px"><input placeholder="Поиск (fuzzy)" value="${esc(S.q)}" data-bind="q"><button class="btn sm ico" data-act="clearQ">✕</button></div>
+      ${axes.map(([k,label,dict])=>{
+        const vals=Object.keys(dict).filter(v=>facetCount(k,v)>0);
+        if(!vals.length)return"";
+        return `<div class="facet"><div class="lbl" style="margin-bottom:4px">${label}</div>
+        ${vals.map(v=>`<div class="fval ${(S.f[k]||[]).includes(String(v))?"on":""}" data-act="facet" data-k="${k}" data-v="${v}">
+          <span>${(S.f[k]||[]).includes(String(v))?"▣":"▢"}</span><span>${esc(dict[v])}</span><span class="n">${facetCount(k,v)}</span></div>`).join("")}</div>`}).join("")}
+      <button class="btn sm" data-act="clearF" style="width:100%">Сбросить фасеты</button>`;
+  } else if(s==="console"){
+    const list=S.agents.filter(a=>!a.deleted);
+    c.innerHTML=`<div class="hd"><span class="lbl">Агент прогона</span></div>
+      ${list.map(a=>`<div class="arow ${S.runAgent===a.id?"sel":""}" data-act="pickAgent" data-id="${a.id}" style="grid-template-columns:26px minmax(0,1fr);margin-bottom:5px">
+        <div class="glyph" style="color:${hue(a.topology.length)}">${a.name[0]}</div>
+        <div><div class="aname">${esc(a.name)}</div><div class="ameta"><span>${TOPO[a.topology]}</span><span>L${a.autonomy}</span><span>${fmt(wilson(a.ok,a.runs)*100,0)}%</span></div></div></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Модификаторы</div>
+      ${[["dry","dry-run · без побочных эффектов"],["shadow","shadow · вывод отбрасывается"],["pair","pair · пошаговое со-вождение"]].map(([k,l])=>
+        `<div class="row" style="justify-content:space-between;padding:4px 0"><label>${l}</label><div class="sw ${S.mods[k]?"on":""}" data-act="mod" data-k="${k}"><i></i></div></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Недавние прогоны</div>
+      ${S.runs.slice(0,6).map(r=>`<div class="fval" data-act="openRun" data-id="${r.id}"><span class="dot ${r.state==="completed"?"ok":"bad"}"></span>
+        <span class="mono">${r.id}</span><span class="n">$${fmt(r.cost)}</span></div>`).join("")||'<div class="dim" style="font-size:11px">Пока пусто</div>'}`;
+  } else if(s==="topology"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Команда прогона</span></div>
+      <div class="card"><div class="mono" style="font-size:11px">${esc(agent(S.runAgent).name)}</div>
+        <div class="dim" style="font-size:11px;margin-top:4px">${TOPO[agent(S.runAgent).topology]} · ${S.view?S.view.lanes.length:0} дорожек</div></div>
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Дорожки</div>
+      ${(S.view?S.view.lanes:[]).map((l,i)=>`<div class="fval" data-act="inspectLane" data-id="${esc(l)}"><span style="width:9px;height:9px;border-radius:3px;background:${hue(i)}"></span><span>${esc(l)}</span>
+        <span class="n">${(S.view.order.map(x=>S.view.steps[x]).filter(s=>s.lane===l&&s.phase==="done")).length}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Легенда</div>
+      <div class="dim" style="font-size:11px;line-height:1.7">Толщина ребра — поток сообщений.<br>Ореол — ожидание решения.<br>Кольцо — заполнение контекста.<br>Пунктир — недоверенный источник.<br>Перетаскивайте узлы; колесо — зум.</div>`;
+  } else if(s==="tools"){
+    c.innerHTML=`<div class="hd"><span class="lbl">MCP-серверы</span></div>
+      ${TOOLSERVERS.map(sv=>`<div class="fval" data-act="filterServer" data-id="${sv.id}"><span class="dot ${sv.trust==="signed"?"ok":sv.trust==="org"?"":"warn"}"></span>
+        <span class="mono">${sv.id}</span><span class="n">${sv.tools.length}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Класс эффекта</div>
+      ${["read","write","external","irreversible"].map(e=>`<div class="fval" data-act="filterEff" data-id="${e}"><span>▢</span><span>${e}</span>
+        <span class="n">${S.tools.filter(t=>t.eff===e).length}</span></div>`).join("")}
+      <div class="sep"></div><button class="btn sm" data-act="toolPreset" data-id="read" style="width:100%;margin-bottom:5px">Пресет: только чтение</button>
+      <button class="btn sm" data-act="toolPreset" data-id="code" style="width:100%;margin-bottom:5px">Пресет: правка кода</button>
+      <button class="btn sm" data-act="toolPreset" data-id="all" style="width:100%">Пресет: всё включено</button>`;
+  } else if(s==="models"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Провайдеры</span></div>
+      ${[...new Set(S.models.map(m=>m.prov))].map(p=>`<div class="fval"><span class="dot ok"></span><span>${p}</span><span class="n">${S.models.filter(m=>m.prov===p).length}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Цепочка fallback</div>
+      <div id="fbchain">${S.models.slice(0,5).map((m,i)=>`<div class="arow" draggable="true" data-fb="${m.id}" style="grid-template-columns:16px minmax(0,1fr) auto;margin-bottom:4px">
+        <span class="dim mono">${i+1}</span><span class="mono" style="font-size:10.5px">${m.id}</span>
+        <span class="pill ${m.q>92?"ok":""}">${m.q}</span></div>`).join("")}</div>
+      <div class="dim" style="font-size:10.5px;margin-top:6px">Перетащите, чтобы изменить порядок деградации.</div>`;
+  } else if(s==="memory"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Слои памяти</span></div>
+      ${["episodic","semantic","procedural"].map(k=>`<div class="fval"><span>◆</span><span>${k}</span><span class="n">${S.memory.filter(m=>m.kind===k).length}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Разбиение контекста</div>
+      ${ctxBreakdown().map((x,i)=>`<div style="margin-bottom:6px"><div class="row" style="font-size:10.5px"><span style="width:8px;height:8px;border-radius:2px;background:${hue(i)}"></span>
+        <span>${x.n}</span><div class="sp"></div><span class="mono dim">${(x.v/1000).toFixed(1)}k</span></div>
+        <div class="bar" style="margin-top:3px"><i style="width:${x.p}%;background:${hue(i)}"></i></div></div>`).join("")}`;
+  } else if(s==="evolution"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Обучаемые агенты</span></div>
+      ${S.agents.filter(a=>a.adaptivity!=="static"&&!a.deleted).map(a=>`<div class="fval" data-act="pickAgent" data-id="${a.id}">
+        <span class="dot ${a.lifecycle==="canary"?"warn":a.lifecycle==="shadow"?"":"ok"}"></span><span>${esc(a.name)}</span><span class="n">g${a.gen}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Конвейер промоушена</div>
+      ${["draft","offline-replay","shadow","canary 5→25→100%","GA"].map((x,i)=>`<div class="fval"><span class="mono dim">${i+1}</span><span>${x}</span></div>`).join("")}
+      <div class="sep"></div><div class="dim" style="font-size:10.5px;line-height:1.7">Гейт безопасности — non-inferiority на отдельном holdout. Ранняя остановка canary: SPRT / anytime-valid. Авто-откат по guardrail-trip, падению успеха, росту p95-цены и дрейфу κ судьи.</div>`;
+  } else if(s==="traces"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Прогоны</span><div class="sp"></div><span class="dim mono">${S.runs.length}</span></div>
+      ${S.runs.map(r=>`<div class="arow ${S.compare.includes(r.id)?"sel":""}" data-act="openRun" data-id="${r.id}" style="grid-template-columns:14px minmax(0,1fr) auto;margin-bottom:5px">
+        <span class="dot ${r.state==="completed"?"ok":"bad"}"></span>
+        <div><div class="mono" style="font-size:11px">${r.id} · ${esc(agent(r.agent)?agent(r.agent).name:r.agent)}</div>
+          <div class="ameta"><span>${mmss(r.t)}</span><span>$${fmt(r.cost)}</span><span>${r.done}/${r.steps}</span></div></div>
+        <button class="btn sm ico" data-act="cmp" data-id="${r.id}" title="В сравнение">⇄</button></div>`).join("")||'<div class="empty">Нет архивных прогонов</div>'}
+      <div class="sep"></div><button class="btn sm" data-act="doCompare" style="width:100%">Сравнить выбранные (${S.compare.length})</button>`;
+  } else if(s==="governance"){
+    c.innerHTML=`<div class="hd"><span class="lbl">Разделы</span></div>
+      ${[["Политики",S.policies.length],["Аудит",S.audit.length],["Гейты в ожидании",S.shelved.length],["Инциденты",S.agents.filter(a=>a.lifecycle==="quarantined").length]].map(([n,v])=>
+        `<div class="fval"><span>▪</span><span>${n}</span><span class="n">${v}</span></div>`).join("")}
+      <div class="sep"></div><div class="lbl" style="margin-bottom:6px">Красная команда</div>
+      <button class="btn bad sm" data-act="redteam" style="width:100%">Инъекция через веб-источник</button>
+      <div class="dim" style="font-size:10.5px;margin-top:7px;line-height:1.7">Проверяет, что недоверенные данные не управляют необратимым действием: метка происхождения → запрет политикой → гейт.</div>
+      <div class="sep"></div><button class="btn sm" data-act="verifyChain" style="width:100%">Проверить хеш-цепочку аудита</button>`;
+  } else {
+    c.innerHTML=`<div class="hd"><span class="lbl">Скоупы конфигурации</span></div>
+      ${["org","workspace","project","agent","run"].map((l,i)=>`<div class="fval ${S.scope.layer===l?"on":""}" data-act="layer" data-id="${l}">
+        <span class="mono dim">${i}</span><span>${l}</span>${i<2?'<span class="n">🔒</span>':""}</div>`).join("")}
+      <div class="sep"></div><div class="dim" style="font-size:10.5px;line-height:1.7">Каждое поле показывает итоговое значение и слой-источник. Заблокированные политикой поля недоступны для переопределения на нижних уровнях.</div>`;
+  }
+}
+function ctxBreakdown(){
+  const v=S.view||emptyView();const lim=CTXLIMIT();
+  const parts=[["system+policy",3200],["prompt/role",1800],["tools schema",4100],["memory blocks",6200],["RAG",Math.floor(lim*.06)],["history",Math.max(0,v.ctx-15300)],["output reserve",8000]];
+  const tot=parts.reduce((s,p)=>s+p[1],0)||1;
+  return parts.map(([n,v2])=>({n,v:v2,p:clamp(v2/tot*100,0,100)}));
+}
+
+/* ----------------------------- RENDER: CANVAS ----------------------------- */
+const dirty={stream:true,plan:true};
+let renderedMsgs=0;
+function renderCanvas(){
+  const c=$("#canvas");const s=S.section;
+  if(s==="console")c.innerHTML=consoleHTML();
+  else if(s==="fleet")c.innerHTML=fleetHTML();
+  else if(s==="topology")c.innerHTML=topoHTML();
+  else if(s==="tools")c.innerHTML=toolsHTML();
+  else if(s==="models")c.innerHTML=modelsHTML();
+  else if(s==="memory")c.innerHTML=memoryHTML();
+  else if(s==="evolution")c.innerHTML=evoHTML();
+  else if(s==="traces")c.innerHTML=tracesHTML();
+  else if(s==="governance")c.innerHTML=govHTML();
+  else c.innerHTML=settingsHTML();
+  renderedMsgs=0;dirty.stream=true;dirty.plan=true;
+  if(s==="console")updateStream(true);
+  if(s==="topology")wireTopo();
+  if(s==="fleet")wireDrag();
+  if(s==="models")wireFB();
+}
+/* --- console --- */
+function consoleHTML(){
+  const a=agent(S.runAgent);const v=S.view||emptyView();
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Консоль прогона</h3>
+    <span class="pill acc">${esc(a.name)}@${a.version}</span><span class="pill">${TOPO[a.topology]}</span>
+    <span class="pill ${a.lifecycle==="ga"?"ok":"warn"}">${LIFE[a.lifecycle]}</span>
+    <div class="sp"></div>
+    <button class="btn sm" data-act="fork" title="Форк из текущего чекпоинта с другой моделью">⑂ Форк</button>
+    <button class="btn sm" data-act="replay" title="Детерминированный повтор на записанных ответах">↻ Replay</button>
+    <button class="btn pri" data-act="start">▶ Запустить</button></div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="row"><input id="intentIn" value="${esc(S.intent)}" data-bind="intent" placeholder="Намерение оператора…" style="font-size:13px">
+      <span class="chip">${S.mods.dry?"dry-run":S.mods.shadow?"shadow":S.mods.pair?"pair":"live"}</span>
+      <span class="chip hide-s">модель <b>${esc(v.model||a.model)}</b></span></div>
+    <div class="row wrap" style="margin-top:7px">
+      <span class="lbl">Быстрые намерения</span>
+      ${["Проверить PR #482: миграция схемы, индекс и откат","Найти регрессию p95 в events-api за сутки","Подготовить план рефакторинга модуля billing"].map(x=>
+        `<button class="btn sm" data-act="intent" data-v="${esc(x)}">${esc(x.slice(0,34))}…</button>`).join("")}
+    </div></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)">
+    <div class="card" style="display:flex;flex-direction:column;min-height:330px">
+      <div class="hd"><span class="lbl">Поток событий</span><div class="sp"></div>
+        <span class="dim mono" id="msgCount">0</span>
+        <button class="btn sm ico" data-act="nav" data-id="traces" title="Открыть трассу">↗</button></div>
+      <div id="stream" class="stream" style="flex:1;overflow:auto;max-height:46vh"></div>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="hd"><span class="lbl">План · DAG / Гант</span><div class="sp"></div>
+        <span class="dim mono" id="planMeta"></span></div><div id="plan"></div></div>
+      <div class="card"><div class="hd"><span class="lbl">Артефакты и ревью ханков</span><div class="sp"></div>
+        <button class="btn sm" data-act="acceptAll">Принять все</button></div>
+        <div id="arts" style="max-height:30vh;overflow:auto"></div></div>
+    </div>
+  </div>`;
+}
+function updateStream(full){
+  const el=$("#stream");if(!el)return;const v=S.view||emptyView();
+  if(full){el.innerHTML="";renderedMsgs=0}
+  const msgs=v.msgs.slice(-160);
+  if(renderedMsgs>msgs.length||full){el.innerHTML="";renderedMsgs=0}
+  for(let i=renderedMsgs;i<msgs.length;i++){
+    const m=msgs[i];const d=document.createElement("div");
+    d.className="ev "+(m.k==="tool"?"tool":m.k==="gate"?"gate":m.k==="bad"?"bad":m.k==="ok"?"ok":m.k==="mag"?"mag":m.k==="vio"?"vio":"");
+    const ic={sys:"◈",step:"▸",text:"·",tool:"⚙",res:"✓",gate:"⚠",bad:"✕",ok:"✔",mag:"⇄",vio:"◇"}[m.k]||"·";
+    d.innerHTML=`<span class="t">${mmss(m.t)}</span><span class="i" style="color:${m.k==="bad"?"var(--badT)":m.k==="gate"?"var(--warnT)":m.k==="ok"?"var(--okT)":"var(--accT)"}">${ic}</span>
+      <span class="b ${m.k==="text"?"nar":""}">${esc(m.txt)}${m.taint&&m.taint!=="repo"&&m.taint!=="derived"?`<span class="taint">TAINT: ${m.taint.toUpperCase()}</span>`:""}</span>`;
+    el.appendChild(d);
+  }
+  renderedMsgs=msgs.length;
+  const mc=$("#msgCount");if(mc)mc.textContent=v.msgs.length+" evt";
+  if(S.live)el.scrollTop=el.scrollHeight;
+  updateArts();
+}
+function diffHTML(a,preview){
+  return `<div class="diff" style="margin-bottom:8px"><div class="fh"><span class="mono">${esc(a.file)}</span><div class="sp"></div>
+    <span class="dim">${a.hunks.length} ханка</span></div>
+    ${a.hunks.map((h,i)=>`<div class="${h.acc===false?"diff rej":""}" style="border:0">
+      <div class="ln ctx" style="font-weight:700;color:var(--muted)">${esc(h.h)}</div>
+      ${h.lines.map(([t,s])=>`<div class="ln ${t==="+"?"add":t==="-"?"del":"ctx"}">${t} ${esc(s)}</div>`).join("")}
+      ${preview?"":`<div class="row" style="padding:5px 8px"><span class="pill ${h.acc===true?"ok":h.acc===false?"bad":""}">${h.acc===true?"принят":h.acc===false?"отклонён":"на ревью"}</span>
+        <div class="sp"></div><button class="btn sm ok" data-act="hunk" data-f="${esc(a.file)}" data-i="${i}" data-v="1">Принять</button>
+        <button class="btn sm bad" data-act="hunk" data-f="${esc(a.file)}" data-i="${i}" data-v="0">Отклонить</button></div>`}
+    </div>`).join("")}</div>`;
+}
+function updateArts(){
+  const el=$("#arts");if(!el)return;const v=S.view||emptyView();
+  el.innerHTML=v.artifacts.length?v.artifacts.map(a=>diffHTML(a,false)).join(""):'<div class="empty">Артефакты появятся после шагов с записью</div>';
+}
+function planSVG(){
+  const v=S.view||emptyView();const ids=v.order;
+  if(!ids.length)return '<div class="empty">План появится при запуске</div>';
+  const steps=ids.map(i=>v.steps[i]);
+  const lanes=v.lanes;const W=520,rowH=26,padL=104,padT=16;
+  const H=padT+lanes.length*rowH+18;
+  const ends=steps.map(s=>(s.start!=null?s.start:v.t)+s.dur);
+  const total=Math.max(v.t,...ends,1);
+  const X=t=>padL+(t/total)*(W-padL-12);
+  // critical path (longest chain by dur)
+  const depth={},dur={};
+  steps.forEach(s=>{depth[s.id]=s.deps.length?Math.max(...s.deps.map(d=>depth[d]+1||1)):0});
+  const crit=new Set();let last=steps.slice().sort((a,b)=>(b.start||0)+b.dur-((a.start||0)+a.dur))[0];
+  while(last){crit.add(last.id);last=steps.find(s=>last.deps.includes(s.id))}
+  let g="";
+  if(S.cfg.grid)for(let i=0;i<=5;i++){const x=padL+i*(W-padL-12)/5;g+=`<line x1="${x}" y1="${padT-6}" x2="${x}" y2="${H-10}" class="gl"/>`}
+  lanes.forEach((l,i)=>{const y=padT+i*rowH;
+    g+=`<text x="6" y="${y+13}" font-size="9" fill="${hue(i)}">${esc(l.slice(0,13))}</text>`;
+    g+=`<line x1="${padL}" y1="${y+18}" x2="${W-12}" y2="${y+18}" stroke="${cssv("--line2")}" stroke-width="1"/>`});
+  steps.forEach(s=>{
+    const li=lanes.indexOf(s.lane);const y=padT+li*rowH+3;
+    const st=s.start!=null?s.start:v.t;const x=X(st),w=Math.max(3,X(st+s.dur)-x);
+    const col=hue(li);
+    const fill=s.phase==="done"?col:s.phase==="failed"?cssv("--red"):s.phase==="gate"?cssv("--amber"):col;
+    const op=s.phase==="queued"?.18:s.phase==="done"?.42:.28;
+    g+=`<rect x="${x}" y="${y}" width="${w}" height="13" rx="4" fill="${fill}" opacity="${op}" stroke="${crit.has(s.id)?cssv("--acc"):"none"}" stroke-width="${crit.has(s.id)?1.2:0}"/>`;
+    g+=`<rect x="${x}" y="${y}" width="${w*clamp(s.p,0,1)}" height="13" rx="4" fill="${fill}" opacity=".85"/>`;
+    if(s.phase==="gate")g+=`<circle cx="${x+w+6}" cy="${y+6.5}" r="4" fill="${cssv("--amber")}"><animate attributeName="opacity" values="1;.3;1" dur="1.1s" repeatCount="indefinite"/></circle>`;
+    g+=`<text x="${x+4}" y="${y+10}" font-size="8.5" fill="${cssv("--bg")}" font-weight="700">${esc(s.name.slice(0,Math.max(4,Math.floor(w/5.2))))}</text>`;
+    s.deps.forEach(d=>{const p=v.steps[d];if(!p)return;const pl=lanes.indexOf(p.lane);
+      const x1=X((p.start!=null?p.start:0)+p.dur),y1=padT+pl*rowH+9.5;
+      g+=`<path d="M${x1} ${y1} C ${x1+10} ${y1}, ${x-10} ${y+6.5}, ${x} ${y+6.5}" fill="none" stroke="${cssv("--line")}" stroke-width="1"/>`});
+  });
+  g+=`<line x1="${X(v.t)}" y1="${padT-8}" x2="${X(v.t)}" y2="${H-10}" stroke="${cssv("--acc")}" stroke-width="1.4"/>`;
+  g+=`<text x="${X(v.t)+3}" y="${padT-10}" font-size="8" fill="${cssv("--acc")}">now</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" style="height:${H}px">${g}</svg>`;
+}
+/* --- fleet --- */
+function fleetHTML(){
+  const list=visibleAgents();
+  const groups=S.group==="none"?[["",list]]:Object.entries(list.reduce((m,a)=>{const k=S.group==="topology"?TOPO[a.topology]:S.group==="lifecycle"?LIFE[a.lifecycle]:ADAPT[a.adaptivity];(m[k]=m[k]||[]).push(a);return m},{}));
+  const sortNames={relevance:"Релевантность (frecency)",success:"Успех · нижняя граница Уилсона",cost:"Цена/задача",latency:"p95 задержка",risk:"Риск ↓",last:"Давность",name:"Имя",manual:"Мой порядок"};
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Реестр агентов</h3>
+    <span class="pill">${list.length} из ${S.agents.filter(a=>!a.deleted).length}</span><div class="sp"></div>
+    <button class="btn sm" data-act="newAgent">＋ Создать</button>
+    <button class="btn sm" data-act="exportFleet">⇩ Экспорт</button></div>
+  <div class="card" style="margin-bottom:9px"><div class="row wrap">
+    <input placeholder="Поиск: имя, тег, топология…" value="${esc(S.q)}" data-bind="q" style="max-width:250px">
+    <select data-bind="sort" style="width:210px">${Object.entries(sortNames).map(([k,v])=>`<option value="${k}" ${S.sort===k?"selected":""}>${v}</option>`).join("")}</select>
+    <button class="btn sm ico" data-act="whySort" title="Почему такой порядок">?</button>
+    <select data-bind="group" style="width:150px"><option value="none">Без группировки</option><option value="topology" ${S.group==="topology"?"selected":""}>По топологии</option>
+      <option value="lifecycle" ${S.group==="lifecycle"?"selected":""}>По стадии ЖЦ</option><option value="adaptivity" ${S.group==="adaptivity"?"selected":""}>По адаптивности</option></select>
+    <div class="seg" style="width:170px"><button data-act="density" data-v="comfortable" class="${S.density==="comfortable"?"on":""}>Свободно</button>
+      <button data-act="density" data-v="compact" class="${S.density==="compact"?"on":""}>Плотно</button></div>
+    <div class="sp"></div>
+    <label class="row" style="gap:5px"><input type="checkbox" data-act="selAll" ${S.sel.size&&S.sel.size===list.length?"checked":""}> все</label>
+  </div>
+  ${S.sel.size?`<div class="row wrap" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line2)">
+    <span class="pill acc">Выбрано: ${S.sel.size}</span>
+    <button class="btn sm" data-act="bulk" data-v="aut">Автономия L2</button>
+    <button class="btn sm warn" data-act="bulk" data-v="quar">В карантин</button>
+    <button class="btn sm" data-act="bulk" data-v="export">Экспорт спеков</button>
+    <button class="btn sm bad" data-act="bulk" data-v="del">Удалить</button>
+    <div class="sp"></div><button class="btn sm" data-act="selNone">Снять выделение</button></div>`:""}
+  </div>
+  ${groups.map(([gname,items])=>`${gname?`<div class="lbl" style="margin:10px 0 6px">${esc(gname)} · ${items.length}</div>`:""}
+    <div class="grid" style="gap:${S.density==="compact"?"4px":"7px"}">
+    ${items.map(a=>{
+      const w=wilson(a.ok,a.runs);const idx=S.agents.indexOf(a);
+      return `<div class="arow ${S.sel.has(a.id)?"sel":""}" draggable="true" data-aid="${a.id}" data-act="inspect" data-type="agent" data-id="${a.id}" style="padding:${S.density==="compact"?"5px 8px":"8px 9px"}">
+        <input type="checkbox" data-act="selOne" data-id="${a.id}" ${S.sel.has(a.id)?"checked":""} onclick="event.stopPropagation()">
+        <div class="glyph" style="color:${hue(idx)};border-color:${hue(idx)}44">${a.name[0]}</div>
+        <div><div class="aname">${esc(a.name)} <span class="dim mono" style="font-weight:500;font-size:10px">@${a.version}+${a.hash}</span>
+          <span class="pill ${a.lifecycle==="ga"?"ok":a.lifecycle==="quarantined"?"bad":a.lifecycle==="deprecated"?"":"warn"}">${LIFE[a.lifecycle]}</span>
+          ${a.signed?'<span class="pill ok" title="Подписано · SLSA-профиль">✓sig</span>':'<span class="pill warn" title="Без подписи — только песочница">⚠unsigned</span>'}
+          ${a.canary?`<span class="pill mag">canary ${a.canary}%</span>`:""}</div>
+          <div class="ameta"><span>${TOPO[a.topology]}</span><span>L${a.autonomy}</span><span>${RIGHTS[a.rights]}</span><span>${SUBS[a.substrate]}</span>
+            <span style="color:var(--okT)">${fmt(w*100,0)}% [${fmt(wilson(a.ok,a.runs,1.64)*100,0)}–${fmt(Math.min(1,(a.ok/a.runs)+.03)*100,0)}]</span>
+            <span>$${fmt(a.cost,3)}/задача</span><span>p95 ${a.p95}с</span></div></div>
+        <div class="row" style="gap:4px">
+          <button class="btn sm ico" data-act="runAgent" data-id="${a.id}" title="Запустить">▶</button>
+          <button class="btn sm ico" data-act="editAgent" data-id="${a.id}" title="Изменить">✎</button>
+          <button class="btn sm ico" data-act="forkAgent" data-id="${a.id}" title="Форк">⑂</button>
+          <button class="btn sm ico bad" data-act="delAgent" data-id="${a.id}" title="Удалить">🗑</button>
+        </div></div>`}).join("")}</div>`).join("")||'<div class="empty">Ничего не найдено — сбросьте фасеты или запрос</div>'}`;
+}
+/* --- topology --- */
+function topoHTML(){
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Топология команды</h3>
+    <span class="pill acc">${TOPO[agent(S.runAgent).topology]}</span><div class="sp"></div>
+    <button class="btn sm" data-act="topoReset">Сбросить раскладку</button>
+    <button class="btn sm" data-act="exportSVG">⇩ SVG</button></div>
+    <div class="card" style="padding:0;overflow:hidden"><svg id="topo" class="topo" viewBox="0 0 900 460"></svg></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:10px">
+      ${[["Сообщений/с",S.view?fmt(S.view.msgs.length/Math.max(1,S.view.t/1000),2):"0"],["Активных узлов",S.view?S.view.active:0],
+         ["Ожидают решения",S.view?S.view.gates.filter(g=>!g.resolved).length:0],["Хопов лимит",agent(S.runAgent).limits.maxHops],
+         ["Глубина рекурсии",agent(S.runAgent).limits.depth],["Квота DRF","честное деление"]].map(([k,v])=>
+        `<div class="card"><div class="lbl">${k}</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--accT);margin-top:3px">${v}</div></div>`).join("")}
+    </div>
+    <div class="card" style="margin-top:10px"><div class="lbl" style="margin-bottom:6px">Передача контекста (handoff diff)</div>
+      <div style="max-height:150px;overflow:auto">${(S.view?S.view.msgs.filter(m=>m.k==="mag"):[]).map(m=>
+        `<div class="ev mag"><span class="t">${mmss(m.t)}</span><span class="i">⇄</span><span class="b">${esc(m.txt)}</span></div>`).join("")||'<div class="dim" style="font-size:11px">Передач пока не было</div>'}</div></div>`;
+}
+function topoNodes(){
+  const v=S.view||emptyView();const a=agent(S.runAgent);
+  const lanes=v.lanes.length?v.lanes:[a.name];
+  return lanes.map((l,i)=>{
+    const steps=v.order.map(x=>v.steps[x]).filter(s=>s.lane===l);
+    const act=steps.some(s=>s.phase==="working"||s.phase==="tool");
+    const gate=steps.some(s=>s.phase==="gate");
+    const done=steps.filter(s=>s.phase==="done").length;
+    return{id:l,label:l,i,act,gate,done,total:steps.length,
+      x:S.topoPos[l]?S.topoPos[l].x:140+ (i%3)*260 + (i>2?90:0),
+      y:S.topoPos[l]?S.topoPos[l].y:90+Math.floor(i/3)*150+(i%2)*36};
+  });
+}
+function drawTopo(){
+  const svg=$("#topo");if(!svg)return;
+  const ns=topoNodes();const v=S.view||emptyView();
+  const edges=[];for(let i=0;i<ns.length;i++)for(let j=0;j<ns.length;j++){if(i===j)continue;
+    const from=v.order.map(x=>v.steps[x]).filter(s=>s.lane===ns[i].id),to=v.order.map(x=>v.steps[x]).filter(s=>s.lane===ns[j].id);
+    if(to.some(t=>t.deps.some(d=>v.steps[d]&&v.steps[d].lane===ns[i].id)))edges.push([i,j]);}
+  if(!edges.length&&ns.length>1)for(let i=0;i<ns.length-1;i++)edges.push([i,i+1]);
+  const z=S.cfg.zoom;
+  let g=`<defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7z" fill="${cssv("--line")}"/></marker></defs>`;
+  if(S.cfg.grid){for(let x=0;x<900;x+=45)g+=`<line x1="${x}" y1="0" x2="${x}" y2="460" stroke="${cssv("--line2")}" stroke-width=".5" opacity=".55"/>`;
+    for(let y=0;y<460;y+=45)g+=`<line x1="0" y1="${y}" x2="900" y2="${y}" stroke="${cssv("--line2")}" stroke-width=".5" opacity=".55"/>`}
+  edges.forEach(([i,j],k)=>{const A=ns[i],B=ns[j];const rate=1+((i+j)%3);
+    g+=`<path id="e${k}" d="M${A.x} ${A.y} Q ${(A.x+B.x)/2} ${(A.y+B.y)/2-40} ${B.x} ${B.y}" fill="none" stroke="${cssv("--line")}" stroke-width="${rate}" marker-end="url(#ar)" opacity=".85"/>`;
+    if(S.cfg.packets&&(A.act||B.act)&&S.cfg.quality!=="low"){
+      const dur=(2.2-k*.15)/Math.max(.3,S.cfg.speed);
+      g+=`<circle r="3.2" fill="${hue(i)}"><animateMotion dur="${dur}s" repeatCount="indefinite"><mpath href="#e${k}"/></animateMotion></circle>`}
+  });
+  ns.forEach((n,i)=>{
+    const col=hue(i);const r=z===0?26:z===1?32:38;
+    if(n.gate)g+=`<circle cx="${n.x}" cy="${n.y}" r="${r+10}" fill="none" stroke="${cssv("--amber")}" stroke-width="2" opacity=".8"><animate attributeName="r" values="${r+8};${r+15};${r+8}" dur="1.4s" repeatCount="indefinite"/></circle>`;
+    g+=`<g class="tnode" data-node="${esc(n.id)}">
+      <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${cssv("--surf2")}" stroke="${col}" stroke-width="${n.act?2.4:1.2}" opacity="${n.act?1:.82}"/>
+      <circle cx="${n.x}" cy="${n.y}" r="${r-5}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="${(n.total?n.done/n.total:0)*2*Math.PI*(r-5)} 999" transform="rotate(-90 ${n.x} ${n.y})" opacity=".9"/>
+      <text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="${z===0?9:11}" font-weight="700">${esc(z===0?n.label.slice(0,3):n.label.slice(0,14))}</text>`;
+    if(z>=1)g+=`<text x="${n.x}" y="${n.y+r+14}" text-anchor="middle" font-size="9" fill="${cssv("--muted")}">${n.done}/${n.total} · ${n.gate?"ждёт":n.act?"работает":"простой"}</text>`;
+    if(z===2){const st=v.order.map(x=>v.steps[x]).filter(s=>s.lane===n.id&&s.phase!=="queued").slice(-1)[0];
+      if(st)g+=`<text x="${n.x}" y="${n.y+r+27}" text-anchor="middle" font-size="8.5" fill="${col}">${esc(st.tool)} ${(st.p*100).toFixed(0)}%</text>`}
+    g+=`</g>`;
+  });
+  svg.innerHTML=g;
+}
+function wireTopo(){
+  const svg=$("#topo");if(!svg)return;drawTopo();
+  let drag=null;
+  svg.onpointerdown=e=>{const g=e.target.closest("[data-node]");if(!g)return;
+    const id=g.dataset.node;const p=svgPoint(svg,e);drag={id,dx:p.x-(S.topoPos[id]?S.topoPos[id].x:topoNodes().find(n=>n.id===id).x),dy:p.y-(S.topoPos[id]?S.topoPos[id].y:topoNodes().find(n=>n.id===id).y)};
+    svg.setPointerCapture(e.pointerId);e.preventDefault()};
+  svg.onpointermove=e=>{if(!drag)return;const p=svgPoint(svg,e);S.topoPos[drag.id]={x:clamp(p.x-drag.dx,40,860),y:clamp(p.y-drag.dy,40,420)};drawTopo()};
+  svg.onpointerup=e=>{if(drag){drag=null;try{svg.releasePointerCapture(e.pointerId)}catch(_){}}};
+  svg.onwheel=e=>{e.preventDefault();S.cfg.zoom=clamp(S.cfg.zoom+(e.deltaY<0?1:-1),0,2);syncCtl();drawTopo()};
+}
+function svgPoint(svg,e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*900,y:(e.clientY-r.top)/r.height*460}}
+/* --- tools --- */
+function toolsHTML(){
+  const q=(S.toolQ||"").toLowerCase();const eff=S.toolEff||null;const sv=S.toolSv||null;
+  let list=S.tools.filter(t=>(!q||t.n.includes(q)||t.server.includes(q))&&(!eff||t.eff===eff)&&(!sv||t.server===sv));
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Инструменты</h3><span class="pill">${list.length}</span>
+    <div class="sp"></div><input placeholder="Поиск инструмента" data-bind="toolQ" value="${esc(S.toolQ||"")}" style="max-width:220px">
+    <button class="btn sm" data-act="clearToolF">Сброс</button></div>
+  <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table><thead><tr>
+    <th>вкл</th><th>инструмент</th><th>сервер</th><th>эффект</th><th>происхождение</th><th>идемп.</th><th>p95</th><th>цена</th><th>скоуп</th></tr></thead><tbody>
+    ${list.map(t=>`<tr data-act="inspect" data-type="tool" data-id="${t.n}" style="cursor:pointer">
+      <td><div class="sw ${t.on?"on":""}" data-act="toolToggle" data-id="${t.n}" style="transform:scale(.85)"><i></i></div></td>
+      <td class="mono" style="font-weight:700">${t.n}</td><td class="mono dim">${t.server}</td>
+      <td><span class="pill ${t.eff==="irreversible"?"bad":t.eff==="external"?"warn":t.eff==="write"?"vio":"ok"}">${t.eff}</span></td>
+      <td>${t.taint==="web"?'<span class="taint">WEB</span>':`<span class="dim mono">${t.taint}</span>`}</td>
+      <td>${t.idem?"✓":"—"}</td><td class="mono">${t.p95}с</td><td class="mono">$${fmt(t.cost,4)}</td>
+      <td class="mono dim">${t.scope}</td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="card" style="margin-top:10px"><div class="lbl" style="margin-bottom:5px">Правило происхождения</div>
+    <div style="font-size:11.5px;color:var(--muted)">Данные с меткой <span class="taint">WEB</span> не могут управлять действием класса <b>irreversible</b>: поток «недоверенный источник → необратимый инструмент» блокируется политикой p5 до вызова модели. Это не инструкция в промпте, а граница исполнения.</div></div>`;
+}
+/* --- models --- */
+function modelsHTML(){
+  const v=S.view||emptyView();
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Модели и маршрутизация</h3><div class="sp"></div>
+    <span class="pill acc">λ цена ${fmt(lambdaCost(),2)}</span><span class="pill">μ задержка ${fmt(muLat(),2)}</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
+    ${S.models.map((m,i)=>`<div class="card ${v.model===m.id?"hi":""}" data-act="inspect" data-type="model" data-id="${m.id}" style="cursor:pointer">
+      <div class="row"><span style="width:9px;height:9px;border-radius:3px;background:${hue(i)}"></span>
+        <b class="mono" style="font-size:12px">${m.id}</b><div class="sp"></div>${v.model===m.id?'<span class="pill acc">в работе</span>':""}</div>
+      <div class="dim mono" style="font-size:10px;margin:4px 0">${m.prov} · ${(m.ctx/1000)}k ctx · ${m.res} · reason:${m.reason}</div>
+      <div class="row wrap" style="gap:4px;margin:5px 0">
+        <span class="pill">in $${m.in}</span><span class="pill">out $${m.out}</span><span class="pill ok">q${m.q}</span><span class="pill">p95 ${m.p95}с</span></div>
+      ${sparkSVG(m.health,hue(i),200,26)}
+      <div class="row" style="margin-top:6px"><span class="dim" style="font-size:10px">успех ${fmt(m.ok/(m.ok+m.fail)*100,1)}%</span><div class="sp"></div>
+        <button class="btn sm" data-act="bindModel" data-id="${m.id}">Привязать</button></div>
+    </div>`).join("")}</div>
+  <div class="card" style="margin-top:10px"><div class="hd"><span class="lbl">Три слоя маршрутизации</span><div class="sp"></div>
+    <button class="btn sm" data-act="nav" data-id="settings">Настроить веса</button></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+      ${[["1 · Жёсткие правила","Резидентность, модальность, минимальный контекст. Отсекают недопустимое до всякой оптимизации.","--acc"],
+         ["2 · Граница Парето","quality × cost × latency: доминированные варианты исключаются, остаются недоминируемые.","--magenta"],
+         ["3 · Контекстный бандит","Томпсон-сэмплинг по Beta(успех, провал) с наградой success − λ·cost − μ·latency.","--green"]].map(([t,d,c])=>
+        `<div class="card" style="border-color:color-mix(in oklab,${c} 35%,var(--line))"><b style="font-size:11.5px;color:color-mix(in oklab,${c} 76%,var(--txt))">${t}</b>
+          <div class="dim" style="font-size:11px;margin-top:4px">${d}</div></div>`).join("")}</div>
+    <div class="sep"></div><div class="lbl" style="margin-bottom:5px">Почему выбрана текущая модель</div>
+    <div class="mono" style="font-size:11px;color:var(--muted);line-height:1.8">${(S.view&&Object.values(S.view.why)[0]||["Запустите прогон, чтобы увидеть объяснение выбора"]).map(x=>"› "+esc(x)).join("<br>")}</div></div>`;
+}
+function sparkSVG(data,col,w=64,h=18){
+  const mn=Math.min(...data),mx=Math.max(...data),r=mx-mn||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*w},${h-2-((v-mn)/r)*(h-4)}`).join(" ");
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.4"/></svg>`;
+}
+/* --- memory --- */
+function memoryHTML(){
+  const v=S.view||emptyView();const lim=CTXLIMIT();const pct=clamp(v.ctx/lim*100,0,100);
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Память и контекст</h3><div class="sp"></div>
+    <span class="pill ${pct>S.cfg.compact?"warn":"acc"}">${fmt(pct,1)}% окна</span><span class="pill">${(lim/1000)}k</span></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1fr) 260px">
+    <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>блок</th><th>слой</th><th>токены</th><th>TTL</th><th>запись</th><th>источник</th><th></th></tr></thead><tbody>
+      ${S.memory.map(m=>`<tr><td class="mono" style="font-weight:700">${esc(m.name)} ${m.pin?'<span class="pill acc">pin</span>':""}</td>
+        <td><span class="pill ${m.kind==="episodic"?"vio":m.kind==="semantic"?"":"ok"}">${m.kind}</span></td>
+        <td class="mono">${m.tok.toLocaleString("ru")}</td><td class="dim mono">${m.ttl}</td>
+        <td><span class="pill ${m.writes==="gated"?"warn":"ok"}">${m.writes}</span></td><td class="dim mono">${esc(m.src)}</td>
+        <td><div class="row" style="gap:3px"><button class="btn sm ico" data-act="memPin" data-id="${m.id}" title="Закрепить">📌</button>
+          <button class="btn sm ico bad" data-act="memForget" data-id="${m.id}" title="Забыть (с отменой)">✕</button></div></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="card"><div class="lbl" style="margin-bottom:8px">Топливо контекста</div>
+      <svg viewBox="0 0 120 120" class="chart" style="height:130px">
+        <circle cx="60" cy="60" r="48" fill="none" stroke="${cssv("--line2")}" stroke-width="11"/>
+        <circle cx="60" cy="60" r="48" fill="none" stroke="${pct>S.cfg.compact?cssv("--amber"):cssv("--acc")}" stroke-width="11" stroke-linecap="round"
+          stroke-dasharray="${pct/100*301.6} 301.6" transform="rotate(-90 60 60)"/>
+        <line x1="60" y1="8" x2="60" y2="20" stroke="${cssv("--magenta")}" stroke-width="2" transform="rotate(${S.cfg.compact/100*360} 60 60)"/>
+        <text x="60" y="58" text-anchor="middle" font-size="21" font-weight="800" fill="${cssv("--txt")}">${fmt(pct,0)}%</text>
+        <text x="60" y="74" text-anchor="middle" font-size="8">порог ${S.cfg.compact}%</text></svg>
+      <div class="dim" style="font-size:10.5px;margin-top:6px">Метка — порог компакции. При пересечении выбрасываются низкоприоритетные слои, событие фиксируется в журнале.</div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+    <div class="card"><div class="lbl" style="margin-bottom:6px">Провенанс извлечения</div>
+      ${[["repo-index · chunk 41","→ шаг «Схема и миграции»",92],["temporal-kg · факт #8812","→ шаг «Индексы»",87],["skill-library · migrate-safe","→ шаг «Свод и правки»",78]].map(([a,b,c],i)=>
+        `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line2)"><span style="width:8px;height:8px;border-radius:2px;background:${hue(i)}"></span>
+          <div style="flex:1"><div class="mono" style="font-size:11px">${a}</div><div class="dim" style="font-size:10px">${b}</div></div>
+          <span class="pill">${c}%</span></div>`).join("")}</div>
+    <div class="card"><div class="lbl" style="margin-bottom:6px">Выброшено компакцией</div>
+      ${(v.dropped.length?v.dropped:["Пока ничего не выброшено"]).map(d=>`<div class="ev vio"><span class="t">—</span><span class="i">◇</span><span class="b">${esc(d)}</span></div>`).join("")}
+      <div class="sep"></div><button class="btn sm" data-act="memRestore">Откатить последнюю компакцию</button></div>
+  </div>`;
+}
+/* --- evolution --- */
+function evoHTML(){
+  const pts=S.ledger.map((l,i)=>({x:l.cost,y:91+l.d*100,i,l}));
+  const front=pts.filter(p=>!pts.some(q=>q.x<=p.x&&q.y>=p.y&&(q.x<p.x||q.y>p.y)));
+  const W=520,H=210,pl=44,pb=28;
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  const x0=Math.min(...xs)*.85,x1=Math.max(...xs)*1.08,y0=Math.min(...ys)-1,y1=Math.max(...ys)+1;
+  const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-14),Y=v=>H-pb-(v-y0)/(y1-y0)*(H-pb-14);
+  const shapes=["circle","rect","tri","diamond"];
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Эволюция и промоушен</h3><div class="sp"></div>
+    <span class="pill mag">поколений: ${S.ledger.length}</span></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="card"><div class="hd"><span class="lbl">Граница Парето · качество × цена</span><div class="sp"></div>
+      <span class="dim" style="font-size:10px">форма дублирует цвет</span></div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}" style="height:210px">
+        <line x1="${pl}" y1="${H-pb}" x2="${W-10}" y2="${H-pb}" class="ax"/><line x1="${pl}" y1="10" x2="${pl}" y2="${H-pb}" class="ax"/>
+        ${[0,1,2,3].map(i=>`<line x1="${pl}" y1="${14+i*45}" x2="${W-10}" y2="${14+i*45}" class="gl"/>`).join("")}
+        <polyline points="${front.sort((a,b)=>a.x-b.x).map(p=>X(p.x)+","+Y(p.y)).join(" ")}" fill="none" stroke="${cssv("--acc")}" stroke-width="1.4" stroke-dasharray="4 3"/>
+        ${pts.map(p=>{const c=hue(p.i);const sh=shapes[p.i%4];const x=X(p.x),y=Y(p.y);
+          const el=sh==="circle"?`<circle cx="${x}" cy="${y}" r="6" fill="${c}" opacity=".85"/>`:
+            sh==="rect"?`<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="${c}" opacity=".85"/>`:
+            sh==="tri"?`<path d="M${x} ${y-6} L${x+6} ${y+5} L${x-6} ${y+5}z" fill="${c}" opacity=".85"/>`:
+            `<path d="M${x} ${y-6} L${x+6} ${y} L${x} ${y+6} L${x-6} ${y}z" fill="${c}" opacity=".85"/>`;
+          return `<g data-act="pareto" data-i="${p.i}" style="cursor:pointer">${el}<text x="${x+9}" y="${y+3}" font-size="8">g${p.l.gen}</text></g>`}).join("")}
+        <text x="${W-10}" y="${H-8}" font-size="9" text-anchor="end">цена/задача →</text>
+        <text x="8" y="16" font-size="9">качество</text></svg></div>
+    <div class="card"><div class="lbl" style="margin-bottom:7px">Конвейер продвижения</div>
+      ${["draft","offline-replay","shadow","canary","GA"].map((st,i)=>{
+        const n=S.ledger.filter(l=>l.stage===(st==="canary"?"canary":st==="GA"?"ga":st)).length;
+        return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line2)">
+          <span class="mono dim">${i+1}</span><b style="font-size:11.5px;flex:1">${st}</b>
+          <div class="bar" style="width:90px"><i style="width:${clamp(n*34,4,100)}%;background:${hue(i)}"></i></div><span class="pill">${n}</span></div>`}).join("")}
+      <div class="sep"></div>
+      <div class="lbl" style="margin-bottom:5px">Canary агента «Рой рефакторинга»</div>
+      <div class="row"><input type="range" min="0" max="100" step="5" value="${agent("refactor").canary}" data-bind="canary"><b class="mono" style="color:var(--magT)">${agent("refactor").canary}%</b></div>
+      <div class="dim" style="font-size:10.5px;margin-top:6px">Доля вызовов, уходящих на новое поколение. Ранняя остановка — SPRT; авто-откат по guardrail-trip и падению успеха ниже границы non-inferiority.</div></div>
+  </div>
+  <div class="card" style="margin-top:10px;padding:0;overflow:auto;max-height:44vh"><table><thead><tr>
+    <th>пок.</th><th>агент</th><th>мутация</th><th>обоснование</th><th>Δeval ± CI</th><th>цена</th><th>датасет</th><th>стадия</th><th>подпись</th><th></th></tr></thead><tbody>
+    ${S.ledger.map((l,i)=>`<tr><td class="mono" style="color:${hue(i)};font-weight:700">g${l.gen}</td><td>${esc(agent(l.agent)?agent(l.agent).name:l.agent)}</td>
+      <td><span class="pill ${l.mut==="self-code"?"mag":l.mut==="topology"?"vio":""}">${l.mut}</span></td>
+      <td style="max-width:260px">${esc(l.why)}</td>
+      <td class="mono" style="color:${l.d>0?"var(--okT)":"var(--badT)"}">${l.d>0?"+":""}${fmt(l.d*100,1)} ±${fmt(l.ci*100,1)}</td>
+      <td class="mono">$${fmt(l.cost,3)}</td><td class="mono dim">${l.ds}</td>
+      <td><span class="pill ${l.stage==="ga"?"ok":l.stage==="rolled_back"?"bad":"warn"}">${l.stage}${l.pct&&l.stage==="canary"?" "+l.pct+"%":""}</span></td>
+      <td class="mono dim">${l.sig}</td>
+      <td><div class="row" style="gap:3px">
+        <button class="btn sm ok" data-act="promote" data-i="${i}" ${l.stage==="ga"?"disabled":""}>↑</button>
+        <button class="btn sm bad" data-act="rollback" data-i="${i}" ${l.stage==="rolled_back"?"disabled":""}>↺</button></div></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+/* --- traces --- */
+function tracesHTML(){
+  const v=S.view||emptyView();
+  const cmp=S.compare.length===2?S.compare.map(id=>S.runs.find(r=>r.id===id)).filter(Boolean):null;
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Трассы и time-travel</h3>
+    <span class="pill acc">${S.events.length} событий</span><div class="sp"></div>
+    <button class="btn sm" data-act="exportTrace">⇩ Журнал JSON</button></div>
+  <div class="card"><div class="hd"><span class="lbl">Пламя спанов · invoke_agent › execute_tool</span><div class="sp"></div>
+    <span class="dim mono">${mmss(v.t)}</span></div>${planSVG()}</div>
+  ${cmp?`<div class="card" style="margin-top:10px"><div class="hd"><span class="lbl">Сравнение траекторий</span><div class="sp"></div>
+    <button class="btn sm" data-act="cmpClear">Очистить</button></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    ${cmp.map((r,i)=>{const rv=fold(r.events);return `<div class="card" style="border-color:${hue(i)}55">
+      <div class="row"><b class="mono">${r.id}</b><div class="sp"></div><span class="pill ${r.state==="completed"?"ok":"bad"}">${r.state}</span></div>
+      <div class="ameta" style="margin:6px 0"><span>${mmss(r.t)}</span><span>$${fmt(r.cost)}</span><span>${r.done}/${r.steps}</span><span>${r.model}</span></div>
+      <div class="mono" style="font-size:10.5px;line-height:1.8">${rv.order.map(id=>{const s=rv.steps[id];
+        return `<div style="color:${s.phase==="done"?"var(--okT)":"var(--badT)"}">${s.phase==="done"?"✓":"✕"} ${esc(s.tool)}</div>`}).join("")}</div></div>`}).join("")}
+    </div>
+    <div class="sep"></div><div class="mono" style="font-size:11px">Δ цена: $${fmt(Math.abs(cmp[0].cost-cmp[1].cost),4)} · Δ время: ${mmss(Math.abs(cmp[0].t-cmp[1].t))} · расхождение последовательности инструментов: ${seqDiff(fold(cmp[0].events),fold(cmp[1].events))}</div>
+  </div>`:""}
+  <div class="card" style="margin-top:10px"><div class="hd"><span class="lbl">Журнал событий</span><div class="sp"></div>
+    <span class="dim mono">playhead ${S.playhead}/${S.events.length}</span></div>
+    <div style="max-height:34vh;overflow:auto" id="evtlog">
+      ${S.events.slice(-120).map((e,i)=>`<div class="ev ${e.type.includes("gate")?"gate":e.type.includes("failed")?"bad":""}" data-act="seek" data-i="${S.events.length-120+i}" style="cursor:pointer">
+        <span class="t">${mmss(e.t)}</span><span class="i mono dim">${e.seq}</span>
+        <span class="b mono" style="font-size:10.5px"><b style="color:var(--accT)">${e.type}</b> ${esc(JSON.stringify(Object.fromEntries(Object.entries(e).filter(([k])=>!["seq","t","type","plan"].includes(k)))).slice(0,110))}</span></div>`).join("")}
+    </div></div>`;
+}
+function seqDiff(a,b){
+  const A=a.order.map(i=>a.steps[i].tool),B=b.order.map(i=>b.steps[i].tool);
+  const m=A.length,n=B.length,d=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=A[i-1]===B[j-1]?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);
+  return (m+n-2*d[m][n])+" операций";
+}
+/* --- governance --- */
+function govHTML(){
+  return `<div class="hd"><h3 style="font-size:15px;font-weight:800">Управление и безопасность</h3><div class="sp"></div>
+    <span class="pill ok">аудит: ${S.audit.length}</span><span class="pill">${S.policies.filter(p=>p.on).length}/${S.policies.length} правил</span></div>
+  <div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+    <div class="card"><div class="hd"><span class="lbl">Политики как код</span><div class="sp"></div>
+      <button class="btn sm" data-act="addPolicy">＋ Правило</button></div>
+      ${S.policies.map(p=>`<div class="card" style="margin-bottom:6px;background:var(--surf2)">
+        <div class="row"><div class="sw ${p.on?"on":""}" data-act="polToggle" data-id="${p.id}" style="transform:scale(.85)"><i></i></div>
+          <span class="mono dim">${p.id}</span><div class="sp"></div><span class="dim" style="font-size:10.5px">${esc(p.note)}</span></div>
+        <div class="mono" style="font-size:10.5px;margin-top:5px;color:var(--warm);word-break:break-word">${esc(p.txt)}</div></div>`).join("")}
+    </div>
+    <div class="grid">
+      <div class="card"><div class="lbl" style="margin-bottom:7px">Симулятор решения</div>
+        <div class="grid" style="gap:6px">
+          <select id="simA">${S.agents.filter(a=>!a.deleted).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+          <select id="simT">${S.tools.map(t=>`<option value="${t.n}">${t.n} · ${t.eff}</option>`).join("")}</select>
+          <select id="simTaint"><option value="repo">taint: repo</option><option value="web">taint: web (недоверенный)</option><option value="prod">taint: prod</option></select>
+          <button class="btn pri" data-act="simulate">Проверить решение</button>
+          ${S.simRes?`<div class="card ${S.simRes.ok?"hi":""}" style="border-color:${S.simRes.ok?cssv("--green"):cssv("--red")}55">
+            <b style="color:${S.simRes.ok?"var(--okT)":"var(--badT)"}">${S.simRes.ok?"PERMIT":"FORBID"}</b>
+            <div class="dim" style="font-size:11px;margin-top:4px">${esc(S.simRes.why)}</div></div>`:""}
+        </div></div>
+      <div class="card"><div class="hd"><span class="lbl">Аудит · хеш-цепочка</span><div class="sp"></div>
+        <button class="btn sm" data-act="exportAudit">⇩</button></div>
+        <div style="max-height:26vh;overflow:auto">
+        ${S.audit.slice(0,40).map(a=>`<div class="row" style="padding:4px 0;border-bottom:1px solid var(--line2);font-size:10.5px">
+          <span class="mono dim">${a.ts}</span><span class="pill">${esc(a.kind)}</span>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.txt)}</span>
+          <span class="mono" style="color:var(--accT)">${a.hash.slice(0,6)}</span></div>`).join("")||'<div class="dim" style="font-size:11px">Пусто</div>'}
+        </div></div>
+      ${S.shelved.length?`<div class="card" style="border-color:color-mix(in oklab,var(--amber) 40%,var(--line))">
+        <div class="lbl" style="margin-bottom:6px">Отложенные гейты (shelving)</div>
