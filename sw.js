@@ -51,7 +51,6 @@ self.addEventListener('install', event => {
         // auxiliary route must not prevent the rest of the shell from being cached.
       }
     }));
-    await self.skipWaiting();
   })());
 });
 
@@ -70,7 +69,6 @@ self.addEventListener('activate', event => {
     previous.sort((a, b) => b.installedAt - a.installedAt || b.order - a.order);
     const keep = new Set([CACHE_NAME, ...(previous[0] ? [previous[0].name] : [])]);
     await Promise.all(names.filter(name => name.startsWith('alandi-shell-') && !keep.has(name)).map(name => caches.delete(name)));
-    await self.clients.claim();
   })());
 });
 
@@ -122,7 +120,7 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || request.mode === 'navigate' && request.headers.has('authorization')) return;
+  if (request.method !== 'GET' || request.headers.has('authorization')) return;
   const url = new URL(request.url);
   const navigation=request.mode==='navigate';
   const projectWorkspaceNavigation=navigation&&url.pathname.endsWith('/workspace/');

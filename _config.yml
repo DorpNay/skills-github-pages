@@ -11,4 +11,44 @@ plugins:
 
 # Preserve upstream reference copies in Git, but do not render/publish them as Pages content.
 exclude:
-  - docs/upstream-archive
+  - .github
+  - AGENTS.md
+  - DECISIONS.md
+  - EVALS.md
+  - IMPROVEMENT_SELECTION.md
+  - INTEL.md
+  - LICENSE
+  - LOOP.md
+  - NOW.md
+  - PROJECT_ORCHESTRATOR_RU.md
+  - PROVIDER_SETUP.md
+  - README.md
+  - SECURITY.md
+  - lighthouserc.cjs
+  - playwright.config.mjs
+  - pyproject.toml
+  - research-studio.spec.mjs
+  - skills-github-pages.code-workspace
+  - tailwind.config.cjs
+  - uv.lock
+  - docs
+  - evals
+  - gateway
+  - infra
+  - intel
+  - latency
+  - models
+  - observability
+  - project-reference
+  - router
+  - scripts
+  - skills
+  - temp
+  - tests
+  - node_modules
+  - Gemfile
+  - Gemfile.lock
+  - vendor/bundle
+  - vendor/cache
+  - vendor/gems
+  - vendor/ruby

@@ -26,7 +26,8 @@ exclude-newer = "7 days"
 exclude-newer-package = { pypdf = "2026-11-14T00:00:00Z", fastapi = "2026-11-21T23:59:59Z" }
 
 [tool.pytest.ini_options]
-testpaths = ["gateway/tests"]
+testpaths = ["gateway/tests", "tests"]
+pythonpath = ["scripts"]
 addopts = "-ra"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

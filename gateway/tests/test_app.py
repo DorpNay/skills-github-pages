@@ -1293,3 +1293,32 @@ def test_rag_converted_artifacts_keep_parent_and_child_bytes_and_delete_together
 
     artifact_root = tmp_path / "rag.sqlite3.artifacts"
     assert list(artifact_root.rglob("*.blob")) == []
+
+
+
+def test_readiness_is_cached_and_does_not_disclose_auth_configuration():
+    calls = []
+
+    async def handler(request):
+        if request.url.path == "/api/tags":
+            calls.append(request.url.path)
+            return httpx.Response(200, json={"models": []})
+        return httpx.Response(404, json={})
+
+    with client_for(settings(), handler=handler) as client:
+        ready = client.get("/readyz")
+        health = client.get("/healthz")
+
+    assert ready.status_code == health.status_code == 200
+    assert calls == ["/api/tags"]
+    assert "auth_configured" not in ready.json()
+    assert "auth_configured" not in health.json()
+
+
+def test_known_example_api_key_is_rejected_even_when_it_exceeds_minimum_length():
+    placeholder = "replace-with-a-new-random-64-character-hex-secret"
+    with client_for(settings(api_key=placeholder), handler=lambda _request: httpx.Response(200, json={})) as client:
+        response = client.get(
+            "/v1/capabilities", headers={"Authorization": f"Bearer {placeholder}"}
+        )
+    assert response.status_code == 503

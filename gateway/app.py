@@ -53,6 +53,17 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
 logger = logging.getLogger("alandi.gateway")
 
 
+def is_configured_api_key(value: str) -> bool:
+    """Reject short secrets and known public example/template values."""
+    normalized = value.strip().casefold()
+    if len(normalized) < 32:
+        return False
+    return not normalized.startswith((
+        "replace-with", "change-me", "changeme", "your-api-key",
+        "your_api_key", "placeholder", "example-",
+    ))
+
+
 async def await_local_process(process: asyncio.subprocess.Process, operation: Any,
                               timeout_seconds: float) -> Any:
     """Bound a local subprocess operation and always terminate/reap it on timeout or cancellation."""
@@ -342,7 +353,7 @@ class Settings:
         if audio_speech_model and (os.path.basename(audio_speech_model) != audio_speech_model or not all(char.isalnum() or char in "._-" for char in audio_speech_model)):
             raise ValueError("ALANDI_AUDIO_SPEECH_MODEL must be a voice name, not a path")
         api_key = os.getenv("ALANDI_API_KEY", "").strip()
-        chat_turns_enabled = bool_env("ALANDI_CHAT_TURNS_ENABLED", True) and len(api_key) >= 32
+        chat_turns_enabled = bool_env("ALANDI_CHAT_TURNS_ENABLED", True) and is_configured_api_key(api_key)
         agent_runs_enabled = bool_env("ALANDI_AGENT_RUNS_ENABLED", False)
         agent_runs_path = os.getenv(
             "ALANDI_AGENT_RUNS_PATH", "/var/lib/alandi-gateway/agent-runs.sqlite3"
@@ -475,7 +486,7 @@ def local_audio_limited(settings: Settings):
 
 
 def authorize(settings: Settings, authorization: str | None) -> None:
-    if len(settings.api_key) < 32:
+    if not is_configured_api_key(settings.api_key):
         raise HTTPException(503, "Gateway authentication is not configured safely")
     scheme, separator, token = (authorization or "").partition(" ")
     if not separator or scheme.lower() != "bearer" or not secrets.compare_digest(token.encode("utf-8"), settings.api_key.encode("utf-8")):
@@ -1449,6 +1460,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 pass
         app.state.client = httpx.AsyncClient(timeout=timeout, transport=transport)
         app.state.semaphore = asyncio.Semaphore(config.max_inflight_requests)
+        app.state.readiness_lock = asyncio.Lock()
+        app.state.readiness_cache = (0.0, False)
         app.state.delta_store = None
         app.state.rag_store = None
         app.state.evidence_ledger = None
@@ -1571,21 +1584,33 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @app.get("/readyz")
     async def readyz(request: Request) -> JSONResponse:
-        """Read-only upstream readiness probe with a short bounded timeout."""
-        try:
-            response = await request.app.state.client.get(f"{config.ollama_base_url}/api/tags", timeout=2.0)
-            response.raise_for_status()
-        except (httpx.HTTPError, asyncio.TimeoutError):
-            return JSONResponse(status_code=503, content={"status": "degraded", "ollama": "unreachable",
-                                                          "auth_configured": len(config.api_key) >= 32},
-                                headers={"Cache-Control": "no-store"})
-        return JSONResponse(content={"status": "ok", "ollama": "reachable",
-                                      "auth_configured": len(config.api_key) >= 32},
-                            headers={"Cache-Control": "no-store"})
+        """Cached, bounded upstream readiness without exposing authentication configuration."""
+        now = time.monotonic()
+        async with request.app.state.readiness_lock:
+            checked_at, reachable = request.app.state.readiness_cache
+            if now - checked_at >= 5.0:
+                try:
+                    response = await request.app.state.client.get(
+                        f"{config.ollama_base_url}/api/tags", timeout=2.0
+                    )
+                    response.raise_for_status()
+                    reachable = True
+                except (httpx.HTTPError, asyncio.TimeoutError):
+                    reachable = False
+                request.app.state.readiness_cache = (now, reachable)
+        if not reachable:
+            return JSONResponse(
+                status_code=503, content={"status": "degraded", "ollama": "unreachable"},
+                headers={"Cache-Control": "no-store"},
+            )
+        return JSONResponse(
+            content={"status": "ok", "ollama": "reachable"},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/healthz")
     async def healthz(request: Request) -> JSONResponse:
-        """Backward-compatible alias for the Ollama readiness probe."""
+        """Backward-compatible alias for the cached Ollama readiness probe."""
         return await readyz(request)
 
     @app.get("/v1/capabilities")

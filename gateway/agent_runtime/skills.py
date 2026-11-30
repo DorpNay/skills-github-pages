@@ -15,6 +15,15 @@ CODER_SKILL_IDS = (
 )
 MAX_SKILL_BYTES = 6_000
 MAX_BUNDLE_CHARS = 16_000
+_SKILL_KEYWORDS = {
+    "repository-navigation": ("repository", "repo", "codebase", "directory", "folder", "file tree", "path"),
+    "test-first-delivery": ("test", "pytest", "regression", "unit", "e2e", "browser", "coverage"),
+    "security-boundaries": ("security", "secret", "credential", "auth", "xss", "ssrf", "permission", "sandbox"),
+    "performance-engineering": ("performance", "latency", "memory", "benchmark", "speed", "throughput", "cpu"),
+    "api-contract-design": ("api", "endpoint", "schema", "contract", "payload", "http", "openapi"),
+    "database-engineering": ("database", "sqlite", "sql", "migration", "index", "transaction"),
+    "debugging-observability": ("debug", "trace", "log", "observability", "error", "failure", "retry"),
+}
 _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -51,7 +60,32 @@ def _parse_skill(document: str, *, expected_name: str) -> str:
     return f"### {metadata['name']} — {metadata['description']}\n{body}"
 
 
-def load_coder_skill_bundle(*, skill_root: Path | str | None = None) -> str:
+def select_coder_skill_ids(task: str, *, max_skills: int = 5) -> tuple[str, ...]:
+    """Choose a bounded subset of trusted skills using deterministic keyword hints."""
+    if (not isinstance(task, str) or isinstance(max_skills, bool)
+            or not isinstance(max_skills, int) or not 3 <= max_skills <= len(CODER_SKILL_IDS)):
+        raise SkillBundleError("task and max_skills are outside the supported bounds")
+    normalized = task.casefold()
+    selected = {"repository-navigation", "test-first-delivery", "security-boundaries"}
+    ranked = sorted(
+        CODER_SKILL_IDS,
+        key=lambda skill_id: (
+            -sum(keyword in normalized for keyword in _SKILL_KEYWORDS[skill_id]),
+            CODER_SKILL_IDS.index(skill_id),
+        ),
+    )
+    for skill_id in ranked:
+        if skill_id in selected or not any(keyword in normalized for keyword in _SKILL_KEYWORDS[skill_id]):
+            continue
+        if len(selected) >= max_skills:
+            break
+        selected.add(skill_id)
+    if len(selected) == 3:
+        selected.add("debugging-observability")
+    return tuple(skill_id for skill_id in CODER_SKILL_IDS if skill_id in selected)
+
+
+def load_coder_skill_bundle(*, skill_root: Path | str | None = None, skill_ids: tuple[str, ...] | None = None) -> str:
     """Load only fixed repository-owned skill IDs; user/model input cannot select paths."""
     if skill_root is None:
         root = Path(__file__).resolve().parents[2] / "skills" / "coder"
@@ -66,9 +100,14 @@ def load_coder_skill_bundle(*, skill_root: Path | str | None = None) -> str:
     if not resolved_root.is_dir():
         raise SkillBundleError("trusted Coder skill root must be a directory")
 
+    requested_ids = CODER_SKILL_IDS if skill_ids is None else tuple(skill_ids)
+    if (not requested_ids or len(set(requested_ids)) != len(requested_ids)
+            or any(skill_id not in CODER_SKILL_IDS for skill_id in requested_ids)):
+        raise SkillBundleError("requested skill IDs must be unique members of the trusted allowlist")
+
     sections: list[str] = []
     total = 0
-    for skill_id in CODER_SKILL_IDS:
+    for skill_id in requested_ids:
         if not _NAME.fullmatch(skill_id):
             raise SkillBundleError("invalid bundled skill identifier")
         directory = resolved_root / skill_id

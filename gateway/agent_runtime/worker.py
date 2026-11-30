@@ -14,12 +14,14 @@ import httpx
 try:
     from .context import ContextPacketError, normalize_context_packet, render_context_packet
     from .payloads import AgentPayloadError, AgentPayloadVault
-    from .skills import load_coder_skill_bundle
+    from .skills import load_coder_skill_bundle, select_coder_skill_ids
+    from .token_budget import PromptBudgetError, clip_head_tail, fit_prompt, waterfill_char_budgets
     from .store import AgentRunError, AgentRunStore, TERMINAL_RUN_STATES
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from agent_runtime.context import ContextPacketError, normalize_context_packet, render_context_packet
     from agent_runtime.payloads import AgentPayloadError, AgentPayloadVault
-    from agent_runtime.skills import load_coder_skill_bundle
+    from agent_runtime.skills import load_coder_skill_bundle, select_coder_skill_ids
+    from agent_runtime.token_budget import PromptBudgetError, clip_head_tail, fit_prompt, waterfill_char_budgets
     from agent_runtime.store import AgentRunError, AgentRunStore, TERMINAL_RUN_STATES
 
 
@@ -489,9 +491,9 @@ class AgentRunWorker:
             if available < 256:
                 raise AgentPayloadError("review context budget is too small")
             report = output["text"]
-            truncation_marker = "\n[Coder draft truncated to the configured review context budget]"
+            truncation_marker = "\n[Coder draft truncated to the configured review context budget]\n"
             if len(report) > available:
-                report = report[:max(0, available - len(truncation_marker))] + truncation_marker
+                report = clip_head_tail(report, available, truncation_marker)
             prompt = prefix + report + suffix
             if len(prompt) > self.max_prompt_chars:
                 raise AgentPayloadError("review prompt exceeds the configured context limit")
@@ -531,13 +533,11 @@ class AgentRunWorker:
         available = self.max_prompt_chars - len(prefix) - len(suffix) - sum(map(len, section_headers))
         if available < 256 * len(reports):
             raise AgentPayloadError("team synthesis context budget is too small for the supplied task")
-        per_report = available // len(reports)
+        allocations = waterfill_char_budgets([len(report) for _, report in reports], available)
         sections = []
-        for (task_key, report), section_header in zip(reports, section_headers):
-            truncation_marker = "\n[report truncated to the configured synthesis context budget]"
-            clipped = report
-            if len(report) > per_report:
-                clipped = report[:max(0, per_report - len(truncation_marker))] + truncation_marker
+        for (task_key, report), section_header, allocation in zip(reports, section_headers, allocations):
+            truncation_marker = "\n[report truncated to the configured synthesis context budget]\n"
+            clipped = clip_head_tail(report, allocation, truncation_marker)
             sections.append(section_header + clipped)
         prompt = prefix + "".join(sections) + suffix
         if len(prompt) > self.max_prompt_chars:
@@ -558,14 +558,23 @@ class AgentRunWorker:
     async def _generate(
         self, *, prompt: str, model_id: str, profile_id: str, started: float
     ) -> dict[str, Any]:
+        system_prompt = PROFILE_PROMPTS[profile_id]
+        if profile_id == "coder":
+            system_prompt += "\n\n" + load_coder_skill_bundle(skill_ids=select_coder_skill_ids(prompt))
+        try:
+            fitted_prompt, context_fit = fit_prompt(
+                system_prompt, prompt, num_ctx=self.context_tokens, num_predict=self.max_output_tokens
+            )
+        except PromptBudgetError as exc:
+            raise AgentRunError(
+                "trusted instructions leave insufficient room for the user task in the model context"
+            ) from exc
+
         request_body = {
             "model": model_id,
             "messages": [
-                {"role": "system", "content": (
-                    PROFILE_PROMPTS[profile_id]
-                    + ("\n\n" + load_coder_skill_bundle() if profile_id == "coder" else "")
-                )},
-                {"role": "user", "content": prompt},
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": fitted_prompt},
             ],
             "stream": False,
             "think": False,
@@ -602,16 +611,50 @@ class AgentRunWorker:
         output = output.strip()
         if len(output.encode("utf-8")) > self.max_output_bytes:
             raise AgentRunError("model output exceeds the configured size limit")
-        token_count = payload.get("eval_count", 0)
-        if isinstance(token_count, bool) or not isinstance(token_count, int) or not 0 <= token_count <= 10_000_000:
-            token_count = 0
-        duration_ms = min(10_000_000, max(0, int((time.monotonic() - started) * 1000)))
+
+        def safe_int(value: object) -> int | None:
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 10_000_000_000:
+                return None
+            return value
+
+        def duration_ms(value: object) -> int | None:
+            nanoseconds = safe_int(value)
+            return min(10_000_000, nanoseconds // 1_000_000) if nanoseconds is not None else None
+
+        def rate(tokens: int | None, elapsed_ms: int | None) -> float | None:
+            if not tokens or not elapsed_ms:
+                return None
+            return round(tokens / (elapsed_ms / 1000), 2)
+
+        prompt_tokens = safe_int(payload.get("prompt_eval_count"))
+        token_count = safe_int(payload.get("eval_count")) or 0
+        load_ms = duration_ms(payload.get("load_duration"))
+        prefill_ms = duration_ms(payload.get("prompt_eval_duration"))
+        decode_ms = duration_ms(payload.get("eval_duration"))
+        raw_done_reason = payload.get("done_reason")
+        done_reason = raw_done_reason if isinstance(raw_done_reason, str) and len(raw_done_reason) <= 32 else "unknown"
+        truncated = done_reason == "length"
+        duration = min(10_000_000, max(0, int((time.monotonic() - started) * 1000)))
+        stats = {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": token_count,
+            "load_ms": load_ms,
+            "prefill_ms": prefill_ms,
+            "decode_ms": decode_ms,
+            "prefill_tps": rate(prompt_tokens, prefill_ms),
+            "decode_tps": rate(token_count, decode_ms),
+        }
         return {
             "text": output,
             "model_id": model_id,
             "profile_id": profile_id,
             "token_count": token_count,
-            "duration_ms": duration_ms,
+            "duration_ms": duration,
+            "finish": "truncated" if truncated else done_reason,
+            "done_reason": done_reason,
+            "truncated": truncated,
+            "stats": stats,
+            "context_fit": context_fit,
         }
 
     def _fail_claim(self, run_id: str, claim: Any, error_code: str, *, retryable: bool) -> None:
@@ -691,6 +734,7 @@ class AgentRunWorker:
         events = self.store.list_events(run_id=run_id, after_event_id=after_event_id,
                                         after_event_seq=after_event_seq, limit=limit)
         output = None
+        output_metadata = None
         output_available = False
         output_expired = False
         if run["state"] == "succeeded":
@@ -699,6 +743,12 @@ class AgentRunWorker:
                 if record is not None:
                     output = record["text"]
                     output_available = True
+                    output_metadata = {
+                        "finish": record.get("finish", "unknown"),
+                        "truncated": bool(record.get("truncated", False)),
+                        "stats": record.get("stats", {}),
+                        "context_fit": record.get("context_fit", {}),
+                    }
             except AgentPayloadError:
                 output_expired = True
         return {
@@ -707,6 +757,7 @@ class AgentRunWorker:
             "events": events,
             "last_event_seq": run["last_event_seq"],
             "output": output,
+            "output_metadata": output_metadata,
             "output_available": output_available,
             "output_expired": output_expired,
             "queue_depth": len(self.store.list_runnable_runs(limit=self.max_pending_runs + 1)),

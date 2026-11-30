@@ -53,7 +53,6 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check uv==0.13.6
           uv --version
-          uv lock
           uv lock --check
           uv sync --locked --all-groups --no-install-project
       - name: Compile Python source
@@ -64,11 +63,13 @@ jobs:
           uv run --locked python scripts/check_intel_triad.py
       - name: Run gateway tests without a real model or API key
         run: uv run --locked python -m pytest -q gateway/tests
+      - name: Run repository-level regression tests
+        run: uv run --locked python -m pytest -q tests
       - name: Run deployment template preflight
         run: uv run --locked python scripts/check_deploy_preflight.py
       - name: Run deterministic six-layer offline evaluation
         run: uv run --locked python gateway/evals/run_six_layer_eval.py
-      - name: Upload generated universal lockfile for initial review
+      - name: Upload verified committed lockfile
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
