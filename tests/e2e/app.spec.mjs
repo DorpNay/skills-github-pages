@@ -6167,8 +6167,8 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
     } });
     if (url.pathname === '/v1/agent-runs/run-e2e-status/events') return route.fulfill({ json: {
       run_id: 'run-e2e-status',
-      events: [{ event_id: 1, event_type: 'run_started', metadata: { stage: 'model_execution', private_prompt: 'MUST_NOT_RENDER' } }],
-      next_after_event_id: 1, state: 'running'
+      events: [{ event_seq: 1, event_id: 1, event_type: 'run_started', occurred_at: runCreatedAt, metadata: { stage: 'model_execution', private_prompt: 'MUST_NOT_RENDER' } }],
+      next_after_event_seq: 1, state: 'running'
     } });
     if (url.pathname === '/v1/agent-runs/run-e2e-status' && route.request().method() === 'GET') return route.fulfill({ json: {
       run: { run_id: 'run-e2e-status', state: 'running', created_at: runCreatedAt },
