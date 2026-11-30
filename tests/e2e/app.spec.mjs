@@ -8507,7 +8507,11 @@ for (const language of ['ru', 'en']) {
 
 for (const language of ['ru', 'en']) {
   test('composer file attachments stay isolated per chat and recover after reload (' + language + ')', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('__attachment_fixture_initialized')) return;
+      localStorage.clear();
+      sessionStorage.setItem('__attachment_fixture_initialized', '1');
+    });
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     const firstChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
