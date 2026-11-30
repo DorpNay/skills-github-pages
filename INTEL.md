@@ -2742,3 +2742,19 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Implementation:** the root app now tracks the top visible modal, applies native `inert` to sibling branches along its ancestor path, preserves pre-existing inert values, and restores them when the modal closes or another modal becomes topmost. A narrowly scoped Playwright regression checks Settings background blocking, blocked programmatic focus, and restoration to the invoking control. No dependency or custom `aria-hidden` mirroring added.
 - **Verdict: ADAPT.** Use the native HTML primitive for the existing custom dialog system rather than importing another focus-trap/modal framework.
 - **Limits:** the focused test is authored but not yet verified by Chromium CI; stacked-modal and native VoiceOver/TalkBack acceptance remain open.
+
+
+## Agent instruction and secure engineering references — 2026-11-30
+
+These primary/maintainer sources informed the English instruction rewrite. They are evidence references, not blanket endorsements of every tool or workflow described by third parties.
+
+- **AGENTS.md open format** — https://github.com/agentsmd/agents.md — repository-wide, tool-agnostic Markdown convention. Verdict: INSPIRE for a single canonical root contract with progressive disclosure; do not assume every agent implements identical discovery or precedence.
+- **OpenAI Codex instruction discovery** — https://learn.chatgpt.com/docs/agent-configuration/agents-md — official guidance for Codex project instruction discovery. Recheck the live documentation when agent behavior changes. Verdict: PRIMARY-VERIFIED reference for Codex-specific loading behavior.
+- **GitHub Copilot repository custom instructions** — https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions — official support for `.github/copilot-instructions.md` and repository/path-scoped instructions. Verdict: ADAPT; added a concise repository-wide file that points to AGENTS.md without duplicating the full contract.
+- **NIST SP 800-218 SSDF v1.1** — https://csrc.nist.gov/pubs/sp/800/218/final — final secure software development framework. Verdict: INSPIRE for lifecycle-integrated secure development and verification; not treated as a product-specific compliance claim.
+- **NIST SP 800-218A** — https://csrc.nist.gov/pubs/sp/800/218/a/final — generative-AI and dual-use foundation-model secure development profile. Verdict: INSPIRE for model/agent-specific risk review.
+- **OWASP Top 10 for Agentic Applications 2026** — https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ — agentic-system risk taxonomy. Verdict: INSPIRE for threat modeling, excessive agency and tool-boundary review; verify the current edition before future integrations.
+- **OWASP Top 10 for LLM Applications 2025** — https://genai.owasp.org/llm-top-10/ — prompt injection, sensitive information disclosure and related LLM risks. Verdict: INSPIRE for untrusted-input and data-protection controls.
+- **OpenSSF Scorecard** — https://openssf.org/projects/scorecard/ — automated open-source supply-chain signals. Verdict: ADAPT as one optional signal in upstream review, never as a substitute for source/license/security inspection.
+
+Research note: general AGENTS.md writing guidance favors durable, repository-specific, testable rules and progressive disclosure over copying generic advice into a large root prompt. aLandi therefore keeps authority and universal invariants in AGENTS.md, detailed procedures in the playbook, acceptance in the master plan, and evidence in INTEL. The owner communication contract is explicit: owner-facing work remains Russian while repository instructions are English.
