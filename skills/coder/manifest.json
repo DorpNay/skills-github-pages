@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "package_id": "alandi-coder",
+  "package_version": "1.0.0",
+  "profile_id": "coder",
+  "profile_version": "1.0.0",
+  "license": "MIT",
+  "source": {
+    "repository": "DorpNay/skills-github-pages",
+    "commit": "62f353fae6b3dae1d07af204d7e42d31dddfa917",
+    "path": "skills/coder"
+  },
+  "provenance": "aLandi-authored; Superpowers process patterns only; no upstream skill text copied.",
+  "runtime_capabilities": [],
+  "tool_permissions": [],
+  "skills": [
+    {
+      "id": "repository-navigation",
+      "version": "1.0.0",
+      "path": "repository-navigation/SKILL.md",
+      "bytes": 1109,
+      "sha256": "e2352a1aab7ff5dfbbc0946a31c8cf1b262f1a38595c4f8348a098b15a538c2d"
+    },
+    {
+      "id": "test-first-delivery",
+      "version": "1.0.0",
+      "path": "test-first-delivery/SKILL.md",
+      "bytes": 1148,
+      "sha256": "6241bb372bb86883937aaa0caa6097ffb80143f12d3732bd78d2ff5b4031123f"
+    },
+    {
+      "id": "security-boundaries",
+      "version": "1.0.0",
+      "path": "security-boundaries/SKILL.md",
+      "bytes": 1609,
+      "sha256": "2550bba948396a97a0bfa16c793a919725de202d0908c7ab61309d69423120f2"
+    },
+    {
+      "id": "performance-engineering",
+      "version": "1.0.0",
+      "path": "performance-engineering/SKILL.md",
+      "bytes": 1364,
+      "sha256": "d77c04c23dad0655a8b3ec36ef45bfdab6ce5b5c6533e28c7767f11642bd53b9"
+    },
+    {
+      "id": "api-contract-design",
+      "version": "1.0.0",
+      "path": "api-contract-design/SKILL.md",
+      "bytes": 1628,
+      "sha256": "9f75a1887ac081060eb72ecc273bcab53c8c7e3a496ada59697ef7ae7ee0edf6"
+    },
+    {
+      "id": "database-engineering",
+      "version": "1.0.0",
+      "path": "database-engineering/SKILL.md",
+      "bytes": 1811,
+      "sha256": "bd4e356c063a0e7252e4a6836affdbe0321dd1976aed331b13bdb297d52031df"
+    },
+    {
+      "id": "debugging-observability",
+      "version": "1.0.0",
+      "path": "debugging-observability/SKILL.md",
+      "bytes": 1625,
+      "sha256": "3cc5162ff64fa438acf49aad07ad2cd87ce13ece4fadd561ef7695f8c66732a5"
+    }
+  ]
+}
