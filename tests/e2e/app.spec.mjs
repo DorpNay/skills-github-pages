@@ -1070,6 +1070,15 @@ test('aNoteBooki sidebar shortcut uses the shared mode and localizes its accessi
   await notebookShortcut.click();
   await expect(page).toHaveURL(/#mode=notebook$/);
   await expect(page.locator('#notebookModePanel')).toBeVisible();
+  await expect(page.locator('#agentWorkSummary')).toBeVisible();
+  await page.locator('#agentWorkSummary').click();
+  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
+  await page.locator('#sharedModeStrip').click();
+  await page.locator('#sharedModeChoices [data-shared-mode="coding"]').click();
+  await expect(page).toHaveURL(/#mode=coding$/);
+  await expect(page.locator('#agentWorkSummary')).toBeVisible();
+  await page.locator('#agentWorkSummary').click();
+  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
 });
 
 test('published app boots with aServi selected and concise navigation', async ({ page }) => {
