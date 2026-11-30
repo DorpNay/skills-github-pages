@@ -3289,6 +3289,7 @@ test('document and audio Gateway errors are localized and redact backend details
   await expect(page.locator('#toast')).toContainText('Не удалось обработать документ через aLandi Gateway.');
   await expect(page.locator('#toast')).not.toContainText(leaked);
   await expect(page.locator('#userInput')).toHaveValue('Summarize the attached document.');
+  await expect(page.locator('#draftAttachments')).toContainText('Ошибка · отправь повторно');
   await page.locator('[data-action="remove-draft-attachment"]').first().click();
   await page.locator('#uiLanguage').selectOption('en');
   await page.locator('#textAttachmentInput').setInputFiles({name:'private-audio.wav',mimeType:'audio/wav',buffer:Buffer.from('RIFF0000WAVEfmt ')});
@@ -3296,6 +3297,7 @@ test('document and audio Gateway errors are localized and redact backend details
   await expect(page.locator('#toast')).toContainText('Could not transcribe audio with aLandi Gateway.');
   await expect(page.locator('#toast')).not.toContainText(leaked);
   await expect(page.locator('#userInput')).toHaveValue('Summarize the attached document.');
+  await expect(page.locator('#draftAttachments')).toContainText('Failed · send again');
 });
 
 test('retired Server Memory experiment has no UI or request path', async ({ page }) => {

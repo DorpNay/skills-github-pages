@@ -2626,3 +2626,10 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Failure UX:** collapse repeated quota/unavailable-storage errors into one localized warning per failure streak; a successful write resets the warning guard. Keep attachments usable in memory when IndexedDB fails; do not claim durable persistence.
 - **Verdict: ADAPT.** Use the existing native IndexedDB primitives and per-chat index; no second database, cloud sync, filesystem handle, or new dependency. Transaction completion remains the success boundary; delete failures are logged and do not silently claim that data was removed.
 - **Verification scope:** RU/EN Chromium regression extends per-chat isolation/reload recovery to deleting one chat, verifying only its indexed records disappear while the other chat's attachment survives reload. This is browser CI evidence only, not native-device or storage-eviction proof.
+
+
+### Per-file extraction state — P2.16 (2026-11-30)
+- **Implementation:** document extraction and local-gateway audio transcription now project a bounded per-attachment state into the composer: processing, ready, or failed. Errors retain the original staged File/Blob and show a localized retry hint; retry is an explicit second send, which re-runs the existing extraction path. The UI never displays upstream response bodies or credentials.
+- **Scope and recovery:** processing state is in-memory only, not persisted as a durable job. A reload returns the staged attachment to its neutral state and a user may send again; no background upload/extraction is implied. Multiple files are processed sequentially, so no fabricated parallel progress is shown.
+- **Verification:** existing RU document and EN audio failure/redaction Chromium test now asserts the per-file failed state and retained composer behavior. This does not prove successful extraction quality or live Gateway capability; those require an owner Gateway and actual parser/ASR assets.
+- **Verdict: ADAPT.** Use a small local status field on existing staged attachment objects; do not add a job database, background worker, external upload provider, or hidden retry loop.
