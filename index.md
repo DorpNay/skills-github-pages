@@ -1804,6 +1804,7 @@ permalink: /
               ...(Array.isArray(m.tool_calls) ? { tool_calls: m.tool_calls } : {}),
               ...(m.providerInfo && typeof m.providerInfo==='object' ? { providerInfo:sanitizeProviderInfo(m.providerInfo) } : {}),
               ...(m.role==='assistant'&&m.agentRunInfo&&typeof m.agentRunInfo==='object' ? { agentRunInfo:sanitizeAgentRunInfo(m.agentRunInfo) } : {}),
+              ...(m.role==='assistant'&&m.truncated===true ? { truncated:true } : {}),
               ...(m.researchTrace && typeof m.researchTrace.id==='string' ? { researchTrace:{id:m.researchTrace.id} } : {}),
               ...(m.error ? { error: true } : {})
             }))
@@ -2289,8 +2290,8 @@ permalink: /
     function announceChatUpdate(outcome='complete'){
       const region=$('chatAnnouncement');if(!region)return;
       const messages={
-        ru:{complete:'Ответ ассистента готов.',interrupted:'Ответ прерван; частичный текст сохранён.',stopped:'Генерация остановлена.',error:'Ответ не получен. Проверьте сообщение об ошибке.'},
-        en:{complete:'Assistant response is ready.',interrupted:'Response interrupted; partial answer preserved.',stopped:'Generation stopped.',error:'Response failed. See the error message.'}
+        ru:{complete:'Ответ ассистента готов.',interrupted:'Ответ прерван; частичный текст сохранён.',stopped:'Генерация остановлена.',error:'Ответ не получен. Проверьте сообщение об ошибке.',truncated:'Достигнут лимит генерации; ответ может быть неполным.'},
+        en:{complete:'Assistant response is ready.',interrupted:'Response interrupted; partial answer preserved.',stopped:'Generation stopped.',error:'Response failed. See the error message.',truncated:'The generation limit was reached; the answer may be incomplete.'}
       };
       const language=getUiLanguage(),text=messages[language]?.[outcome]||messages[language].complete;
       region.textContent='';
@@ -2873,6 +2874,14 @@ permalink: /
           state.textContent = message.streaming
             ? (getUiLanguage() === 'en' ? 'Responding…' : 'Формирую ответ…')
             : (getUiLanguage() === 'en' ? 'Interrupted · partial answer preserved' : 'Прервано · частичный ответ сохранён');
+          bubble.appendChild(state);
+        } else if(message.truncated===true) {
+          const state=document.createElement('div');
+          state.className='message-stream-state mt-2 text-[10px] text-amber-300';
+          state.setAttribute('role','status');
+          state.textContent=getUiLanguage()==='en'
+            ? 'Generation limit reached · answer may be incomplete'
+            : 'Достигнут лимит генерации · ответ может быть неполным';
           bubble.appendChild(state);
         }
       }
@@ -7354,6 +7363,7 @@ let agentRuntimeRefreshPromise = null;
         }
         const assistantMessage = {
           role: 'assistant', content: typeof message.content === 'string' ? message.content : '',
+          ...(!toolCalls.length&&message.finish_reason==='length'?{truncated:true}:{}),
           ...(toolCalls.length ? { tool_calls: toolCalls } : {})
         };
         if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo=buildProviderInfoSnapshot();
@@ -7363,8 +7373,8 @@ let agentRuntimeRefreshPromise = null;
 
         if (!toolCalls.length) {
           hideStatus();
-          announceChatUpdate('complete');
-          if (assistantMessage.content && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
+          announceChatUpdate(assistantMessage.truncated===true?'truncated':'complete');
+          if (assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
           return;
         }
         if (!useSearch) {
@@ -9651,7 +9661,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 ) messages.pop();
                 const last = messages[messages.length - 1];
                 if (!(last && last.role === "assistant" && last.content === assistantText)) {
-                    messages.push({role: "assistant", content: assistantText});
+                    messages.push({role: "assistant", content: assistantText, ...(result?.choices?.[0]?.finish_reason === "length" ? {truncated:true} : {})});
                 }
                 chat.messages = messages;
                 clearStoredDirectTurn(chat.id);
