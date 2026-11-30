@@ -218,6 +218,18 @@ permalink: /
     .toolbar-menu[open] > summary,.toolbar-menu > summary:hover { background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany); }
     .toolbar-menu-panel { position:absolute;left:0;top:calc(100% + 6px);z-index:110;width:min(92vw,340px);max-height:min(58dvh,420px);overflow-y:auto;padding:var(--ui-space-2);border:var(--ui-border-width) solid var(--ui-border);border-radius:var(--ui-radius-md);background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow-overlay); }
     .toolbar-menu-panel-right { left:auto;right:0; }
+    .agent-work-menu { flex:none;max-width:48%; }
+    .agent-work-menu > summary { width:auto;display:flex;align-items:center;gap:.35rem;padding:6px 8px;font-size:10px; }
+    .agent-work-menu-state { max-width:92px;overflow:hidden;text-overflow:ellipsis;color:var(--ui-text-muted);font-weight:500; }
+    .agent-work-menu-dot { width:7px;height:7px;flex:none;border-radius:50%;background:var(--ui-text-muted); }
+    .agent-work-menu-dot[data-state="active"] { background:var(--ui-success);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-success) 15%,transparent);animation:agent-work-pulse 1.5s ease-in-out infinite; }
+    .agent-work-menu-dot[data-state="warning"] { background:var(--ui-warning); }
+    .agent-work-menu-dot[data-state="error"] { background:var(--ui-danger); }
+    @keyframes agent-work-pulse { 50% { opacity:.48;transform:scale(.82); } }
+    .agent-work-menu-panel { width:min(92vw,420px);max-height:min(72dvh,560px); }
+    .agent-work-menu-panel ol { margin:0;padding:0;list-style:none; }
+    .agent-work-menu-panel li { display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:.4rem .5rem;border:1px solid var(--ui-border);border-radius:9px;font-size:11px; }
+    @media (max-width:420px) { .agent-work-menu { max-width:44%; } .agent-work-menu-state { max-width:58px; } .agent-work-menu-panel { right:0;left:auto; } }
     .toolbar-menu-option { display:block;width:100%;padding:10px;text-align:left;border-radius:9px;font-size:12px; }
     .toolbar-menu-option:hover,.toolbar-menu-option:focus-visible { background:var(--ui-tiffany-soft);outline-color:var(--ui-tiffany); }
     .toolbar-menu-option strong { display:block;font-size:12px; }
@@ -1035,7 +1047,35 @@ permalink: /
   </header>
 
   <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
-    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span></div>
+    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
+      <details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
+        <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов">
+          <span id="agentWorkDot" class="agent-work-menu-dot" data-state="idle" aria-hidden="true"></span>
+          <span id="agentWorkLabel">Агенты</span>
+          <span id="agentWorkState" class="agent-work-menu-state">Нет активных</span>
+          <span aria-hidden="true">▾</span>
+        </summary>
+        <div id="agentWorkMenuPanel" class="toolbar-menu-panel toolbar-menu-panel-right agent-work-menu-panel">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0"><strong id="agentWorkTitle" class="text-sm">Работа агентов</strong><p id="agentWorkDescription" class="mt-1 text-[11px] text-gray-400" role="status" aria-live="polite">Нет активного AgentRun.</p></div>
+            <span id="agentWorkRunId" class="shrink-0 font-mono text-[10px] text-gray-500"></span>
+          </div>
+          <p id="agentWorkElapsed" class="hidden mt-2 text-[10px] text-gray-500"></p>
+          <div id="agentWorkProgress" class="hidden mt-3 space-y-1">
+            <div class="flex justify-between gap-2 text-[10px]"><strong id="agentWorkProgressLabel">Задачи</strong><span id="agentWorkProgressText" class="text-right text-gray-400 tabular-nums"></span></div>
+            <div id="agentWorkProgressBar" role="progressbar" aria-label="Ход выполнения задач" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="Нет данных о задачах" class="h-1.5 overflow-hidden rounded-full bg-gray-800"><div id="agentWorkProgressFill" class="h-full w-0 rounded-full bg-cyan-400 transition-[width] duration-300"></div></div>
+          </div>
+          <div class="mt-3 space-y-1"><strong id="agentWorkTasksTitle" class="text-[10px] font-semibold">Этапы</strong><ol id="agentWorkTasks" class="space-y-1"></ol></div>
+          <div class="mt-3 space-y-1"><strong id="agentWorkEventsTitle" class="text-[10px] font-semibold">События</strong><ol id="agentWorkEvents" class="max-h-36 space-y-1 overflow-y-auto"></ol></div>
+          <p id="agentWorkPrivacy" class="mt-3 text-[10px] text-gray-500">Показываются только проверенные состояния и типы событий. Промпты и скрытые рассуждения не отображаются.</p>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button id="agentWorkRefresh" type="button" data-action="refresh-agent-runtime" class="hidden min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">↻ Проверить</button>
+            <button id="agentWorkCancel" type="button" data-action="agent-run-cancel" class="hidden min-h-10 rounded-lg border border-amber-700/60 px-2 py-2 text-[11px] text-amber-200">Отменить</button>
+            <button id="agentWorkConfigure" type="button" data-action="open-function-panel" data-function="agents" class="col-span-2 min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">Настроить агентов</button>
+          </div>
+        </div>
+      </details>
+    </div>
     <div class="flex items-center gap-2 text-xs">
       <span class="text-gray-400 shrink-0" data-i18n="modeLabel">Объём:</span>
       <div class="flex flex-1 min-w-0 rounded-lg bg-gray-900 p-1 gap-1" role="group" aria-label="Объём работы" data-i18n-aria-label="modeGroupAria">
@@ -2438,6 +2478,7 @@ permalink: /
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);
+      renderAgentWorkMenu(agentRuntimeActiveRun,agentRuntimeActiveRun?.latestSnapshot);
       const languageSummary=$('languageSummary');if(languageSummary)languageSummary.textContent=lang==='en'?'EN ▾':'RU ▾';
       const sidebarLanguageSummary=$('languageSummarySidebar');if(sidebarLanguageSummary)sidebarLanguageSummary.textContent=lang==='en'?'EN ▾':'RU ▾';
       const languageSelect=$('uiLanguage');if(languageSelect){languageSelect.value=lang;languageSelect.setAttribute('aria-label',lang==='en'?'Language':'Язык');}
@@ -5598,7 +5639,95 @@ let agentRuntimeRefreshPromise = null;
       while(list.children.length>20)list.firstElementChild.remove();
       list.scrollTop=list.scrollHeight;
     }
+    function renderAgentWorkMenu(run=agentRuntimeActiveRun,snapshot=run?.latestSnapshot) {
+      const menu=$('agentWorkMenu');
+      if(!menu)return;
+      const english=getUiLanguage()==='en';
+      const currentChat=getCurrentChat();
+      const ownerChat=run?.chatId?chats.find(chat=>chat.id===run.chatId):currentChat;
+      const summary=ownerChat?.agentRunStatusSummary&&typeof ownerChat.agentRunStatusSummary==='object'?ownerChat.agentRunStatusSummary:null;
+      const runId=run?.id||(typeof ownerChat?.activeAgentRunId==='string'?ownerChat.activeAgentRunId:null)||summary?.runId||null;
+      const latest=snapshot||run?.latestSnapshot||null;
+      const state=latest?.run?.state||summary?.state||(runId?'queued':null);
+      const terminal=new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']);
+      const active=Boolean(run&&runId&&!terminal.has(state));
+      const failed=['failed','budget_exhausted','timed_out'].includes(state);
+      const warning=state==='waiting_approval'||state==='needs_human';
+      $('agentWorkLabel').textContent=english?'Agents':'Агенты';
+      $('agentWorkState').textContent=runId?agentRuntimeStatusText(state):(english?'No active runs':'Нет активных');
+      $('agentWorkDot').dataset.state=active?'active':failed?'error':warning?'warning':'idle';
+      $('agentWorkSummary').setAttribute('aria-label',(english?'Agent work status: ':'Состояние работы агентов: ')+$('agentWorkState').textContent);
+      $('agentWorkTitle').textContent=english?'Agent work':'Работа агентов';
+      $('agentWorkDescription').textContent=runId
+        ? (active?(english?'A real Gateway run is being observed.':'Наблюдаем реальный запуск на Gateway.'):(english?'Latest known run state for this chat.':'Последнее известное состояние запуска этого чата.'))
+        : (english?'No active AgentRun. Open agent settings to check runtime availability.':'Нет активного AgentRun. Откройте настройки агентов, чтобы проверить доступность runtime.');
+      $('agentWorkRunId').textContent=runId?'#'+runId:'';
+      const createdAt=latest?.run?.created_at;
+      const elapsed=$('agentWorkElapsed');
+      if(Number.isFinite(createdAt)&&createdAt>0) {
+        const seconds=Math.max(0,Math.floor((Date.now()-createdAt*1000)/1000));
+        elapsed.textContent=(english?'Elapsed ':'Прошло ')+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+        elapsed.classList.remove('hidden');
+      } else elapsed.classList.add('hidden');
+      const tasks=Array.isArray(latest?.tasks)?latest.tasks.filter(task=>task&&typeof task==='object'
+        &&typeof task.task_id==='string'
+        &&['researcher','reviewer','synthesis','model-completion'].includes(task.task_key)
+        &&['queued','leased','succeeded','failed','cancelled'].includes(task.state)).slice(0,12):[];
+      const roles={researcher:english?'Researcher':'Исследователь',reviewer:english?'Reviewer':'Рецензент',synthesis:english?'Coordinator':'Координатор','model-completion':english?'Specialist':'Специалист'};
+      const states={queued:english?'Queued':'В очереди',leased:english?'Running':'Выполняется',succeeded:english?'Completed':'Завершено',failed:english?'Failed':'Ошибка',cancelled:english?'Cancelled':'Отменено'};
+      const taskList=$('agentWorkTasks');taskList.replaceChildren();
+      for(const task of tasks) {
+        const item=document.createElement('li');
+        const role=document.createElement('span');role.textContent=roles[task.task_key];
+        const status=document.createElement('span');status.className='text-gray-400';status.textContent=states[task.state];
+        item.append(role,status);taskList.appendChild(item);
+      }
+      if(!tasks.length&&runId) {
+        const item=document.createElement('li');item.textContent=english?'Task details have not arrived yet.':'Сведения об этапах ещё не поступили.';taskList.appendChild(item);
+      } else if(!runId) {
+        const item=document.createElement('li');item.textContent=english?'No current task data.':'Нет данных о текущих задачах.';taskList.appendChild(item);
+      }
+      const settled=tasks.filter(task=>['succeeded','failed','cancelled'].includes(task.state)).length;
+      const running=tasks.filter(task=>task.state==='leased').length;
+      const queued=tasks.filter(task=>task.state==='queued').length;
+      const failedTasks=tasks.filter(task=>task.state==='failed').length;
+      const progress=$('agentWorkProgress');
+      progress.classList.toggle('hidden',!tasks.length);
+      if(tasks.length) {
+        const width=Math.round(settled/tasks.length*100);
+        $('agentWorkProgressLabel').textContent=english?'Task progress':'Ход задач';
+        $('agentWorkProgressText').textContent=english
+          ? 'Settled '+settled+'/'+tasks.length+' · running '+running+' · queued '+queued+' · failed '+failedTasks
+          : 'Закрыто '+settled+'/'+tasks.length+' · выполняется '+running+' · очередь '+queued+' · ошибок '+failedTasks;
+        $('agentWorkProgressBar').setAttribute('aria-valuemax',String(tasks.length));
+        $('agentWorkProgressBar').setAttribute('aria-valuenow',String(settled));
+        $('agentWorkProgressBar').setAttribute('aria-valuetext',english
+          ? 'Settled '+settled+' of '+tasks.length+'; running '+running+'; queued '+queued+'; failed '+failedTasks
+          : 'Закрыто '+settled+' из '+tasks.length+'; выполняется '+running+'; в очереди '+queued+'; ошибок '+failedTasks);
+        $('agentWorkProgressFill').style.width=width+'%';
+      }
+      const events=Array.isArray(run?.chatEvents)?run.chatEvents.slice(-8):[];
+      const eventList=$('agentWorkEvents');eventList.replaceChildren();
+      for(const event of events) {
+        const row=createAgentRuntimeEventRow(event);
+        if(row)eventList.appendChild(row);
+      }
+      if(!events.length) {
+        const item=document.createElement('li');item.textContent=english?'No lifecycle events received yet.':'События жизненного цикла ещё не поступали.';eventList.appendChild(item);
+      }
+      $('agentWorkTasksTitle').textContent=english?'Tasks':'Этапы';
+      $('agentWorkEventsTitle').textContent=english?'Lifecycle events':'События жизненного цикла';
+      $('agentWorkPrivacy').textContent=english
+        ? 'Only validated states and event types are shown. Prompts, model output and hidden reasoning are not exposed here.'
+        : 'Показываются только проверенные состояния и типы событий. Промпты, ответы модели и скрытые рассуждения здесь не отображаются.';
+      $('agentWorkRefresh').classList.toggle('hidden',!active);
+      $('agentWorkCancel').classList.toggle('hidden',!active);
+      $('agentWorkCancel').disabled=run?.cancelPending===true;
+      $('agentWorkConfigure').textContent=english?'Configure agents':'Настроить агентов';
+    }
+
     function renderAgentRunChatStatus(run=null,snapshot=null) {
+      renderAgentWorkMenu(run||agentRuntimeActiveRun,snapshot||run?.latestSnapshot);
       const panel=$('agentRunChatStatus'),chat=getCurrentChat();
       if(!panel||!chat)return;
       const active=run?.chatId===chat.id?run:(agentRuntimeActiveRun?.chatId===chat.id?agentRuntimeActiveRun:null);
@@ -6335,6 +6464,7 @@ let agentRuntimeRefreshPromise = null;
     }
     function openFunctionPanel(kind) {
       const functionsMenu=$('functionsMenu'); if(functionsMenu) functionsMenu.open=false;
+      const agentWorkMenu=$('agentWorkMenu'); if(agentWorkMenu) agentWorkMenu.open=false;
       const views = {
         agents: ['agentFunctionSettings','functionAgentsTitle','functionAgentsDescription'],
         research: ['researchFunctionSettings','functionDeepResearchTitle','functionDeepResearchDescription'],
@@ -6361,10 +6491,10 @@ let agentRuntimeRefreshPromise = null;
       $('functionsMenuSummary')?.focus();
     }
     document.addEventListener('click', (event) => {
-      const toolbarMenus = ['searchModeMenu','functionsMenu'].map(id => $(id)).filter(menu => menu?.open);
+      const toolbarMenus = ['searchModeMenu','functionsMenu','agentWorkMenu'].map(id => $(id)).filter(menu => menu?.open);
       const actionMenus = [...document.querySelectorAll('.chat-row-menu[open]')];
       if (!toolbarMenus.length && !actionMenus.length) return;
-      if (event.target.closest('#searchModeMenu, #functionsMenu, #languageMenu, .chat-row-menu')) return;
+      if (event.target.closest('#searchModeMenu, #functionsMenu, #agentWorkMenu, #languageMenu, .chat-row-menu')) return;
       const actionMenuTrigger=actionMenus[0]?.querySelector('summary')||null;
       const toolbarMenuTrigger=toolbarMenus[0]?.querySelector('summary')||null;
       toolbarMenus.forEach(menu => { menu.open = false; });
