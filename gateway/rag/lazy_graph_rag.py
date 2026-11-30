@@ -144,6 +144,62 @@ class LazyGraphRAG:
         return _stable_key("chunk", document_key, chunk_id)
 
     @staticmethod
+    def _source_record_payload(*, document_id: str, document_key: str, scope: str,
+                                scope_id: str, source_uri: str, created_at: int,
+                                metadata: dict[str, Any]) -> dict[str, Any]:
+        descriptor = metadata.get("source_record")
+        if not isinstance(descriptor, dict):
+            descriptor = {}
+        origins = {"file", "url", "project_source", "repository", "note", "media", "generated", "unknown"}
+        storage_modes = {"reference", "attachment", "local_copy", "index_only", "unknown"}
+        origin = descriptor.get("origin", metadata.get("source_type", "unknown"))
+        if origin not in origins:
+            origin = "unknown"
+        storage_mode = descriptor.get(
+            "storage_mode", "local_copy" if metadata.get("artifact_id") else "index_only"
+        )
+        if storage_mode not in storage_modes:
+            storage_mode = "unknown"
+        return {
+            "schema_version": 1,
+            "source_id": "sha256:" + document_key,
+            "document_id": document_id,
+            "scope": scope,
+            "scope_id": scope_id,
+            "source_uri": source_uri,
+            "content_sha256": metadata.get("sha256"),
+            "mime_type": metadata.get("mime_type", "application/octet-stream"),
+            "size_bytes": metadata.get("size_bytes"),
+            "origin": origin,
+            "storage_mode": storage_mode,
+            "parser_id": descriptor.get("parser_id", metadata.get("parser", "unknown")),
+            "parser_version": descriptor.get("parser_version", "unknown"),
+            "license": descriptor.get("license", "unknown"),
+            "license_url": descriptor.get("license_url"),
+            "freshness": descriptor.get("freshness", "unknown"),
+            "provenance": descriptor.get("provenance", {}),
+            "recorded_at": created_at,
+        }
+
+    @staticmethod
+    def _block_ref(*, document_key: str, chunk_key: str, chunk_id: str,
+                   content: str, page_number: int | None,
+                   start_offset: int | None, end_offset: int | None) -> dict[str, Any]:
+        has_offsets = start_offset is not None and end_offset is not None
+        return {
+            "schema_version": 1,
+            "source_id": "sha256:" + document_key,
+            "block_id": "sha256:" + chunk_key,
+            "chunk_id": chunk_id,
+            "page_number": page_number,
+            "start_offset": start_offset,
+            "end_offset": end_offset,
+            "offset_unit": "unicode_code_point" if has_offsets else None,
+            "offset_status": "reported_shape_validated" if has_offsets else "unknown",
+            "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        }
+
+    @staticmethod
     def _create_schema(db: sqlite3.Connection) -> None:
         statements = [
             """CREATE TABLE IF NOT EXISTS rag_documents (
@@ -165,6 +221,8 @@ class LazyGraphRAG:
                 scope_id TEXT NOT NULL,
                 source_uri TEXT NOT NULL,
                 page_number INTEGER,
+                start_offset INTEGER,
+                end_offset INTEGER,
                 content TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
                 UNIQUE(scope, scope_id, document_id, chunk_id)
@@ -262,7 +320,12 @@ class LazyGraphRAG:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(rag_documents)").fetchall()}
             if "metadata_json" not in columns:
                 db.execute("ALTER TABLE rag_documents ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'")
-            db.execute("PRAGMA user_version=4")
+            chunk_columns = {row["name"] for row in db.execute("PRAGMA table_info(rag_chunks)").fetchall()}
+            if "start_offset" not in chunk_columns:
+                db.execute("ALTER TABLE rag_chunks ADD COLUMN start_offset INTEGER")
+            if "end_offset" not in chunk_columns:
+                db.execute("ALTER TABLE rag_chunks ADD COLUMN end_offset INTEGER")
+            db.execute("PRAGMA user_version=5")
             self.fts5_secure_delete_enabled = self._configure_fts5_secure_delete(db)
             db.commit()
         if self.path != ":memory:":
@@ -295,10 +358,60 @@ class LazyGraphRAG:
             "artifact_id", "artifact_kind", "artifact_schema_version", "artifact_created_at",
             "parent_artifact_id", "derivation", "conversion_source_name",
             "conversion_source_sha256", "conversion_source_size_bytes", "conversion_engine",
-            "conversion_output_sha256", "conversion_target_format",
+            "conversion_output_sha256", "conversion_target_format", "source_record",
         }
         if set(metadata) - allowed_metadata:
             raise ValueError("metadata contains unsupported fields")
+        source_record = metadata.get("source_record")
+        if source_record is not None:
+            required_source_fields = {
+                "schema_version", "origin", "storage_mode", "parser_id",
+                "parser_version", "license", "freshness",
+            }
+            allowed_source_fields = required_source_fields | {"license_url", "provenance"}
+            if (not isinstance(source_record, dict) or
+                    not required_source_fields.issubset(source_record) or
+                    set(source_record) - allowed_source_fields):
+                raise ValueError("metadata.source_record has an invalid schema-v1 shape")
+            schema_version = source_record["schema_version"]
+            if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version != 1:
+                raise ValueError("metadata.source_record.schema_version must be 1")
+            source_enums = {
+                "origin": {"file", "url", "project_source", "repository", "note", "media", "generated", "unknown"},
+                "storage_mode": {"reference", "attachment", "local_copy", "index_only", "unknown"},
+                "freshness": {"fresh", "stale", "unknown"},
+            }
+            for field, allowed_values in source_enums.items():
+                if source_record[field] not in allowed_values:
+                    raise ValueError(f"metadata.source_record.{field} is unsupported")
+            for field in ("parser_id", "parser_version", "license"):
+                value = source_record[field]
+                if (not isinstance(value, str) or not value or len(value) > 255 or
+                        any(ord(char) < 32 for char in value)):
+                    raise ValueError(f"metadata.source_record.{field} must be bounded printable text")
+            license_url = source_record.get("license_url")
+            if license_url is not None:
+                parsed_license = urlsplit(license_url) if isinstance(license_url, str) else None
+                if (parsed_license is None or parsed_license.scheme != "https" or
+                        not parsed_license.hostname or parsed_license.username or parsed_license.password or
+                        parsed_license.query or parsed_license.fragment):
+                    raise ValueError("metadata.source_record.license_url must be a clean HTTPS URL")
+            provenance = source_record.get("provenance", {})
+            allowed_provenance_fields = {"capture_method", "captured_at", "parent_source_id", "source_revision"}
+            if not isinstance(provenance, dict) or set(provenance) - allowed_provenance_fields:
+                raise ValueError("metadata.source_record.provenance has unsupported fields")
+            for field, value in provenance.items():
+                if (not isinstance(value, str) or len(value) > 255 or
+                        any(ord(char) < 32 for char in value)):
+                    raise ValueError(f"metadata.source_record.provenance.{field} must be bounded printable text")
+            try:
+                provenance_size = len(json.dumps(
+                    provenance, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+                ).encode("utf-8"))
+            except (TypeError, ValueError):
+                raise ValueError("metadata.source_record.provenance must contain finite text values") from None
+            if provenance_size > 4096:
+                raise ValueError("metadata.source_record.provenance exceeds 4 KiB")
         for key in ("original_name", "derived_name", "mime_type", "parser", "source_type",
                     "imported_at", "artifact_created_at", "conversion_source_name",
                     "conversion_engine", "conversion_target_format"):
@@ -379,7 +492,7 @@ class LazyGraphRAG:
         if not isinstance(chunks, list) or len(chunks) > 10_000:
             raise ValueError("chunks must be a bounded list")
 
-        prepared: list[tuple[str, str, int | None, str]] = []
+        prepared: list[tuple[str, str, int | None, int | None, int | None]] = []
         seen_chunk_ids: set[str] = set()
         for index, item in enumerate(chunks):
             if not isinstance(item, dict) or not isinstance(item.get("content"), str):
@@ -396,7 +509,17 @@ class LazyGraphRAG:
             if len(chunk_id) > 160 or chunk_id in seen_chunk_ids:
                 raise ValueError("Chunk IDs must be unique within a document and at most 160 characters")
             seen_chunk_ids.add(chunk_id)
-            prepared.append((chunk_id, text, page, text))
+            start_offset, end_offset = item.get("start_offset"), item.get("end_offset")
+            if (start_offset is None) != (end_offset is None):
+                raise ValueError("start_offset and end_offset must be supplied together")
+            if start_offset is not None:
+                if (isinstance(start_offset, bool) or not isinstance(start_offset, int) or
+                        isinstance(end_offset, bool) or not isinstance(end_offset, int) or
+                        start_offset < 0 or end_offset <= start_offset or end_offset - start_offset != len(text)):
+                    raise ValueError(
+                        "BlockRef offsets must be a non-empty Unicode code-point span matching chunk content length"
+                    )
+            prepared.append((chunk_id, text, page, start_offset, end_offset))
 
         now = int(time.time())
         document_key = self._document_key(document_id, scope, scope_id)
@@ -425,11 +548,13 @@ class LazyGraphRAG:
                           metadata_json=excluded.metadata_json""",
                        (document_key, document_id, scope, scope_id, source_uri, now, metadata_json))
             inserted = 0
-            for chunk_id, content, page, _ in prepared:
+            for chunk_id, content, page, start_offset, end_offset in prepared:
                 chunk_key = self._chunk_key(document_key, chunk_id)
                 db.execute("""INSERT INTO rag_chunks(chunk_key, chunk_id, document_key, document_id, scope, scope_id,
-                              source_uri, page_number, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                           (chunk_key, chunk_id, document_key, document_id, scope, scope_id, source_uri, page, content, now))
+                              source_uri, page_number, start_offset, end_offset, content, created_at)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                           (chunk_key, chunk_id, document_key, document_id, scope, scope_id, source_uri,
+                            page, start_offset, end_offset, content, now))
                 db.execute("INSERT INTO rag_fts(chunk_key, content) VALUES (?, ?)", (chunk_key, content))
                 db.executemany("INSERT INTO rag_chunk_concepts(chunk_key, concept) VALUES (?, ?)",
                                [(chunk_key, concept) for concept in concepts(content)])
@@ -594,7 +719,7 @@ class LazyGraphRAG:
             raise ValueError("limit must be between 1 and 500")
         with closing(self._connect()) as db:
             rows = db.execute("""
-                SELECT d.document_id, d.source_uri, d.created_at, d.metadata_json,
+                SELECT d.document_key, d.document_id, d.source_uri, d.created_at, d.metadata_json,
                        COUNT(c.chunk_key) AS chunk_count
                 FROM rag_documents d
                 LEFT JOIN rag_chunks c ON c.document_key=d.document_key
@@ -631,6 +756,11 @@ class LazyGraphRAG:
                 "created_at": row["created_at"],
                 "chunk_count": row["chunk_count"],
                 "metadata": metadata,
+                "source_record": self._source_record_payload(
+                    document_id=row["document_id"], document_key=row["document_key"],
+                    scope=scope, scope_id=scope_id, source_uri=row["source_uri"],
+                    created_at=row["created_at"], metadata=metadata,
+                ),
                 "artifacts": [{
                     "artifact_id": item["artifact_id"], "role": item["role"],
                     "file_name": item["file_name"], "mime_type": item["mime_type"],
@@ -679,8 +809,10 @@ class LazyGraphRAG:
         with closing(self._connect()) as db:
             try:
                 lexical = db.execute("""
-                    SELECT c.*, bm25(rag_fts) AS bm25_score
-                    FROM rag_fts JOIN rag_chunks c ON c.chunk_key=rag_fts.chunk_key
+                    SELECT c.*, d.metadata_json, d.created_at, bm25(rag_fts) AS bm25_score
+                    FROM rag_fts
+                    JOIN rag_chunks c ON c.chunk_key=rag_fts.chunk_key
+                    JOIN rag_documents d ON d.document_key=c.document_key
                     WHERE rag_fts MATCH ? AND c.scope=? AND c.scope_id=?
                     ORDER BY bm25_score ASC, c.document_id ASC, c.chunk_id ASC LIMIT ?
                 """, (fts_query, scope, scope_id, candidate_limit)).fetchall()
@@ -691,10 +823,28 @@ class LazyGraphRAG:
             for row in lexical:
                 chunk_key = row["chunk_key"]
                 lexical_ranked_ids.append(chunk_key)
+                try:
+                    metadata = json.loads(row["metadata_json"])
+                except (TypeError, ValueError):
+                    metadata = {}
+                if not isinstance(metadata, dict):
+                    metadata = {}
+                source_record = self._source_record_payload(
+                    document_id=row["document_id"], document_key=row["document_key"],
+                    scope=scope, scope_id=scope_id, source_uri=row["source_uri"],
+                    created_at=row["created_at"], metadata=metadata,
+                )
+                block_ref = self._block_ref(
+                    document_key=row["document_key"], chunk_key=chunk_key,
+                    chunk_id=row["chunk_id"], content=row["content"],
+                    page_number=row["page_number"], start_offset=row["start_offset"],
+                    end_offset=row["end_offset"],
+                )
                 results[chunk_key] = {
                     "chunk_id": row["chunk_id"], "document_id": row["document_id"],
                     "content": row["content"], "source_uri": row["source_uri"],
                     "page_number": row["page_number"], "scope": row["scope"], "scope_id": row["scope_id"],
+                    "source_record": source_record, "block_ref": block_ref,
                     "score": 0.0, "retrieval_path": ["fts5"],
                 }
 
@@ -704,9 +854,10 @@ class LazyGraphRAG:
                 query_concepts = query_concepts[:GRAPH_QUERY_CONCEPT_LIMIT]
                 graph_rows = db.execute(
                     """
-                    SELECT c.*, COUNT(DISTINCT ce.concept) AS shared_concepts
+                    SELECT c.*, d.metadata_json, d.created_at, COUNT(DISTINCT ce.concept) AS shared_concepts
                     FROM rag_chunk_concepts ce
                     JOIN rag_chunks c ON c.chunk_key=ce.chunk_key
+                    JOIN rag_documents d ON d.document_key=c.document_key
                     WHERE ce.concept IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                       AND c.scope=? AND c.scope_id=?
                     GROUP BY c.chunk_key
@@ -725,10 +876,28 @@ class LazyGraphRAG:
                     graph_ranked_ids.append(chunk_key)
                     record = results.get(chunk_key)
                     if record is None:
+                        try:
+                            metadata = json.loads(row["metadata_json"])
+                        except (TypeError, ValueError):
+                            metadata = {}
+                        if not isinstance(metadata, dict):
+                            metadata = {}
+                        source_record = self._source_record_payload(
+                            document_id=row["document_id"], document_key=row["document_key"],
+                            scope=scope, scope_id=scope_id, source_uri=row["source_uri"],
+                            created_at=row["created_at"], metadata=metadata,
+                        )
+                        block_ref = self._block_ref(
+                            document_key=row["document_key"], chunk_key=chunk_key,
+                            chunk_id=row["chunk_id"], content=row["content"],
+                            page_number=row["page_number"], start_offset=row["start_offset"],
+                            end_offset=row["end_offset"],
+                        )
                         record = {
                             "chunk_id": row["chunk_id"], "document_id": row["document_id"],
                             "content": row["content"], "source_uri": row["source_uri"],
                             "page_number": row["page_number"], "scope": row["scope"], "scope_id": row["scope_id"],
+                            "source_record": source_record, "block_ref": block_ref,
                             "score": 0.0, "retrieval_path": [],
                         }
                         results[chunk_key] = record

@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import json
 import os
+import sqlite3
 import tempfile
 import time
 from typing import AsyncIterator
@@ -1212,6 +1213,131 @@ def test_rag_ingest_accepts_only_consistent_artifact_lineage_metadata(tmp_path):
                 "artifact_created_at": "2026-11-29T00:00:00Z",
             },
         )
+
+
+
+
+def test_rag_source_records_and_unicode_block_refs_are_stable_and_scoped(tmp_path):
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    headers = {"Authorization": f"Bearer {API_KEY}"}
+    source_text = "Before 🌱; exact block reference after."
+    chunk_text = "exact block reference"
+    start = source_text.index(chunk_text)
+    end = start + len(chunk_text)
+    source_hash = hashlib.sha256(source_text.encode("utf-8")).hexdigest()
+    payload = {
+        "document_id": "source-record-alpha",
+        "source_uri": "https://project-source.invalid/alpha/source-record-alpha",
+        "scope": "project",
+        "scope_id": "alpha",
+        "metadata": {
+            "mime_type": "text/plain",
+            "size_bytes": len(source_text.encode("utf-8")),
+            "sha256": source_hash,
+            "parser": "plain-text",
+            "character_count": len(source_text),
+            "source_type": "file",
+            "source_record": {
+                "schema_version": 1,
+                "origin": "file",
+                "storage_mode": "index_only",
+                "parser_id": "plain-text",
+                "parser_version": "1.0.0",
+                "license": "unknown",
+                "freshness": "unknown",
+                "provenance": {"capture_method": "user_upload", "captured_at": "2026-11-30T00:00:00Z"},
+            },
+        },
+        "chunks": [{
+            "chunk_id": "block-exact-1", "content": chunk_text,
+            "start_offset": start, "end_offset": end,
+        }],
+    }
+    with client_for(config) as client:
+        ingested = client.post("/v1/rag/ingest", headers=headers, json=payload)
+        listed = client.get("/v1/rag/documents",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers)
+        listed_again = client.get("/v1/rag/documents",
+            params={"scope": "project", "scope_id": "alpha"}, headers=headers)
+        wrong_scope = client.get("/v1/rag/documents",
+            params={"scope": "project", "scope_id": "beta"}, headers=headers)
+        retrieved = client.post("/v1/rag/retrieve", headers=headers, json={
+            "query": "exact block reference", "scope": "project", "scope_id": "alpha", "top_k": 5,
+        })
+        bad_offsets = client.post("/v1/rag/ingest", headers=headers, json={
+            **payload, "document_id": "source-record-invalid-offset",
+            "chunks": [{"chunk_id": "bad", "content": chunk_text,
+                        "start_offset": start, "end_offset": end + 1}],
+        })
+        bad_source_schema = client.post("/v1/rag/ingest", headers=headers, json={
+            **payload, "document_id": "source-record-invalid-schema",
+            "metadata": {**payload["metadata"], "source_record": {
+                **payload["metadata"]["source_record"], "schema_version": 2,
+            }},
+            "chunks": [{"chunk_id": "block", "content": chunk_text}],
+        })
+
+    assert ingested.status_code == 200, ingested.text
+    assert listed.status_code == listed_again.status_code == 200
+    assert wrong_scope.status_code == 200 and wrong_scope.json()["documents"] == []
+    source = listed.json()["documents"][0]["source_record"]
+    assert source == listed_again.json()["documents"][0]["source_record"]
+    assert source["schema_version"] == 1
+    assert source["source_id"].startswith("sha256:") and len(source["source_id"]) == 71
+    assert source["document_id"] == "source-record-alpha"
+    assert source["scope"] == "project" and source["scope_id"] == "alpha"
+    assert source["content_sha256"] == source_hash
+    assert source["mime_type"] == "text/plain"
+    assert source["origin"] == "file" and source["storage_mode"] == "index_only"
+    assert source["parser_id"] == "plain-text" and source["parser_version"] == "1.0.0"
+    assert source["license"] == "unknown" and source["freshness"] == "unknown"
+    assert source["provenance"]["capture_method"] == "user_upload"
+
+    assert retrieved.status_code == 200, retrieved.text
+    assert len(retrieved.json()["chunks"]) == 1
+    item = retrieved.json()["chunks"][0]
+    block = item["block_ref"]
+    assert item["source_record"] == source
+    assert block["schema_version"] == 1
+    assert block["source_id"] == source["source_id"]
+    assert block["block_id"].startswith("sha256:") and len(block["block_id"]) == 71
+    assert block["chunk_id"] == "block-exact-1"
+    assert block["start_offset"] == start and block["end_offset"] == end
+    assert block["offset_unit"] == "unicode_code_point"
+    assert block["offset_status"] == "reported_shape_validated"
+    assert block["content_sha256"] == hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()
+    assert bad_offsets.status_code == 400
+    assert bad_source_schema.status_code == 400
+
+
+def test_rag_block_ref_offset_schema_migration_preserves_legacy_chunks(tmp_path):
+    from gateway.rag.lazy_graph_rag import LazyGraphRAG
+
+    path = tmp_path / "rag-offset-migration.sqlite3"
+    rag = LazyGraphRAG(path)
+    rag.initialize()
+    rag.ingest_document(
+        "legacy-offset-source", "https://example.test/legacy-offset-source",
+        [{"chunk_id": "legacy-block", "content": "Legacy block content."}],
+        scope="project", scope_id="alpha",
+    )
+    with sqlite3.connect(path) as db:
+        db.execute("ALTER TABLE rag_chunks DROP COLUMN start_offset")
+        db.execute("ALTER TABLE rag_chunks DROP COLUMN end_offset")
+        db.execute("PRAGMA user_version=4")
+
+    rag.initialize()
+    with sqlite3.connect(path) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(rag_chunks)").fetchall()}
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+    assert {"start_offset", "end_offset"}.issubset(columns)
+    assert version == 5
+    legacy = rag.retrieve("Legacy block content", scope="project", scope_id="alpha")
+    assert len(legacy) == 1
+    assert legacy[0]["block_ref"]["start_offset"] is None
+    assert legacy[0]["block_ref"]["end_offset"] is None
+    assert legacy[0]["block_ref"]["offset_status"] == "unknown"
+
 
 
 def test_rag_converted_artifacts_keep_parent_and_child_bytes_and_delete_together(tmp_path):
