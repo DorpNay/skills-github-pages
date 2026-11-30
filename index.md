@@ -5652,34 +5652,39 @@ let agentRuntimeRefreshPromise = null;
       const terminal=new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']);
       const active=Boolean(run&&runId&&!terminal.has(state));
       const failed=['failed','budget_exhausted','timed_out'].includes(state);
-      const warning=state==='waiting_approval'||state==='needs_human';
+      const warning=state==='waiting_approval'||state==='needs_human'||run?.cancelError===true||run?.observationError===true;
+      const runIssue=run?.cancelError
+        ? (english?'Cancellation not confirmed · retry available':'Отмена не подтверждена · можно повторить')
+        : run?.observationError
+          ? (english?'Connection interrupted · check to resume':'Связь прервана · проверка возобновит наблюдение')
+          : null;
       $('agentWorkLabel').textContent=english?'Agents':'Агенты';
-      $('agentWorkState').textContent=runId?agentRuntimeStatusText(state):(english?'No active runs':'Нет активных');
-      $('agentWorkDot').dataset.state=active?'active':failed?'error':warning?'warning':'idle';
+      $('agentWorkState').textContent=runIssue||(runId?agentRuntimeStatusText(state):(english?'No active runs':'Нет активных'));
+      $('agentWorkDot').dataset.state=failed?'error':warning?'warning':active?'active':'idle';
       $('agentWorkSummary').setAttribute('aria-label',(english?'Agent work status: ':'Состояние работы агентов: ')+$('agentWorkState').textContent);
       $('agentWorkTitle').textContent=english?'Agent work':'Работа агентов';
-      $('agentWorkDescription').textContent=runId
+      $('agentWorkDescription').textContent=runIssue|| (runId
         ? (active?(english?'A real Gateway run is being observed.':'Наблюдаем реальный запуск на Gateway.'):(english?'Latest known run state for this chat.':'Последнее известное состояние запуска этого чата.'))
-        : (english?'No active AgentRun. Open agent settings to check runtime availability.':'Нет активного AgentRun. Откройте настройки агентов, чтобы проверить доступность runtime.');
+        : (english?'No active AgentRun. Open agent settings to check runtime availability.':'Нет активного AgentRun. Откройте настройки агентов, чтобы проверить доступность runtime.'));
       $('agentWorkRunId').textContent=runId?'#'+runId:'';
       const createdAt=latest?.run?.created_at;
+      const startedAt=Number.isFinite(createdAt)&&createdAt>0?createdAt*1000:run?.startedAt;
       const elapsed=$('agentWorkElapsed');
-      if(Number.isFinite(createdAt)&&createdAt>0) {
-        const seconds=Math.max(0,Math.floor((Date.now()-createdAt*1000)/1000));
+      if(Number.isFinite(startedAt)&&startedAt>0) {
+        const seconds=Math.max(0,Math.floor((Date.now()-startedAt)/1000));
         elapsed.textContent=(english?'Elapsed ':'Прошло ')+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
         elapsed.classList.remove('hidden');
       } else elapsed.classList.add('hidden');
       const tasks=Array.isArray(latest?.tasks)?latest.tasks.filter(task=>task&&typeof task==='object'
         &&typeof task.task_id==='string'
-        &&['researcher','reviewer','synthesis','model-completion'].includes(task.task_key)
-        &&['queued','leased','succeeded','failed','cancelled'].includes(task.state)).slice(0,12):[];
+        &&['researcher','reviewer','synthesis','model-completion'].includes(task.task_key)).slice(0,12):[];
       const roles={researcher:english?'Researcher':'Исследователь',reviewer:english?'Reviewer':'Рецензент',synthesis:english?'Coordinator':'Координатор','model-completion':english?'Specialist':'Специалист'};
       const states={queued:english?'Queued':'В очереди',leased:english?'Running':'Выполняется',succeeded:english?'Completed':'Завершено',failed:english?'Failed':'Ошибка',cancelled:english?'Cancelled':'Отменено'};
       const taskList=$('agentWorkTasks');taskList.replaceChildren();
       for(const task of tasks) {
         const item=document.createElement('li');
         const role=document.createElement('span');role.textContent=roles[task.task_key];
-        const status=document.createElement('span');status.className='text-gray-400';status.textContent=states[task.state];
+        const status=document.createElement('span');status.className='text-gray-400';status.textContent=states[task.state]||(english?'Unknown state':'Неизвестное состояние');
         item.append(role,status);taskList.appendChild(item);
       }
       if(!tasks.length&&runId) {
@@ -5691,19 +5696,21 @@ let agentRuntimeRefreshPromise = null;
       const running=tasks.filter(task=>task.state==='leased').length;
       const queued=tasks.filter(task=>task.state==='queued').length;
       const failedTasks=tasks.filter(task=>task.state==='failed').length;
+      const known=settled+running+queued;
+      const unknown=Math.max(0,tasks.length-known);
       const progress=$('agentWorkProgress');
       progress.classList.toggle('hidden',!tasks.length);
       if(tasks.length) {
         const width=Math.round(settled/tasks.length*100);
         $('agentWorkProgressLabel').textContent=english?'Task progress':'Ход задач';
         $('agentWorkProgressText').textContent=english
-          ? 'Settled '+settled+'/'+tasks.length+' · running '+running+' · queued '+queued+' · failed '+failedTasks
-          : 'Закрыто '+settled+'/'+tasks.length+' · выполняется '+running+' · очередь '+queued+' · ошибок '+failedTasks;
+          ? 'Settled '+settled+'/'+tasks.length+' · running '+running+' · queued '+queued+' · failed '+failedTasks+' · unknown '+unknown
+          : 'Закрыто '+settled+'/'+tasks.length+' · выполняется '+running+' · очередь '+queued+' · ошибок '+failedTasks+' · неизвестно '+unknown;
         $('agentWorkProgressBar').setAttribute('aria-valuemax',String(tasks.length));
         $('agentWorkProgressBar').setAttribute('aria-valuenow',String(settled));
         $('agentWorkProgressBar').setAttribute('aria-valuetext',english
-          ? 'Settled '+settled+' of '+tasks.length+'; running '+running+'; queued '+queued+'; failed '+failedTasks
-          : 'Закрыто '+settled+' из '+tasks.length+'; выполняется '+running+'; в очереди '+queued+'; ошибок '+failedTasks);
+          ? 'Settled '+settled+' of '+tasks.length+'; running '+running+'; queued '+queued+'; failed '+failedTasks+'; unknown '+unknown
+          : 'Закрыто '+settled+' из '+tasks.length+'; выполняется '+running+'; в очереди '+queued+'; ошибок '+failedTasks+'; неизвестно '+unknown);
         $('agentWorkProgressFill').style.width=width+'%';
       }
       const events=Array.isArray(run?.chatEvents)?run.chatEvents.slice(-8):[];
