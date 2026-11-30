@@ -8312,3 +8312,78 @@ test('AgentRun reconnect resumes from the per-run event sequence and persists no
   await expect(page.locator('#agentRunChatStatus')).toBeVisible();
   await expect(page.locator('#agentRunChatEvents')).toContainText(/Задача завершена|Task completed/);
 });
+
+
+for (const language of ['ru', 'en']) {
+  test('composer drafts stay isolated per chat and recover after reload (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    const input = page.locator('#userInput');
+
+    const firstDraft = 'FIRST_CHAT_DRAFT_' + language;
+    await input.fill(firstDraft);
+    const firstChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await expect.poll(() => page.evaluate(id => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === id)?.draft || '';
+    }, firstChatId)).toBe(firstDraft);
+
+    await ensureSidebarOpen(page);
+    await page.locator('#sidebar [data-action="new-chat"]').click();
+    await expect(input).toHaveValue('');
+    const secondChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    expect(secondChatId).not.toBe(firstChatId);
+
+    const secondDraft = 'SECOND_CHAT_DRAFT_' + language;
+    await input.fill(secondDraft);
+    await expect.poll(() => page.evaluate(id => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === id)?.draft || '';
+    }, secondChatId)).toBe(secondDraft);
+
+    await ensureSidebarOpen(page);
+    await page.locator('#chatList [data-action="switch-chat"][data-chat-id="' + firstChatId + '"]').click();
+    await expect(input).toHaveValue(firstDraft);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(input).toHaveValue(firstDraft);
+
+    await ensureSidebarOpen(page);
+    await page.locator('#chatList [data-action="switch-chat"][data-chat-id="' + secondChatId + '"]').click();
+    await expect(input).toHaveValue(secondDraft);
+  });
+}
+
+test('composer refuses to leave a chat when its draft cannot be saved', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const input = page.locator('#userInput');
+  const originalChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+
+  await page.evaluate(() => {
+    window.__alandiOriginalStorageSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'ai_chats_v87') throw new DOMException('simulated storage quota', 'QuotaExceededError');
+      return window.__alandiOriginalStorageSetItem.call(this, key, value);
+    };
+  });
+  await input.fill('DRAFT_MUST_REMAIN_VISIBLE_WHEN_STORAGE_FAILS');
+  await ensureSidebarOpen(page);
+  await page.locator('#sidebar [data-action="new-chat"]').click();
+
+  await expect(input).toHaveValue('DRAFT_MUST_REMAIN_VISIBLE_WHEN_STORAGE_FAILS');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_current_chat_v87'))).toBe(originalChatId);
+  await expect(page.locator('#activeChatTitle')).toContainText(/Новый чат|New chat/);
+
+  await page.evaluate(() => {
+    if (window.__alandiOriginalStorageSetItem) Storage.prototype.setItem = window.__alandiOriginalStorageSetItem;
+  });
+  await ensureSidebarOpen(page);
+  await page.locator('#sidebar [data-action="new-chat"]').click();
+  await expect(input).toHaveValue('');
+  const recovered = await page.evaluate(id => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats.find(chat => chat.id === id)?.draft || '';
+  }, originalChatId);
+  expect(recovered).toBe('DRAFT_MUST_REMAIN_VISIBLE_WHEN_STORAGE_FAILS');
+});

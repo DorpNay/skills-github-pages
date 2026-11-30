@@ -1388,6 +1388,7 @@ permalink: /
     const MAX_TOOL_CALLS_PER_DEEP_ROUND = 3;
     const MAX_TOOL_CALLS_PER_DEEP_RUN = 8;
     const FALLBACK_CONTEXT_TOKENS = 16384;
+    const MAX_CHAT_DRAFT_CHARS = 30000;
     const MAX_RESEARCH_EVIDENCE = 40;
     const CACHE_TTL_MS = 15 * 60 * 1000;
     const $ = (id) => document.getElementById(id);
@@ -1403,6 +1404,8 @@ permalink: /
     let projects = loadProjects();
     let currentChatId = safeGet(STORAGE.current) || chats[0].id;
     if (!chats.some((chat) => chat.id === currentChatId)) currentChatId = chats[0].id;
+    let composerDraftChatId = null;
+    let composerDraftSaveTimer = null;
     let pyodideInstance = null;
     let activeController = null;
     let activeChatId = null;
@@ -1632,7 +1635,7 @@ permalink: /
         estimateMethod:'characters/1.25; provider tokenizer unavailable',sources};
     }
     function createChat(title = 'Новый чат', messages = [], projectId = null) {
-      return { id: (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`), title, messages, projectId: typeof projectId === 'string' ? projectId : null, projectMemoryEnabled: false, executionMode: 'direct', privateMemoryUsed: false, processingMode: 'fast', searchMode: 'offline', deepResearchMethod: 'none', multiAgentEnabled: false, agentRuntimeStrategy: 'single', skillPreset: 'auto', customSkillName:'', customSkillInstructions:'', customSkillOutput:'', skillGoal:'planning', skillOutputMode:'summary', agentTeamSize:4, agentTeamScenario:'general', agentTeamCustomScenario:'', agentRolePreset:'balanced', agentCustomRoles:'', lastContextManifest:null };
+      return { id: (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`), title, messages, draft:'', projectId: typeof projectId === 'string' ? projectId : null, projectMemoryEnabled: false, executionMode: 'direct', privateMemoryUsed: false, processingMode: 'fast', searchMode: 'offline', deepResearchMethod: 'none', multiAgentEnabled: false, agentRuntimeStrategy: 'single', skillPreset: 'auto', customSkillName:'', customSkillInstructions:'', customSkillOutput:'', skillGoal:'planning', skillOutputMode:'summary', agentTeamSize:4, agentTeamScenario:'general', agentTeamCustomScenario:'', agentRolePreset:'balanced', agentCustomRoles:'', lastContextManifest:null };
     }
     function preserveUnreadableChats(rawText) {
       if (rawText === null) return;
@@ -1670,6 +1673,7 @@ permalink: /
           .map((item) => ({
             id: item.id.slice(0, 128),
             title: typeof item.title === 'string' ? item.title.slice(0, 160) : 'Новый чат',
+            draft: typeof item.draft === 'string' ? item.draft.slice(0, MAX_CHAT_DRAFT_CHARS) : '',
             projectId: typeof item.projectId === 'string' ? item.projectId.slice(0, 128) : null,
             projectMemoryEnabled: item.projectMemoryEnabled === true,
             searchMode: ['normal','more','offline'].includes(item.searchMode) ? item.searchMode : undefined,
@@ -1719,8 +1723,10 @@ permalink: /
             }))
           }));
         const hasInvalidMessages = raw.some(item => !item || typeof item !== 'object' || typeof item.id !== 'string' || !Array.isArray(item.messages) || item.messages.some(message => !message || typeof message !== 'object' || !['user', 'assistant', 'tool'].includes(message.role) || (message.content !== undefined && typeof message.content !== 'string')));
+        const hasInvalidChatDraft = raw.some(item => item && typeof item === 'object' && item.draft !== undefined && typeof item.draft !== 'string');
         const hasTruncatedChatFields = raw.some(item => item && typeof item === 'object' && (
           (typeof item.id === 'string' && item.id.length > 128) || (typeof item.title === 'string' && item.title.length > 160) ||
+          (typeof item.draft === 'string' && item.draft.length > MAX_CHAT_DRAFT_CHARS) ||
           (typeof item.customSkillName === 'string' && item.customSkillName.length > 80) ||
           (typeof item.customSkillInstructions === 'string' && item.customSkillInstructions.length > 3000) ||
           (typeof item.customSkillOutput === 'string' && item.customSkillOutput.length > 500) ||
@@ -1728,7 +1734,7 @@ permalink: /
           (typeof item.agentCustomRoles === 'string' && item.agentCustomRoles.length > 1500) ||
           (Array.isArray(item.messages) && item.messages.some(message => message && ((typeof message.content === 'string' && message.content.length > 30000) || (typeof message.tool_calls !== 'undefined' && !Array.isArray(message.tool_calls)))))
         ));
-        if (valid.length !== raw.length || hasInvalidMessages || hasTruncatedChatFields) preserveUnreadableChats(rawText);
+        if (valid.length !== raw.length || hasInvalidMessages || hasInvalidChatDraft || hasTruncatedChatFields) preserveUnreadableChats(rawText);
         return valid.length ? valid : [createChat()];
       } catch (error) {
         preserveUnreadableChats(rawText);
@@ -1822,6 +1828,50 @@ permalink: /
 
     function getCurrentChat() {
       return chats.find((chat) => chat.id === currentChatId) || chats[0];
+    }
+    function persistComposerDraft(chatId = currentChatId) {
+      if (composerDraftSaveTimer !== null) {
+        clearTimeout(composerDraftSaveTimer);
+        composerDraftSaveTimer = null;
+      }
+      const chat = chats.find(item => item.id === chatId);
+      const input = $('userInput');
+      if (!chat || !input) return true;
+      if (composerDraftChatId && composerDraftChatId !== chatId) return false;
+      const nextDraft = String(input.value || '').slice(0, MAX_CHAT_DRAFT_CHARS);
+      const previousDraft = typeof chat.draft === 'string' ? chat.draft : '';
+      if (previousDraft === nextDraft) {
+        composerDraftChatId = chatId;
+        return true;
+      }
+      chat.draft = nextDraft;
+      if (!persistChats()) {
+        chat.draft = previousDraft;
+        return false;
+      }
+      composerDraftChatId = chatId;
+      return true;
+    }
+    function scheduleComposerDraftSave() {
+      if (composerDraftChatId && composerDraftChatId !== currentChatId) return;
+      if (composerDraftSaveTimer !== null) clearTimeout(composerDraftSaveTimer);
+      const ownerChatId = currentChatId;
+      composerDraftSaveTimer = setTimeout(() => {
+        composerDraftSaveTimer = null;
+        persistComposerDraft(ownerChatId);
+      }, 350);
+    }
+    function restoreComposerDraft(chatId) {
+      if (composerDraftSaveTimer !== null) {
+        clearTimeout(composerDraftSaveTimer);
+        composerDraftSaveTimer = null;
+      }
+      const chat = chats.find(item => item.id === chatId);
+      const input = $('userInput');
+      if (!input) return;
+      composerDraftChatId = chatId;
+      input.value = typeof chat?.draft === 'string' ? chat.draft : '';
+      autoResizeTextarea(input);
     }
     function downloadRecoveryBackup() {
       const en=getUiLanguage()==='en';
@@ -2818,6 +2868,7 @@ permalink: /
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
+      if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
       $('activeChatTitle').textContent = chat.title || 'Новый чат';
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
       updateActiveChatHeader(chat);
@@ -3843,6 +3894,8 @@ permalink: /
       const previousChats = chats;
       const previousCurrentId = currentChatId;
       const previousProjectScope = selectedProjectFilterId;
+      // A chat switch is blocked when the outgoing draft cannot be durably saved.
+      if (nextCurrentId && nextCurrentId !== currentChatId && !persistComposerDraft(currentChatId)) return false;
       if (Array.isArray(nextChats)) {
         chats = nextChats.length ? nextChats : [createChat()];
       }
@@ -7290,12 +7343,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 chat.title=titleText+(prompt.length>38?'…':'');
               }
               chat.messages.push({role:'user',content:prompt});
+              chat.draft='';
+              input.value='';autoResizeTextarea(input);
             }
             chat.activeAgentRunId=runId;
             chat.activeAgentRunLastEventSeq=0;
             chat.activeAgentRunEventTail=[];
             updateState([...chats]);
-            input.value='';autoResizeTextarea(input);
             selectedRequestProjectIds.clear();requestProjectContextByChat.delete(chat.id);
             pendingComposerAttachments=[];composerAttachmentsByChat.delete(chat.id);
             renderDraftAttachments();renderRequestProjectChoices();closeComposerPopovers();
@@ -7405,13 +7459,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           await MemoryDB.add(privateCommand[1].trim());
           activeChatForPrivacy.privateMemoryUsed=true;
           activeChatForPrivacy.messages.push({role:'user',content:getUiLanguage()==='en'?'[Personal-memory save command; the value is not duplicated in chat history.]':'[Команда сохранения в личную память; содержимое не дублируется в истории чата.]'},{role:'assistant',content:getUiLanguage()==='en'?'Saved the requested item to the local model’s personal memory. It was not added to shared memory.':'Сохранил указанный факт в личную память локальной модели. Он не добавлен в общую память.'});
-          input.value=''; updateState([...chats]); return;
+          activeChatForPrivacy.draft='';input.value=''; autoResizeTextarea(input); updateState([...chats]); return;
         }
         if(sharedCommand) {
           if(!confirm(getUiLanguage()==='en'?'Save this item to SHARED memory? It may be sent to third-party providers when shared memory is enabled.':'Сохранить этот факт в ОБЩУЮ память? При включённом использовании общей памяти он может передаваться сторонним провайдерам.')) return;
           await SharedMemoryDB.add(sharedCommand[1].trim());
           activeChatForPrivacy.messages.push({role:'user',content:getUiLanguage()==='en'?'[Shared-memory save command; the value is not duplicated in chat history.]':'[Команда сохранения факта в общую память; значение не дублируется в истории чата.]'},{role:'assistant',content:getUiLanguage()==='en'?'Saved the requested item to shared memory. Personal memory was not changed.':'Сохранил указанный факт в общую память. Личная память не изменена.'});
-          input.value=''; updateState([...chats]); return;
+          activeChatForPrivacy.draft='';input.value=''; autoResizeTextarea(input); updateState([...chats]); return;
         }
       }
       if((selectedProvider==='alandi'||selectedProvider==='custom')&&!String(safeGet(STORAGE.baseUrl)||'').trim()){
@@ -7533,6 +7587,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           chat.title = titleText.slice(0, 38) + (titleText.length > 38 ? '…' : '');
         }
         chat.messages.push({ role: 'user', content: userContent });
+        chat.draft='';
         input.value = ''; autoResizeTextarea(input);
       }
       selectedRequestProjectIds.clear();requestProjectContextByChat.delete(chat.id);pendingComposerAttachments=[];composerAttachmentsByChat.delete(chat.id);renderDraftAttachments();renderRequestProjectChoices();closeComposerPopovers();
@@ -7625,13 +7680,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function createNewChat() {
       if(typeof selectedProjectFilterId==='string'&&selectedProjectFilterId){createNewChatInProject(selectedProjectFilterId);return;}
       const chat=createChat('Новый личный чат',[],null);
-      updateState([chat,...chats],chat.id);
+      if (!updateState([chat,...chats],chat.id)) return;
       toggleSidebar(false);
     }
     function createNewChatInProject(projectId) {
       const project=projects.find(item=>item.id===projectId),english=getUiLanguage()==='en';if(!project){showToast(english?'This project is no longer available.':'Этот проект больше не доступен.','error');return;}
       const chat=createChat('Новый чат · '+project.name,[],project.id);
-      updateState([chat,...chats],chat.id);toggleSidebar(false);
+      if (!updateState([chat,...chats],chat.id)) return;
+      toggleSidebar(false);
     }
     function clearChatById(id) {
       const chat=chats.find(item=>item.id===id);if(!chat)return;
@@ -7654,9 +7710,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function switchChat(id) {
       const selectedChat=chats.find(chat=>chat.id===id);
       if(!selectedChat)return;
+      if (!updateState(null,id)) return;
       // Clicking the already-active chat from All Chats must still restore its parent scope.
       setProjectChatScope(selectedChat.projectId||'',{expand:true});
-      updateState(null,id);toggleSidebar(false);
+      toggleSidebar(false);
     }
     function focusChatRowMenu(id) {
       requestAnimationFrame(()=>{
@@ -8946,7 +9003,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     $('projectMemoryToggle').addEventListener('change',event=>{const chat=getCurrentChat(),previous=chat.projectMemoryEnabled;chat.projectMemoryEnabled=Boolean(event.target.checked);if(!persistChats()){chat.projectMemoryEnabled=previous;event.target.checked=previous;return;}showToast(chat.projectMemoryEnabled?(getUiLanguage()==='en'?'Project memory enabled for this chat.':'Память проекта включена для этого чата.'):(getUiLanguage()==='en'?'Project memory is off for this chat.':'Память проекта отключена для этого чата.'));});
      $('globalMemoryToggle').addEventListener('change',event=>{const previous=!event.target.checked;if(!safeSet(STORAGE.globalMemoryEnabled,String(event.target.checked))){event.target.checked=previous;updateMemoryStatusLine();return;}updateMemoryStatusLine();showToast(event.target.checked?(getUiLanguage()==='en'?'Global memory enabled.':'Глобальная память включена.'):(getUiLanguage()==='en'?'Global memory disabled.':'Глобальная память отключена.'));});
     $('projectMemoryInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();document.querySelector('[data-action="add-project-memory"]').click();}});
-    $('userInput').addEventListener('input', () => autoResizeTextarea($('userInput')));
+    $('userInput').addEventListener('input', () => {
+      autoResizeTextarea($('userInput'));
+      scheduleComposerDraftSave();
+    });
+    window.addEventListener('pagehide', () => persistComposerDraft(currentChatId));
     const showVoiceMenu=()=>{closeComposerPopovers();$('voiceMenu').classList.remove('hidden');$('voiceUnavailableButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();$('voiceMenu').querySelector('button:not([disabled])')?.focus({preventScroll:true});});};
     const hideVoiceMenu=()=>{$('voiceMenu').classList.add('hidden');$('voiceMenu').style.maxHeight='';$('voiceMenu').style.overflowY='';$('voiceMenu').style.overscrollBehavior='';$('voiceUnavailableButton').setAttribute('aria-expanded','false');syncComposerPopoverScrim();};
     document.addEventListener('keydown',event=>{
