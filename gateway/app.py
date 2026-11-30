@@ -1381,6 +1381,8 @@ async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
                     event = json.loads(frame)
                 except (json.JSONDecodeError, TypeError):
                     raise ValueError("malformed_upstream_sse") from None
+                if isinstance(event, dict) and event.get("error"):
+                    raise ValueError("upstream_stream_error")
                 choices = event.get("choices", []) if isinstance(event, dict) else []
                 if choices and isinstance(choices[0], dict):
                     delta = choices[0].get("delta")
