@@ -86,16 +86,45 @@ test('aServi private gateway route works, stays local, and exposes cache status'
         body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
       });
     }
+    if (request.url().includes('/v1/chat/turns') && request.method() === 'POST') {
+      const payload = request.postDataJSON();
+      if (payload.request?.messages?.at(-1)?.content !== 'Reply with exactly OK.') chatPayloads.push(payload.request);
+      return route.fulfill({
+        status: 202, headers: corsHeaders, contentType: 'application/json',
+        body: JSON.stringify({ turn_id: payload.turn_id, state: 'queued' })
+      });
+    }
+    if (/\/v1\/chat\/turns\/[a-f0-9-]+\/stream(?:\?.*)?$/.test(request.url())) {
+      const turnId = new URL(request.url()).pathname.split('/')[4];
+      const frames = [
+        'id: 1\ndata: ' + JSON.stringify({
+          id: turnId, model: 'qwen3.5:4b',
+          choices: [{ index: 0, delta: { content: 'aServi local gateway works.' }, finish_reason: null }]
+        }) + '\n\n',
+        'id: 2\ndata: ' + JSON.stringify({
+          id: turnId, model: 'qwen3.5:4b',
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+        }) + '\n\n',
+        'data: [DONE]\n\n'
+      ].join('');
+      return route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, 'content-type': 'text/event-stream', 'x-ai-cache': 'MISS', 'cache-control': 'no-store' },
+        body: frames
+      });
+    }
     if (request.url().includes('/v1/chat/completions')) {
       const payload = request.postDataJSON();
-      if (payload.messages?.at(-1)?.content !== 'Reply with exactly OK.') chatPayloads.push(payload);
+      if (payload.messages?.at(-1)?.content !== 'Reply with exactly OK.') {
+        return route.fulfill({ status: 409, headers: corsHeaders, contentType: 'application/json', body: '{}' });
+      }
       return route.fulfill({
         status: 200,
         headers: { ...corsHeaders, 'x-ai-cache': 'MISS', 'cache-control': 'no-store' },
         contentType: 'application/json',
         body: JSON.stringify({
-          id: 'local-chatcmpl-test', object: 'chat.completion', model: 'qwen3.5:4b',
-          choices: [{ index: 0, message: { role: 'assistant', content: 'aServi local gateway works.' }, finish_reason: 'stop' }]
+          id: 'local-probe-test', object: 'chat.completion', model: 'qwen3.5:4b',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }]
         })
       });
     }
