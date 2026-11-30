@@ -130,12 +130,18 @@ def main() -> int:
 
         try:
             import yaml
-            sandbox_manifests = sorted((ROOT / "infra/sandbox").glob("openshell-v*-manifest.yaml"))
-            require(len(sandbox_manifests) == 1, "exactly one pinned OpenShell manifest is required")
-            sandbox = yaml.safe_load(sandbox_manifests[0].read_text(encoding="utf-8"))
+            sandbox_manifests = list((ROOT / "infra/sandbox").glob("openshell-v*-manifest.yaml"))
+            require(bool(sandbox_manifests), "pinned OpenShell manifest missing")
+            def version_key(path: Path) -> tuple[int, int, int]:
+                match = re.fullmatch(r"openshell-v(\d+)\.(\d+)\.(\d+)-manifest\.yaml", path.name)
+                require(match is not None, f"invalid OpenShell manifest filename: {path.name}")
+                return tuple(int(part) for part in match.groups())
+            sandbox_manifest = max(sandbox_manifests, key=version_key)
+            sandbox = yaml.safe_load(sandbox_manifest.read_text(encoding="utf-8"))
         except Exception as exc:  # parser/environment failure is a hard gate
             fail(f"OpenShell manifest cannot be parsed ({type(exc).__name__})")
         require(isinstance(sandbox, dict), "OpenShell manifest top-level mapping required")
+        require(sandbox.get("version") == ".".join(map(str, version_key(sandbox_manifest))), "OpenShell filename/version mismatch")
         require(sandbox.get("tag") == f"v{sandbox.get('version')}", "OpenShell tag/version mismatch")
         require(sandbox.get("status") == "CANDIDATE_NOT_INSTALLED", "OpenShell manifest must remain candidate/not installed")
         require(sandbox.get("license") == "Apache-2.0", "OpenShell license mismatch")
@@ -146,7 +152,7 @@ def main() -> int:
             digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
             require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
         package_script = (ROOT / "scripts/package_offline_core_artifact.sh").read_text(encoding="utf-8")
-        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script, "support pack must derive the artifact name from the pinned OpenShell manifest")
+        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script and "sort -V | tail -n1" in package_script, "support pack must select the highest semver manifest and derive its artifact name")
 
     except ValueError as exc:
         print(f"MODEL RUNTIME INVENTORY FAILED: {exc}")

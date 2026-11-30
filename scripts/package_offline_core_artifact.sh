@@ -7,11 +7,12 @@ if [[ -n "$GITHUB_REPOSITORY" ]]; then REPO="$GITHUB_REPOSITORY"; fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
 OPENSHELL_MANIFESTS=( "$SCRIPT_DIR"/../infra/sandbox/openshell-v*-manifest.yaml )
-if [[ ${#OPENSHELL_MANIFESTS[@]} -ne 1 ]]; then
-  echo "Expected exactly one pinned OpenShell manifest" >&2
+if [[ ${#OPENSHELL_MANIFESTS[@]} -lt 1 ]]; then
+  echo "No pinned OpenShell manifest found" >&2
   exit 1
 fi
-OPENSHELL_VERSION="$(sed -n 's/^version: "\([^"]*\)"/\1/p' "${OPENSHELL_MANIFESTS[0]}")"
+OPENSHELL_MANIFEST="$(printf '%s\n' "${OPENSHELL_MANIFESTS[@]}" | sort -V | tail -n1)"
+OPENSHELL_VERSION="$(sed -n 's/^version: "\([^"]*\)"/\1/p' "$OPENSHELL_MANIFEST")"
 [[ "$OPENSHELL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
   echo "OpenShell manifest version is missing or invalid" >&2
   exit 1
