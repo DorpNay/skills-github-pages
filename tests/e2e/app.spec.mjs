@@ -6197,6 +6197,13 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
   await expect(page.locator('#agentWorkTasks')).toContainText('Специалист');
   await expect(page.locator('#agentWorkEvents')).toContainText('Выполнение начато');
   await expect(page.locator('#agentWorkMenuPanel')).not.toContainText('MUST_NOT_RENDER');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#agentWorkMenu')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#agentWorkSummary')).toBeFocused();
+  await page.locator('#agentWorkSummary').click();
+  const menuBounds = await page.locator('#agentWorkMenuPanel').boundingBox();
+  expect(menuBounds.x).toBeGreaterThanOrEqual(0);
+  expect(menuBounds.x + menuBounds.width).toBeLessThanOrEqual(320);
   await expect(page.locator('#functionPanelModal')).toBeHidden();
   await expect(status).not.toContainText('MUST_NOT_RENDER');
   await expect(status).not.toContainText('model_execution');
