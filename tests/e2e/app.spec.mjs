@@ -1908,6 +1908,20 @@ test('ambiguous 503 chat POST is not automatically replayed or sent to another r
   await expect(page.locator('#chatBox')).toContainText('HTTP 503');
   await expect.poll(() => attemptedModels.length).toBe(1);
   expect(attemptedModels).toEqual(['openai/gpt-oss-120b']);
+  const routeMeta = page.locator('#chatBox .message-model-meta').last();
+  await expect(routeMeta).toHaveAttribute('data-failure-type', 'http-error');
+  await expect(routeMeta).toHaveAttribute('data-status', '503');
+  await expect(routeMeta).toHaveAttribute('data-attempt-count', '1');
+  const storedProviderInfo = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats.flatMap(chat => chat.messages || []).findLast(message => message.error)?.providerInfo || null;
+  });
+  expect(storedProviderInfo).toMatchObject({ provider: 'groq', requestedProvider: 'groq', failureType: 'http-error', status: 503 });
+  expect(storedProviderInfo).not.toHaveProperty('apiKey');
+  expect(storedProviderInfo).not.toHaveProperty('baseUrl');
+  expect(storedProviderInfo.attempts).toHaveLength(1);
+  expect(storedProviderInfo.attempts[0]).not.toHaveProperty('apiKey');
+  expect(storedProviderInfo.attempts[0]).not.toHaveProperty('baseUrl');
 });
 
 test('model-specific failure tries another model on the same provider first', async ({ page }) => {
@@ -1936,6 +1950,14 @@ test('model-specific failure tries another model on the same provider first', as
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Fallback worked.');
   await expect(page.locator('#chatBox')).toContainText('Groq · qwen/qwen3.8-27b');
+  const routeMeta = page.locator('#chatBox .message-model-meta').last();
+  await expect(routeMeta).toHaveAttribute('data-provider', 'groq');
+  await expect(routeMeta).toHaveAttribute('data-requested-provider', 'groq');
+  await expect(routeMeta).toHaveAttribute('data-model-name', 'qwen/qwen3.8-27b');
+  await expect(routeMeta).toHaveAttribute('data-requested-model', 'openai/gpt-oss-120b');
+  await expect(routeMeta).toHaveAttribute('data-attempt-index', '2');
+  await expect(routeMeta).toContainText('запрошено: Groq · openai/gpt-oss-120b');
+  await expect(routeMeta).toContainText(/ms|с/);
   await expect.poll(() => attemptedModels.length).toBe(2);
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
@@ -8215,6 +8237,12 @@ test('cross-provider POST requires fresh per-request consent before data transfe
   expect(alternatePosts[0].messages.some(message =>
     message.role === 'user' && message.content === 'I approve this one alternate request'
   )).toBe(true);
+  const routeMeta = page.locator('#chatBox .message-model-meta').last();
+  await expect(routeMeta).toHaveAttribute('data-provider', 'gemini');
+  await expect(routeMeta).toHaveAttribute('data-requested-provider', 'groq');
+  await expect(routeMeta).toContainText('запрошено: Groq · openai/gpt-oss-120b');
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#chatBox .message-model-meta').last()).toContainText('requested: Groq · openai/gpt-oss-120b');
   expect(prompts).toHaveLength(2);
   expect(prompts[0]).toContain('Google AI Studio');
   expect(prompts[0]).toMatch(/different provider|другой провайдер/i);
