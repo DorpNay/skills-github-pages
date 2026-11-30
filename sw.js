@@ -56,6 +56,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    await self.clients.claim();
     const names = await caches.keys();
     const previous = await Promise.all(names.filter(name => name.startsWith('alandi-shell-') && name !== CACHE_NAME).map(async (name, order) => {
       const cache = await caches.open(name);

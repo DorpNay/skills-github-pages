@@ -47,7 +47,13 @@ test('app shell is available offline after its first successful visit', async ({
     await navigator.serviceWorker.register(activeUrl.href, { updateViaCache: 'none' });
     return { oldCache, nextCache: 'alandi-shell-' + nextRevision.slice(0, 16), legacyAsset: legacyAsset.href };
   });
-  await page.waitForFunction(() => new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v') === 'offline-upgrade-test');
+  await page.waitForFunction(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return Boolean(registration?.waiting
+      && new URL(registration.waiting.scriptURL).searchParams.get('v') === 'offline-upgrade-test');
+  });
+  const activeRevision = await page.evaluate(() => new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'));
+  expect(activeRevision).toBe(rootRevision);
   const cacheNames = await page.evaluate(() => caches.keys());
   expect(cacheNames).toContain(cacheUpgrade.oldCache);
   expect(cacheNames).toContain(cacheUpgrade.nextCache);
