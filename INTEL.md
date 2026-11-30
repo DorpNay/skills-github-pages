@@ -2633,3 +2633,11 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Scope and recovery:** processing state is in-memory only, not persisted as a durable job. A reload returns the staged attachment to its neutral state and a user may send again; no background upload/extraction is implied. Multiple files are processed sequentially, so no fabricated parallel progress is shown.
 - **Verification:** existing RU document and EN audio failure/redaction Chromium test now asserts the per-file failed state and retained composer behavior. This does not prove successful extraction quality or live Gateway capability; those require an owner Gateway and actual parser/ASR assets.
 - **Verdict: ADAPT.** Use a small local status field on existing staged attachment objects; do not add a job database, background worker, external upload provider, or hidden retry loop.
+
+
+### Chromium durable-turn assertion correction — 2026-11-30
+- **Observed:** Quality run 46364686362 on 6c38e7e failed its broad Chromium suite (221 passed, 71 failed, 1 flaky). The durable-turn RU/EN test reported a legacy `/v1/chat/completions` request even though its own connection-probe flow intentionally invokes that endpoint before the user turn.
+- **Diagnosis:** the fixture collected every legacy completion call, including the successful aLandi connection probe ("Reply with exactly OK."), then asserted the collection was empty. This did not distinguish probe traffic from the actual user prompt and was a false positive, not evidence of a Direct Chat fallback.
+- **Change:** count only legacy completion calls whose last user message equals the durable-turn test prompt. In parallel, attachment-status mutation now updates only the matching chat's stored/in-memory attachment list, avoiding cross-chat mutation if IDs ever collide.
+- **Disposition:** ADAPT existing tests/state ownership; no runtime endpoint, provider routing, storage schema, or privacy policy changed.
+- **Open evidence:** the other Chromium failures in run 46364686362 still require triage. The fixture correction must pass on a new exact-head run before P2.14 or P2.16 can be marked VERIFIED.

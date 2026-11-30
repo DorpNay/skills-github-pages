@@ -355,7 +355,10 @@ for (const language of ['ru', 'en']) {
         });
       }
       if (url.pathname === '/v1/chat/completions') {
-        legacyCompletionRequests.push(request.url());
+        const payload = request.postDataJSON();
+        if (payload.messages?.at(-1)?.content === 'Use the durable server turn path.') {
+          legacyCompletionRequests.push(request.url());
+        }
         return route.fulfill({
           status: 200, headers: cors, contentType: 'application/json',
           body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Legacy path was used.' } }] })

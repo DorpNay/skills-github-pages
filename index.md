@@ -2797,12 +2797,15 @@ permalink: /
       } finally {video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
     }
     function setComposerAttachmentStatus(chatId,attachmentId,status) {
-      const lists=[pendingComposerAttachments,composerAttachmentsByChat.get(chatId)||[]];
-      const updated=new Set();
-      for(const list of lists)for(const item of list){
-        if(item?.id===attachmentId&&!updated.has(item)){item.processingState=status;updated.add(item);}
+      const scoped=composerAttachmentsByChat.get(chatId)||[];
+      for(const item of scoped)if(item?.id===attachmentId)item.processingState=status;
+      if(currentChatId===chatId&&composerStateOwnerChatId===chatId) {
+        for(const item of pendingComposerAttachments)if(item?.id===attachmentId)item.processingState=status;
+        composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
+        renderDraftAttachments();
+      } else if(scoped.length) {
+        composerAttachmentsByChat.set(chatId,scoped.slice());
       }
-      if(currentChatId===chatId&&composerStateOwnerChatId===chatId)renderDraftAttachments();
     }
     function renderDraftAttachments() {
       const english=getUiLanguage()==='en';
