@@ -6817,7 +6817,7 @@ let agentRuntimeRefreshPromise = null;
           const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
           const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
-          await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus,requestedProvider,requestedProviderLabel,requestedModel:preferredModel});
+          await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus});
           if(candidate.provider!==preferredProvider||candidate.model!==preferredModel)showToast(`Резерв для этого запроса: ${PROVIDERS[candidate.provider]?.label||candidate.provider} · ${candidate.model}`);
           return data;
         }catch(error){
