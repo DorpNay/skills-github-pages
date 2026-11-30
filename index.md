@@ -1985,7 +1985,8 @@ permalink: /
               ...(m.role==='assistant'&&m.agentRunInfo&&typeof m.agentRunInfo==='object' ? { agentRunInfo:sanitizeAgentRunInfo(m.agentRunInfo) } : {}),
               ...(m.role==='assistant'&&m.truncated===true ? { truncated:true } : {}),
               ...(m.researchTrace && typeof m.researchTrace.id==='string' ? { researchTrace:{id:m.researchTrace.id} } : {}),
-              ...(m.error ? { error: true } : {})
+              ...(m.error ? { error: true } : {}),
+              ...(m.role === 'assistant' && m.error === true && m.interrupted === true ? { interrupted: true } : {})
             }))
           }));
         const hasInvalidMessages = raw.some(item => !item || typeof item !== 'object' || typeof item.id !== 'string' || !Array.isArray(item.messages) || item.messages.some(message => !message || typeof message !== 'object' || !['user', 'assistant', 'tool'].includes(message.role) || (message.content !== undefined && typeof message.content !== 'string')));
