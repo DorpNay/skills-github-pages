@@ -112,3 +112,84 @@ test('large model context retains history beyond the old global caps', async ({ 
   expect(retained).toContain('LATEST_TURN');
   expect(retained.length).toBeGreaterThan(24000);
 });
+
+
+for (const language of ['ru', 'en']) {
+  test('context manifest records only the active chat scope and renders an approximate meter (' + language + ')', async ({ page }) => {
+    const requests = [];
+    await page.addInitScript((locale) => {
+      localStorage.clear();
+      localStorage.setItem('ai_ui_language_v1', locale);
+      localStorage.setItem('ai_chats_v87', JSON.stringify([
+        { id: 'active-context-chat', title: 'Active', messages: [
+          { role: 'user', content: 'ACTIVE_CHAT_SENTINEL' },
+          { role: 'assistant', content: 'ACTIVE_CHAT_REPLY' }
+        ] },
+        { id: 'other-context-chat', title: 'Other', messages: [
+          { role: 'user', content: 'OTHER_CHAT_PRIVATE_SENTINEL' }
+        ] }
+      ]));
+      localStorage.setItem('ai_current_chat_v87', 'active-context-chat');
+    }, language);
+    await page.route('https://api.example.test/v1/models', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'context-provenance-model', context_length: 8192 }] })
+    }));
+    await page.route('https://api.example.test/v1/chat/completions', async route => {
+      const body = route.request().postDataJSON();
+      requests.push(body);
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          model: 'context-provenance-model',
+          choices: [{ message: { role: 'assistant', content: 'Context manifest recorded.' }, finish_reason: 'stop' }]
+        })
+      });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
+      await page.locator('#legacyProviderSettings > summary').click();
+    }
+    await page.locator('#providerPreset').selectOption('custom');
+    await page.locator('#baseUrl').fill('https://api.example.test/v1');
+    await page.locator('#modelName').fill('context-provenance-model');
+    await page.locator('#apiKey').fill('context-test-key');
+    await page.locator('[data-action="save-settings"]').click();
+    await page.locator('[data-action="refresh-model-catalog"]').click();
+    await expect(page.locator('#modelCatalogStatus')).toContainText(
+      language === 'en' ? '1 text models' : '1 текстовых моделей'
+    );
+    await page.locator('[data-action="close-settings"]').click();
+
+    await page.locator('#userInput').fill('Create the request context manifest.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Context manifest recorded.');
+    expect(requests).toHaveLength(1);
+    const outbound = JSON.stringify(requests[0].messages);
+    expect(outbound).toContain('ACTIVE_CHAT_SENTINEL');
+    expect(outbound).not.toContain('OTHER_CHAT_PRIVATE_SENTINEL');
+
+    const saved = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === 'active-context-chat')?.lastContextManifest || null;
+    });
+    expect(saved).not.toBeNull();
+    expect(saved.chatId).toBe('active-context-chat');
+    expect(saved.model).toBe('context-provenance-model');
+    expect(saved.estimatedInputTokens).toBeGreaterThan(0);
+    expect(saved.estimateMethod).toContain('tokenizer unavailable');
+    expect(saved.sources.some(source => source.id.startsWith('chat:active-context-chat:message:'))).toBeTruthy();
+    expect(saved.sources.every(source => typeof source.digest === 'string' && source.digest.length > 0)).toBeTruthy();
+    expect(JSON.stringify(saved)).not.toContain('ACTIVE_CHAT_SENTINEL');
+    expect(JSON.stringify(saved)).not.toContain('OTHER_CHAT_PRIVATE_SENTINEL');
+    expect(saved.sources.every(source => source.scope !== 'chat:other-context-chat')).toBeTruthy();
+
+    await page.locator('#contextPickerButton').click();
+    await expect(page.locator('#contextUsageMeter')).toContainText(
+      language === 'en' ? 'Approx.' : 'Приблизительно'
+    );
+    await expect(page.locator('#contextSourceList')).toContainText('active-context-chat');
+  });
+}
