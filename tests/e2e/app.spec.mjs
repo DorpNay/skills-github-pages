@@ -8216,7 +8216,7 @@ test('Direct Chat Web Lock prevents a duplicate active turn from another tab', a
   expect(calls).toBe(1);
 });
 
-test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) =>
+test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) => {
   let rateLimitCalls = 0;
   let unavailableCalls = 0;
   const requestUrls = [];
