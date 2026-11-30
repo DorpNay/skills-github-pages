@@ -8196,7 +8196,7 @@ test('Direct Chat Web Lock prevents a duplicate active turn from another tab', a
       'data: {"id":"cross-tab-lock","model":"lock-test-model","choices":[{"delta":{"role":"assistant"}}]}','',
       'data: {"choices":[{"delta":{"content":"The first tab owns this turn."}}]}','',
       'data: [DONE]','',''
-    ].join('\\n')});
+    ].join('\n')});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await configureCustomProvider(page,'lock-test-model');
