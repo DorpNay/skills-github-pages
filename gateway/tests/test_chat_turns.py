@@ -343,7 +343,16 @@ def test_durable_direct_chat_preserves_partial_output_when_upstream_stream_is_tr
         assert replay.status_code == 200
         assert partial in replay.text
         assert "stream_incomplete" in replay.text
-        assert "turn_failed" in replay.text
+        events = client.get(
+            f"/v1/chat/turns/{turn_id}/events?after_event_seq=0",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        assert events.status_code == 200
+        assert any(
+            event["event_type"] == "turn_failed"
+            and event["metadata"]["error_code"] == "stream_incomplete"
+            for event in events.json()["events"]
+        )
 
 
 def test_durable_direct_chat_classifies_error_in_final_unterminated_sse_frame(tmp_path):
