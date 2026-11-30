@@ -711,7 +711,12 @@ def test_event_seq_is_monotonic_per_run_and_migrates_legacy_event_id_journal(tmp
     assert [event["event_seq"] for event in before_b] == [1]
     assert store.get_run(run_a["run_id"])["last_event_seq"] == 2
 
+    # Simulate a pre-event_seq schema. Drop guards that reference the new
+    # column before removing it, then let initialize() rebuild the schema.
     with sqlite3.connect(store.path) as db:
+        db.execute("DROP TRIGGER trg_agent_run_events_append_only_update")
+        db.execute("DROP TRIGGER trg_agent_run_events_append_only_delete")
+        db.execute("DROP TRIGGER trg_agent_run_events_monotonic_insert")
         db.execute("DROP INDEX idx_agent_events_run_seq")
         db.execute("ALTER TABLE agent_run_events DROP COLUMN event_seq")
 
