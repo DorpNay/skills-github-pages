@@ -2,6 +2,20 @@
 
 **Review date:** 2026-11-30 (earlier source reviews remain historically dated in their entries). This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
 
+## Каталог внешних источников: целевой охват ~500
+
+Решение владельца от 2026-11-30: расширять этот файл до курируемого каталога порядка 500 качественных источников для ускорения P0–P8. Это не означает 500 ссылок без оценки и не требует повторно читать весь каталог в каждом чате. Сохраняй текущие записи и добавляй источники пакетами по реальным acceptance.
+
+**Таксономия:** P0 UI/accessibility/security; P1 shell/productivity; P2 chat/context/memory/streaming; P3 agents/orchestration/sandbox; P4 files/knowledge/provenance; P5 offline/portability/install; P6 voice/audio; P7 models/providers/routing/privacy; P8 release/hosting/supply-chain/governance.
+
+**Приоритет источников:** официальные спецификации и документация; первичные repositories/releases; security advisories/CVEs; лицензии/NOTICE; воспроизводимые benchmarks; научные публикации; модели/datasets с отдельными terms; сервисы/API; инженерные техники и готовые схемы. Предпочитай первоисточник и immutable version/hash.
+
+**Минимальная карточка источника:** тема/P-ID; название и canonical URL; издатель; тип (spec/docs/repo/release/advisory/paper/model/dataset/service); reviewed date; immutable version/commit; license/NOTICE (включая транзитивные материалы); security/privacy/egress; runtime/resources/offline fit; статус (candidate/reviewed/adopted/deferred/rejected); verdict COPY/ADAPT/INSPIRE/DEFER/REJECT; конкретный acceptance и интеграционный/rollback план.
+
+**Reuse pipeline:** shortlist → source verification → secure download to temporary workspace → archive/hash/license/security review → minimal isolated trial → compare with current implementation → native aLandi integration → regression/quality evidence → provenance + verdict. Не запускать непроверенный код и не загружать крупнейшую основную модель. Полные репозитории разрешены к адаптации/интеграции, но исключай чужие secrets, deployment, analytics/telemetry, billing и ненужный control plane. Не импортируй private data и не публикуй heavyweight/unlicensed assets.
+
+**Текущая оценка каталога:** 1197 URL-упоминаний в файле на момент расширения; это не число уникальных проверенных источников. Для прогресса считай только дедуплицированные записи с provenance и verdict, а не все URL в тексте.
+
 ## Owner-supplied repository audits — 2026-11-30
 
 Inputs: aLandi_stack_audit_RU.md (30 findings) and aLandi_models_agents_audit_RU.md (16 findings), supplied by the owner. Both describe a read-only inspection of a clone of main dated 2026-11-30; the reports explicitly say they did not run CI/tests, refresh upstream versions/model cards or inspect the live owner VPS. The models/agents audit explicitly excludes a security review. Treat code examples as proposals, not tested patches.
