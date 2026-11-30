@@ -85,7 +85,10 @@ def test_loader_rejects_skill_content_that_differs_from_manifest(tmp_path):
     root.mkdir()
     _write_valid_bundle(root)
     target = root / CODER_SKILL_IDS[0] / "SKILL.md"
-    target.write_text(target.read_text(encoding="utf-8") + "\nTampered.", encoding="utf-8")
+    original = target.read_bytes()
+    tampered = original.replace(b"Use explicit evidence.", b"Use explicit Evidence.", 1)
+    assert len(tampered) == len(original)
+    target.write_bytes(tampered)
     with pytest.raises(SkillBundleError, match="SHA-256"):
         load_coder_skill_bundle(skill_root=root)
 
