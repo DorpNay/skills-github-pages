@@ -6077,10 +6077,11 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
       } });
     }
     if (url.pathname === '/v1/agent-runs/run-e2e-chat/events') return route.fulfill({ json: {
-      run_id: 'run-e2e-chat', events: [], next_after_event_id: 0, state: 'succeeded'
+      run_id: 'run-e2e-chat',events:[{event_seq:1,event_id:1,event_type:'run_started',occurred_at:Math.floor(Date.now()/1000),metadata:{private_prompt:'MUST_NOT_PERSIST_AGENT_EVENT'}}],
+      last_event_seq:1,next_after_event_seq:1,state:'succeeded'
     } });
     if (url.pathname === '/v1/agent-runs/run-e2e-chat' && route.request().method() === 'GET') return route.fulfill({ json: {
-      run: { run_id: 'run-e2e-chat', state: 'succeeded' },
+      run: { run_id: 'run-e2e-chat', state: 'succeeded', created_at: Math.floor(Date.now()/1000)-3 },
       output: 'AgentRun answer returned to the active chat.',
       output_available: true, output_expired: false, tasks: [], events: []
     } });
@@ -6124,7 +6125,10 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
   });
   expect(persisted.executionMode).toBe('agent');
   expect(persisted.messages.at(-2)).toMatchObject({ role: 'user', content: 'Continue the agreed work.' });
-  expect(persisted.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'AgentRun answer returned to the active chat.' });
+  expect(persisted.messages.at(-1)).toMatchObject({role:'assistant',content:'AgentRun answer returned to the active chat.',agentRunInfo:{runId:'run-e2e-chat',state:'succeeded',model:'qwen3.5:4b',profile:'general',strategy:'single',events:[{event_seq:1,event_id:1,event_type:'run_started'}]}});
+  expect(JSON.stringify(persisted.messages.at(-1).agentRunInfo)).not.toContain('MUST_NOT_PERSIST_AGENT_EVENT');
+  const details=page.locator('#chatBox .message-agent-run-info').last();await expect(details.locator('summary')).toContainText('Детали запуска AgentRun');await details.locator('summary').click();await expect(details).toContainText('run-e2e-chat');await expect(details).toContainText('qwen3.5:4b');await expect(details).toContainText('Выполнение начато');
+  await page.locator('#uiLanguage').selectOption('en');await expect(page.locator('#chatBox .message-agent-run-info').last().locator('summary')).toContainText('AgentRun details');
 });
 
 test('AgentRun chat status is visible, collapsible, safe and resumable from the chat surface', async ({ page }) => {
@@ -6224,7 +6228,9 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
     return chats.find(chat => chat.id === id);
   });
   expect(saved.activeAgentRunId).toBeUndefined();
+  expect(saved.activeAgentRunMeta).toBeUndefined();
   expect(saved.agentRunStatusSummary).toMatchObject({ runId: 'run-e2e-status', state: 'cancelled' });
+  expect(saved.messages.at(-1).agentRunInfo).toMatchObject({runId:'run-e2e-status',state:'cancelled',model:'qwen3.5:4b'});
 });
 
 

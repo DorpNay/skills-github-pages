@@ -1689,6 +1689,20 @@ permalink: /
         ...(attempts.length?{attempts}:{})
       };
     }
+    const AGENT_RUN_STATES=new Set(['queued','running','verifying','waiting_approval','needs_human','succeeded','failed','cancelled','budget_exhausted','timed_out']);
+    const AGENT_RUN_EVENT_TYPES=new Set(['run_created','task_enqueued','task_claimed','task_completed','task_failed','task_cancelled','task_lease_expired','run_started','verification_started','run_needs_human','run_succeeded','run_failed','run_cancelled']);
+    function sanitizeAgentRunInfo(value) {
+      if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.runId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(value.runId))return null;
+      const events=(Array.isArray(value.events)?value.events:[]).filter(event=>event&&typeof event==='object'&&!Array.isArray(event)&&Number.isSafeInteger(event.event_seq)&&event.event_seq>0&&Number.isSafeInteger(event.event_id)&&event.event_id>0&&AGENT_RUN_EVENT_TYPES.has(event.event_type)&&Number.isFinite(event.occurred_at)&&event.occurred_at>0).slice(-20).map(event=>({event_seq:event.event_seq,event_id:event.event_id,event_type:event.event_type,occurred_at:event.occurred_at}));
+      const safeTime=input=>Number.isFinite(input)&&input>0?Math.min(4102444800,Math.round(input*1000)/1000):null;
+      const startedAt=safeTime(value.startedAt),finishedAt=safeTime(value.finishedAt);
+      return {runId:value.runId,state:AGENT_RUN_STATES.has(value.state)?value.state:'queued',model:typeof value.model==='string'?value.model.slice(0,180):'',profile:typeof value.profile==='string'?value.profile.slice(0,80):'',strategy:['single','team_review','coder_review'].includes(value.strategy)?value.strategy:'single',...(startedAt!==null?{startedAt}:{}),...(finishedAt!==null?{finishedAt}:{}),...(Number.isFinite(value.elapsedMs)&&value.elapsedMs>=0?{elapsedMs:Math.min(86400000,Math.round(value.elapsedMs))}:{}),...(events.length?{events}:{})};
+    }
+    function buildAgentRunInfo({chat,runId,state,snapshot=null,events=null}={}) {
+      const active=chat?.activeAgentRunMeta&&typeof chat.activeAgentRunMeta==='object'?chat.activeAgentRunMeta:{};
+      const startedAt=Number.isFinite(active.startedAt)?active.startedAt:(Number.isFinite(snapshot?.run?.created_at)?snapshot.run.created_at:Date.now()/1000),finishedAt=Date.now()/1000;
+      return sanitizeAgentRunInfo({runId:runId||active.runId,state:state||snapshot?.run?.state||active.state||'queued',model:active.model,profile:active.profile,strategy:active.strategy,startedAt,finishedAt,elapsedMs:Math.max(0,(finishedAt-startedAt)*1000),events:Array.isArray(events)?events:chat?.activeAgentRunEventTail});
+    }
     function buildProviderInfoSnapshot(failure=null) {
       const telemetry=activeRunTelemetry||{};
       const attempts=Array.isArray(telemetry.attempts)?telemetry.attempts:[];
@@ -1735,6 +1749,7 @@ permalink: /
             executionMode: ['direct','agent'].includes(item.executionMode) ? item.executionMode : 'direct',
             ...(typeof item.activeAgentRunId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(item.activeAgentRunId) ? {
               activeAgentRunId: item.activeAgentRunId,
+              ...(item.activeAgentRunMeta&&typeof item.activeAgentRunMeta==='object'&&item.activeAgentRunMeta.runId===item.activeAgentRunId?{activeAgentRunMeta:sanitizeAgentRunInfo(item.activeAgentRunMeta)}:{}),
               activeAgentRunLastEventSeq: Number.isSafeInteger(item.activeAgentRunLastEventSeq)
                 ? Math.max(0, Math.min(item.activeAgentRunLastEventSeq, Number.MAX_SAFE_INTEGER)) : 0,
               activeAgentRunEventTail: (Array.isArray(item.activeAgentRunEventTail) ? item.activeAgentRunEventTail : [])
@@ -1769,6 +1784,7 @@ permalink: /
               ...(typeof m.tool_call_id === 'string' ? { tool_call_id: m.tool_call_id } : {}),
               ...(Array.isArray(m.tool_calls) ? { tool_calls: m.tool_calls } : {}),
               ...(m.providerInfo && typeof m.providerInfo==='object' ? { providerInfo:sanitizeProviderInfo(m.providerInfo) } : {}),
+              ...(m.role==='assistant'&&m.agentRunInfo&&typeof m.agentRunInfo==='object' ? { agentRunInfo:sanitizeAgentRunInfo(m.agentRunInfo) } : {}),
               ...(m.researchTrace && typeof m.researchTrace.id==='string' ? { researchTrace:{id:m.researchTrace.id} } : {}),
               ...(m.error ? { error: true } : {})
             }))
@@ -2937,6 +2953,22 @@ permalink: /
           });
           details.append(summary,list);
           row.appendChild(details);
+        }
+      }
+      if(!isUser&&message.agentRunInfo) {
+        const info=sanitizeAgentRunInfo(message.agentRunInfo);
+        if(info) {
+          const details=document.createElement('details');details.className='message-agent-run-info mt-1 text-[10px] text-gray-400';details.dataset.agentRunId=info.runId;
+          const summary=document.createElement('summary');summary.className='cursor-pointer py-1 underline underline-offset-2';
+          const english=getUiLanguage()==='en';summary.textContent=(english?'AgentRun details':'Детали запуска AgentRun')+' · '+agentRuntimeStatusText(info.state);
+          const list=document.createElement('ul');list.className='ml-4 list-disc space-y-1 py-1';
+          const add=(label,value)=>{if(!value)return;const item=document.createElement('li');item.textContent=label+value;list.appendChild(item);};
+          add(english?'Run ID: ':'ID запуска: ',info.runId);add(english?'Model: ':'Модель: ',info.model);add(english?'Profile: ':'Профиль: ',info.profile);add(english?'Strategy: ':'Стратегия: ',info.strategy);
+          if(Number.isFinite(info.elapsedMs))add(english?'Elapsed: ':'Время: ',info.elapsedMs>=1000?(info.elapsedMs/1000).toFixed(1)+(english?' s':' с'):Math.round(info.elapsedMs)+' ms');
+          const labels={run_created:english?'Run created':'Задание создано',task_enqueued:english?'Task queued':'Задача поставлена в очередь',task_claimed:english?'Task started':'Задача начата',task_completed:english?'Task completed':'Задача завершена',task_failed:english?'Task failed':'Ошибка задачи',task_cancelled:english?'Task cancelled':'Задача отменена',task_lease_expired:english?'Task lease expired':'Срок аренды задачи истёк',run_started:english?'Run started':'Выполнение начато',verification_started:english?'Verification started':'Начата проверка',run_needs_human:english?'Needs attention':'Требуется внимание',run_succeeded:english?'Run completed':'Задание завершено',run_failed:english?'Run failed':'Задание завершилось ошибкой',run_cancelled:english?'Run cancelled':'Задание отменено'};
+          if(info.events?.length){const title=document.createElement('li');title.textContent=english?'Event history:':'История событий:';list.appendChild(title);const events=document.createElement('ol');events.className='ml-4 list-decimal space-y-1';
+            for(const event of info.events){const item=document.createElement('li'),time=new Date(event.occurred_at*1000);const stamp=Number.isFinite(time.getTime())?time.toLocaleTimeString(english?'en-US':'ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · ':'';item.textContent=stamp+(labels[event.event_type]||event.event_type);events.appendChild(item);}title.appendChild(events);}
+          details.append(summary,list);row.className+=' flex-col items-start';row.appendChild(details);
         }
       }
       if (!isUser && message.researchTrace) {
@@ -5571,13 +5603,12 @@ let agentRuntimeRefreshPromise = null;
         const state=snapshot.run.state;
         if(!new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']).has(state))return;
         ownerChat.agentRunStatusSummary={runId:run.id,state,updatedAt:Date.now()};
-        delete ownerChat.activeAgentRunId;
-        delete ownerChat.activeAgentRunLastEventSeq;
-        delete ownerChat.activeAgentRunEventTail;
+        const agentRunInfo=buildAgentRunInfo({chat:ownerChat,runId:run.id,state,snapshot,events:run.chatEvents});
+        delete ownerChat.activeAgentRunId;delete ownerChat.activeAgentRunLastEventSeq;delete ownerChat.activeAgentRunEventTail;delete ownerChat.activeAgentRunMeta;
         if(state==='succeeded'&&snapshot.output_available===true&&typeof snapshot.output==='string') {
-          ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:'',stage:'agent-run',at:new Date().toISOString()}});
+          ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:agentRunInfo?.model||'',stage:'agent-run',at:new Date().toISOString()},agentRunInfo});
         } else {
-          ownerChat.messages.push({role:'assistant',content:(getUiLanguage()==='en'?'AgentRun ended: ':'AgentRun завершился: ')+agentRuntimeStatusText(state),error:state!=='cancelled'});
+          ownerChat.messages.push({role:'assistant',content:(getUiLanguage()==='en'?'AgentRun ended: ':'AgentRun завершился: ')+agentRuntimeStatusText(state),error:state!=='cancelled',agentRunInfo});
         }
         updateState([...chats],currentChatId);
       });
@@ -6178,12 +6209,11 @@ let agentRuntimeRefreshPromise = null;
         const chat=chats.find(item=>item.id===run.chatId);
         if(chat?.activeAgentRunId===run.id) {
           chat.agentRunStatusSummary={runId:run.id,state:run.cancelResultState,updatedAt:Date.now()};
-          delete chat.activeAgentRunId;
-          delete chat.activeAgentRunLastEventSeq;
-          delete chat.activeAgentRunEventTail;
+          const agentRunInfo=buildAgentRunInfo({chat,runId:run.id,state:run.cancelResultState,snapshot:run.latestSnapshot,events:run.chatEvents});
+          delete chat.activeAgentRunId;delete chat.activeAgentRunLastEventSeq;delete chat.activeAgentRunEventTail;delete chat.activeAgentRunMeta;
           const output=run.cancelResultState==='succeeded'&&run.latestSnapshot?.output_available===true&&typeof run.latestSnapshot.output==='string'
             ? run.latestSnapshot.output.slice(0,65536) : agentRuntimeStatusText(run.cancelResultState);
-          chat.messages.push({role:'assistant',content:output,providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:$('agentRuntimeModel').value,stage:'agent-run',at:new Date().toISOString()}});
+          chat.messages.push({role:'assistant',content:output,providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:agentRunInfo?.model||$('agentRuntimeModel').value,stage:'agent-run',at:new Date().toISOString()},agentRunInfo});
           updateState([...chats]);
         }
       }
@@ -7466,6 +7496,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
               input.value='';autoResizeTextarea(input);
             }
             chat.activeAgentRunId=runId;
+            chat.activeAgentRunMeta={runId,state:'queued',model:modelId,profile:profileId,strategy:strategyId,startedAt:Date.now()/1000};
             chat.activeAgentRunLastEventSeq=0;
             chat.activeAgentRunEventTail=[];
             updateState([...chats]);
@@ -7479,16 +7510,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const state=snapshot?.run?.state;
             if(!new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']).has(state))return;
             ownerChat.agentRunStatusSummary={runId,state,updatedAt:Date.now()};
-            delete ownerChat.activeAgentRunId;
-            delete ownerChat.activeAgentRunLastEventSeq;
-            delete ownerChat.activeAgentRunEventTail;
+            const agentRunInfo=buildAgentRunInfo({chat:ownerChat,runId,state,snapshot,events:agentRuntimeActiveRun?.id===runId?agentRuntimeActiveRun.chatEvents:ownerChat.activeAgentRunEventTail});
+            delete ownerChat.activeAgentRunId;delete ownerChat.activeAgentRunLastEventSeq;delete ownerChat.activeAgentRunEventTail;delete ownerChat.activeAgentRunMeta;
             if(state==='succeeded'&&snapshot.output_available===true&&typeof snapshot.output==='string') {
-              ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:modelId,stage:'agent-run',at:new Date().toISOString()}});
+              ownerChat.messages.push({role:'assistant',content:snapshot.output.slice(0,65536),providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:modelId,stage:'agent-run',at:new Date().toISOString()},agentRunInfo});
             } else {
               const message=state==='succeeded'
                 ? (english?'AgentRun completed, but its output is unavailable.':'AgentRun завершился, но результат недоступен.')
                 : (english?'AgentRun ended: ':'AgentRun завершился: ')+agentRuntimeStatusText(state);
-              ownerChat.messages.push({role:'assistant',content:message,error:state!=='cancelled'});
+              ownerChat.messages.push({role:'assistant',content:message,error:state!=='cancelled',agentRunInfo});
             }
             updateState([...chats],currentChatId);
           }
@@ -7517,8 +7547,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           if(error?.name==='AbortError')hideStatus();
           else showToast(agentRuntimeErrorText(error),'error');
         } else if(!agentRuntimeActiveRun) {
-          delete chat.activeAgentRunId;
-          chat.messages.push({role:'assistant',content:'❌ '+agentRuntimeErrorText(error),error:true});
+          const runId=chat.activeAgentRunId||chat.activeAgentRunMeta?.runId;
+          const agentRunInfo=runId?buildAgentRunInfo({chat,runId,state:'failed',events:chat.activeAgentRunEventTail}):null;
+          delete chat.activeAgentRunId;delete chat.activeAgentRunLastEventSeq;delete chat.activeAgentRunEventTail;delete chat.activeAgentRunMeta;
+          chat.messages.push({role:'assistant',content:'❌ '+agentRuntimeErrorText(error),error:true,...(agentRunInfo?{agentRunInfo}:{})});
           updateState([...chats]);
           hideStatus();
         } else {
