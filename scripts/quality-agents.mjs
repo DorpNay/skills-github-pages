@@ -379,6 +379,16 @@ const suites = {
       assert.match(html, /DOMPurify\.sanitize/, 'Built page is missing the sanitization path.');
       assert.ok(existsSync(resolve(root, '_site/skills/research.txt')), 'Built site must publish the on-demand research skill.');
       assert.ok(existsSync(resolve(root, '_site/skills/multimodal.txt')), 'Built site must publish the on-demand multimodal skill.');
+      for (const privateSkill of [
+        'agent-systems.txt', 'code-review.txt', 'data-analysis.txt', 'diagram-design.txt',
+        'grammar-review.txt', 'planning.txt', 'coder/security-boundaries/SKILL.md'
+      ]) {
+        assert.equal(
+          existsSync(resolve(root, '_site/skills', privateSkill)),
+          false,
+          'Built site must not publish internal task/coder skill: ' + privateSkill
+        );
+      }
     }]
   ]
 };

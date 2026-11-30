@@ -7710,9 +7710,16 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function switchChat(id) {
       const selectedChat=chats.find(chat=>chat.id===id);
       if(!selectedChat)return;
-      if (!updateState(null,id)) return;
+      // Persist the outgoing draft before mutating the navigation scope.
+      if(!persistComposerDraft(currentChatId))return;
+      const previousProjectScope=selectedProjectFilterId;
       // Clicking the already-active chat from All Chats must still restore its parent scope.
       setProjectChatScope(selectedChat.projectId||'',{expand:true});
+      if(!updateState(null,id)){
+        setProjectChatScope(previousProjectScope,{expand:false});
+        renderProjectNavigation();renderChatList();renderProjectUI({preserveDraft:true});
+        return;
+      }
       toggleSidebar(false);
     }
     function focusChatRowMenu(id) {

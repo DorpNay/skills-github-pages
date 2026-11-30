@@ -707,7 +707,7 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 - [ ] P2.20 **Failure and recovery:** cover network loss before send, during headers and mid-stream; upstream timeout/restart; browser reload; duplicate tabs; abort races; quota and auth failures; malformed SSE; empty/partial output; attachment parse failure; storage quota and persistence failure. Keep draft and partial response recoverable, and make retry semantics explicit.
 - [~] P2.21 **Acceptance gate:** deterministic unit/contract and Chromium tests for SSE framing/chunk boundaries, cancellation propagation, truncated stream, replay cursor, duplicate send, one-active-turn, context/privacy isolation, explicit route consent, attachment staging/retry, RU/EN and keyboard/mobile interaction. Exact-main CI and published-site browser are separate; owner-server/Ollama and native-device checks remain separate owner-environment gates.
 
-**Current implementation audit on main `1d967395f72c28d02b5ca7c376522eb2fc5d8a44` (FACT, code read):** `gateway/app.py` accepts `stream=true` and forwards upstream SSE; `gateway/tests/test_app.py` has SSE passthrough and cancellation-slot regression coverage. In contrast, `index.md` `requestChatCompletion()` uses JSON-only `fetchJson()`, and ordinary direct turns construct `stream:false`; text appears only after the complete response. The browser assembles bounded history locally for each request. Existing AbortController stop, route-consent, project/memory scopes and attachment staging are useful foundations, not proof of resumable server-owned Direct Chat. Server-side durable turn replay and cross-tab active-turn arbitration remain unimplemented for ordinary chat. See issue #198.
+**Historical implementation audit — 2026-11-21, superseded by the delivery checkpoints below:** `gateway/app.py` accepts `stream=true` and forwards upstream SSE; `gateway/tests/test_app.py` has SSE passthrough and cancellation-slot regression coverage. In contrast, `index.md` `requestChatCompletion()` uses JSON-only `fetchJson()`, and ordinary direct turns construct `stream:false`; text appears only after the complete response. The browser assembles bounded history locally for each request. Existing AbortController stop, route-consent, project/memory scopes and attachment staging are useful foundations, not proof of resumable server-owned Direct Chat. Server-side durable turn replay and cross-tab active-turn arbitration remain unimplemented for ordinary chat. See issue #198.
 #### Delivery checkpoint — Direct Chat durability (2026-11-30)
 
 **Статус: IMPLEMENTED; VERIFIED пока не присваивается.** В `main` реализован долговечный Direct Chat для обычных текстовых ходов без tools: `POST /v1/chat/turns`, status/events/SSE replay, `DELETE` cancellation. Прямой ход использует существующие `agent_runs`/`agent_run_events`/`agent_run_payloads`; он не создаёт AgentRun task и не забирается specialist worker.
@@ -720,6 +720,14 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 - Scope первой реализации ограничен text-only/no-tools. Vision, tools, research и agent execution остаются на отдельных маршрутах; старый `/v1/chat/completions` сохранён для совместимости.
 
 **Открытая приёмка:** Gateway tests на точном итоговом SHA, RU/EN browser flow, реальный owner Gateway/server и устройства. До этих проверок функция не считается VERIFIED и не подтверждает production readiness.
+
+#### Follow-on implementation checkpoint — 2026-11-30 (P2.16 local drafts + Pages skill allowlist)
+
+- Per-chat text drafts are stored in the existing local chat record, capped at 30,000 characters, saved with a debounce, flushed before navigation/pagehide, and restored on chat selection/reload. The draft remains outside model context until explicit send. When draft persistence fails, chat navigation is blocked and the visible text is retained.
+- RU/EN browser tests cover chat isolation, reload recovery and localStorage write failure.
+- The switch-chat flow persists the outgoing draft before updating the project filter, and applies the new project scope before the navigation render.
+- Pages publishes only `skills/research.txt` and `skills/multimodal.txt` from the Skills tree. Internal task Skills and the coder Skill directory remain excluded; the build sentinel checks both presence and absence.
+- Verification on the first implementation candidate found a stale project-filter render ordering and a missing public skill artifact. Both were corrected here; exact-head rerun is required before VERIFIED.
 
 ### P3 — Deep Research, Agents, Skills, Connectors and aCodingi execution
 

@@ -42,7 +42,14 @@ exclude:
   - project-reference
   - router
   - scripts
-  - skills
+  # Keep only the public on-demand task files; internal/coder Skills stay private.
+  - skills/agent-systems.txt
+  - skills/code-review.txt
+  - skills/coder
+  - skills/data-analysis.txt
+  - skills/diagram-design.txt
+  - skills/grammar-review.txt
+  - skills/planning.txt
   - temp
   - tests
   - node_modules
