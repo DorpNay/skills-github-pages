@@ -252,3 +252,19 @@ Owner approved Plan 1 (AgentRun main-chat integration/status) and Plan 2 (Deep R
 - Browse/create/import from sources; review provenance/license/security; test/evaluate; manage dependencies; version/export/rollback; preview exact capabilities. A Skill contributes procedure only and cannot silently gain tools or data access.
 
 **Current maturity:** menu/catalog shape SPECIFIED and owner-approved.
+
+
+### 2026-11-30 — Agent Work cockpit expansion (IMPLEMENTED; browser acceptance pending)
+
+The shared header work menu now uses a more explicit operational hierarchy inspired by the in-repository HELM reference: run state → run configuration → Gateway counters → task graph → lifecycle events → actions. The menu reuses the existing AgentRun observer and journal; it does not add a second coordinator, queue or persistence layer.
+
+- **Run state:** localized state chip distinguishes active, attention/warning, error, success and idle/unknown. Backend state remains the source; a missing/unknown value is never promoted to success.
+- **Configuration:** show only the actual profile, strategy and model selected for this run. Active values come from the run object / owning chat metadata; terminal chat runs may be recovered from the matching sanitized `agentRunInfo` message. No prompt or model output is placed in the cockpit.
+- **Host metrics:** display `active_runs` and `queue_depth` only when the latest Gateway snapshot supplies non-negative safe integers. No client-side estimate or invented concurrency is substituted.
+- **Task graph:** render allowlisted task roles and states, plus dependency labels resolved only against the same run's known task IDs. Unknown roles/states remain unknown; event metadata is not rendered.
+- **Lifecycle and controls:** preserve the allowlisted typed event timeline and existing Gateway refresh/cancel actions. The scope/privacy note remains visible.
+- **Limits:** one observed run per browser tab; no run-list API, multi-run fleet, cross-tab observer broker, graph editor, durable approval UI, shell/filesystem/network capability or independent concurrent workers. Gateway feature flag remains default-off.
+
+**HELM source verdict — ADAPT:** use its visual information hierarchy and compact state/telemetry presentation as design reference only. Its seeded agents/models, simulated progress/costs, synthetic events, demo actions and local demo state are not portable runtime facts and are not copied into aLandi.
+
+Regression coverage is added for RU/EN labels, real mocked Gateway counters, task dependencies, prompt non-disclosure and terminal success styling. Test authored ≠ browser VERIFIED; run exact-HEAD Chromium before promoting this slice.

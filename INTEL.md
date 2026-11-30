@@ -2603,3 +2603,11 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Verdict: ADAPT.** Reuse the interaction model and visual hierarchy for aLandi's shared agent work surface: global status ribbon/menu, task/event inspector, lifecycle affordances, compact/expanded density and clear separation of overview vs detailed trace. Bind every status, task, timestamp and action to the existing typed Gateway AgentRun observer/journal and owning chat. Preserve direct chat as default and truthful one-worker/concurrency limits.
 - **Do not port:** the simulated engine, seeded agent/model/tool catalogue, fabricated metrics/prices, sample policy engine, demo runs/artifacts, mock progress, or implied parallel swarm. Do not add a second execution/event store or external runtime dependency. No hidden reasoning or private prompt/output belongs in status panes.
 - **Applied aLandi slice:** global RU/EN AgentRun work menu in `index.md` with real run state, elapsed time, task counts, allowlisted lifecycle events, refresh/cancel and agent-settings entry; regression covers real mocked Gateway state, event/task redaction, locale, Escape and mobile panel bounds. Full agent catalogue, true parallel workers, approvals and cross-tab observer broker remain separate acceptance items.
+
+
+## 2026-11-30 — HELM agent-work cockpit reference
+
+- **First-party reference:** `temp/!doctype html` at repository main blob `fad4d0c9227fa250f7c9eb75985109854225783b` (1552-line standalone HELM interface prototype).
+- **Observed value:** a mature information hierarchy for an agent operations surface — run/fleet framing, status indicators, task lanes, timelines, resource/policy panels, compact cards and progressive disclosure.
+- **Observed limitation:** the document contains seeded/demo entities and a local simulation engine. Its agent/model/tool catalogs, state transitions, performance/cost figures, event streams and actions are not evidence of aLandi runtime behavior.
+- **Verdict: ADAPT.** Reuse the presentation and information-architecture patterns only. Bind displayed identity, states, task counts, event timestamps and actions to aLandi's existing AgentRun Gateway contract. No HELM demo seed data, synthetic telemetry, new runtime, dependency or permission is imported.

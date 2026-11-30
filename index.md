@@ -229,7 +229,31 @@ permalink: /
     .agent-work-menu-panel { width:min(92vw,420px);max-height:min(72dvh,560px); }
     .agent-work-menu-panel ol { margin:0;padding:0;list-style:none; }
     .agent-work-menu-panel li { display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:.4rem .5rem;border:1px solid var(--ui-border);border-radius:9px;font-size:11px; }
-    @media (max-width:420px) { .agent-work-menu > summary { min-width:36px;padding-inline:5px; } #agentWorkLabel,#agentWorkState,#agentWorkChevron { display:none; } .agent-work-menu-panel { right:0;left:auto; } }
+    .agent-work-menu-panel { width:min(94vw,520px);max-height:min(76dvh,640px); }
+    .agent-work-state-chip { display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:4px 8px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-bg);font-size:10px;font-weight:750; }
+    .agent-work-state-chip::before { content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--ui-text-muted); }
+    .agent-work-state-chip[data-state="active"] { color:var(--ui-success);border-color:color-mix(in srgb,var(--ui-success) 42%,var(--ui-border)); }
+    .agent-work-state-chip[data-state="active"]::before { background:var(--ui-success);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-success) 14%,transparent); }
+    .agent-work-state-chip[data-state="warning"] { color:var(--ui-warning);border-color:color-mix(in srgb,var(--ui-warning) 42%,var(--ui-border)); }
+    .agent-work-state-chip[data-state="warning"]::before { background:var(--ui-warning); }
+    .agent-work-state-chip[data-state="error"] { color:var(--ui-danger);border-color:color-mix(in srgb,var(--ui-danger) 42%,var(--ui-border)); }
+    .agent-work-state-chip[data-state="error"]::before { background:var(--ui-danger); }
+    .agent-work-state-chip[data-state="success"] { color:var(--ui-success); }
+    .agent-work-state-chip[data-state="success"]::before { background:var(--ui-success); }
+    .agent-work-facts,.agent-work-host-metrics { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px; }
+    .agent-work-fact,.agent-work-host-metric { min-width:0;padding:8px 9px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-bg); }
+    .agent-work-fact-label,.agent-work-host-metric-label { display:block;color:var(--ui-text-muted);font-size:9px;line-height:1.35; }
+    .agent-work-fact-value { display:block;margin-top:3px;overflow-wrap:anywhere;font-size:11px;font-weight:700; }
+    .agent-work-host-metric-value { display:block;margin-top:3px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums; }
+    .agent-work-task-row { display:grid;gap:5px;padding:8px 9px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-bg); }
+    .agent-work-task-heading { display:flex;align-items:center;justify-content:space-between;gap:8px; }
+    .agent-work-task-status { flex:none;padding:2px 6px;border-radius:999px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:9px;font-weight:700; }
+    .agent-work-task-row[data-state="leased"] .agent-work-task-status { color:var(--ui-success); }
+    .agent-work-task-row[data-state="failed"] .agent-work-task-status { color:var(--ui-danger); }
+    .agent-work-task-row[data-state="succeeded"] .agent-work-task-status { color:var(--ui-success); }
+    .agent-work-task-dependencies { color:var(--ui-text-muted);font-size:9px;line-height:1.4; }
+    @media (max-width:420px) { .agent-work-menu > summary { min-width:36px;padding-inline:5px; } #agentWorkLabel,#agentWorkState,#agentWorkChevron { display:none; } .agent-work-menu-panel { right:0;left:auto; } .agent-work-facts,.agent-work-host-metrics { gap:5px; } }
+    @media (prefers-reduced-motion:reduce) { .agent-work-menu-dot[data-state="active"] { animation:none; } }
     .toolbar-menu-option { display:block;width:100%;padding:10px;text-align:left;border-radius:9px;font-size:12px; }
     .toolbar-menu-option:hover,.toolbar-menu-option:focus-visible { background:var(--ui-tiffany-soft);outline-color:var(--ui-tiffany); }
     .toolbar-menu-option strong { display:block;font-size:12px; }
@@ -1055,7 +1079,16 @@ permalink: /
             <div class="min-w-0"><strong id="agentWorkTitle" class="text-sm">Работа агентов</strong><p id="agentWorkDescription" class="mt-1 text-[11px] text-gray-400" role="status" aria-live="polite">Нет активного AgentRun.</p></div>
             <span id="agentWorkRunId" class="shrink-0 font-mono text-[10px] text-gray-500"></span>
           </div>
-          <p id="agentWorkElapsed" class="hidden mt-2 text-[10px] text-gray-500"></p>
+          <div class="mt-2 flex flex-wrap items-center gap-2"><span id="agentWorkStateBadge" class="agent-work-state-chip" data-state="idle">Нет активных</span><p id="agentWorkElapsed" class="hidden text-[10px] text-gray-500"></p></div>
+          <div id="agentWorkFacts" class="agent-work-facts hidden" aria-label="Параметры текущего запуска">
+            <div class="agent-work-fact"><span id="agentWorkProfileLabel" class="agent-work-fact-label">Профиль</span><strong id="agentWorkProfile" class="agent-work-fact-value">—</strong></div>
+            <div class="agent-work-fact"><span id="agentWorkStrategyLabel" class="agent-work-fact-label">Стратегия</span><strong id="agentWorkStrategy" class="agent-work-fact-value">—</strong></div>
+            <div class="agent-work-fact col-span-2"><span id="agentWorkModelLabel" class="agent-work-fact-label">Модель</span><strong id="agentWorkModel" class="agent-work-fact-value">—</strong></div>
+          </div>
+          <div id="agentWorkHostMetrics" class="agent-work-host-metrics hidden" aria-label="Показатели Gateway">
+            <div class="agent-work-host-metric"><span id="agentWorkActiveLabel" class="agent-work-host-metric-label">Активные worker-запуски</span><strong id="agentWorkActiveValue" class="agent-work-host-metric-value">—</strong></div>
+            <div class="agent-work-host-metric"><span id="agentWorkQueueLabel" class="agent-work-host-metric-label">Запуски в очереди</span><strong id="agentWorkQueueValue" class="agent-work-host-metric-value">—</strong></div>
+          </div>
           <div id="agentWorkProgress" class="hidden mt-3 space-y-1">
             <div class="flex justify-between gap-2 text-[10px]"><strong id="agentWorkProgressLabel">Задачи</strong><span id="agentWorkProgressText" class="text-right text-gray-400 tabular-nums"></span></div>
             <div id="agentWorkProgressBar" role="progressbar" aria-label="Ход выполнения задач" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="Нет данных о задачах" class="h-1.5 overflow-hidden rounded-full bg-gray-800"><div id="agentWorkProgressFill" class="h-full w-0 rounded-full bg-cyan-400 transition-[width] duration-300"></div></div>
@@ -5658,10 +5691,14 @@ let agentRuntimeRefreshPromise = null;
         : run?.observationError
           ? (english?'Connection interrupted · check to resume':'Связь прервана · проверка возобновит наблюдение')
           : null;
+      const runStateText=runIssue||(runId?agentRuntimeStatusText(state):(english?'No active runs':'Нет активных'));
+      const statusTone=runIssue||failed?'error':warning?'warning':active?'active':state==='succeeded'?'success':'idle';
       $('agentWorkLabel').textContent=english?'Agents':'Агенты';
-      $('agentWorkState').textContent=runIssue||(runId?agentRuntimeStatusText(state):(english?'No active runs':'Нет активных'));
-      $('agentWorkDot').dataset.state=failed?'error':warning?'warning':active?'active':'idle';
-      $('agentWorkSummary').setAttribute('aria-label',(english?'Agent work status: ':'Состояние работы агентов: ')+$('agentWorkState').textContent);
+      $('agentWorkState').textContent=runStateText;
+      $('agentWorkDot').dataset.state=statusTone==='success'?'idle':statusTone;
+      $('agentWorkStateBadge').dataset.state=statusTone;
+      $('agentWorkStateBadge').textContent=runStateText;
+      $('agentWorkSummary').setAttribute('aria-label',(english?'Agent work status: ':'Состояние работы агентов: ')+runStateText);
       $('agentWorkTitle').textContent=english?'Agent work':'Работа агентов';
       $('agentWorkDescription').textContent=runIssue|| (runId
         ? (active?(english?'A real Gateway run is being observed.':'Наблюдаем реальный запуск на Gateway.'):(english?'Latest known run state for this chat.':'Последнее известное состояние запуска этого чата.'))
@@ -5675,17 +5712,51 @@ let agentRuntimeRefreshPromise = null;
         elapsed.textContent=(english?'Elapsed ':'Прошло ')+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
         elapsed.classList.remove('hidden');
       } else elapsed.classList.add('hidden');
+      const messages=Array.isArray(ownerChat?.messages)?ownerChat.messages:[];
+      const finishedInfo=runId?messages.slice().reverse().find(message=>message?.agentRunInfo?.runId===runId)?.agentRunInfo:null;
+      const activeInfo=ownerChat?.activeAgentRunMeta?.runId===runId?ownerChat.activeAgentRunMeta:null;
+      const details=activeInfo||finishedInfo||{};
+      const profile=typeof run?.profileId==='string'?run.profileId:(typeof details.profile==='string'?details.profile:'');
+      const model=typeof run?.modelId==='string'?run.modelId:(typeof details.model==='string'?details.model:'');
+      const strategy=typeof run?.strategyId==='string'?run.strategyId:(typeof details.strategy==='string'?details.strategy:'');
+      $('agentWorkFacts').classList.toggle('hidden',!runId);
+      $('agentWorkProfileLabel').textContent=english?'Worker profile':'Профиль worker';
+      $('agentWorkStrategyLabel').textContent=english?'Execution strategy':'Стратегия выполнения';
+      $('agentWorkModelLabel').textContent=english?'Model':'Модель';
+      $('agentWorkProfile').textContent=profile|| (english?'Not reported':'Не указан');
+      $('agentWorkStrategy').textContent=strategy?agentRuntimeStrategyLabel(strategy):(english?'Not reported':'Не указана');
+      $('agentWorkModel').textContent=model|| (english?'Not reported':'Не указана');
+      $('agentWorkProfile').title=profile;
+      $('agentWorkModel').title=model;
+      const activeRuns=Number.isSafeInteger(latest?.active_runs)&&latest.active_runs>=0?latest.active_runs:null;
+      const queueDepth=Number.isSafeInteger(latest?.queue_depth)&&latest.queue_depth>=0?latest.queue_depth:null;
+      const hasHostMetrics=activeRuns!==null||queueDepth!==null;
+      $('agentWorkHostMetrics').classList.toggle('hidden',!hasHostMetrics);
+      $('agentWorkActiveLabel').textContent=english?'Active Gateway runs':'Активные worker-запуски';
+      $('agentWorkQueueLabel').textContent=english?'Runnable queue':'Запуски в очереди';
+      $('agentWorkActiveValue').textContent=activeRuns===null?'—':String(activeRuns);
+      $('agentWorkQueueValue').textContent=queueDepth===null?'—':String(queueDepth);
       const tasks=Array.isArray(latest?.tasks)?latest.tasks.filter(task=>task&&typeof task==='object'
         &&typeof task.task_id==='string'
         &&['researcher','reviewer','synthesis','model-completion'].includes(task.task_key)).slice(0,12):[];
       const roles={researcher:english?'Researcher':'Исследователь',reviewer:english?'Reviewer':'Рецензент',synthesis:english?'Coordinator':'Координатор','model-completion':english?'Specialist':'Специалист'};
       const states={queued:english?'Queued':'В очереди',leased:english?'Running':'Выполняется',succeeded:english?'Completed':'Завершено',failed:english?'Failed':'Ошибка',cancelled:english?'Cancelled':'Отменено'};
       const taskList=$('agentWorkTasks');taskList.replaceChildren();
+      const taskLabels=new Map(tasks.map(task=>[task.task_id,roles[task.task_key]]));
       for(const task of tasks) {
         const item=document.createElement('li');
-        const role=document.createElement('span');role.textContent=roles[task.task_key];
-        const status=document.createElement('span');status.className='text-gray-400';status.textContent=states[task.state]||(english?'Unknown state':'Неизвестное состояние');
-        item.append(role,status);taskList.appendChild(item);
+        const stateKey=['queued','leased','succeeded','failed','cancelled'].includes(task.state)?task.state:'unknown';
+        item.className='agent-work-task-row';item.dataset.state=stateKey;
+        const heading=document.createElement('div');heading.className='agent-work-task-heading';
+        const role=document.createElement('strong');role.textContent=roles[task.task_key];
+        const status=document.createElement('span');status.className='agent-work-task-status';status.textContent=states[task.state]||(english?'Unknown state':'Неизвестное состояние');
+        heading.append(role,status);item.appendChild(heading);
+        const dependencies=Array.isArray(task.depends_on)?task.depends_on.slice(0,8).map(id=>taskLabels.get(id)).filter(Boolean):[];
+        if(dependencies.length) {
+          const detail=document.createElement('p');detail.className='agent-work-task-dependencies';
+          detail.textContent=(english?'Depends on: ':'Зависит от: ')+dependencies.join(' · ');item.appendChild(detail);
+        }
+        taskList.appendChild(item);
       }
       if(!tasks.length&&runId) {
         const item=document.createElement('li');item.textContent=english?'Task details have not arrived yet.':'Сведения об этапах ещё не поступили.';taskList.appendChild(item);
@@ -5722,7 +5793,7 @@ let agentRuntimeRefreshPromise = null;
       if(!events.length) {
         const item=document.createElement('li');item.textContent=english?'No lifecycle events received yet.':'События жизненного цикла ещё не поступали.';eventList.appendChild(item);
       }
-      $('agentWorkTasksTitle').textContent=english?'Tasks':'Этапы';
+      $('agentWorkTasksTitle').textContent=english?'Task graph':'Граф задач';
       $('agentWorkEventsTitle').textContent=english?'Lifecycle events':'События жизненного цикла';
       $('agentWorkPrivacy').textContent=english
         ? 'Only validated states and event types are shown. Prompts, model output and hidden reasoning are not exposed here.'
@@ -5786,7 +5857,8 @@ let agentRuntimeRefreshPromise = null;
       const savedCursor=Number.isSafeInteger(chat.activeAgentRunLastEventSeq)&&chat.activeAgentRunLastEventSeq>=0
         ? chat.activeAgentRunLastEventSeq : 0;
       const savedTail=Array.isArray(chat.activeAgentRunEventTail)?chat.activeAgentRunEventTail.slice(-20):[];
-      const run={id:chat.activeAgentRunId,afterEventSeq:savedCursor,startedAt:Date.now(),origin:'chat',chatId:chat.id,chatEvents:savedTail};
+      const activeMeta=chat.activeAgentRunMeta?.runId===chat.activeAgentRunId?chat.activeAgentRunMeta:{};
+      const run={id:chat.activeAgentRunId,afterEventSeq:savedCursor,startedAt:Date.now(),origin:'chat',chatId:chat.id,profileId:typeof activeMeta.profile==='string'?activeMeta.profile:'',modelId:typeof activeMeta.model==='string'?activeMeta.model:'',strategyId:typeof activeMeta.strategy==='string'?activeMeta.strategy:'single',chatEvents:savedTail};
       agentRuntimeActiveRun=run;
       agentRuntimePollController=new AbortController();
       renderAgentRunChatStatus(run);
@@ -6224,7 +6296,7 @@ let agentRuntimeRefreshPromise = null;
         if(typeof runId!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(runId))throw new Error('agent-runtime-invalid-run-id');
         agentRuntimePendingSubmission=null;
         acceptedRunId=runId;
-        agentRuntimeActiveRun={id:runId,afterEventSeq:0,startedAt:Date.now(),origin:options.origin==='chat'?'chat':'panel',chatId:chat.id,chatEvents:[]};
+        agentRuntimeActiveRun={id:runId,afterEventSeq:0,startedAt:Date.now(),origin:options.origin==='chat'?'chat':'panel',chatId:chat.id,profileId,modelId,strategyId,chatEvents:[]};
         agentRuntimePollController=new AbortController();
         $('agentRuntimeCancel').disabled=false;
         $('agentRuntimeStatus').textContent=agentRuntimeStatusText(created.run.state||'queued');

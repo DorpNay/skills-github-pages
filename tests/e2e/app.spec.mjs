@@ -3879,7 +3879,14 @@ test('AgentRun Check replaces the observer without detaching the active run', as
       return route.fulfill({ json: {
         run: { run_id: 'run-e2e-check', state },
         output: allowCompletion ? 'Completed after observer refresh.' : null,
-        output_available: allowCompletion, events: []
+        output_available: allowCompletion,
+        active_runs: allowCompletion ? 0 : 1,
+        queue_depth: 2,
+        tasks: [
+          { task_id: 'task-researcher', task_key: 'researcher', state: allowCompletion ? 'succeeded' : 'leased', depends_on: [] },
+          { task_id: 'task-reviewer', task_key: 'reviewer', state: 'queued', depends_on: ['task-researcher'] }
+        ],
+        events: []
       } });
     }
     return route.fulfill({ status: 404, json: { detail: 'not found' } });
@@ -3890,6 +3897,23 @@ test('AgentRun Check replaces the observer without detaching the active run', as
   await page.locator('#agentRuntimePrompt').fill('Keep observing this task after Check is pressed.');
   await page.locator('#agentRuntimeStart').click();
   await expect(page.locator('#agentRuntimeStatus')).toContainText('Выполняется');
+  await page.locator('#agentWorkSummary').click();
+  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
+  await expect(page.locator('#agentWorkStateBadge')).toHaveAttribute('data-state', 'active');
+  await expect(page.locator('#agentWorkProfile')).toHaveText('general');
+  await expect(page.locator('#agentWorkStrategy')).toContainText('Один специалист');
+  await expect(page.locator('#agentWorkModel')).toHaveText('qwen3.5:4b');
+  await expect(page.locator('#agentWorkHostMetrics')).toBeVisible();
+  await expect(page.locator('#agentWorkActiveValue')).toHaveText('1');
+  await expect(page.locator('#agentWorkQueueValue')).toHaveText('2');
+  await expect(page.locator('#agentWorkTasks .agent-work-task-row')).toHaveCount(2);
+  await expect(page.locator('#agentWorkTasks .agent-work-task-row').nth(1)).toContainText('Зависит от: Исследователь');
+  await expect(page.locator('#agentWorkMenuPanel')).not.toContainText('Keep observing this task');
+  await setUiLanguageInPlace(page, 'en');
+  await expect(page.locator('#agentWorkProfileLabel')).toHaveText('Worker profile');
+  await expect(page.locator('#agentWorkStrategyLabel')).toHaveText('Execution strategy');
+  await expect(page.locator('#agentWorkActiveLabel')).toHaveText('Active Gateway runs');
+  await setUiLanguageInPlace(page, 'ru');
   const readsBeforeCheck = statusReads;
   await page.locator('#agentRuntimeRefresh').click();
   await expect.poll(() => statusReads, { timeout: 10000 }).toBeGreaterThanOrEqual(readsBeforeCheck + 2);
@@ -3897,6 +3921,7 @@ test('AgentRun Check replaces the observer without detaching the active run', as
   await expect(page.locator('#agentRuntimeCancel')).toBeEnabled();
   allowCompletion = true;
   await expect(page.locator('#agentRuntimeStatus')).toContainText('Завершено', { timeout: 10000 });
+  await expect(page.locator('#agentWorkStateBadge')).toHaveAttribute('data-state', 'success');
   await expect(page.locator('#agentRuntimeStart')).toBeEnabled();
   expect(postAttempts).toBe(1);
 });
