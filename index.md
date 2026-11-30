@@ -1696,12 +1696,31 @@ permalink: /
       const events=(Array.isArray(value.events)?value.events:[]).filter(event=>event&&typeof event==='object'&&!Array.isArray(event)&&Number.isSafeInteger(event.event_seq)&&event.event_seq>0&&Number.isSafeInteger(event.event_id)&&event.event_id>0&&AGENT_RUN_EVENT_TYPES.has(event.event_type)&&Number.isFinite(event.occurred_at)&&event.occurred_at>0).slice(-20).map(event=>({event_seq:event.event_seq,event_id:event.event_id,event_type:event.event_type,occurred_at:event.occurred_at}));
       const safeTime=input=>Number.isFinite(input)&&input>0?Math.min(4102444800,Math.round(input*1000)/1000):null;
       const startedAt=safeTime(value.startedAt),finishedAt=safeTime(value.finishedAt);
-      return {runId:value.runId,state:AGENT_RUN_STATES.has(value.state)?value.state:'queued',model:typeof value.model==='string'?value.model.slice(0,180):'',profile:typeof value.profile==='string'?value.profile.slice(0,80):'',strategy:['single','team_review','coder_review'].includes(value.strategy)?value.strategy:'single',...(startedAt!==null?{startedAt}:{}),...(finishedAt!==null?{finishedAt}:{}),...(Number.isFinite(value.elapsedMs)&&value.elapsedMs>=0?{elapsedMs:Math.min(86400000,Math.round(value.elapsedMs))}:{}),...(events.length?{events}:{})};
+      const rawMeta=value.outputMetadata&&typeof value.outputMetadata==='object'&&!Array.isArray(value.outputMetadata)?value.outputMetadata:null;
+      let outputMetadata;
+      if(rawMeta) {
+        const rawStats=rawMeta.stats&&typeof rawMeta.stats==='object'&&!Array.isArray(rawMeta.stats)?rawMeta.stats:{};
+        const statKeys=['prompt_tokens','completion_tokens','load_ms','prefill_ms','decode_ms','prefill_tps','decode_tps'];
+        const stats={};
+        for(const key of statKeys)if(typeof rawStats[key]==='number'&&Number.isFinite(rawStats[key])&&rawStats[key]>=0&&rawStats[key]<=10000000000)stats[key]=rawStats[key];
+        const rawFit=rawMeta.context_fit&&typeof rawMeta.context_fit==='object'&&!Array.isArray(rawMeta.context_fit)?rawMeta.context_fit:{};
+        const fitKeys=['budget_tokens','system_estimated_tokens','user_estimated_tokens','original_user_chars','kept_user_chars'];
+        const contextFit={};
+        for(const key of fitKeys)if(Number.isSafeInteger(rawFit[key])&&rawFit[key]>=0&&rawFit[key]<=100000000)contextFit[key]=rawFit[key];
+        if(typeof rawFit.user_trimmed==='boolean')contextFit.user_trimmed=rawFit.user_trimmed;
+        outputMetadata={
+          finish:typeof rawMeta.finish==='string'&&/^[a-z0-9_-]{1,32}$/i.test(rawMeta.finish)?rawMeta.finish:'unknown',
+          truncated:rawMeta.truncated===true,
+          ...(Object.keys(stats).length?{stats}:{}),
+          ...(Object.keys(contextFit).length?{contextFit}:{})
+        };
+      }
+      return {runId:value.runId,state:AGENT_RUN_STATES.has(value.state)?value.state:'queued',model:typeof value.model==='string'?value.model.slice(0,180):'',profile:typeof value.profile==='string'?value.profile.slice(0,80):'',strategy:['single','team_review','coder_review'].includes(value.strategy)?value.strategy:'single',...(startedAt!==null?{startedAt}:{}),...(finishedAt!==null?{finishedAt}:{}),...(Number.isFinite(value.elapsedMs)&&value.elapsedMs>=0?{elapsedMs:Math.min(86400000,Math.round(value.elapsedMs))}:{}),...(events.length?{events}:{}),...(outputMetadata?{outputMetadata}:{})};
     }
     function buildAgentRunInfo({chat,runId,state,snapshot=null,events=null}={}) {
       const active=chat?.activeAgentRunMeta&&typeof chat.activeAgentRunMeta==='object'?chat.activeAgentRunMeta:{};
       const startedAt=Number.isFinite(active.startedAt)?active.startedAt:(Number.isFinite(snapshot?.run?.created_at)?snapshot.run.created_at:Date.now()/1000),finishedAt=Date.now()/1000;
-      return sanitizeAgentRunInfo({runId:runId||active.runId,state:state||snapshot?.run?.state||active.state||'queued',model:active.model,profile:active.profile,strategy:active.strategy,startedAt,finishedAt,elapsedMs:Math.max(0,(finishedAt-startedAt)*1000),events:Array.isArray(events)?events:chat?.activeAgentRunEventTail});
+      return sanitizeAgentRunInfo({runId:runId||active.runId,state:state||snapshot?.run?.state||active.state||'queued',model:active.model,profile:active.profile,strategy:active.strategy,startedAt,finishedAt,elapsedMs:Math.max(0,(finishedAt-startedAt)*1000),events:Array.isArray(events)?events:chat?.activeAgentRunEventTail,outputMetadata:snapshot?.output_metadata});
     }
     function buildProviderInfoSnapshot(failure=null) {
       const telemetry=activeRunTelemetry||{};
@@ -2965,6 +2984,17 @@ permalink: /
           const add=(label,value)=>{if(!value)return;const item=document.createElement('li');item.textContent=label+value;list.appendChild(item);};
           add(english?'Run ID: ':'ID запуска: ',info.runId);add(english?'Model: ':'Модель: ',info.model);add(english?'Profile: ':'Профиль: ',info.profile);add(english?'Strategy: ':'Стратегия: ',info.strategy);
           if(Number.isFinite(info.elapsedMs))add(english?'Elapsed: ':'Время: ',info.elapsedMs>=1000?(info.elapsedMs/1000).toFixed(1)+(english?' s':' с'):Math.round(info.elapsedMs)+' ms');
+          if(info.outputMetadata) {
+            const meta=info.outputMetadata,stats=meta.stats||{},fit=meta.contextFit||{};
+            add(english?'Finish: ':'Завершение: ',meta.truncated?'truncated':meta.finish);
+            const tokenParts=[];
+            if(Number.isFinite(stats.prompt_tokens))tokenParts.push((english?'input ':'вход ')+stats.prompt_tokens);
+            if(Number.isFinite(stats.completion_tokens))tokenParts.push((english?'output ':'выход ')+stats.completion_tokens);
+            if(tokenParts.length)add(english?'Tokens: ':'Токены: ',tokenParts.join(' · '));
+            for(const [key,labelRu,labelEn] of [['load_ms','Загрузка','Load'],['prefill_ms','Подготовка контекста','Prefill'],['decode_ms','Генерация','Decode']])if(Number.isFinite(stats[key]))add((english?labelEn:labelRu)+': ',stats[key]+' ms');
+            for(const [key,labelRu,labelEn] of [['prefill_tps','Скорость prefill','Prefill speed'],['decode_tps','Скорость генерации','Decode speed']])if(Number.isFinite(stats[key]))add((english?labelEn:labelRu)+': ',stats[key]+' tok/s');
+            if(typeof fit.user_trimmed==='boolean')add(english?'Context: ':'Контекст: ',fit.user_trimmed?(english?'trimmed to the estimated budget':'сокращён по оценочному бюджету'):(english?'within estimated budget':'в пределах оценочного бюджета'));
+          }
           const labels={run_created:english?'Run created':'Задание создано',task_enqueued:english?'Task queued':'Задача поставлена в очередь',task_claimed:english?'Task started':'Задача начата',task_completed:english?'Task completed':'Задача завершена',task_failed:english?'Task failed':'Ошибка задачи',task_cancelled:english?'Task cancelled':'Задача отменена',task_lease_expired:english?'Task lease expired':'Срок аренды задачи истёк',run_started:english?'Run started':'Выполнение начато',verification_started:english?'Verification started':'Начата проверка',run_needs_human:english?'Needs attention':'Требуется внимание',run_succeeded:english?'Run completed':'Задание завершено',run_failed:english?'Run failed':'Задание завершилось ошибкой',run_cancelled:english?'Run cancelled':'Задание отменено'};
           if(info.events?.length){const title=document.createElement('li');title.textContent=english?'Event history:':'История событий:';list.appendChild(title);const events=document.createElement('ol');events.className='ml-4 list-decimal space-y-1';
             for(const event of info.events){const item=document.createElement('li'),time=new Date(event.occurred_at*1000);const stamp=Number.isFinite(time.getTime())?time.toLocaleTimeString(english?'en-US':'ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · ':'';item.textContent=stamp+(labels[event.event_type]||event.event_type);events.appendChild(item);}title.appendChild(events);}
