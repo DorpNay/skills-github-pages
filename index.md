@@ -6189,7 +6189,7 @@ let agentRuntimeRefreshPromise = null;
             ?message.content.reduce((total,part)=>total+(part?.type==='text'&&typeof part.text==='string'?part.text.length:part?.type==='image_url'?2000:0),0):0;
           return sum+contentChars+(Array.isArray(message.tool_calls)?JSON.stringify(message.tool_calls).length:0);
         },0);
-        if(selected.length&&charCount+turnChars>charBudget)break;
+        if (selected.length && charCount + turnChars > charBudget) break;
         selected.unshift(turn);charCount+=turnChars;
       }
       const selectedEntries=selected.flat();
