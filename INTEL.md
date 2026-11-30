@@ -2758,3 +2758,13 @@ These primary/maintainer sources informed the English instruction rewrite. They 
 - **OpenSSF Scorecard** — https://openssf.org/projects/scorecard/ — automated open-source supply-chain signals. Verdict: ADAPT as one optional signal in upstream review, never as a substitute for source/license/security inspection.
 
 Research note: general AGENTS.md writing guidance favors durable, repository-specific, testable rules and progressive disclosure over copying generic advice into a large root prompt. aLandi therefore keeps authority and universal invariants in AGENTS.md, detailed procedures in the playbook, acceptance in the master plan, and evidence in INTEL. The owner communication contract is explicit: owner-facing work remains Russian while repository instructions are English.
+
+## P3/P5 — OpenShell sandbox runtime (2026-11-30)
+
+- **Canonical source:** https://github.com/ai-openshell/openshell · release `v0.1.10` · immutable tag commit `152c59d3178039e3fbb4a5595f9fff7216a6be92` · license `Apache-2.0` per pinned manifest.
+- **Primary evidence:** `infra/sandbox/openshell-v0.1.10-manifest.yaml`; acquisition workflow `.github/workflows/acquire-openshell.yml`. Manifest records a GitHub-verified tag signature. Workflow run `46426743892` on `main` SHA `7e85a24975c2abfdc7fd77f2da0d14a294ff47f6` verified six asset sizes/SHA-256 values, Debian package identity/version/architecture and tar archive readability.
+- **Staged artifact:** Actions artifact `15380778128`, `openshell-v0.1.10-ubuntu24.04-x86_64`, 220,880,333 bytes, outer artifact digest `sha256:4634cf177bb8befe586e7d4bf819a1aea96eafcc89d23244bf47cb3590a50dee`, expires `2026-12-14T13:16:44Z`. The runtime lock records the exact run/artifact metadata.
+- **Security/runtime notes:** v0.1.10 manifest records a refreshed distroless gateway base for CVE-2026-85091, updated bundled SQLite for RUSTSEC-2026-0459, and DNS-policy rechecks after cached answers expire. Target is Ubuntu 24.04 x86_64; no owner-host/kernel/cgroups/rootless runtime or virtualization evidence exists.
+- **Privacy and state:** downloaded and hash-verified staging asset only; not installed, enabled or connected to private project data. No prompts, files, credentials or user data are included.
+- **Verdict: DEFER** production integration until the full relevant source/dependency/license/security tree is reviewed and the owner host passes rootless runtime, filesystem/egress/resource policy, approval, audit, cancellation, rollback and adversarial escape acceptance. The artifact is not a production sandbox and does not close P3.
+- **Evidence level:** PRIMARY-VERIFIED for pinned release manifest and acquisition artifact integrity; not TECHNICALLY-REVIEWED, TRIALED or INTEGRATED.
