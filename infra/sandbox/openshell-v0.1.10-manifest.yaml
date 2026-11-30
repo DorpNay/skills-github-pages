@@ -1,0 +1,51 @@
+schema_version: 1
+name: openshell-sandbox-runtime
+version: "0.1.10"
+status: CANDIDATE_NOT_INSTALLED
+release_date: "2026-11-24"
+source_repository: https://github.com/ai-openshell/openshell
+release_url: https://github.com/ai-openshell/openshell/releases/tag/v0.1.10
+tag: v0.1.10
+tag_commit: 152c59d3178039e3fbb4a5595f9fff7216a6be92
+tag_commit_signature: GITHUB_VERIFIED
+license: Apache-2.0
+target_platform:
+  os: Ubuntu 24.04
+  architecture: x86_64
+  note: "Staging target only; actual owner host has not been inspected."
+artifact_policy:
+  destination: GitHub Actions artifact
+  retention_days: 14
+  git_tracked_binaries: false
+  install_before_host_preflight: false
+requirements:
+  one_of: [Docker, Podman, host_virtualization]
+  notes:
+    - "The CLI and six staged Linux assets are pinned to signed upstream v0.1.10 commit 152c59d3178039e3fbb4a5595f9fff7216a6be92."
+    - "Default published images moved to quay.io/ai-openshell; mirrors must use the new ai-openshell/<name> path."
+    - "Kubernetes deployments require separate review: gateway-mediated sandbox service routing is disabled by default and Kubernetes 1.33 is the minimum tested version. Docker, Podman and VM defaults are unchanged."
+    - "OpenShell is not installed or enabled by this manifest. Verify host kernel, cgroups, rootless runtime, filesystem/network policy, resource limits and escape behavior first."
+    - "No private project files, prompts, credentials or user data are included in this staging artifact."
+upstream_security_updates:
+  - "v0.1.10 refreshes the gateway distroless base to address CVE-2026-85091."
+  - "Bundled SQLite was updated to address RUSTSEC-2026-0459."
+  - "DNS policy mappings are re-checked before connecting after cached answers expire."
+assets:
+  - name: openshell_0.1.10-1_amd64.deb
+    bytes: 89075128
+    sha256: a0aac37b56683ba249cb281fcc99edbedc847381e1ae607e0d49b5cb7415a2db
+  - name: openshell-gateway-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 49444270
+    sha256: 2d609a3fa586aacdd29834f66379bb6ec565549a6dc572285115d2c129d078ac
+  - name: openshell-sandbox-x86_64-unknown-linux-musl.tar.gz
+    bytes: 4742247
+    sha256: 4ee38fbf38a9d3f383f958f868f1eefabb31f1e095d4e08f44a1394ab0a0b95c
+  - name: openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 23404748
+    sha256: d7aa20027d37ec828969fc9179082aa99578ba270d617116ac348c008c7a6ef6
+  - name: openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 39635123
+    sha256: 0518338eb001ea8592c2700d657a2bdd73b2849e9f1ef63ca211b2e205585e67
+  - name: openshell-prover-x86_64-unknown-linux-musl.tar.gz
+    bytes: 14574059
+    sha256: b69e516579de506dc1613af142feac28f41071ed293b137cdaf1ab62180c9bc1

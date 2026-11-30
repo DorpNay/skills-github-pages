@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/acquire-openshell.yml"
-      - "infra/sandbox/openshell-v0.1.8-manifest.yaml"
+      - "infra/sandbox/openshell-v0.1.10-manifest.yaml"
   workflow_dispatch:
     inputs:
       release:
@@ -13,8 +13,8 @@ on:
         required: true
         type: choice
         options:
-          - v0.1.8
-        default: v0.1.8
+          - v0.1.10
+        default: v0.1.10
 
 permissions:
   contents: read
@@ -37,8 +37,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="${{ inputs.release || 'v0.1.8' }}"
-          base="https://github.com/NVIDIA/OpenShell/releases/download/${version}"
+          version="${{ inputs.release || 'v0.1.10' }}"
+          base="https://github.com/ai-openshell/openshell/releases/download/${version}"
           out="dist/openshell-${version}-ubuntu24.04-x86_64"
           mkdir -p "$out"
           download_verify() {
@@ -50,24 +50,24 @@ jobs:
             printf '%s  %s\n' "$digest" "$out/$name" | sha256sum --check --status
             printf '%s  %s\n' "$digest" "$name" >> "$out/SHA256SUMS"
           }
-          download_verify openshell_0.1.8-1_amd64.deb b3339527085d9b44afc0d5e4f835c2d34e44e33d0b67d6a4cac9d96f25a656b1 84681476
-          download_verify openshell-gateway-x86_64-unknown-linux-gnu.tar.gz d2e5e7f80811b7cfbad0d48f0b561ea5e301401d311e4402bbfc419b3d08cbd3 46101072
-          download_verify openshell-sandbox-x86_64-unknown-linux-musl.tar.gz ad62b050387a7e3e9d0537aaac6de4c31430d05a08964dbb261af9ba4ef6e6d4 4723930
-          download_verify openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz fe29a3f5083ea912f1855337ff5c6bdaa9e11897ea6a8446d7a737fc0cfcb6ba 19930508
-          download_verify openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz 6e85ae05b7330520dbdc6589d30fc4825f76be7ff3ca7ed201243fe3eda37418 37400209
-          download_verify openshell-prover-x86_64-unknown-linux-musl.tar.gz 34123490c9934857089753e986d6173500542d67ed295b38772c9b67f25fe068 14573814
-          dpkg-deb -f "$out/openshell_0.1.8-1_amd64.deb" Package Version Architecture
-          test "$(dpkg-deb -f "$out/openshell_0.1.8-1_amd64.deb" Package)" = "openshell"
-          test "$(dpkg-deb -f "$out/openshell_0.1.8-1_amd64.deb" Version)" = "0.1.8-1"
-          test "$(dpkg-deb -f "$out/openshell_0.1.8-1_amd64.deb" Architecture)" = "amd64"
+          download_verify openshell_0.1.10-1_amd64.deb a0aac37b56683ba249cb281fcc99edbedc847381e1ae607e0d49b5cb7415a2db 89075128
+          download_verify openshell-gateway-x86_64-unknown-linux-gnu.tar.gz 2d609a3fa586aacdd29834f66379bb6ec565549a6dc572285115d2c129d078ac 49444270
+          download_verify openshell-sandbox-x86_64-unknown-linux-musl.tar.gz 4ee38fbf38a9d3f383f958f868f1eefabb31f1e095d4e08f44a1394ab0a0b95c 4742247
+          download_verify openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz d7aa20027d37ec828969fc9179082aa99578ba270d617116ac348c008c7a6ef6 23404748
+          download_verify openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz 0518338eb001ea8592c2700d657a2bdd73b2849e9f1ef63ca211b2e205585e67 39635123
+          download_verify openshell-prover-x86_64-unknown-linux-musl.tar.gz b69e516579de506dc1613af142feac28f41071ed293b137cdaf1ab62180c9bc1 14574059
+          dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Package Version Architecture
+          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Package)" = "openshell"
+          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Version)" = "0.1.10-1"
+          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Architecture)" = "amd64"
           for archive in "$out"/*.tar.gz; do tar -tzf "$archive" >/dev/null; done
-          cp infra/sandbox/openshell-v0.1.8-manifest.yaml "$out/"
+          cp infra/sandbox/openshell-v0.1.10-manifest.yaml "$out/"
           ( cd "$out" && sha256sum --check SHA256SUMS )
       - name: Upload verified staging artifact (not installed)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: openshell-v0.1.8-ubuntu24.04-x86_64
-          path: dist/openshell-v0.1.8-ubuntu24.04-x86_64/
+          name: openshell-v0.1.10-ubuntu24.04-x86_64
+          path: dist/openshell-v0.1.10-ubuntu24.04-x86_64/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
