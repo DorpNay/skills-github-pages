@@ -1,7 +1,7 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
-- **Parent main SHA:** `140712f087184529fc73fc44c6b1465fb472eabb`. Candidate adds durable per-message requested-versus-actual provider/model provenance, bounded attempt records and typed failure visibility. Integrity sentinel requested the established recordSuccessfulRoute call contract; request-route metadata remains sourced from immutable activeRunTelemetry and this correction restores the original call shape.
+- **Parent main SHA:** `ba88073c5ef98b231dcd2ed95e3ee54be16e59b8`. This checkpoint batches P2.17 route provenance with P2.18 screen-reader announcement batching. Integrity sentinel requested the established recordSuccessfulRoute call contract; request-route metadata remains sourced from immutable activeRunTelemetry and this correction restores the original call shape.
 - **P2.13 IMPLEMENTED:** ordinary text-only Direct Chat uses SSE deltas, preserves partial output on interruption and propagates AbortController cancellation.
 - **P2.14 PARTIAL:** stable IDs/idempotency, one active turn per chat, encrypted prompt/output payloads, sequenced content-free events, SSE replay/cancel/restart fencing and reload recovery. Persistent client replay cursor and cross-tab coordination remain open.
 - **P2.15 PARTIAL:** local context manifest stores source IDs/types/scopes/inclusion reasons/offsets/counts/digests; prompt, memory text and image data URLs are not stored in the manifest. RU/EN meter approximate; Source Vault/Notebook BlockRefs, stale invalidation, server manifest contract and exact tokenizer remain open.
