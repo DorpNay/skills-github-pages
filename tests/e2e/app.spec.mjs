@@ -6083,7 +6083,13 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
     if (url.pathname === '/v1/agent-runs/run-e2e-chat' && route.request().method() === 'GET') return route.fulfill({ json: {
       run: { run_id: 'run-e2e-chat', state: 'succeeded', created_at: Math.floor(Date.now()/1000)-3 },
       output: 'AgentRun answer returned to the active chat.',
-      output_available: true, output_expired: false, tasks: [], events: []
+      output_available: true, output_expired: false, tasks: [], events: [],
+      output_metadata: {
+        finish: 'truncated', truncated: true,
+        stats: { prompt_tokens: 300, completion_tokens: 16, load_ms: 1000, prefill_ms: 2000, decode_ms: 4000, prefill_tps: 150, decode_tps: 4 },
+        context_fit: { budget_tokens: 600, system_estimated_tokens: 30, user_estimated_tokens: 550, original_user_chars: 12000, kept_user_chars: 9000, user_trimmed: true },
+        private_thinking: 'MUST_NOT_PERSIST_AGENT_THINKING'
+      }
     } });
     if (url.pathname.endsWith('/chat/completions')) completionCalls += 1;
     return route.fulfill({ status: 404, json: { detail: 'not found' } });
@@ -6125,10 +6131,11 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
   });
   expect(persisted.executionMode).toBe('agent');
   expect(persisted.messages.at(-2)).toMatchObject({ role: 'user', content: 'Continue the agreed work.' });
-  expect(persisted.messages.at(-1)).toMatchObject({role:'assistant',content:'AgentRun answer returned to the active chat.',agentRunInfo:{runId:'run-e2e-chat',state:'succeeded',model:'qwen3.5:4b',profile:'general',strategy:'single',events:[{event_seq:1,event_id:1,event_type:'run_started'}]}});
+  expect(persisted.messages.at(-1)).toMatchObject({role:'assistant',content:'AgentRun answer returned to the active chat.',agentRunInfo:{runId:'run-e2e-chat',state:'succeeded',model:'qwen3.5:4b',profile:'general',strategy:'single',events:[{event_seq:1,event_id:1,event_type:'run_started'}],outputMetadata:{finish:'truncated',truncated:true,stats:{prompt_tokens:300,completion_tokens:16,load_ms:1000,prefill_ms:2000,decode_ms:4000,prefill_tps:150,decode_tps:4},contextFit:{budget_tokens:600,system_estimated_tokens:30,user_estimated_tokens:550,original_user_chars:12000,kept_user_chars:9000,user_trimmed:true}}}});
   expect(JSON.stringify(persisted.messages.at(-1).agentRunInfo)).not.toContain('MUST_NOT_PERSIST_AGENT_EVENT');
-  const details=page.locator('#chatBox .message-agent-run-info').last();await expect(details.locator('summary')).toContainText('Детали запуска AgentRun');await details.locator('summary').click();await expect(details).toContainText('run-e2e-chat');await expect(details).toContainText('qwen3.5:4b');await expect(details).toContainText('Выполнение начато');
-  await page.locator('#uiLanguage').selectOption('en');await expect(page.locator('#chatBox .message-agent-run-info').last().locator('summary')).toContainText('AgentRun details');
+  expect(JSON.stringify(persisted.messages.at(-1).agentRunInfo)).not.toContain('MUST_NOT_PERSIST_AGENT_THINKING');
+  const details=page.locator('#chatBox .message-agent-run-info').last();await expect(details.locator('summary')).toContainText('Детали запуска AgentRun');await details.locator('summary').click();await expect(details).toContainText('run-e2e-chat');await expect(details).toContainText('qwen3.5:4b');await expect(details).toContainText('Выполнение начато');await expect(details).toContainText('truncated');await expect(details).toContainText('300');await expect(details).toContainText('16');await expect(details).toContainText('сокращён по оценочному бюджету');
+  await page.locator('#uiLanguage').selectOption('en');await expect(page.locator('#chatBox .message-agent-run-info').last().locator('summary')).toContainText('AgentRun details');await expect(page.locator('#chatBox .message-agent-run-info').last()).toContainText('trimmed to the estimated budget');
 });
 
 test('AgentRun chat status is visible, collapsible, safe and resumable from the chat surface', async ({ page }) => {
