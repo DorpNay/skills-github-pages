@@ -8181,7 +8181,42 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await expect(page.locator('#sendBtn')).toBeEnabled();
 });
 
-test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) => {
+test('Direct Chat Web Lock prevents a duplicate active turn from another tab', async ({ page, context }) => {
+  let releaseFirst;
+  let startedFirst;
+  const firstStarted=new Promise(resolve=>{startedFirst=resolve;});
+  let calls=0;
+  await context.route('https://api.example.test/v1/chat/completions',async route=>{
+    calls+=1;
+    if(calls===1) {
+      startedFirst();
+      await new Promise(resolve=>{releaseFirst=resolve;});
+    }
+    return route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:[
+      'data: {"id":"cross-tab-lock","model":"lock-test-model","choices":[{"delta":{"role":"assistant"}}]}','',
+      'data: {"choices":[{"delta":{"content":"The first tab owns this turn."}}]}','',
+      'data: [DONE]','',''
+    ].join('\\n')});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await configureCustomProvider(page,'lock-test-model');
+  const second=await context.newPage();
+  await second.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#userInput').fill('first tab request');
+  await page.locator('#sendBtn').click();
+  await firstStarted;
+  await second.locator('#userInput').fill('duplicate tab request');
+  await second.locator('#sendBtn').click();
+  await expect(second.locator('#toast')).toContainText('already has an active Direct Chat turn in another tab');
+  expect(calls).toBe(1);
+  await expect(second.locator('#userInput')).toHaveValue('duplicate tab request');
+  releaseFirst();
+  await expect(page.locator('#chatBox')).toContainText('The first tab owns this turn.');
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  expect(calls).toBe(1);
+});
+
+test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) =>
   let rateLimitCalls = 0;
   let unavailableCalls = 0;
   const requestUrls = [];

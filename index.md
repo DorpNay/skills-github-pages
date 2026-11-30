@@ -7569,8 +7569,29 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       return accepted;
     }
 
-    async function sendMessage(isRetry = false) {
+    async function sendMessage(isRetry = false, crossTabLockHeld = false) {
       if (isGenerating || isPreparingDocumentAttachments) return;
+      const lockChat=getCurrentChat();
+      if(!crossTabLockHeld&&lockChat?.executionMode!=='agent'&&navigator.locks?.request&&typeof currentChatId==='string'&&currentChatId) {
+        const lockChatId=currentChatId,english=getUiLanguage()==='en';
+        let acquired=false,blocked=false;
+        try {
+          await navigator.locks.request('alandi:direct-turn:'+lockChatId,{mode:'exclusive',ifAvailable:true},async lock=>{
+            if(!lock){blocked=true;return;}
+            if(currentChatId!==lockChatId) {
+              showToast(english?'The active chat changed in another tab. Review the current conversation before sending.':'Активный чат изменился в другой вкладке. Проверь текущий диалог перед отправкой.','error');
+              return;
+            }
+            acquired=true;
+            await sendMessage(isRetry,true);
+          });
+        } catch(error) {
+          showToast(english?'Could not coordinate this conversation across tabs. No request was sent.':'Не удалось согласовать отправку между вкладками. Запрос не отправлен.','error');
+          return;
+        }
+        if(blocked)showToast(english?'This conversation already has an active Direct Chat turn in another tab. Wait for it to finish before sending again.':'В другой вкладке уже выполняется ход Direct Chat в этом диалоге. Дождись его завершения перед новой отправкой.','error');
+        return acquired;
+      }
       while(executionModeChangePromise) {
         const sequence=executionModeChangeSequence,target=executionModeChangeTarget,pending=executionModeChangePromise;
         const accepted=await pending;
