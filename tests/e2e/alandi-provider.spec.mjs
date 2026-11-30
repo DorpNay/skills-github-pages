@@ -9,7 +9,7 @@ async function chooseSearchMode(page, mode) {
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.addInitScript(() => { if (!location.search.includes('preserveStorage=1')) { localStorage.clear(); sessionStorage.clear(); } });
 });
 
 for (const language of ['ru', 'en']) {
@@ -467,5 +467,89 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#chatBox .message-stream-state').last()).toContainText(
       language === 'en' ? 'Generation limit reached' : 'Достигнут лимит генерации'
     );
+  });
+}
+
+for (const language of ['ru', 'en']) {
+  test('Direct Chat broadcasts cross-tab turn status without sharing content (' + language + ')', async ({ page, context }) => {
+    let releaseStream, markStreamStarted;
+    const streamStarted = new Promise(resolve => { markStreamStarted = resolve; });
+    const streamGate = new Promise(resolve => { releaseStream = resolve; });
+    const turnPosts = [];
+    await context.route('https://alandi.example.test/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const origin = request.headers().origin || 'https://dorpnay.github.io';
+      const cors = {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+        'access-control-expose-headers': 'X-AI-Cache',
+        'cache-control': 'no-store'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      if (url.pathname === '/healthz') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+      if (url.pathname === '/v1/models') return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+      });
+      if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+        const payload = request.postDataJSON();
+        turnPosts.push(payload);
+        return route.fulfill({ status: 202, headers: cors, contentType: 'application/json', body: JSON.stringify({ turn_id: payload.turn_id, state: 'queued' }) });
+      }
+      if (/^\\/v1\\/chat\\/turns\\/[a-f0-9-]+\\/stream$/.test(url.pathname)) {
+        const turnId = url.pathname.split('/')[4];
+        markStreamStarted();
+        await streamGate;
+        const frames = [
+          'id: 1\\ndata: ' + JSON.stringify({ id: turnId, model: 'qwen3.5:4b', choices: [{ index: 0, delta: { content: 'Cross-tab status stays content-free.' }, finish_reason: null }] }) + '\\n\\n',
+          'id: 2\\ndata: ' + JSON.stringify({ id: turnId, model: 'qwen3.5:4b', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + '\\n\\n',
+          'data: [DONE]\\n\\n'
+        ].join('');
+        return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
+      }
+      return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudModel').fill('qwen3.5:4b');
+    await page.locator('#cloudApiKey').fill('e2e-cross-tab-placeholder-key-0123456789');
+    await page.locator('[data-action="connect-alandi-aservi"]').click();
+    await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+    await page.locator('[data-action="close-settings"]').click();
+    await chooseSearchMode(page, 'offline');
+
+    const secondTab = await context.newPage();
+    const preservedPath = APP_PATH + (APP_PATH.includes('?') ? '&' : '?') + 'preserveStorage=1';
+    await secondTab.goto(preservedPath, { waitUntil: 'domcontentloaded' });
+    await secondTab.locator('#uiLanguage').selectOption(language);
+    await expect.poll(() => secondTab.evaluate(() => localStorage.getItem('ai_current_chat_v87'))).toBeTruthy();
+
+    await page.locator('#userInput').fill('First tab request.');
+    await page.locator('#sendBtn').click();
+    await streamStarted;
+    await expect(secondTab.locator('#toast')).toContainText(
+      language === 'en' ? 'Direct Chat is running in another tab' : 'В другой вкладке выполняется Direct Chat'
+    );
+
+    await secondTab.locator('#userInput').fill('Second tab must not submit.');
+    await secondTab.locator('#sendBtn').click();
+    await expect(secondTab.locator('#toast')).toContainText(
+      language === 'en' ? 'already has an active Direct Chat turn' : 'уже выполняется ход Direct Chat'
+    );
+    expect(turnPosts).toHaveLength(1);
+
+    releaseStream();
+    await expect(page.locator('#chatBox')).toContainText('Cross-tab status stays content-free', { timeout: 15000 });
+    await expect(secondTab.locator('#toast')).toContainText(
+      language === 'en' ? 'A Direct Chat turn finished in another tab' : 'Ход Direct Chat завершился в другой вкладке'
+    );
+    expect(JSON.stringify(turnPosts)).not.toContain('First tab request.');
+    expect(JSON.stringify(turnPosts)).not.toContain('Cross-tab status stays content-free.');
+    await secondTab.close();
   });
 }
