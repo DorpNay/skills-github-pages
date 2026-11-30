@@ -130,10 +130,13 @@ def main() -> int:
 
         try:
             import yaml
-            sandbox = yaml.safe_load((ROOT / "infra/sandbox/openshell-v0.1.8-manifest.yaml").read_text(encoding="utf-8"))
+            sandbox_manifests = sorted((ROOT / "infra/sandbox").glob("openshell-v*-manifest.yaml"))
+            require(len(sandbox_manifests) == 1, "exactly one pinned OpenShell manifest is required")
+            sandbox = yaml.safe_load(sandbox_manifests[0].read_text(encoding="utf-8"))
         except Exception as exc:  # parser/environment failure is a hard gate
             fail(f"OpenShell manifest cannot be parsed ({type(exc).__name__})")
         require(isinstance(sandbox, dict), "OpenShell manifest top-level mapping required")
+        require(sandbox.get("tag") == f"v{sandbox.get('version')}", "OpenShell tag/version mismatch")
         require(sandbox.get("status") == "CANDIDATE_NOT_INSTALLED", "OpenShell manifest must remain candidate/not installed")
         require(sandbox.get("license") == "Apache-2.0", "OpenShell license mismatch")
         require(sandbox.get("artifact_policy", {}).get("install_before_host_preflight") is False, "OpenShell install must wait for host preflight")
@@ -142,6 +145,8 @@ def main() -> int:
         for index, item in enumerate(assets):
             digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
             require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
+        package_script = (ROOT / "scripts/package_offline_core_artifact.sh").read_text(encoding="utf-8")
+        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script, "support pack must derive the artifact name from the pinned OpenShell manifest")
 
     except ValueError as exc:
         print(f"MODEL RUNTIME INVENTORY FAILED: {exc}")
