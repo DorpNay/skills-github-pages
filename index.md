@@ -1529,6 +1529,7 @@ permalink: /
     const CHAT_ATTACHMENT_DB_NAME='alandi-chat-attachments-v1';
     const CHAT_ATTACHMENT_STORE='attachments';
     const composerAttachmentRestorePromises=new Map();
+    let composerAttachmentStorageWarningShown=false;
 
     function openComposerAttachmentDb() {
       if(!('indexedDB' in window))return Promise.reject(new Error('indexeddb_unavailable'));
@@ -1562,11 +1563,15 @@ permalink: /
         const tx=db.transaction(CHAT_ATTACHMENT_STORE,'readwrite');
         tx.objectStore(CHAT_ATTACHMENT_STORE).put({...attachment,key:chatId+':'+attachment.id,chatId,savedAt:Date.now(),file:attachment.file||null});
         await idbTransactionDone(tx);
+        composerAttachmentStorageWarningShown=false;
         return true;
       } catch(error) {
         console.warn('Не удалось сохранить вложение черновика в IndexedDB:',error);
-        const english=getUiLanguage()==='en';
-        showToast(english?'Attachment is available until this page closes, but browser storage could not save it. Export or reselect the file before leaving.':'Вложение доступно до закрытия страницы, но браузер не сохранил его. Перед выходом экспортируй данные или выбери файл повторно.','error');
+        if(!composerAttachmentStorageWarningShown){
+          composerAttachmentStorageWarningShown=true;
+          const english=getUiLanguage()==='en';
+          showToast(english?'Attachment is available until this page closes, but browser storage could not save it. Export or reselect the file before leaving.':'Вложение доступно до закрытия страницы, но браузер не сохранил его. Перед выходом экспортируй данные или выбери файл повторно.','error');
+        }
         return false;
       }
     }
@@ -7889,9 +7894,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             chat.activeAgentRunLastEventSeq=0;
             chat.activeAgentRunEventTail=[];
             updateState([...chats]);
-            selectedRequestProjectIds.clear();requestProjectContextByChat.delete(chat.id);
-            pendingComposerAttachments=[];composerAttachmentsByChat.delete(chat.id);
-            renderDraftAttachments();renderRequestProjectChoices();closeComposerPopovers();
+            requestProjectContextByChat.delete(chat.id);
+            void clearPersistedComposerAttachments(chat.id);
+            composerAttachmentsByChat.delete(chat.id);
+            if(currentChatId===chat.id&&composerStateOwnerChatId===chat.id){
+              selectedRequestProjectIds.clear();pendingComposerAttachments=[];
+              renderDraftAttachments();renderRequestProjectChoices();closeComposerPopovers();
+            }
           },
           onObserved:(snapshot,runId)=>{
             const ownerChat=chats.find(item=>item.id===chat.id);
@@ -8304,7 +8313,16 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       if (chats.length <= 1) { showToast(getUiLanguage()==='en'?'The only chat cannot be deleted.':'Нельзя удалить единственный чат.','error'); return; }
       if (activeChatId === id) stopGeneration();
       const next = chats.filter((chat) => chat.id !== id);
-      updateState(next, currentChatId === id ? next[0].id : currentChatId);
+      const nextCurrentId=currentChatId===id?next[0].id:currentChatId;
+      if(!updateState(next,nextCurrentId))return;
+      composerAttachmentsByChat.delete(id);
+      composerAttachmentRestorePromises.delete(id);
+      if(composerStateOwnerChatId===id){
+        pendingComposerAttachments=[];
+        composerStateOwnerChatId=null;
+        renderDraftAttachments();
+      }
+      void clearPersistedComposerAttachments(id);
     }
     let chatActionReturnFocus = null;
     function closeChatActionDialog() {

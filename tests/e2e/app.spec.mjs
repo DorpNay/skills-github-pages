@@ -8552,6 +8552,29 @@ for (const language of ['ru', 'en']) {
     await ensureSidebarOpen(page);
     await page.locator('#chatList [data-action="switch-chat"][data-chat-id="' + secondChatId + '"]').click();
     await expect(page.locator('#draftAttachments')).toContainText('second-chat-note.pdf');
+
+    await ensureSidebarOpen(page);
+    const firstChatRow = page.locator('#chatList .chat-row[data-chat-id="' + firstChatId + '"]');
+    await firstChatRow.locator('.chat-row-menu summary').click();
+    page.once('dialog', dialog => dialog.accept());
+    await firstChatRow.locator('[data-action="delete-chat"]').click();
+    await expect(page.locator('#chatList .chat-row[data-chat-id="' + firstChatId + '"]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(async chatId => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').index('chatId').getAll(IDBKeyRange.only(chatId));
+      const rows = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      db.close();
+      return rows.length;
+    }, firstChatId)).toBe(0);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats_v87') || '[]').map(chat => chat.id))).not.toContain(firstChatId);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#draftAttachments')).toContainText('second-chat-note.pdf');
+    await expect(page.locator('#draftAttachments')).not.toContainText('first-chat-note.pdf');
   });
 }
 
