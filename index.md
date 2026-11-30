@@ -4411,6 +4411,78 @@ permalink: /
       const target=opener&&document.contains(opener)&&!opener.closest('#settingsModal')&&opener.getClientRects().length?opener:fallback;
       if(target&&!target.disabled&&target.getClientRects().length)target.focus({preventScroll:true});
     }
+
+    // aria-modal describes the dialog to assistive technology; it does not
+    // deactivate the rest of a custom dialog implementation. Keep every
+    // branch outside the top visible modal inert, and restore prior state.
+    const MODAL_DIALOG_SELECTOR='[role="dialog"][aria-modal="true"]';
+    const modalBackgroundInertState=new Map();
+    let modalBackgroundActiveDialog=null;
+    let modalBackgroundInertObserver=null;
+
+    function syncModalBackgroundInert(){
+      const visibleDialogs=Array.from(document.querySelectorAll(MODAL_DIALOG_SELECTOR)).filter(dialog=>{
+        if(dialog.hasAttribute('hidden')||dialog.classList.contains('hidden'))return false;
+        const style=window.getComputedStyle(dialog);
+        return style.display!=='none'&&style.visibility!=='hidden'&&dialog.getClientRects().length>0;
+      });
+      visibleDialogs.sort((left,right)=>{
+        const zIndex=element=>{
+          const value=Number.parseInt(window.getComputedStyle(element).zIndex,10);
+          return Number.isFinite(value)?value:0;
+        };
+        return zIndex(left)-zIndex(right);
+      });
+      const activeDialog=visibleDialogs[visibleDialogs.length-1]||null;
+      const nextInert=new Set();
+
+      for(let branch=activeDialog;branch&&branch!==document.body;branch=branch.parentElement){
+        const parent=branch.parentElement;
+        if(!parent)break;
+        for(const sibling of parent.children){
+          if(sibling!==branch&&!sibling.contains(activeDialog))nextInert.add(sibling);
+        }
+      }
+
+      for(const [element,previousInert] of Array.from(modalBackgroundInertState.entries())){
+        if(!nextInert.has(element)){
+          element.inert=previousInert;
+          modalBackgroundInertState.delete(element);
+        }
+      }
+      for(const element of nextInert){
+        if(!modalBackgroundInertState.has(element))modalBackgroundInertState.set(element,element.inert);
+        if(!element.inert)element.inert=true;
+      }
+      modalBackgroundActiveDialog=activeDialog;
+    }
+
+    function installModalBackgroundInert(){
+      if(!document.body||typeof MutationObserver==='undefined'||!('inert' in HTMLElement.prototype))return;
+      syncModalBackgroundInert();
+      modalBackgroundInertObserver=new MutationObserver(records=>{
+        const shouldSync=records.some(record=>{
+          if(record.type==='attributes'){
+            const target=record.target;
+            return target.matches?.(MODAL_DIALOG_SELECTOR)
+              ||Boolean(target.querySelector?.(MODAL_DIALOG_SELECTOR))
+              ||Boolean(modalBackgroundActiveDialog&&target.closest?.(MODAL_DIALOG_SELECTOR));
+          }
+          if(modalBackgroundActiveDialog)return true;
+          return Array.from(record.addedNodes||[]).some(node=>node.nodeType===1
+            &&(node.matches?.(MODAL_DIALOG_SELECTOR)||node.querySelector?.(MODAL_DIALOG_SELECTOR)));
+        });
+        if(shouldSync)syncModalBackgroundInert();
+      });
+      modalBackgroundInertObserver.observe(document.body,{
+        attributes:true,
+        attributeFilter:['class','hidden','style','role','aria-modal'],
+        childList:true,
+        subtree:true
+      });
+    }
+    installModalBackgroundInert();
+
     function toggleSettings(force) {
       const modal=$('settingsModal'),wasOpen=!modal.classList.contains('hidden'),open=typeof force==='boolean'?force:!wasOpen;
       if(open&&!wasOpen){
@@ -4418,6 +4490,7 @@ permalink: /
         settingsModalOpener=active instanceof HTMLElement&&active!==document.body?active:document.querySelector('[data-action="toggle-settings"]');
       }
       modal.classList.toggle('hidden',!open);
+      syncModalBackgroundInert();
       if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
     }
@@ -6755,6 +6828,7 @@ let agentRuntimeRefreshPromise = null;
       $('functionPanelDescription').textContent = text[view[2]];
       $(view[0])?.classList.remove('hidden');
       $('functionPanelModal').classList.remove('hidden');
+      syncModalBackgroundInert();
       try {
         if (kind === 'agents') { renderAgentConfiguration();setAgentRuntimeCopy();void refreshAgentRunRuntime(); }
         if (kind === 'research') renderResearchConfiguration();
@@ -6764,6 +6838,7 @@ let agentRuntimeRefreshPromise = null;
     }
     function closeFunctionPanel() {
       $('functionPanelModal').classList.add('hidden');
+      syncModalBackgroundInert();
       $('functionsMenuSummary')?.focus();
     }
     document.addEventListener('click', (event) => {

@@ -2697,3 +2697,11 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Implementation:** AgentRun requires file-backed WAL mode and sets `synchronous=FULL` for every store connection. Database triggers reject event UPDATE/DELETE and reject INSERT unless `event_seq` is exactly the next sequence for that run. Legacy sequence backfill is completed before immutability triggers are created; the old `event_id` cursor remains supported.
 - **Verdict: ADAPT.** Enforce the existing SQLite/WAL contract at the database boundary; no second event store, DB, framework or dependency added.
 - **Limits:** this does not add retention/compaction, multi-host coordination, backup/restore orchestration, or exactly-once external side effects. Focused regression and exact-head CI are required before calling the slice VERIFIED.
+
+
+## 2026-11-30 — P0.8 custom modal background inertness
+- **Primary sources:** [W3C ARIA APG — Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and [MDN — HTML inert global attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert).
+- **Finding:** the seven custom `role="dialog" aria-modal="true"` surfaces announced modal semantics, but `aria-modal` alone does not block background interaction. W3C APG requires content outside an active modal to be inert; MDN documents that the native `inert` attribute blocks focus/click and removes the subtree from the accessibility tree.
+- **Implementation:** the root app now tracks the top visible modal, applies native `inert` to sibling branches along its ancestor path, preserves pre-existing inert values, and restores them when the modal closes or another modal becomes topmost. A narrowly scoped Playwright regression checks Settings background blocking, blocked programmatic focus, and restoration to the invoking control. No dependency or custom `aria-hidden` mirroring added.
+- **Verdict: ADAPT.** Use the native HTML primitive for the existing custom dialog system rather than importing another focus-trap/modal framework.
+- **Limits:** the focused test is authored but not yet verified by Chromium CI; stacked-modal and native VoiceOver/TalkBack acceptance remain open.
