@@ -1526,6 +1526,106 @@ permalink: /
     let pendingComposerAttachments = [];
     const composerAttachmentsByChat = new Map();
     let composerStateOwnerChatId = null;
+    const CHAT_ATTACHMENT_DB_NAME='alandi-chat-attachments-v1';
+    const CHAT_ATTACHMENT_STORE='attachments';
+    const composerAttachmentRestorePromises=new Map();
+
+    function openComposerAttachmentDb() {
+      if(!('indexedDB' in window))return Promise.reject(new Error('indexeddb_unavailable'));
+      if(openComposerAttachmentDb.promise)return openComposerAttachmentDb.promise;
+      openComposerAttachmentDb.promise=new Promise((resolve,reject)=>{
+        const request=indexedDB.open(CHAT_ATTACHMENT_DB_NAME,1);
+        request.onupgradeneeded=()=>{
+          const db=request.result;
+          if(!db.objectStoreNames.contains(CHAT_ATTACHMENT_STORE)){
+            const store=db.createObjectStore(CHAT_ATTACHMENT_STORE,{keyPath:'key'});
+            store.createIndex('chatId','chatId',{unique:false});
+          }
+        };
+        request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db);};
+        request.onerror=()=>reject(request.error||new Error('indexeddb_open_failed'));
+        request.onblocked=()=>reject(new Error('indexeddb_open_blocked'));
+      }).catch(error=>{openComposerAttachmentDb.promise=null;throw error;});
+      return openComposerAttachmentDb.promise;
+    }
+    function idbTransactionDone(transaction) {
+      return new Promise((resolve,reject)=>{
+        transaction.oncomplete=()=>resolve();
+        transaction.onabort=()=>reject(transaction.error||new Error('indexeddb_transaction_aborted'));
+        transaction.onerror=()=>reject(transaction.error||new Error('indexeddb_transaction_failed'));
+      });
+    }
+    async function persistComposerAttachment(chatId,attachment) {
+      if(!chatId||!attachment?.id)return false;
+      try {
+        const db=await openComposerAttachmentDb();
+        const tx=db.transaction(CHAT_ATTACHMENT_STORE,'readwrite');
+        tx.objectStore(CHAT_ATTACHMENT_STORE).put({...attachment,key:chatId+':'+attachment.id,chatId,savedAt:Date.now(),file:attachment.file||null});
+        await idbTransactionDone(tx);
+        return true;
+      } catch(error) {
+        console.warn('Не удалось сохранить вложение черновика в IndexedDB:',error);
+        const english=getUiLanguage()==='en';
+        showToast(english?'Attachment is available until this page closes, but browser storage could not save it. Export or reselect the file before leaving.':'Вложение доступно до закрытия страницы, но браузер не сохранил его. Перед выходом экспортируй данные или выбери файл повторно.','error');
+        return false;
+      }
+    }
+    async function persistComposerAttachments(chatId,attachments=pendingComposerAttachments) {
+      for(const attachment of attachments)await persistComposerAttachment(chatId,attachment);
+    }
+    async function removePersistedComposerAttachment(chatId,attachmentId) {
+      if(!chatId||!attachmentId)return;
+      try {
+        const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_STORE,'readwrite');
+        tx.objectStore(CHAT_ATTACHMENT_STORE).delete(chatId+':'+attachmentId);
+        await idbTransactionDone(tx);
+      } catch(error) { console.warn('Не удалось удалить вложение черновика:',error); }
+    }
+    async function clearPersistedComposerAttachments(chatId) {
+      if(!chatId)return;
+      try {
+        const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_STORE,'readwrite');
+        const store=tx.objectStore(CHAT_ATTACHMENT_STORE),request=store.index('chatId').openCursor(IDBKeyRange.only(chatId));
+        request.onsuccess=()=>{const cursor=request.result;if(cursor){cursor.delete();cursor.continue();}};
+        await idbTransactionDone(tx);
+      } catch(error) { console.warn('Не удалось очистить отправленные вложения черновика:',error); }
+    }
+    async function ensureComposerAttachmentsRestored(chatId=currentChatId) {
+      if(!chatId)return [];
+      const existing=composerAttachmentRestorePromises.get(chatId);
+      if(existing)return existing;
+      const pending=(async()=>{
+        try {
+          const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_STORE,'readonly');
+          const request=tx.objectStore(CHAT_ATTACHMENT_STORE).index('chatId').getAll(IDBKeyRange.only(chatId));
+          const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error('indexeddb_read_failed'));});
+          await idbTransactionDone(tx);
+          const restored=records.filter(item=>item&&typeof item.id==='string'&&typeof item.name==='string'
+            &&['image','video','audio','document','unsupported'].includes(item.kind)
+            &&Number.isSafeInteger(item.size)&&item.size>=0&&item.size<=256*1024*1024)
+            .slice(0,8).map(item=>({id:item.id,kind:item.kind,name:item.name.slice(0,240),mime:typeof item.mime==='string'?item.mime.slice(0,160):'',
+              size:item.size,...(typeof item.reason==='string'?{reason:item.reason.slice(0,300)}:{}),
+              ...(typeof item.dataUrl==='string'&&item.dataUrl.length<=20*1024*1024?{dataUrl:item.dataUrl}:{}),
+              ...(Array.isArray(item.frames)?{frames:item.frames.filter(frame=>frame&&typeof frame.name==='string'&&typeof frame.dataUrl==='string').slice(0,8)}:{}),
+              ...(item.file instanceof Blob?{file:item.file}: {})}));
+          if(currentChatId===chatId&&composerStateOwnerChatId===chatId){
+            const merged=new Map((pendingComposerAttachments||[]).map(item=>[item.id,item]));
+            for(const item of restored)if(!merged.has(item.id))merged.set(item.id,item);
+            pendingComposerAttachments=[...merged.values()].slice(0,8);
+            composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
+            renderDraftAttachments();
+          }
+          return restored;
+        } catch(error) {
+          console.warn('Не удалось восстановить вложения черновика:',error);
+          return [];
+        } finally {
+          composerAttachmentRestorePromises.delete(chatId);
+        }
+      })();
+      composerAttachmentRestorePromises.set(chatId,pending);
+      return pending;
+    }
 
 
     function currentProvider() {
@@ -2801,6 +2901,9 @@ permalink: /
       else if(!event.shiftKey&&(document.activeElement===last||!menu.contains(document.activeElement))){event.preventDefault();first.focus();}
     }
     async function addMediaFiles(files) {
+      const chatId=currentChatId;
+      await ensureComposerAttachmentsRestored(chatId);
+      if(currentChatId!==chatId)return;
       const english=getUiLanguage()==='en';
       for(const file of files) {
         if(pendingComposerAttachments.length>=8){showToast(english?'Maximum eight attachments per draft.':'В одном черновике допускается не более восьми вложений.','error');break;}
@@ -2823,12 +2926,17 @@ permalink: /
         }
       }
       renderDraftAttachments();
+      composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
+      await persistComposerAttachments(chatId,pendingComposerAttachments);
     }
     async function handleMediaAttachment() {
       const input=$('mediaAttachmentInput'),files=Array.from(input.files||[]);input.value='';
       if(files.length)await addMediaFiles(files);
     }
     async function handleTextAttachment() {
+      const chatId=currentChatId;
+      await ensureComposerAttachmentsRestored(chatId);
+      if(currentChatId!==chatId)return;
       const english=getUiLanguage()==='en';
       const input=$('textAttachmentInput'),files=Array.from(input.files||[]);input.value='';
       for(const file of files) {
@@ -2861,6 +2969,8 @@ permalink: /
         pendingComposerAttachments.push({id:projectIdNew(),kind:'unsupported',name:file.name,mime:file.type||'application/octet-stream',size:file.size,reason:english?'This client does not yet have a safe extractor for this format.':'В этом клиенте пока нет безопасного извлекателя для этого формата.'});
       }
       renderDraftAttachments();
+      composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
+      await persistComposerAttachments(chatId,pendingComposerAttachments);
       $('userInput').focus();
     }
     function autoResizeTextarea(textarea) {
@@ -3646,12 +3756,16 @@ permalink: /
         selectedRequestProjectIds.clear();
         for(const id of requestProjectContextByChat.get(activeId)||[])if(projects.some(project=>project.id===id))selectedRequestProjectIds.add(id);
       }
-      if(composerStateOwnerChatId===null)composerStateOwnerChatId=activeId;
-      else if(composerStateOwnerChatId!==activeId) {
-        if(pendingComposerAttachments.length)composerAttachmentsByChat.set(composerStateOwnerChatId,pendingComposerAttachments);
+      if(composerStateOwnerChatId===null) {
+        composerStateOwnerChatId=activeId;
+        pendingComposerAttachments=(composerAttachmentsByChat.get(activeId)||[]).slice();
+        void ensureComposerAttachmentsRestored(activeId);
+      } else if(composerStateOwnerChatId!==activeId) {
+        if(pendingComposerAttachments.length)composerAttachmentsByChat.set(composerStateOwnerChatId,pendingComposerAttachments.slice());
         else composerAttachmentsByChat.delete(composerStateOwnerChatId);
         composerStateOwnerChatId=activeId;
         pendingComposerAttachments=(composerAttachmentsByChat.get(activeId)||[]).slice();
+        void ensureComposerAttachmentsRestored(activeId);
         renderDraftAttachments();
       }
     }
@@ -7846,6 +7960,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
 
     async function sendMessage(isRetry = false, crossTabLockHeld = false) {
       if (isGenerating || isPreparingDocumentAttachments) return;
+      const restoreChatId=currentChatId;
+      await ensureComposerAttachmentsRestored(restoreChatId);
+      if(currentChatId!==restoreChatId)return;
       const lockChat=getCurrentChat();
       if(!crossTabLockHeld&&lockChat?.executionMode!=='agent'&&navigator.locks?.request&&typeof currentChatId==='string'&&currentChatId) {
         const lockChatId=currentChatId,english=getUiLanguage()==='en';
@@ -8053,6 +8170,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
         await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
+        await clearPersistedComposerAttachments(chat.id);
+        composerAttachmentsByChat.delete(chat.id);
         syncSettingsToActualRoute(lastSuccessfulRoute);
         saveRunDuration();
       } catch (error) {
@@ -9204,7 +9323,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const menu=$('requestContextMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('contextPickerButton').setAttribute('aria-expanded','true');renderRequestProjectChoices();syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled]),input:not([disabled])')?.focus({preventScroll:true});});}break;
           }
           case 'clear-request-context': selectedRequestProjectIds.clear();saveRequestContextForActiveChat();renderRequestProjectChoices();break;
-          case 'remove-draft-attachment': pendingComposerAttachments=pendingComposerAttachments.filter(item=>item.id!==control.dataset.attachmentId);renderDraftAttachments();break;
+          case 'remove-draft-attachment': {
+            const removedId=control.dataset.attachmentId,ownerId=composerStateOwnerChatId||currentChatId;
+            pendingComposerAttachments=pendingComposerAttachments.filter(item=>item.id!==removedId);
+            composerAttachmentsByChat.set(ownerId,pendingComposerAttachments.slice());
+            void removePersistedComposerAttachment(ownerId,removedId);
+            renderDraftAttachments();break;
+          }
           case 'close-project-settings': closeProjectSettings();break;
           case 'close-project-create': closeProjectCreate();break;
           case 'open-project-create': {

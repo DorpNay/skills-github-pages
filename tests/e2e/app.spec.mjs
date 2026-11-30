@@ -8505,6 +8505,52 @@ for (const language of ['ru', 'en']) {
   });
 }
 
+for (const language of ['ru', 'en']) {
+  test('composer file attachments stay isolated per chat and recover after reload (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    const firstChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await page.locator('#textAttachmentInput').setInputFiles({
+      name: 'first-chat-note.pdf', mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\\nfirst chat attachment')
+    });
+    await expect(page.locator('#draftAttachments')).toContainText('first-chat-note.pdf');
+    await expect.poll(() => page.evaluate(async chatId => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').index('chatId').getAll(IDBKeyRange.only(chatId));
+      const rows = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      db.close();
+      return rows.length;
+    }, firstChatId)).toBe(1);
+
+    await ensureSidebarOpen(page);
+    await page.locator('#sidebar [data-action="new-chat"]').click();
+    const secondChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await page.locator('#textAttachmentInput').setInputFiles({
+      name: 'second-chat-note.pdf', mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\\nsecond chat attachment')
+    });
+    await expect(page.locator('#draftAttachments')).toContainText('second-chat-note.pdf');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#draftAttachments')).toContainText('second-chat-note.pdf');
+    await expect(page.locator('#draftAttachments')).not.toContainText('first-chat-note.pdf');
+
+    await ensureSidebarOpen(page);
+    await page.locator('#chatList [data-action="switch-chat"][data-chat-id="' + firstChatId + '"]').click();
+    await expect(page.locator('#draftAttachments')).toContainText('first-chat-note.pdf');
+    await expect(page.locator('#draftAttachments')).not.toContainText('second-chat-note.pdf');
+    await ensureSidebarOpen(page);
+    await page.locator('#chatList [data-action="switch-chat"][data-chat-id="' + secondChatId + '"]').click();
+    await expect(page.locator('#draftAttachments')).toContainText('second-chat-note.pdf');
+  });
+}
+
 test('composer refuses to leave a chat when its draft cannot be saved', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
