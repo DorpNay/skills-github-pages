@@ -2287,6 +2287,25 @@ permalink: /
       }
     };
     function getUiLanguage(){return safeGet('ai_ui_language_v1')==='en'?'en':'ru';}
+    let directChatBroadcast=null;
+    try {
+      if(typeof BroadcastChannel==='function') {
+        directChatBroadcast=new BroadcastChannel('alandi:direct-chat:v1');
+        directChatBroadcast.onmessage=event=>{
+          const data=event?.data;
+          if(!data||data.version!==1||typeof data.chatId!=='string'||data.chatId.length>128||!['started','finished'].includes(data.phase)||data.chatId!==currentChatId)return;
+          const english=getUiLanguage()==='en';
+          const message=data.phase==='started'
+            ? (english?'Direct Chat is running in another tab for this conversation.':'В другой вкладке выполняется Direct Chat для этого диалога.')
+            : (english?'A Direct Chat turn finished in another tab.':'Ход Direct Chat завершился в другой вкладке.');
+          showToast(message,'success');
+        };
+      }
+    } catch(_) { directChatBroadcast=null; }
+    function publishDirectChatTabStatus(chatId,phase){
+      if(!directChatBroadcast||typeof chatId!=='string'||!chatId||!['started','finished'].includes(phase))return;
+      try { directChatBroadcast.postMessage({version:1,chatId:chatId.slice(0,128),phase}); } catch(_) {}
+    }
     function announceChatUpdate(outcome='complete'){
       const region=$('chatAnnouncement');if(!region)return;
       const messages={
@@ -7807,6 +7826,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       isGenerating = true;
       activeChatId = chat.id;
       const controller = new AbortController(); activeController = controller;
+      publishDirectChatTabStatus(chat.id,'started');
       setBusy(true);
       const offlineMode=safeGet(STORAGE.offline)==='true',useSearch=!offlineMode&&$('toggleSearch').checked,useMultiAgent=chat.deepResearchMethod==='multi_step_evidence_report',mode=processingMode;
       const provider=safeGet(STORAGE.provider)||'alandi',model=safeGet(STORAGE.model)||(PROVIDERS[safeGet(STORAGE.provider)||'alandi']?.models?.[0]?.[0]||DEFAULT_MODEL),workflow=useMultiAgent&&shouldUseMultiAgentResearch(text)?'research':'direct';
@@ -7853,6 +7873,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
       } finally {
         if (activeController === controller) {
+          publishDirectChatTabStatus(sourceChatId,'finished');
           activeController=null;activeChatId=null;isGenerating=false;
           hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}
           activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);$('userInput').focus();
