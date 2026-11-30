@@ -556,3 +556,117 @@ for (const language of ['ru', 'en']) {
     await secondTab.close();
   });
 }
+
+
+for (const language of ['ru', 'en']) {
+  test('Direct Chat resumes from its persisted SSE cursor without reposting (' + language + ')', async ({ page }) => {
+    const turnPosts = [];
+    const streamUrls = [];
+    const statusUrls = [];
+    await page.route('https://alandi.example.test/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const cors = {
+        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+        'access-control-expose-headers': 'X-AI-Cache',
+        'cache-control': 'no-store'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      if (url.pathname === '/healthz') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+      if (url.pathname === '/v1/models') return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+      });
+      if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+        const payload = request.postDataJSON();
+        turnPosts.push(payload);
+        return route.fulfill({
+          status: 202, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ turn_id: payload.turn_id, chat_id: payload.chat_id, state: 'queued', last_event_seq: 0 })
+        });
+      }
+      if (url.pathname.startsWith('/v1/chat/turns/') && url.pathname.endsWith('/stream')) {
+        streamUrls.push(request.url());
+        const turnId = url.pathname.split('/')[4];
+        const cursor = url.searchParams.get('after_event_seq') || '0';
+        const frames = cursor === '0'
+          ? 'id: 1\\ndata: ' + JSON.stringify({
+              id: turnId, model: 'qwen3.5:4b',
+              choices: [{ index: 0, delta: { content: 'Recovered prefix' }, finish_reason: null }]
+            }) + '\\n\\n'
+          : [
+              'id: 2\\ndata: ' + JSON.stringify({
+                id: turnId, model: 'qwen3.5:4b',
+                choices: [{ index: 0, delta: { content: ' and suffix' }, finish_reason: null }]
+              }) + '\\n\\n',
+              'id: 3\\ndata: ' + JSON.stringify({
+                id: turnId, model: 'qwen3.5:4b',
+                choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+              }) + '\\n\\n',
+              'data: [DONE]\\n\\n'
+            ].join('');
+        return route.fulfill({
+          status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames
+        });
+      }
+      if (url.pathname.startsWith('/v1/chat/turns/') && request.method() === 'GET') {
+        statusUrls.push(request.url());
+        const turnId = url.pathname.split('/')[4];
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ turn_id: turnId, state: 'succeeded', last_event_seq: 3, updated_at: 1760000000 })
+        });
+      }
+      if (url.pathname === '/v1/chat/completions') {
+        const payload = request.postDataJSON();
+        const prompt = payload.messages?.at(-1)?.content;
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: prompt === 'Reply with exactly OK. No other words.' ? 'OK' : 'Legacy path was used.' } }] })
+        });
+      }
+      return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudModel').fill('qwen3.5:4b');
+    await page.locator('#cloudApiKey').fill('e2e-resume-cursor-placeholder-key-0123456789');
+    await page.locator('[data-action="connect-alandi-aservi"]').click();
+    await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+    await page.locator('[data-action="close-settings"]').click();
+    await chooseSearchMode(page, 'offline');
+
+    await page.locator('#userInput').fill('Resume from the durable event cursor.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Recovered prefix', { timeout: 15000 });
+    await expect.poll(() => page.evaluate(() => {
+      const chatId = localStorage.getItem('ai_current_chat_v87');
+      const item = JSON.parse(localStorage.getItem('alandi:chat:direct-turn:' + chatId) || 'null');
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      const chat = chats.find(entry => entry.id === chatId);
+      return { cursor: item?.lastEventSeq, interrupted: chat?.messages?.at(-1)?.interrupted === true };
+    })).toEqual({ cursor: 1, interrupted: true });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#chatBox')).toContainText('Recovered prefix and suffix', { timeout: 15000 });
+    await expect.poll(() => page.evaluate(() => {
+      const chatId = localStorage.getItem('ai_current_chat_v87');
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(entry => entry.id === chatId)?.messages?.at(-1);
+    })).toMatchObject({
+      role: 'assistant',
+      content: 'Recovered prefix and suffix'
+    });
+    expect(streamUrls).toHaveLength(2);
+    expect(new URL(streamUrls[0]).searchParams.get('after_event_seq')).toBe('0');
+    expect(new URL(streamUrls[1]).searchParams.get('after_event_seq')).toBe('1');
+    expect(statusUrls).toHaveLength(1);
+    expect(turnPosts).toHaveLength(1);
+    expect(JSON.stringify(turnPosts)).not.toContain('Resume from the durable event cursor.');
+  });
+}

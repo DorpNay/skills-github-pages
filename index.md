@@ -9848,7 +9848,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const item = raw ? JSON.parse(raw) : null;
             if (!item || !/^[A-Fa-f0-9-]{16,128}$/.test(String(item.turnId || ""))) return null;
             if (typeof item.baseUrl !== "string" || !/^https?:\/\//i.test(item.baseUrl)) return null;
-            return item;
+            return {
+                ...item,
+                lastEventSeq: Number.isSafeInteger(item.lastEventSeq) && item.lastEventSeq >= 0
+                    ? item.lastEventSeq : 0
+            };
         } catch (_) {
             return null;
         }
@@ -9860,6 +9864,54 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function clearStoredDirectTurn(chatId) {
         try { window.localStorage.removeItem(directTurnStorageKey(chatId)); }
         catch (_) { /* Best-effort cleanup; server-side retention remains bounded. */ }
+    }
+    function persistDirectTurnEventCursor(chatId, turnId, eventSeq) {
+        const sequence = Number(eventSeq);
+        if (!Number.isSafeInteger(sequence) || sequence < 1) return;
+        const stored = readStoredDirectTurn(chatId);
+        if (!stored || stored.turnId !== turnId || !directTurnBaseMatches(stored.baseUrl)
+            || sequence <= stored.lastEventSeq) return;
+        writeStoredDirectTurn(chatId, { ...stored, lastEventSeq: sequence });
+    }
+    function trackDirectTurnStreamCursor(response, chatId, turnId) {
+        if (!response?.body || typeof ReadableStream !== "function") return response;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = "";
+        const observeLine = (line) => {
+            if (!line.startsWith("id:")) return;
+            const value = line.slice(3).trim();
+            if (/^\d{1,16}$/.test(value)) persistDirectTurnEventCursor(chatId, turnId, Number(value));
+        };
+        const body = new ReadableStream({
+            async pull(controller) {
+                try {
+                    const { done, value } = await reader.read();
+                    if (done) {
+                        pending += decoder.decode();
+                        pending.split(/\r?\n/).forEach(observeLine);
+                        pending = "";
+                        controller.close();
+                        return;
+                    }
+                    pending += decoder.decode(value, { stream: true });
+                    const lines = pending.split(/\r?\n/);
+                    pending = lines.pop() || "";
+                    lines.forEach(observeLine);
+                    controller.enqueue(value);
+                } catch (error) {
+                    controller.error(error);
+                }
+            },
+            async cancel(reason) {
+                try { await reader.cancel(reason); } catch (_) {}
+            }
+        });
+        return new Response(body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers)
+        });
     }
     function makeDirectTurnId() {
         try {
@@ -10008,7 +10060,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 cache: "no-store"
             });
             if (!streamed.ok) return streamed;
-            return streamed;
+            return trackDirectTurnStreamCursor(streamed, chatId, turnId);
         } catch (error) {
             if (signal && signal.aborted) {
                 try {
@@ -10049,27 +10101,53 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 return;
             }
             if (!statusResponse.ok) return;
-            await statusResponse.json();
+            const status = await statusResponse.json();
+            const messages = Array.isArray(chat.messages) ? chat.messages : [];
+            const lastUserIndex = messages.map((message) => message && message.role).lastIndexOf("user");
+            let interruptedMessage = null;
+            for (let index = messages.length - 1; index > lastUserIndex; index -= 1) {
+                const message = messages[index];
+                if (message?.role === "assistant" && message.error === true && message.interrupted === true) {
+                    interruptedMessage = message;
+                    break;
+                }
+            }
+            const serverCursor = Number(status?.last_event_seq);
+            const cursor = interruptedMessage && Number.isSafeInteger(stored.lastEventSeq)
+                && stored.lastEventSeq > 0 && Number.isSafeInteger(serverCursor)
+                && stored.lastEventSeq <= serverCursor ? stored.lastEventSeq : 0;
             const streamResponse = await alandiOriginalFetch(
-                stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId) + "/stream?after_event_seq=0",
+                stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId)
+                    + "/stream?after_event_seq=" + cursor,
                 {headers, cache: "no-store", signal: controller.signal}
             );
             if (!streamResponse.ok) return;
-            const result = await readChatCompletionStream(streamResponse, controller.signal);
+            const trackedStream = trackDirectTurnStreamCursor(streamResponse, chat.id, stored.turnId);
+            const result = await readChatCompletionStream(trackedStream, controller.signal);
             const assistantText = result && result.choices && result.choices[0]
                 && result.choices[0].message && result.choices[0].message.content;
-            if (typeof assistantText === "string" && assistantText.trim()) {
-                const messages = Array.isArray(chat.messages) ? chat.messages : [];
-                const lastUserIndex = messages.map((message) => message && message.role).lastIndexOf("user");
-                while (
-                    messages.length - 1 > lastUserIndex
-                    && messages[messages.length - 1]
-                    && messages[messages.length - 1].role === "assistant"
-                    && messages[messages.length - 1].error === true
-                ) messages.pop();
-                const last = messages[messages.length - 1];
-                if (!(last && last.role === "assistant" && last.content === assistantText)) {
-                    messages.push({role: "assistant", content: assistantText, ...(result?.choices?.[0]?.finish_reason === "length" ? {truncated:true} : {})});
+            const finishReason = result?.choices?.[0]?.finish_reason;
+            const completed = status.state === "succeeded" || finishReason === "stop" || finishReason === "length";
+            if ((typeof assistantText === "string" && assistantText.trim())
+                || (cursor > 0 && interruptedMessage && completed)) {
+                if (cursor > 0 && interruptedMessage) {
+                    interruptedMessage.content = String(interruptedMessage.content || "")
+                        + (typeof assistantText === "string" ? assistantText : "");
+                    delete interruptedMessage.error;
+                    delete interruptedMessage.interrupted;
+                    if (finishReason === "length") interruptedMessage.truncated = true;
+                    else delete interruptedMessage.truncated;
+                } else {
+                    while (
+                        messages.length - 1 > lastUserIndex
+                        && messages[messages.length - 1]
+                        && messages[messages.length - 1].role === "assistant"
+                        && messages[messages.length - 1].error === true
+                    ) messages.pop();
+                    const last = messages[messages.length - 1];
+                    if (!(last && last.role === "assistant" && last.content === assistantText)) {
+                        messages.push({role: "assistant", content: assistantText, ...(finishReason === "length" ? {truncated:true} : {})});
+                    }
                 }
                 chat.messages = messages;
                 clearStoredDirectTurn(chat.id);

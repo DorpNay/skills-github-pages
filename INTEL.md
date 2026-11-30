@@ -2641,3 +2641,29 @@ These are source-specific findings, not permission to transplant whole projects.
 - **Change:** count only legacy completion calls whose last user message equals the durable-turn test prompt. In parallel, attachment-status mutation now updates only the matching chat's stored/in-memory attachment list, avoiding cross-chat mutation if IDs ever collide.
 - **Disposition:** ADAPT existing tests/state ownership; no runtime endpoint, provider routing, storage schema, or privacy policy changed.
 - **Open evidence:** the other Chromium failures in run 46364686362 still require triage. The fixture correction must pass on a new exact-head run before P2.14 or P2.16 can be marked VERIFIED.
+
+
+## Agent runtime and UI upstream assessment — 2026-11-30
+
+### AG-UI protocol 1.0
+- **Primary sources:** https://docs.ag-ui.com/spec/1.0 ; https://docs.ag-ui.com/spec/1.0/schema ; https://github.com/ag-ui-protocol/ag-ui ; https://github.com/ag-ui-protocol/ag-ui/releases
+- **Observed release:** 2026-11-27 release at commit `96caee8`; protocol specification is version 1.0 and defines an ordered stream of typed run, step, message, tool-call, state, activity and subagent events. The repository LICENSE is MIT.
+- **Fit:** strong protocol-level fit for aLandi's existing SQLite/WAL event journal and FastAPI/SSE surfaces. It does not prescribe an agent framework or UI and does not grant tool permissions. Existing aLandi events remain the authoritative durable journal; any future adapter must project only allowlisted, non-sensitive operational events and must not expose raw reasoning, prompts, credentials or unreviewed tool arguments.
+- **Disposition: INSPIRE.** Do not add a client SDK or framework dependency yet. First implement and test a narrow versioned mapping against the current event contract, including replay, cancellation, unknown-event handling and privacy redaction.
+
+### OpenHands Software Agent SDK
+- **Primary sources:** https://github.com/OpenHands/software-agent-sdk ; https://docs.openhands.dev/sdk/arch/overview ; https://docs.openhands.dev/sdk/guides/agent-server/overview
+- **Observed license:** MIT. The SDK is modular, but the production Agent Server includes FastAPI/REST/WebSocket services, workspace implementations and command/file APIs; Docker or remote workspaces provide the execution isolation boundary.
+- **Fit:** relevant to P1.6/P3 coding execution only after the target host has a reviewed rootless sandbox, scoped filesystem, network policy, resource limits, audit, approval and rollback. It is not a drop-in dependency for the current single-worker, no-shell AgentRun.
+- **Disposition: DEFER.** No SDK/server/image/model or dependency copied. Revisit only with the sandbox gate and exact release/tree/dependency/license review.
+
+### Paperclip control plane
+- **Primary sources:** https://github.com/paperclipai/paperclip ; https://github.com/paperclipai/paperclip/releases ; https://github.com/paperclipai/paperclip/blob/master/docs/start/architecture.md
+- **Observed release:** v2026.1117.0 (2026-11-17); MIT. Current architecture is React/Vite + Node.js 24/Express + PostgreSQL/PGlite with agent adapters, budgets, approvals, activity and task governance.
+- **Fit:** governance concepts (approval queue, explicit budgets, adapter boundaries, durable activity) are relevant, but importing the whole application would create a second control plane, database and runtime, conflicting with aLandi's existing FastAPI/SQLite/WAL contracts and static Pages shell.
+- **Disposition: INSPIRE.** Reuse selected governance patterns only; do not clone or install the platform.
+
+### Owner-provided HELM cockpit prototype
+- **Source:** repository-local `temp/!doctype html` (1552 lines; HELM 2026 standalone cockpit). It has no external script/style URLs, but includes a demo state catalogue, five `Math.random` occurrences, one inline event handler and mock run/ledger/agent data. The UI cannot be treated as a live AgentRun runtime or source of truth.
+- **Useful design ideas:** event-first timeline, compact role/model inspector, dependency-aware task graph, trace navigation and visible governance boundaries. aLandi already implements a real subset in the global AgentRun cockpit using Gateway snapshots and the existing event journal.
+- **Disposition: INSPIRE for presentation only; REJECT direct runtime transplant.** Do not copy demo data, generated agents, simulated approvals/costs, or standalone localStorage state into the product. Any visual adaptation must bind only to actual typed Gateway events and existing run/task contracts.
