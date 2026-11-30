@@ -6507,6 +6507,10 @@ let agentRuntimeRefreshPromise = null;
         });
       }
     }, true);
+    $('agentWorkMenu').addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||!$('agentWorkMenu').open)return;
+      event.preventDefault();event.stopPropagation();$('agentWorkMenu').open=false;$('agentWorkSummary').focus({preventScroll:true});
+    });
     async function makeCacheKey(value) {
       const serialized = JSON.stringify(value);
       try {
