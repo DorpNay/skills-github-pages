@@ -1906,6 +1906,7 @@ test('ambiguous 503 chat POST is not automatically replayed or sent to another r
   await page.locator('#userInput').fill('Check transient server error handling');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('HTTP 503');
+  await expect(page.locator('#chatAnnouncement')).toHaveText('Ответ не получен. Проверьте сообщение об ошибке.');
   await expect.poll(() => attemptedModels.length).toBe(1);
   expect(attemptedModels).toEqual(['openai/gpt-oss-120b']);
   const routeMeta = page.locator('#chatBox .message-model-meta').last();
@@ -8084,9 +8085,14 @@ test('new chat sends direct requests without web tools until explicit web opt-in
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await configureCustomProvider(page, 'direct-default-model');
+  await expect(page.locator('#chatBox')).toHaveAttribute('aria-live', 'off');
+  await expect(page.locator('#chatAnnouncement')).toHaveAttribute('role', 'status');
+  await expect(page.locator('#chatAnnouncement')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('#chatAnnouncement')).toHaveAttribute('aria-atomic', 'true');
   await page.locator('#userInput').fill('ordinary direct request');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Direct chat reached the selected model.');
+  await expect(page.locator('#chatAnnouncement')).toHaveText('Ответ ассистента готов.');
   expect(payloads).toHaveLength(1);
   const defaultTools = (payloads[0].tools || []).map(tool => tool.function?.name).filter(Boolean);
   expect(defaultTools).not.toContain('web_search');
@@ -8094,9 +8100,11 @@ test('new chat sends direct requests without web tools until explicit web opt-in
   expect(payloads[0].tool_choice).toBeUndefined();
 
   await chooseSearchMode(page, 'normal');
+  await page.locator('#uiLanguage').selectOption('en');
   await page.locator('#userInput').fill('explicit web opt-in');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Web opt-in reached the selected model.');
+  await expect(page.locator('#chatAnnouncement')).toHaveText('Assistant response is ready.');
   expect(payloads).toHaveLength(2);
   const toolNames = (payloads[1].tools || []).map(tool => tool.function?.name).filter(Boolean);
   expect(toolNames).toContain('web_search');
@@ -8141,6 +8149,7 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await page.locator('#userInput').fill('stream a direct answer');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('First streamed answer.');
+  await expect(page.locator('#chatAnnouncement')).toHaveText('Ответ ассистента готов.');
   expect(payloads[0].stream).toBe(true);
   await expect(page.locator('#sendBtn')).toBeEnabled();
   await page.locator('#uiLanguage').selectOption('en');
@@ -8150,6 +8159,7 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await expect(page.locator('#chatBox')).toContainText('Partial output must remain visible.');
   await expect(page.locator('#chatBox .retry-action').last()).toBeVisible();
   await expect(page.locator('#chatBox .message-stream-state').last()).toContainText('Interrupted');
+  await expect(page.locator('#chatAnnouncement')).toHaveText('Response interrupted; partial answer preserved.');
   expect(payloads[1].stream).toBe(true);
   await expect(page.locator('#sendBtn')).toBeEnabled();
 });

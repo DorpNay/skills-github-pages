@@ -1067,7 +1067,8 @@ permalink: /
     <span id="offlineToggle" class="sr-only" aria-live="polite"></span>
   </div>
 
-  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="polite" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата"></main>
+  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата"></main>
+  <div id="chatAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <section id="agentRunChatStatus" class="hidden shrink-0 border-t border-cyan-900/50 bg-gray-900/95 px-3 py-2" role="region" aria-labelledby="agentRunChatStatusToggle">
     <div class="flex items-center gap-2">
       <button id="agentRunChatStatusToggle" type="button" class="min-w-0 min-h-11 flex-1 flex items-center gap-2 text-left text-xs" aria-expanded="false" aria-controls="agentRunChatStatusDetails">
@@ -2250,6 +2251,16 @@ permalink: /
       }
     };
     function getUiLanguage(){return safeGet('ai_ui_language_v1')==='en'?'en':'ru';}
+    function announceChatUpdate(outcome='complete'){
+      const region=$('chatAnnouncement');if(!region)return;
+      const messages={
+        ru:{complete:'Ответ ассистента готов.',interrupted:'Ответ прерван; частичный текст сохранён.',stopped:'Генерация остановлена.',error:'Ответ не получен. Проверьте сообщение об ошибке.'},
+        en:{complete:'Assistant response is ready.',interrupted:'Response interrupted; partial answer preserved.',stopped:'Generation stopped.',error:'Response failed. See the error message.'}
+      };
+      const language=getUiLanguage(),text=messages[language]?.[outcome]||messages[language].complete;
+      region.textContent='';
+      requestAnimationFrame(()=>{if(region.isConnected)region.textContent=text;});
+    }
     function applyFunctionPanelLanguage(lang){
       const en=lang==='en';
       const setOptions=(selector,values)=>{const select=$(selector);if(select)Array.from(select.options).forEach((option,index)=>{if(values[index])option.textContent=values[index];});};
@@ -7222,6 +7233,7 @@ let agentRuntimeRefreshPromise = null;
               interrupted: true
             });
             updateState([...chats]);
+            announceChatUpdate('interrupted');
             error.partialPreserved = true;
           }
           throw error;
@@ -7234,6 +7246,7 @@ let agentRuntimeRefreshPromise = null;
             const english = getUiLanguage() === 'en';
             chat.messages.push({ role: 'assistant', content: streamPreview.content.trim() || (english ? 'The model returned no final message.' : 'Модель не вернула итоговое сообщение.'), error: true, interrupted: true });
             updateState([...chats]);
+            announceChatUpdate('interrupted');
             const error = new Error('stream_missing_final_message'); error.partialPreserved = true; throw error;
           }
           throw new Error('API не вернул сообщение модели. Проверьте выбранную модель и совместимость endpoint.');
@@ -7264,6 +7277,7 @@ let agentRuntimeRefreshPromise = null;
 
         if (!toolCalls.length) {
           hideStatus();
+          announceChatUpdate('complete');
           if (assistantMessage.content && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
           return;
         }
@@ -7695,6 +7709,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
         if (error.name === 'AbortError') {
           hideStatus();
+          if(!error.partialPreserved)announceChatUpdate('stopped');
         } else {
           console.error('Ошибка запроса:', error);
           hideStatus();
@@ -7714,6 +7729,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           if (!error.partialPreserved) {
             chat.messages.push({ role: 'assistant', content: '❌ '+message, error: true, providerInfo:buildProviderInfoSnapshot(error) });
             updateState([...chats]);
+            announceChatUpdate('error');
           }
         }
       } finally {
