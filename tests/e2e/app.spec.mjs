@@ -6190,6 +6190,13 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
   const status = page.locator('#agentRunChatStatus');
   await expect(status).toBeVisible();
   await expect(page.locator('#agentRunChatStatusText')).toContainText('Выполняется');
+  await expect(page.locator('#agentWorkState')).toContainText('Выполняется');
+  await page.locator('#agentWorkSummary').click();
+  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
+  await expect(page.locator('#agentWorkRunId')).toContainText('run-e2e-status');
+  await expect(page.locator('#agentWorkTasks')).toContainText('Специалист');
+  await expect(page.locator('#agentWorkEvents')).toContainText('Выполнение начато');
+  await expect(page.locator('#agentWorkMenuPanel')).not.toContainText('MUST_NOT_RENDER');
   await expect(page.locator('#functionPanelModal')).toBeHidden();
   await expect(status).not.toContainText('MUST_NOT_RENDER');
   await expect(status).not.toContainText('model_execution');
@@ -6217,6 +6224,8 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
   await expect(progressBar).toHaveAttribute('aria-valuenow', '0');
   await expect(progressBar).toHaveAttribute('aria-valuetext', 'Закрыто 0 из 1; выполняется 1; в очереди 0; ошибок 0; отменено 0; неизвестно 0');
   await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#agentWorkState')).toContainText('Running');
+  await expect(page.locator('#agentWorkTasks')).toContainText('Specialist');
   await expect(page.locator('#agentRunChatProgressText')).toContainText('Settled 0/1');
   await expect(progressBar).toHaveAttribute('aria-valuetext', 'Settled 0 of 1; running 1; queued 0; failed 0; cancelled 0; unknown 0');
   await page.locator('#uiLanguage').selectOption('ru');
