@@ -19,6 +19,17 @@ Inputs: aLandi_stack_audit_RU.md (30 findings) and aLandi_models_agents_audit_RU
 **Evidence boundary:** commits 22ecfc3 and 0e14e61 contain the implementation; follow-up test assertion commit a87798e aligns old health expectations with the new public contract. The exact-HEAD Gateway/Pages/Graphify/Chromium results are tracked in NOW.md; no live owner Gateway/Ollama or native device acceptance is claimed.
 
 
+## CI-only CSS parser dependency — 2026-11-30
+
+**Verdict: ADAPT.** Add only pinned development/test dependencies to restore the existing root-level Graphify UI Surface regression suite; this is not a product-runtime capability and does not enter the Pages bundle.
+
+- **tinycss2 1.5.1** — upstream: https://github.com/Kozea/tinycss2/tree/f295a49711a4d348664bba7fb34113b3b4b78cb2 ; release metadata: https://pypi.org/project/tinycss2/1.5.1/ . Official PyPI metadata declares Python `>=3.10`, the BSD 3-Clause license, and the sole base dependency `webencodings>=0.4`. The pinned PyPI wheel is 28,404 bytes, SHA-256 `3415ba0f5839c062696996998176c4a3751d18b7edaaeeb658c9ce21ec150661`; sdist is 88,195 bytes, SHA-256 `d339d2b616ba90ccce58da8495a78f46e55d4d25f9fd71dfd526f07e7d53f957`. Both artifact records expose PyPI provenance attestations; exact upstream LICENSE at the pinned source commit is BSD 3-Clause.
+- **webencodings 0.6.1** — upstream: https://github.com/CourtBouillon/webencodings/tree/601652c316f99e19d81ea7a35a7b1018f3137ea5 ; release metadata: https://pypi.org/project/webencodings/0.6.1/ . Official PyPI metadata declares Python `>=3.10`, BSD 3-Clause, and no base dependencies. The pinned wheel is 8,745 bytes, SHA-256 `7fab6269c8bf237c657876b52058ccb182e861518d1c695c1a9aaa8c1c105d5b`; sdist is 15,001 bytes, SHA-256 `565f9ad031c702dae404e27a099e3e09186a3ab1b9520f06d215502b651fd910`. Both artifact records expose PyPI provenance attestations; exact upstream LICENSE at the pinned source commit is BSD 3-Clause.
+- Scope: `tinycss2==1.5.1` is in the `dev` dependency group and the Graphify CI workflow uses the same version. It satisfies the existing import in `scripts/graphify_ui_surface.py`; the existing `tests/test_graphify_ui_surface.py` fixtures remain the regression gate. No upstream application code, assets, models or datasets are copied.
+- Evidence boundary: upstream package metadata, artifact hashes, Python floor and LICENSE texts were reviewed; the repo's `uv.lock` entries are recorded from those official artifact records. The exact lockfile compatibility and Python 3.12/3.13/3.14 execution remain subject to the repository Gateway/Graphify CI on the resulting commit.
+
+
+
 ## Connected assistant-side tools and plugins
 
 ### GitHub and engineering workflow
