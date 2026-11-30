@@ -417,7 +417,7 @@ for (const language of ['ru', 'en']) {
         turnRequests.push(payload);
         return route.fulfill({ status: 202, headers: cors, contentType: 'application/json', body: JSON.stringify({ turn_id: payload.turn_id, state: 'queued' }) });
       }
-      if (/^\\/v1\\/chat\\/turns\\/[a-f0-9-]+\\/stream$/.test(url.pathname)) {
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
         const turnId = url.pathname.split('/')[4];
         const frames = [
           'id: 1\\ndata: ' + JSON.stringify({ id: turnId, model: 'qwen3.5:4b', choices: [{ index: 0, delta: { content: 'This answer reached the output limit.' }, finish_reason: null }] }) + '\\n\\n',
