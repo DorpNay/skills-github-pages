@@ -8202,6 +8202,7 @@ test('Direct Chat Web Lock prevents a duplicate active turn from another tab', a
   await configureCustomProvider(page,'lock-test-model');
   const second=await context.newPage();
   await second.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await second.locator('#uiLanguage').selectOption('en');
   await page.locator('#userInput').fill('first tab request');
   await page.locator('#sendBtn').click();
   await firstStarted;

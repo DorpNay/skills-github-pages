@@ -1,7 +1,7 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
-- **Checkpoint base main SHA:** 9c0c0093d22fdc57074ecf433b736396957b175e. Quality Sentinels run 46347759460 exposed a missing test-block brace; fixed in this checkpoint, exact-head rerun pending. This checkpoint adds origin-scoped Web Locks for Direct Chat so two tabs cannot submit overlapping turns for the same chat.
+- **Checkpoint base main SHA:** d37b087eb565800a59b6b6cd8bc84ebb2d6c0c7a. Quality Sentinels run 46347759460 exposed a missing test-block brace; fixed in this checkpoint, exact-head rerun pending. This checkpoint adds origin-scoped Web Locks for Direct Chat so two tabs cannot submit overlapping turns for the same chat.
 - **P2.13 IMPLEMENTED:** ordinary text-only Direct Chat uses SSE deltas, preserves partial output on interruption and propagates AbortController cancellation.
 - **P2.14 PARTIAL:** stable IDs/idempotency, one active turn per chat, encrypted prompt/output payloads, sequenced content-free events, SSE replay/cancel/restart fencing and reload recovery. Browser Web Locks now serialize Direct Chat sends across tabs by chat ID; persistent client replay cursor and cross-tab status broadcast remain open.
 - **P2.15 PARTIAL:** local context manifest stores source IDs/types/scopes/inclusion reasons/offsets/counts/digests; prompt, memory text and image data URLs are not stored in the manifest. RU/EN meter approximate; Source Vault/Notebook BlockRefs, stale invalidation, server manifest contract and exact tokenizer remain open.
