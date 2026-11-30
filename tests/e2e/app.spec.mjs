@@ -6240,9 +6240,11 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
   await expect(page.locator('#agentRunChatEvents')).toContainText('Выполнение начато');
   await page.locator('#agentRunChatCancel').click();
   await expect(page.locator('#agentRunChatStatusText')).toContainText('Отмена не подтверждена');
+  await expect(page.locator('#agentWorkState')).toContainText('Отмена не подтверждена');
   await expect(page.locator('#agentRunChatCancel')).toBeEnabled();
   await page.locator('#agentRunChatCancel').click();
   await expect(page.locator('#agentRunChatStatusText')).toContainText('Отменено');
+  await expect(page.locator('#agentWorkState')).toContainText('Отменено');
   await expect(page.locator('#agentRunChatDismiss')).toBeVisible();
   expect(cancelCalls).toBe(2);
   const saved = await page.evaluate(() => {
