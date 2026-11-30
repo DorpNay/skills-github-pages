@@ -218,8 +218,8 @@ permalink: /
     .toolbar-menu[open] > summary,.toolbar-menu > summary:hover { background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany); }
     .toolbar-menu-panel { position:absolute;left:0;top:calc(100% + 6px);z-index:110;width:min(92vw,340px);max-height:min(58dvh,420px);overflow-y:auto;padding:var(--ui-space-2);border:var(--ui-border-width) solid var(--ui-border);border-radius:var(--ui-radius-md);background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow-overlay); }
     .toolbar-menu-panel-right { left:auto;right:0; }
-    .agent-work-menu { flex:none;max-width:48%; }
-    .agent-work-menu > summary { width:auto;display:flex;align-items:center;gap:.35rem;padding:6px 8px;font-size:10px; }
+    .agent-work-menu { position:relative;flex:none;max-width:none; }
+    .agent-work-menu > summary { width:auto;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:.35rem;padding:6px 8px;font-size:10px; }
     .agent-work-menu-state { max-width:92px;overflow:hidden;text-overflow:ellipsis;color:var(--ui-text-muted);font-weight:500; }
     .agent-work-menu-dot { width:7px;height:7px;flex:none;border-radius:50%;background:var(--ui-text-muted); }
     .agent-work-menu-dot[data-state="active"] { background:var(--ui-success);box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-success) 15%,transparent);animation:agent-work-pulse 1.5s ease-in-out infinite; }
@@ -229,7 +229,7 @@ permalink: /
     .agent-work-menu-panel { width:min(92vw,420px);max-height:min(72dvh,560px); }
     .agent-work-menu-panel ol { margin:0;padding:0;list-style:none; }
     .agent-work-menu-panel li { display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:.4rem .5rem;border:1px solid var(--ui-border);border-radius:9px;font-size:11px; }
-    @media (max-width:420px) { .agent-work-menu { max-width:44%; } .agent-work-menu-state { max-width:58px; } .agent-work-menu-panel { right:0;left:auto; } }
+    @media (max-width:420px) { .agent-work-menu > summary { min-width:36px;padding-inline:5px; } #agentWorkLabel,#agentWorkState,#agentWorkChevron { display:none; } .agent-work-menu-panel { right:0;left:auto; } }
     .toolbar-menu-option { display:block;width:100%;padding:10px;text-align:left;border-radius:9px;font-size:12px; }
     .toolbar-menu-option:hover,.toolbar-menu-option:focus-visible { background:var(--ui-tiffany-soft);outline-color:var(--ui-tiffany); }
     .toolbar-menu-option strong { display:block;font-size:12px; }
@@ -1043,17 +1043,12 @@ permalink: /
       <span id="clockAccessible" class="sr-only" aria-live="off">Местное время</span>
     </div>
     <span id="brandWordmark" class="brand-wordmark font-bold text-lg tracking-tight shrink-0">aLandi</span>
-    <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button></div>
-  </header>
-
-  <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
-    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
-      <details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
+    <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button>      <details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
         <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов">
           <span id="agentWorkDot" class="agent-work-menu-dot" data-state="idle" aria-hidden="true"></span>
-          <span id="agentWorkLabel">Агенты</span>
+          <span id="agentWorkGlyph" class="agent-work-menu-glyph" aria-hidden="true">◈</span><span id="agentWorkLabel">Агенты</span>
           <span id="agentWorkState" class="agent-work-menu-state">Нет активных</span>
-          <span aria-hidden="true">▾</span>
+          <span id="agentWorkChevron" aria-hidden="true">▾</span>
         </summary>
         <div id="agentWorkMenuPanel" class="toolbar-menu-panel toolbar-menu-panel-right agent-work-menu-panel">
           <div class="flex items-start justify-between gap-3">
@@ -1074,7 +1069,12 @@ permalink: /
             <button id="agentWorkConfigure" type="button" data-action="open-function-panel" data-function="agents" class="col-span-2 min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">Настроить агентов</button>
           </div>
         </div>
-      </details>
+      </details></div>
+  </header>
+
+  <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
+    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
+
     </div>
     <div class="flex items-center gap-2 text-xs">
       <span class="text-gray-400 shrink-0" data-i18n="modeLabel">Объём:</span>
