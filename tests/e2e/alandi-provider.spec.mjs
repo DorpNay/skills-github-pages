@@ -667,6 +667,6 @@ for (const language of ['ru', 'en']) {
     expect(new URL(streamUrls[1]).searchParams.get('after_event_seq')).toBe('1');
     expect(statusUrls).toHaveLength(1);
     expect(turnPosts).toHaveLength(1);
-    expect(JSON.stringify(turnPosts)).not.toContain('Resume from the durable event cursor.');
+    expect(turnPosts[0].request.messages.at(-1).content).toBe('Resume from the durable event cursor.');
   });
 }
