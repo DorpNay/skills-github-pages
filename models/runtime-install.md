@@ -171,7 +171,7 @@ Choose the Python cache artifact matching the target CPython minor and use it on
 **Retention:** Actions artifacts expire on 2026-12-13. Before expiry, move only required, licensed artifacts to an owner-controlled durable store or the verified target host. Do not place binaries in the Pages source tree.
 
 
-## Latest verified acquisition snapshot — 2026-11-21
+## Previous verified acquisition snapshot — 2026-11-21
 
 - External cache: run 44900155001, artifact 14705393467, 6,054,444,756 bytes, archive SHA-256 `3afd6a15e74e464dace632ad5e95017ecb9733764ceb77acbd07444889c1174d`.
 - Ollama packages + lock: run 44900155025, artifact IDs 14705752335 / 14705687482 / 14706026419 / 14705427202 / 14706070685, 7,728,830,478 bytes total; archive SHA-256 values in `models/runtime-stack.lock.json`.
@@ -180,3 +180,16 @@ Choose the Python cache artifact matching the target CPython minor and use it on
 - Python runtime caches: run 44900155000, artifact IDs 14705647626 / 14706030523 / 14706095765, 80,159,558 bytes total; offline sync and `pip check` passed for CPython 3.12/3.13/3.14 on Ubuntu 24.04 x86_64.
 
 All artifact acquisitions and the License/Artifact Provenance Gate passed. These are staged, downloadable artifacts only. Target OS/hardware preflight, installation, model loading, sandbox execution and aServi integration remain unverified.
+
+## Latest verified support-assets acquisition — 2026-11-30
+
+The current source acquisition and support-pack build are verified on main; use the downloader below to resolve the latest successful support-pack run rather than hard-coding an artifact ID.
+
+- **Non-Ollama model/runtime acquisition:** workflow run 46433479664, source SHA 6333d58fcb8db6a447081797774548e6e8b63395; artifact 15386676777, alandi-external-model-cache-46433479664, 8,568,884,418 bytes, SHA-256 ef18811d5f682cfcd3faa4f655d03033adb12aabf073be38ad27a87fd52145fb, expires 2026-12-30T13:57:35Z.
+- **OpenShell candidate:** acquisition run 46426743892, artifact 15380778128, openshell-v0.1.10-ubuntu24.04-x86_64, 220,880,333 bytes, SHA-256 4634cf177bb8befe586e7d4bf819a1aea96eafcc89d23244bf47cb3590a50dee, expires 2026-12-14T13:16:44Z. It is staged only; it is not installed or enabled.
+- **Verified support-pack build:** workflow run 46433918995, source SHA 6333d58fcb8db6a447081797774548e6e8b63395. It produced three sealed Actions artifacts:
+  - bootstrap 15386711789, 95,345 bytes, SHA-256 3240c0dd246afa9a26a33a523ab96abb8409772338bcc08fd2766b9e13f46fd8;
+  - helpers/server runtime 15386562912, 5,135,451,228 bytes, SHA-256 678995bc7839e931fa4f8e08c5b84d5c1f2be59e86ab29590c2649e36804e799;
+  - runtime/speech 15385897778, 8,568,894,331 bytes, SHA-256 5fcded943dc1c3b984e1b2f578c5ad3f741b50bf1e481c70676e5ed4833d1d47.
+- These package artifacts expire 2027-02-28T13:58:46Z; each contains SOURCE.json and SHA256SUMS.
+- The acquisition excludes the owner-supplied primary model. These archives are auxiliary model/runtime support assets, not the compact Offline Core mini-edition, a complete installer or proof of network-denied operation. No host install or model activation is implied.

@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "models/offline-core-pack.manifest.json"
+      - "models/runtime-install.md"
+      - "infra/license/provenance_manifest.yaml"
+      - "scripts/package_offline_core_artifact.sh"
+      - "scripts/seal_offline_core_artifact.sh"
+      - "scripts/download_offline_core_pack.sh"
       - ".github/workflows/offline-core-pack.yml"
   workflow_run:
     workflows: ["Acquire pinned external model and runtime cache"]
