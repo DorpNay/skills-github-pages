@@ -245,6 +245,7 @@ permalink: /
     .agent-work-fact-label,.agent-work-host-metric-label { display:block;color:var(--ui-text-muted);font-size:9px;line-height:1.35; }
     .agent-work-fact-value { display:block;margin-top:3px;overflow-wrap:anywhere;font-size:11px;font-weight:700; }
     .agent-work-host-metric-value { display:block;margin-top:3px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums; }
+    .agent-work-menu-panel li.agent-work-task-row { display:grid; }
     .agent-work-task-row { display:grid;gap:5px;padding:8px 9px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-bg); }
     .agent-work-task-heading { display:flex;align-items:center;justify-content:space-between;gap:8px; }
     .agent-work-task-status { flex:none;padding:2px 6px;border-radius:999px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:9px;font-weight:700; }
@@ -5720,6 +5721,8 @@ let agentRuntimeRefreshPromise = null;
       const model=typeof run?.modelId==='string'?run.modelId:(typeof details.model==='string'?details.model:'');
       const strategy=typeof run?.strategyId==='string'?run.strategyId:(typeof details.strategy==='string'?details.strategy:'');
       $('agentWorkFacts').classList.toggle('hidden',!runId);
+      $('agentWorkFacts').setAttribute('aria-label',english?'Current run configuration':'Параметры текущего запуска');
+      $('agentWorkHostMetrics').setAttribute('aria-label',english?'Gateway-reported metrics':'Показатели Gateway');
       $('agentWorkProfileLabel').textContent=english?'Worker profile':'Профиль worker';
       $('agentWorkStrategyLabel').textContent=english?'Execution strategy':'Стратегия выполнения';
       $('agentWorkModelLabel').textContent=english?'Model':'Модель';

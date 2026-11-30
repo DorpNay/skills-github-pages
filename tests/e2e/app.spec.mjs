@@ -3897,6 +3897,7 @@ test('AgentRun Check replaces the observer without detaching the active run', as
   await page.locator('#agentRuntimePrompt').fill('Keep observing this task after Check is pressed.');
   await page.locator('#agentRuntimeStart').click();
   await expect(page.locator('#agentRuntimeStatus')).toContainText('Выполняется');
+  await page.locator('#functionPanelModal .function-panel-close[data-action="close-function-panel"]').click();
   await page.locator('#agentWorkSummary').click();
   await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
   await expect(page.locator('#agentWorkStateBadge')).toHaveAttribute('data-state', 'active');
@@ -3915,7 +3916,7 @@ test('AgentRun Check replaces the observer without detaching the active run', as
   await expect(page.locator('#agentWorkActiveLabel')).toHaveText('Active Gateway runs');
   await setUiLanguageInPlace(page, 'ru');
   const readsBeforeCheck = statusReads;
-  await page.locator('#agentRuntimeRefresh').click();
+  await page.locator('#agentWorkRefresh').click();
   await expect.poll(() => statusReads, { timeout: 10000 }).toBeGreaterThanOrEqual(readsBeforeCheck + 2);
   await expect(page.locator('#agentRuntimeStart')).toBeDisabled();
   await expect(page.locator('#agentRuntimeCancel')).toBeEnabled();
