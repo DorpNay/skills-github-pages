@@ -7106,6 +7106,21 @@ test('system reduced-motion preference is honored in automatic mode and high con
   const autoMotion = await page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration);
   expect(autoMotion).toBe('0.01ms');
 
+  // The OS preference is live: changing it must affect an already-open page in Auto mode.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.17s');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.01ms');
+
+  // An explicit user choice overrides subsequent operating-system preference changes.
+  await page.locator('#uiMotion').selectOption('off');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0s');
+  await page.locator('#uiMotion').selectOption('auto');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'auto');
+  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.17s');
+
   await page.locator('#readingContrast').selectOption('high');
   const contrastControl = page.locator('#readingContrast');
   await contrastControl.focus();

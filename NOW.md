@@ -30,6 +30,8 @@
   
 - **Instruction language update (2026-11-30):** root `AGENTS.md`, `docs/ENGINEERING_PLAYBOOK.md`, Dev Support Skill and `.github/copilot-instructions.md` are English; owner-facing communication remains Russian. `docs/ENGINEERING_PLAYBOOK_RU.md` is a compatibility pointer only. P0–P8 acceptance remains in the Russian master plan.
 
+- P0.35.3 — existing Auto/Reduce/Off motion controls and `prefers-reduced-motion` CSS confirmed; Chromium regression now covers live OS preference changes and explicit Off override. Exact-head Quality run pending.
+
 ## Queues and upstream decisions
 - Open issues at last live queue check: #198 (P2), #197 (Offline Core), #111 (release constraints).
 - Open PR queue: empty. PRs #195 and #187 were closed as superseded without merge after confirming their runtime/provider diagnostics, RU/EN tests and quality-sentinel fixes were already in main; useful USWDS/WAI-ARIA/WCAG source references from #187 were ported into INTEL.md. Open issues #198, #197 and #111 remain active.
