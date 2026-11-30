@@ -7,6 +7,20 @@ description: Реализуй, проверяй и доводи до acceptance 
 
 Эта Skill — рабочая точка входа для coding/research agents. Обязательный контракт и owner-gates находятся в корневом `AGENTS.md`; реестр acceptance — в `docs/ALANDI_MASTER_PLAN_RU.md`. При конфликте следуй `AGENTS.md` и live `main`, а не копии или старому контексту.
 
+Подробная операционная методика: [ENGINEERING_PLAYBOOK_RU.md](../../../docs/ENGINEERING_PLAYBOOK_RU.md). Применяй её для выбора пакета, исследования и reuse целых upstream-систем, проектирования контрактов, privacy/security, UX, диагностики, verification и Definition of Done. Она дополняет, но не расширяет acceptance или полномочия AGENTS.md.
+
+## Углублённые правила исполнения
+
+- Сначала восстанови пользовательский сценарий и точный acceptance ID. Проверь baseline на live main, owning spec, текущую реализацию и тесты. Не переписывай уже работающий механизм без измеримой причины.
+- Выбирай следующий пакет по риску для данных/безопасности, блокирующим зависимостям, важности основного пути и ценности acceptance. Не выбирай только лёгкие задачи и не останавливай независимую работу из-за owner-only среды.
+- До существенного архитектурного выбора сформулируй ограничения: runtime/API, data owner, privacy scope, offline, platform, CPU/RAM/storage/latency, licensing, support и rollback. Сравни реальные альтернативы, а не маркетинговые обещания.
+- Разрешён широкий reuse, включая зрелые целые репозитории, но только после проверки immutable commit, полного дерева и транзитивных лицензий/NOTICE, advisories, scripts/binaries, telemetry/egress, permissions, ресурсов, offline fit и data/API compatibility. Встрой в существующий aLandi runtime; не создавай второй control plane без доказанной необходимости.
+- Каждое изменение поведения сопровождай regression. Проверь основной путь, bad input, dependency failure, timeout/cancel, retry/idempotency, reload/recovery, RU/EN, privacy scope и затронутые viewport/accessibility. Неприменимые проверки обозначь явно.
+- Перед write повторно сверь exact parent SHA. После commit зафиксируй resulting SHA и фактические Actions. Не считать queued/running workflow успешным. Не путать CI, Pages artifact/deploy, published browser, VPS/model и native-device evidence.
+- В отчёте разделяй SPECIFIED, IMPLEMENTED, VERIFIED и BLOCKED. Для VERIFIED обязательно укажи exact SHA, среду, проверку и результат. Утверждение о работоспособности должно опираться на наблюдаемое поведение, не на наличие кнопки, mock или написанного теста.
+- При ошибке сначала найди первопричину по первому failing step и логу; не удаляй тесты, не ослабляй assertions и не маскируй flaky поведение повторным запуском. После исправления повтори узкий тест и затронутый workflow.
+- В документах соблюдай единственное назначение: AGENTS — правила, NOW — checkpoint ≤100 строк, мастер-план — acceptance P0–P8, INTEL — источники/verdict, playbook — метод исполнения. Не создавай параллельный backlog.
+
 ## Режим исполнения
 
 - По умолчанию работай в **ACTIVE FINALIZATION**: реализуй следующий незавершённый применимый пакет P0–P8 до результата, не ограничивайся планом/ревью/списком рекомендаций.
