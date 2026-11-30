@@ -312,7 +312,7 @@ def test_durable_direct_chat_preserves_partial_output_when_upstream_stream_is_tr
             return httpx.Response(
                 200, headers={"content-type": "text/event-stream"},
                 stream=SignallingAsyncBytes(
-                    ("data: " + json.dumps(frame, ensure_ascii=False) + "\\n\\n").encode("utf-8"),
+                    ("data: " + json.dumps(frame, ensure_ascii=False) + "\n\n").encode("utf-8"),
                     finished,
                 ),
             )
