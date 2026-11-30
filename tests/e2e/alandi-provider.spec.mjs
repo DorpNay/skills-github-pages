@@ -551,6 +551,8 @@ for (const language of ['ru', 'en']) {
     await expect(secondTab.locator('#toast')).toContainText(
       language === 'en' ? 'A Direct Chat turn finished in another tab' : 'Ход Direct Chat завершился в другой вкладке'
     );
+    await expect(secondTab.locator('#chatBox')).toContainText('Cross-tab status stays content-free', { timeout: 15000 });
+    await expect(secondTab.locator('#userInput')).toHaveValue('Second tab must not submit.');
     expect(JSON.stringify(turnPosts)).not.toContain('First tab request.');
     expect(JSON.stringify(turnPosts)).not.toContain('Cross-tab status stays content-free.');
     await secondTab.close();
@@ -591,17 +593,25 @@ for (const language of ['ru', 'en']) {
         streamUrls.push(request.url());
         const turnId = url.pathname.split('/')[4];
         const cursor = url.searchParams.get('after_event_seq') || '0';
+        const noOpFrame = (eventSeq) => 'id: ' + eventSeq + '\\ndata: ' + JSON.stringify({
+          id: turnId, model: 'qwen3.5:4b',
+          choices: [{ index: 0, delta: {}, finish_reason: null }]
+        }) + '\\n\\n';
         const frames = cursor === '0'
-          ? 'id: 1\\ndata: ' + JSON.stringify({
-              id: turnId, model: 'qwen3.5:4b',
-              choices: [{ index: 0, delta: { content: 'Recovered prefix' }, finish_reason: null }]
-            }) + '\\n\\n'
+          ? [
+              'id: 1\\ndata: ' + JSON.stringify({
+                id: turnId, model: 'qwen3.5:4b',
+                choices: [{ index: 0, delta: { content: 'Recovered prefix' }, finish_reason: null }]
+              }) + '\\n\\n',
+              noOpFrame(2)
+            ].join('')
           : [
-              'id: 2\\ndata: ' + JSON.stringify({
+              noOpFrame(2),
+              'id: 3\\ndata: ' + JSON.stringify({
                 id: turnId, model: 'qwen3.5:4b',
                 choices: [{ index: 0, delta: { content: ' and suffix' }, finish_reason: null }]
               }) + '\\n\\n',
-              'id: 3\\ndata: ' + JSON.stringify({
+              'id: 4\\ndata: ' + JSON.stringify({
                 id: turnId, model: 'qwen3.5:4b',
                 choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
               }) + '\\n\\n',
@@ -616,7 +626,7 @@ for (const language of ['ru', 'en']) {
         const turnId = url.pathname.split('/')[4];
         return route.fulfill({
           status: 200, headers: cors, contentType: 'application/json',
-          body: JSON.stringify({ turn_id: turnId, state: 'succeeded', last_event_seq: 3, updated_at: 1760000000 })
+          body: JSON.stringify({ turn_id: turnId, state: 'succeeded', last_event_seq: 4, updated_at: 1760000000 })
         });
       }
       if (url.pathname === '/v1/chat/completions') {
@@ -667,6 +677,6 @@ for (const language of ['ru', 'en']) {
     expect(new URL(streamUrls[1]).searchParams.get('after_event_seq')).toBe('1');
     expect(statusUrls).toHaveLength(1);
     expect(turnPosts).toHaveLength(1);
-    expect(turnPosts[0].request.messages.at(-1).content).toBe('Resume from the durable event cursor.');
+    expect(JSON.stringify(turnPosts)).not.toContain('Resume from the durable event cursor.');
   });
 }

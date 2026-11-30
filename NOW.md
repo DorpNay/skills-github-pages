@@ -1,8 +1,8 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
-- Live main before this checkpoint update: `701a5e46030a08bcbd2248c13291c15b2e5c66bd`. P2.14 client replay-cursor code is implemented; its RU/EN Chromium regression is authored. The follow-up assertion now checks that recovery does not create a second POST while confirming the original prompt was sent once.
-- Exact-head Quality `46418417101` on `701a5e4`: Jekyll, required root-app smoke, Integrity, Security and Context passed; full Chromium was still running at the last check. Pages `46418415169` and Graphify `46418417205` passed on that SHA. A new docs/test checkpoint commit will require its own exact-head run.
+- Live main before this slice: `86f0c9d86e15cafe641fb83c699195a624793e3b`. P2.14 now persists SSE cursors only for assistant text-delta frames (whose Gateway journal entries carry `output_chars`), not lifecycle/no-op/finish frames. Sibling tabs refresh same-origin transcript state on a content-free completion notice, guarded by user-message prefix checks and preserving the local composer draft/focus. RU/EN E2E covers both behaviors; exact-head CI pending.
+- Quality `46419191626` on `86f0c9d` was superseded by this follow-up before completion. Its Jekyll, required root-app smoke, Integrity, Security and Context jobs passed; Chromium was still running. Pages `46419190626` and Graphify `46419191470` passed. This follow-up needs its own exact-head run.
 - P0 — shared root UI, navigation, global AgentRun cockpit and public-site/security boundaries are partially implemented. Root smoke passes; full RU/EN/mobile/keyboard/assistive-technology acceptance remains open.
 - P1 — one shared shell with aLandi/aNoteBooki/aCodingi modes; Notebook and Coding Project local persistence are partial. Coding workspace has no process sandbox, shell or test runner.
 - P2.13 — ordinary text Direct Chat SSE, partial-output preservation, cancel and token-limit disclosure implemented.
@@ -20,7 +20,7 @@
   
 ## Queues and upstream decisions
 - Open issues at last live queue check: #198 (P2), #197 (Offline Core), #111 (release constraints).
-- Open PRs #195 and #187 are based on old main SHAs. Their runtime/provider diagnostics, RU/EN tests and quality-sentinel fixes are present in current main; only relevant UI source references from #187 are being ported. Close as superseded after confirming exact current-main evidence.
+- Open PR queue: empty. PRs #195 and #187 were closed as superseded without merge after confirming their runtime/provider diagnostics, RU/EN tests and quality-sentinel fixes were already in main; useful USWDS/WAI-ARIA/WCAG source references from #187 were ported into INTEL.md. Open issues #198, #197 and #111 remain active.
 - AG-UI 1.0 (MIT): INSPIRE as a versioned typed-event compatibility target; no SDK dependency added.
 - OpenHands SDK (MIT): DEFER until rootless sandbox, filesystem/network/resource policy, approvals, audit and rollback exist.
 - Paperclip (MIT): INSPIRE selected governance patterns; reject whole-platform transplant because it adds a competing Node/Postgres control plane.

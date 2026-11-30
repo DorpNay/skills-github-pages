@@ -2466,18 +2466,74 @@ permalink: /
       }
     };
     function getUiLanguage(){return safeGet('ai_ui_language_v1')==='en'?'en':'ru';}
+    function reconcileDirectChatTabState(chatId) {
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(STORAGE.chats) || "null");
+        if (!Array.isArray(stored)) return null;
+        const remoteChat = stored.find(chat => chat && String(chat.id) === chatId);
+        const localChat = chats.find(chat => chat && String(chat.id) === chatId);
+        if (!remoteChat || !localChat || !Array.isArray(remoteChat.messages)
+            || !Array.isArray(localChat.messages)) return null;
+        if (String(remoteChat.projectId || "") !== String(localChat.projectId || "")
+            || remoteChat.messages.length < localChat.messages.length) return false;
+        const localUsers = localChat.messages.filter(message => message?.role === "user");
+        const remoteUsers = remoteChat.messages.filter(message => message?.role === "user");
+        if (remoteUsers.length < localUsers.length
+            || localUsers.some((message, position) =>
+                String(message?.content || "") !== String(remoteUsers[position]?.content || ""))) return false;
+        const localLast = localChat.messages[localChat.messages.length - 1];
+        const remoteLast = remoteChat.messages[remoteChat.messages.length - 1];
+        const sameTail = localChat.messages.length === remoteChat.messages.length
+            && localLast?.role === remoteLast?.role
+            && String(localLast?.content || "") === String(remoteLast?.content || "")
+            && Boolean(localLast?.error) === Boolean(remoteLast?.error)
+            && Boolean(localLast?.interrupted) === Boolean(remoteLast?.interrupted);
+        if (sameTail) return null;
+
+        const input = currentChatId === chatId ? $("userInput") : null;
+        const draft = input ? input.value : (typeof localChat.draft === "string" ? localChat.draft : "");
+        const focused = Boolean(input && document.activeElement === input);
+        const selectionStart = input?.selectionStart;
+        const selectionEnd = input?.selectionEnd;
+        localChat.messages = JSON.parse(JSON.stringify(remoteChat.messages));
+        if (typeof remoteChat.title === "string" && remoteChat.title.trim()) localChat.title = remoteChat.title;
+        if (typeof remoteChat.updatedAt === "number") localChat.updatedAt = remoteChat.updatedAt;
+        localChat.draft = draft;
+        renderChatList();
+        if (currentChatId === chatId) {
+          renderActiveChat();
+          if (input) {
+            input.value = draft;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            if (focused) {
+              try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+              if (Number.isInteger(selectionStart) && Number.isInteger(selectionEnd)) {
+                try { input.setSelectionRange(selectionStart, selectionEnd); } catch (_) {}
+              }
+            }
+          }
+        }
+        return true;
+      } catch (_) { return false; }
+    }
     let directChatBroadcast=null;
     try {
       if(typeof BroadcastChannel==='function') {
         directChatBroadcast=new BroadcastChannel('alandi:direct-chat:v1');
         directChatBroadcast.onmessage=event=>{
           const data=event?.data;
-          if(!data||data.version!==1||typeof data.chatId!=='string'||data.chatId.length>128||!['started','finished'].includes(data.phase)||data.chatId!==currentChatId)return;
+          if(!data||data.version!==1||typeof data.chatId!=='string'||data.chatId.length>128||!['started','finished'].includes(data.phase))return;
+          const refreshed=data.phase==='finished'?reconcileDirectChatTabState(data.chatId):null;
+          if(data.chatId!==currentChatId)return;
           const english=getUiLanguage()==='en';
           const message=data.phase==='started'
             ? (english?'Direct Chat is running in another tab for this conversation.':'В другой вкладке выполняется Direct Chat для этого диалога.')
-            : (english?'A Direct Chat turn finished in another tab.':'Ход Direct Chat завершился в другой вкладке.');
-          showToast(message,'success');
+            : refreshed===true
+              ? (english?'A Direct Chat turn finished in another tab. Conversation refreshed.':'Ход Direct Chat завершился в другой вкладке. Диалог обновлён.')
+              : refreshed===false
+                ? (english?'A Direct Chat turn finished in another tab, but local history diverged and was not overwritten.':'Ход Direct Chat завершился в другой вкладке, но локальная история отличается — данные не перезаписаны.')
+                : (english?'A Direct Chat turn finished in another tab.':'Ход Direct Chat завершился в другой вкладке.');
+          showToast(message,refreshed===false?'error':'success');
         };
       }
     } catch(_) { directChatBroadcast=null; }
@@ -9878,26 +9934,50 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let pending = "";
-        const observeLine = (line) => {
-            if (!line.startsWith("id:")) return;
-            const value = line.slice(3).trim();
-            if (/^\d{1,16}$/.test(value)) persistDirectTurnEventCursor(chatId, turnId, Number(value));
+        let frameLines = [];
+        const observeFrame = () => {
+            let eventId = "";
+            const dataLines = [];
+            for (const line of frameLines) {
+                if (line.startsWith("id:")) eventId = line.slice(3).trim();
+                else if (line.startsWith("data:")) dataLines.push(line.slice(5).replace(/^ /, ""));
+            }
+            frameLines = [];
+            if (!/^\d{1,16}$/.test(eventId) || !dataLines.length) return;
+            try {
+                const payload = JSON.parse(dataLines.join("\n"));
+                const deltaText = payload?.choices?.[0]?.delta?.content;
+                // The Gateway uses output_chars on assistant_delta events as the replay checkpoint.
+                // Lifecycle/no-op/finish frames must not advance this client cursor.
+                if (typeof deltaText === "string" && deltaText.length > 0) {
+                    persistDirectTurnEventCursor(chatId, turnId, Number(eventId));
+                }
+            } catch (_) { /* Ignore non-JSON and incomplete SSE frames. */ }
+        };
+        const consumeText = (chunk) => {
+            pending += chunk;
+            const lines = pending.split(/\r?\n/);
+            pending = lines.pop() || "";
+            for (const line of lines) {
+                if (line === "") observeFrame();
+                else frameLines.push(line);
+            }
         };
         const body = new ReadableStream({
             async pull(controller) {
                 try {
                     const { done, value } = await reader.read();
                     if (done) {
-                        pending += decoder.decode();
-                        pending.split(/\r?\n/).forEach(observeLine);
-                        pending = "";
+                        consumeText(decoder.decode());
+                        if (pending) {
+                            frameLines.push(pending);
+                            pending = "";
+                        }
+                        observeFrame();
                         controller.close();
                         return;
                     }
-                    pending += decoder.decode(value, { stream: true });
-                    const lines = pending.split(/\r?\n/);
-                    pending = lines.pop() || "";
-                    lines.forEach(observeLine);
+                    consumeText(decoder.decode(value, { stream: true }));
                     controller.enqueue(value);
                 } catch (error) {
                     controller.error(error);
