@@ -1066,7 +1066,7 @@ permalink: /
           <div class="mt-3 grid grid-cols-2 gap-2">
             <button id="agentWorkRefresh" type="button" data-action="refresh-agent-runtime" class="hidden min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">↻ Проверить</button>
             <button id="agentWorkCancel" type="button" data-action="agent-run-cancel" class="hidden min-h-10 rounded-lg border border-amber-700/60 px-2 py-2 text-[11px] text-amber-200">Отменить</button>
-            <button id="agentWorkConfigure" type="button" data-action="open-function-panel" data-function="agents" class="col-span-2 min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">Настроить агентов</button>
+            <button id="agentWorkConfigure" type="button" data-action="open-agent-settings" class="col-span-2 min-h-10 rounded-lg border border-gray-700 px-2 py-2 text-[11px]">Настроить агентов</button>
           </div>
         </div>
       </details></div>
@@ -9110,6 +9110,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'select-search-mode': setSearchMode(control.dataset.searchMode);break;
           case 'select-processing-mode': setProcessingMode(control.dataset.processingMode);if($('functionsMenu'))$('functionsMenu').open=false;break;
           case 'open-function-panel': openFunctionPanel(control.dataset.function);break;
+          case 'open-agent-settings': openFunctionPanel('agents');break;
           case 'refresh-agent-runtime': await refreshAgentRunRuntime();break;
           case 'agent-run-start': await startAgentRuntimeRun();break;
           case 'agent-run-cancel': await cancelAgentRuntimeRun();break;
