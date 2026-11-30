@@ -214,7 +214,7 @@ def test_health_has_no_secret():
     with client_for() as client:
         response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "ollama": "reachable", "auth_configured": True}
+    assert response.json() == {"status": "ok", "ollama": "reachable"}
     assert API_KEY not in response.text
 
 
@@ -245,7 +245,7 @@ def test_readyz_reports_unreachable_ollama_without_secret():
 
     assert response.status_code == 503
     assert response.json() == {
-        "status": "degraded", "ollama": "unreachable", "auth_configured": True
+        "status": "degraded", "ollama": "unreachable"
     }
     assert response.headers["cache-control"] == "no-store"
     assert API_KEY not in response.text
@@ -684,7 +684,7 @@ def test_health_probes_never_expose_configured_secrets():
     assert live.json() == {"status": "ok"}
     assert ready.status_code == legacy.status_code == 200
     assert ready.json() == legacy.json() == {
-        "status": "ok", "ollama": "reachable", "auth_configured": True
+        "status": "ok", "ollama": "reachable"
     }
     for response in (live, ready, legacy):
         assert response.headers["cache-control"] == "no-store"
