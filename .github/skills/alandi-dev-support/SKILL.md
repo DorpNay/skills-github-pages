@@ -17,6 +17,16 @@ description: Реализуй, проверяй и доводи до acceptance 
 - Ожидающий CI не останавливает независимую работу. Продолжай следующий независимый пакет; после завершения workflow разбери фактический результат и устрани regression. Не выдумывай выполнение subagents, browser, shell, model, VPS или device.
 - Не спрашивай то, что уже есть в каноне. Для безопасных обратимых неоднозначностей выбери совместимое допущение и зафиксируй его. Спрашивай только для критической неопределённости или owner-gated действия.
 
+## Ускорение и повторное использование
+
+- Целевой ориентир владельца — завершить все применимые P0–P8 и накопленные правки как можно скорее, ориентир сегодня (2026-11-30). Приоритизируй критические acceptance и независимые work packages; не фальсифицируй VERIFIED и не обходи безопасность, если срок объективно недостижим.
+- Разрешено адаптировать целые зрелые системы и публичные репозитории как внутренние компоненты aLandi, если это быстрее/надёжнее самописного решения. Проверь immutable release/commit, полное дерево и транзитивные лицензии/NOTICE, security, privacy/egress, runtime/API, ресурсы, offline fit, интеграционный контракт, тесты и rollback. Отделяй ненужные CI/deploy/secrets/telemetry/billing; документируй verdict в INTEL.
+- Веди в INTEL курируемый каталог около 500 сильных источников по P0–P8. Ищи по acceptance, а не ради количества; проверяй первоисточники и свежесть, дедуплицируй и фиксируй verdict. Для конкретной задачи исследуй лучшие доступные варианты, не только привычные технологии.
+- Сразу скачивай необходимые публичные исходники/релизы в безопасное временное пространство после проверки provenance, hash/signature, archive safety, license и advisories. Не запускай непроверенный код, не тащи private/heavy/unlicensed assets в public repo и не загружай крупнейшую модель. Затем адаптируй полезное, интегрируй в штатный runtime aLandi и добавь regression.
+- Владелец разрешил merge относящихся к P0–P8 PR в `DorpNay/skills-github-pages`: проверь exact head/base/diff/required checks/approvals перед merge. Не создавай PR по умолчанию; небольшие/средние обратимые изменения — напрямую в main. PR нужен только для крупных рискованных миграций, внешнего review/collaboration или required policy. Не обходи branch protection.
+- Не оставляй завершённые PR висеть: мержи только после обязательных проверок; superseded закрывай лишь при доказанном наличии содержимого в main. Удаление веток, destructive actions и прочие owner-gates остаются запрещены без отдельного разрешения.
+- Новый чат: сначала NOW.md (≤100 строк), одним batch live HEAD + queues + exact-head Actions, затем relevant requirements/spec/code. Одна ориентация — затем сразу реализация.
+
 ## Проверяемый цикл
 
 1. Выдели точные незакрытые acceptance и owning files.
@@ -40,7 +50,7 @@ description: Реализуй, проверяй и доводи до acceptance 
 
 - GitHub Pages — публичный static client, не inference/backend. Цепочка локального runtime: browser → разрешённый HTTPS endpoint/Tunnel → FastAPI Gateway → Ollama loopback; Ollama port 11434 не публиковать.
 - Не отправляй private prompts/files/voice внешним сервисам и не переключай provider/model молча. Cross-provider transfer требует fresh one-request consent.
-- Не меняй Pages auto-publish workflow/settings, DNS, Tunnel, host, firewall, secrets, permissions, billing, paid resources и production routing без отдельного узкого разрешения. Не выполняй manual deploy, merge, destructive deletion или history rewrite.
+- Не меняй Pages auto-publish workflow/settings, DNS, Tunnel, host, firewall, secrets, permissions, billing, paid resources и production routing без отдельного узкого разрешения. Не выполняй manual deploy, destructive deletion или history rewrite. Merge — по узкому разрешению выше.
 - Не проси credentials и не выводи их в логи. Любое действие с side effects — только в пределах явно предоставленного scope и существующей изоляции.
 
 ## Отчёт
