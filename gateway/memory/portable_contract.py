@@ -69,11 +69,11 @@ def seal_record(record: dict[str, Any], *, max_record_bytes: int = DEFAULT_MAX_R
     if not required.issubset(record):
         raise PortableContractError("Portable record is missing required fields")
     record_type = record["record_type"]
-    if record_type not in RECORD_TYPES:
+    if not isinstance(record_type, str) or record_type not in RECORD_TYPES:
         raise PortableContractError("Unsupported portable record type")
     record_id = _check_id(record["record_id"], "record_id")
     scope_type = record["scope_type"]
-    if scope_type not in SCOPE_TYPES:
+    if not isinstance(scope_type, str) or scope_type not in SCOPE_TYPES:
         raise PortableContractError("Unsupported scope type")
     scope_id = _check_id(record["scope_id"], "scope_id")
     revision, base_revision = record["revision"], record["base_revision"]
@@ -188,7 +188,7 @@ def merge_records(
         if (existing["scope_type"], existing["scope_id"]) != (incoming["scope_type"], incoming["scope_id"]):
             reason = "scope_mismatch"
         elif existing["revision"] == incoming["revision"]:
-            if (existing["payload_sha256"], existing["tombstone"]) != (incoming["payload_sha256"], incoming["tombstone"]):
+            if (existing["payload_sha256"], existing["tombstone"], existing["updated_at"]) != (incoming["payload_sha256"], incoming["tombstone"], incoming["updated_at"]):
                 reason = "divergent_same_revision"
         elif incoming["revision"] < existing["revision"]:
             continue

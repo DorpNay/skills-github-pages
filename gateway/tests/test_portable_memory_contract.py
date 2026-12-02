@@ -64,6 +64,10 @@ def test_bundle_rejects_duplicate_ids_and_oversized_payloads():
 
 
 def test_bundle_rejects_invalid_revision_timestamp_and_tombstone_payload():
+    with pytest.raises(PortableContractError, match="record type"):
+        seal_record(record(record_type=[]))
+    with pytest.raises(PortableContractError, match="scope type"):
+        seal_record(record(scope_type=[]))
     with pytest.raises(PortableContractError, match="revision"):
         seal_record(record(revision=3, base_revision=0))
     with pytest.raises(PortableContractError, match="UTC timestamp"):
@@ -93,6 +97,10 @@ def test_merge_reports_divergent_branches_without_overwriting_either_side():
     records, conflicts = merge_records([left], [right])
     assert records == [left]
     assert conflicts[0]["reason"] == "divergent_same_revision"
+    timestamp_branch = seal_record(record(revision=2, base_revision=1, updated_at="2026-11-30T12:01:00Z"))
+    other_timestamp = seal_record(record(revision=2, base_revision=1, updated_at="2026-11-30T12:02:00Z"))
+    _, timestamp_conflicts = merge_records([timestamp_branch], [other_timestamp])
+    assert timestamp_conflicts[0]["reason"] == "divergent_same_revision"
 
 
 def test_merge_requires_fast_forward_and_never_resurrects_tombstones():
