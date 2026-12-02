@@ -113,7 +113,12 @@ def test_merge_requires_fast_forward_and_never_resurrects_tombstones():
     assert conflicts[0]["reason"] == "non_fast_forward"
 
     tombstone = seal_record(record(revision=2, base_revision=1, tombstone=True, payload={}))
-    records, conflicts = merge_records([tombstone], [first])
+    stale_records, stale_conflicts = merge_records([tombstone], [first])
+    assert stale_records == [tombstone]
+    assert stale_conflicts == []
+
+    resurrection = seal_record(record(revision=3, base_revision=2, payload={"facts": ["resurrected"]}))
+    records, conflicts = merge_records([tombstone], [resurrection])
     assert records == [tombstone]
     assert conflicts[0]["reason"] == "tombstone_resurrection"
 
