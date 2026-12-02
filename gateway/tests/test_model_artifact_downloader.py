@@ -153,11 +153,13 @@ def test_disk_preflight_reserves_minimum_and_scaled_margin() -> None:
 
 class _FakeArtifactResponse:
     def __init__(self, body: bytes, *, status: int, headers: dict[str, str] | None = None,
-                 fail_after_body: bool = False) -> None:
+                 fail_after_body: bool = False,
+                 final_url: str = "https://raw.githubusercontent.com/example/artifact.bin") -> None:
         self.body = body
         self.status = status
         self.headers = headers or {}
         self.fail_after_body = fail_after_body
+        self.final_url = final_url
         self.read_count = 0
 
     def __enter__(self):
@@ -167,7 +169,7 @@ class _FakeArtifactResponse:
         return None
 
     def geturl(self) -> str:
-        return "https://raw.githubusercontent.com/example/artifact.bin"
+        return self.final_url
 
     def getcode(self) -> int:
         return self.status
@@ -368,3 +370,44 @@ def test_snapshot_estimate_is_included_in_free_space_preflight() -> None:
     assert exact_bytes == 1000
     assert estimated_bytes == 2800
     assert MODULE.required_free_bytes(exact_bytes + estimated_bytes) > exact_bytes + estimated_bytes
+
+
+def test_download_url_supports_an_explicit_non_github_https_allowlist(tmp_path: Path, monkeypatch) -> None:
+    payload = b"kiwix-data"
+    target = tmp_path / "archive.zim"
+    response = _FakeArtifactResponse(
+        payload,
+        status=200,
+        final_url="https://download.kiwix.org/zim/wikipedia/archive.zim",
+    )
+    _install_fake_artifact_response(monkeypatch, response)
+    allowed = {"download.kiwix.org", "lb.download.kiwix.org"}
+    MODULE.download_url(
+        "https://download.kiwix.org/zim/wikipedia/archive.zim",
+        target,
+        len(payload),
+        hashlib.sha256(payload).hexdigest(),
+        allowed_hosts=allowed,
+    )
+    assert target.read_bytes() == payload
+
+    rejected = tmp_path / "rejected.zim"
+    response = _FakeArtifactResponse(
+        payload,
+        status=200,
+        final_url="https://evil.example/archive.zim",
+    )
+    _install_fake_artifact_response(monkeypatch, response)
+    try:
+        MODULE.download_url(
+            "https://download.kiwix.org/zim/wikipedia/archive.zim",
+            rejected,
+            len(payload),
+            hashlib.sha256(payload).hexdigest(),
+            allowed_hosts=allowed,
+        )
+    except ValueError as exc:
+        assert "redirect host" in str(exc)
+    else:
+        raise AssertionError("Unapproved final host was accepted")
+    assert not rejected.exists()

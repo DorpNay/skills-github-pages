@@ -118,18 +118,23 @@ def verify_file(path: Path, item: dict[str, Any]) -> tuple[bool, str]:
     return True, f"verified size={actual_size} sha256={sha256}"
 
 
-class GitHubRedirectHandler(urllib.request.HTTPRedirectHandler):
-    allowed_hosts = {
-        "github.com",
-        "raw.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-        "objects.githubusercontent.com",
-    }
+class ArtifactRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """HTTPS-only redirects constrained to the caller's exact hostname allowlist."""
+
+    def __init__(self, allowed_hosts: set[str]) -> None:
+        super().__init__()
+        self.allowed_hosts = frozenset(allowed_hosts)
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urlsplit(newurl)
-        if target.scheme != "https" or target.hostname not in self.allowed_hosts:
-            raise ValueError(f"Unexpected GitHub artifact redirect target: {newurl!r}")
+        if (
+            target.scheme != "https"
+            or target.hostname not in self.allowed_hosts
+            or target.username
+            or target.password
+            or target.port not in (None, 443)
+        ):
+            raise ValueError(f"Unexpected artifact redirect target: {newurl!r}")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -160,10 +165,25 @@ def download_url(
     expected_size: int | None,
     expected_sha256: str | None = None,
     expected_git_blob_sha1: str | None = None,
+    *,
+    allowed_hosts: set[str] | None = None,
 ) -> None:
+    github_initial_hosts = {"github.com", "raw.githubusercontent.com"}
+    github_redirect_hosts = github_initial_hosts | {
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+    }
+    initial_allowed_hosts = set(allowed_hosts) if allowed_hosts is not None else github_initial_hosts
+    approved_hosts = set(allowed_hosts) if allowed_hosts is not None else github_redirect_hosts
     initial = urlsplit(url)
-    if initial.scheme != "https" or initial.hostname not in {"github.com", "raw.githubusercontent.com"}:
-        raise ValueError(f"Unexpected GitHub artifact source URL: {url!r}")
+    if (
+        initial.scheme != "https"
+        or initial.hostname not in initial_allowed_hosts
+        or initial.username
+        or initial.password
+        or initial.port not in (None, 443)
+    ):
+        raise ValueError(f"Unexpected artifact source URL: {url!r}")
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".partial")
     if partial.is_symlink() or (partial.exists() and not partial.is_file()):
@@ -177,7 +197,7 @@ def download_url(
     if offset:
         headers["Range"] = f"bytes={offset}-"
     request = urllib.request.Request(url, headers=headers)
-    opener = urllib.request.build_opener(GitHubRedirectHandler())
+    opener = urllib.request.build_opener(ArtifactRedirectHandler(approved_hosts))
     try:
         try:
             response = opener.open(request, timeout=90)
@@ -188,14 +208,14 @@ def download_url(
 
         with response:
             final = urlsplit(response.geturl())
-            allowed_final_hosts = {
-                "github.com",
-                "raw.githubusercontent.com",
-                "release-assets.githubusercontent.com",
-                "objects.githubusercontent.com",
-            }
-            if final.scheme != "https" or final.hostname not in allowed_final_hosts:
-                raise ValueError(f"Unexpected GitHub artifact redirect host: {final.hostname}")
+            if (
+                final.scheme != "https"
+                or final.hostname not in approved_hosts
+                or final.username
+                or final.password
+                or final.port not in (None, 443)
+            ):
+                raise ValueError(f"Unexpected artifact redirect host: {final.hostname}")
 
             status = response.getcode() or 200
             if status == 416:

@@ -1,0 +1,570 @@
+{
+  "schema_version": 1,
+  "id": "alandi-offline-knowledge-packs",
+  "updated_on": "2026-12-02",
+  "purpose": "Opt-in owner-controlled offline reference archives. Source inventory and verified downloader contract only; not a search index, RAG runtime, or complete Offline Core.",
+  "policy": {
+    "default_downloads": [],
+    "explicit_download_flag": "--download",
+    "explicit_selection_flag": "--pack",
+    "default_cache": "~/.local/share/alandi/knowledge-packs",
+    "environment_override": "ALANDI_KNOWLEDGE_CACHE",
+    "repository_and_pages_payloads": false,
+    "github_actions_artifacts": false,
+    "automatic_installation": false,
+    "automatic_extraction": false,
+    "private_data_upload": false,
+    "primary_model_download": false,
+    "checksum": "Pinned SHA-256 from Kiwix META4; live metadata rechecked before transfer.",
+    "partial_downloads": "Validated HTTP Range/Content-Range resume; atomic promotion after exact size and SHA-256.",
+    "archive_handling": "Opaque ZIM archives; never extract into app/repository folders.",
+    "attribution": "Store SOURCE.json and per-corpus source/license notice beside each archive.",
+    "update_policy": "A new snapshot gets a new manifest record and filename; do not overwrite until retrieval/index migration and rollback are tested.",
+    "limits": "Disk preflight includes a 5% or 64 MiB safety margin."
+  },
+  "archives": [
+    {
+      "id": "wikipedia-en-full",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_en_all_nopic_2026-06.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_nopic_2026-06.zim.meta4",
+      "snapshot_date": "2026-06-17",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 19191219,
+      "size_bytes": 52690706555,
+      "sha256": "441a56d9e05b2d98f8ae9acb7986a513ed47904d73852c92dc6b7d50baa122e5",
+      "flavour": "full_text_no_pictures",
+      "tier": "large_archive",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikipedia-ru-full",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_ru_all_nopic_2026-10.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_ru_all_nopic_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-01",
+      "language_codes": [
+        "rus"
+      ],
+      "article_count": 5024585,
+      "size_bytes": 18431043573,
+      "sha256": "be67a1b14cde2ceb74cd173606da367e238b7b5812e2a2e87de124899e912c7d",
+      "flavour": "full_text_no_pictures",
+      "tier": "large_archive",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikipedia-en-mini",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_en_all_mini_2026-09.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_mini_2026-09.zim.meta4",
+      "snapshot_date": "2026-09-09",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 18095848,
+      "size_bytes": 14386799064,
+      "sha256": "350d8956ee3d7abe2839c464c3a983f93d6934a16c7f04b10715b49439dfd349",
+      "flavour": "intro_and_infobox_only",
+      "tier": "large_archive",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikipedia-ru-mini",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_ru_all_mini_2026-10.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_ru_all_mini_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-01",
+      "language_codes": [
+        "rus"
+      ],
+      "article_count": 4966742,
+      "size_bytes": 5980164091,
+      "sha256": "cd6513e5ffee00d0cbfb993ba8c851ee936ec1cdc7b87077cd715e44573ed5e1",
+      "flavour": "intro_and_infobox_only",
+      "tier": "domain_reference",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikipedia-th-mini",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_th_all_mini_2026-09.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_th_all_mini_2026-09.zim.meta4",
+      "snapshot_date": "2026-09-26",
+      "language_codes": [
+        "tha"
+      ],
+      "article_count": 413553,
+      "size_bytes": 627657946,
+      "sha256": "6bfdbfa49f790a52e499fc7e7b6f3f8b2fdb9d218931ee2558b62651f471e6dd",
+      "flavour": "intro_and_infobox_only",
+      "tier": "starter",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikipedia-th-full-nopic",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikipedia_th_all_nopic_2025-10.zim",
+      "remote_path": "wikipedia",
+      "meta4_url": "https://download.kiwix.org/zim/wikipedia/wikipedia_th_all_nopic_2025-10.zim.meta4",
+      "snapshot_date": "2025-10-01",
+      "language_codes": [
+        "tha"
+      ],
+      "article_count": 396777,
+      "size_bytes": 1340812033,
+      "sha256": "4582a9f294a3a0d1bb900425597ac35def9a95a8602fd9e9e0c986b1ffc95eeb",
+      "flavour": "full_text_no_pictures",
+      "tier": "domain_reference",
+      "content_license": "Wikipedia text: CC BY-SA 4.0 and GFDL terms; preserve attribution, source links and notices. No pictures in nopic/mini; verify each item before redistribution.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=wikipedia",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "stackoverflow-en-full",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "stackoverflow.com_en_all_2026-07.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/stackoverflow.com_en_all_2026-07.zim.meta4",
+      "snapshot_date": "2026-07-02",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 30594570,
+      "size_bytes": 114855633696,
+      "sha256": "2878fd0bbc4d0d7a05249bc04f45b71f183c09929a843308b923190f1d15436f",
+      "flavour": "all_posts",
+      "tier": "large_archive",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "stackoverflow-ru",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "ru.stackoverflow.com_mul_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/ru.stackoverflow.com_mul_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng",
+        "rus"
+      ],
+      "article_count": 626063,
+      "size_bytes": 2691410264,
+      "sha256": "875883a1b3e73b8c655a7344363e6c0b3b0af7366fc347e84cbafe6b9418340b",
+      "flavour": "all_posts",
+      "tier": "starter",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "unix-linux-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "unix.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/unix.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 414242,
+      "size_bytes": 1316253305,
+      "sha256": "793f0fbaf64e9eb8d2fd59fec80f62cf94acb22ca94c87eb25ae145dd589e551",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "engineering-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "engineering.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/engineering.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 31534,
+      "size_bytes": 258556632,
+      "sha256": "5c0e625750963139cd274c4d75f310ed742a5eaf305b790e0c619f80a9d572a1",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "network-engineering-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "networkengineering.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/networkengineering.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-20",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 31476,
+      "size_bytes": 130182665,
+      "sha256": "358b4bd4cc4691c3c78358a28095b6a16bde10979fe545a68f635706e8e2a1c5",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "electronics-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "electronics.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/electronics.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 325921,
+      "size_bytes": 4261397539,
+      "sha256": "b28e58b24ed55c602265729b34b0c6cc4e12228e6fe2f55df5b5e9eae169b266",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "reverse-engineering-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "reverseengineering.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/reverseengineering.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-20",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 18433,
+      "size_bytes": 115325591,
+      "sha256": "0b0e9f06e800603217af632f865f1062ecae4a7f4ce4537459ca325623c58b41",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "software-engineering-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "softwareengineering.stackexchange.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/softwareengineering.stackexchange.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 130067,
+      "size_bytes": 479853081,
+      "sha256": "dd188889ff8d7df9db27115c1349ea079ccd620930a3e37045e3b5c9965ba4b8",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "serverfault-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "serverfault.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/serverfault.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 547257,
+      "size_bytes": 1636338002,
+      "sha256": "b734f98236e2190d508f60e73cd24ac1f2708b16c2b1d9f7ba5851228a781692",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "superuser-stackexchange",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "superuser.com_en_all_2026-10.zim",
+      "remote_path": "stack_exchange",
+      "meta4_url": "https://download.kiwix.org/zim/stack_exchange/superuser.com_en_all_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-19",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 908515,
+      "size_bytes": 4014454341,
+      "sha256": "e2392c0ccb7627740c4bd8e922d41b5d592da35ab4985f89d833298dc7e92f76",
+      "flavour": "all_posts",
+      "tier": "domain_reference",
+      "content_license": "User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices. Archive hash is not per-post provenance.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?q=Stack%20Overflow",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikisource-en",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikisource_en_all_nopic_2026-09.zim",
+      "remote_path": "wikisource",
+      "meta4_url": "https://download.kiwix.org/zim/wikisource/wikisource_en_all_nopic_2026-09.zim.meta4",
+      "snapshot_date": "2026-09-08",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 857535,
+      "size_bytes": 3905588830,
+      "sha256": "6180cd199142862fb0d276861ccc5b48a40f7bae427b8427b2b6a573796e2f98",
+      "flavour": "full_text_no_pictures",
+      "tier": "domain_reference",
+      "content_license": "Per-work rights vary by text and jurisdiction; preserve work-level attribution, license/public-domain statement and source URL. No blanket license for this archive.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?name=wikisource",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikisource-ru",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikisource_ru_all_nopic_2026-10.zim",
+      "remote_path": "wikisource",
+      "meta4_url": "https://download.kiwix.org/zim/wikisource/wikisource_ru_all_nopic_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-06",
+      "language_codes": [
+        "rus"
+      ],
+      "article_count": 732778,
+      "size_bytes": 3816678934,
+      "sha256": "1babb73b7726ad28a3ca87c8fad5c9870a86feb16650c75a8448a44b428f28a0",
+      "flavour": "full_text_no_pictures",
+      "tier": "domain_reference",
+      "content_license": "Per-work rights vary by text and jurisdiction; preserve work-level attribution, license/public-domain statement and source URL. No blanket license for this archive.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?name=wikisource",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "wikisource-th",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "wikisource_th_all_nopic_2026-10.zim",
+      "remote_path": "wikisource",
+      "meta4_url": "https://download.kiwix.org/zim/wikisource/wikisource_th_all_nopic_2026-10.zim.meta4",
+      "snapshot_date": "2026-10-15",
+      "language_codes": [
+        "tha"
+      ],
+      "article_count": 7933,
+      "size_bytes": 57582836,
+      "sha256": "442296540f468b0de5d3d73c99d0e9d1591d37152a4fd8ed3793dd37cc0a098f",
+      "flavour": "full_text_no_pictures",
+      "tier": "starter",
+      "content_license": "Per-work rights vary by text and jurisdiction; preserve work-level attribution, license/public-domain statement and source URL. No blanket license for this archive.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?name=wikisource",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "gutenberg-ru",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "gutenberg_ru_all_2026-11a.zim",
+      "remote_path": "books",
+      "meta4_url": "https://download.kiwix.org/zim/books/gutenberg_ru_all_2026-11a.zim.meta4",
+      "snapshot_date": "2026-11-13",
+      "language_codes": [
+        "rus"
+      ],
+      "article_count": 18,
+      "size_bytes": 15876712,
+      "sha256": "967160f53b82b94276bc5bb8f68d35e7c2530b3e49b62b5d915a9d389ed70c07",
+      "flavour": "all_books_in_current_ru_pack",
+      "tier": "starter",
+      "content_license": "Project Gutenberg title-level terms and U.S.-based public-domain assessment apply; non-U.S. users must check local copyright. Preserve Gutenberg notices.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=gutenberg",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "gutenberg-multilingual",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "gutenberg_mul_all_2026-11c.zim",
+      "remote_path": "books",
+      "meta4_url": "https://download.kiwix.org/zim/books/gutenberg_mul_all_2026-11c.zim.meta4",
+      "snapshot_date": "2026-11-13",
+      "language_codes": [
+        "multilingual"
+      ],
+      "article_count": 103960,
+      "size_bytes": 197706715019,
+      "sha256": "ca315772cfdeb8da4d1ec5754d234f47147a00634c251f5ab6c85223029e0b08",
+      "flavour": "all_books_multilingual",
+      "tier": "large_archive",
+      "content_license": "Project Gutenberg title-level terms and U.S.-based public-domain assessment apply; non-U.S. users must check local copyright. Preserve Gutenberg notices.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=gutenberg",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    },
+    {
+      "id": "gutenberg-en-full",
+      "publisher": "Kiwix",
+      "format": "zim",
+      "filename": "gutenberg_en_all_2025-11.zim",
+      "remote_path": "gutenberg",
+      "meta4_url": "https://download.kiwix.org/zim/gutenberg/gutenberg_en_all_2025-11.zim.meta4",
+      "snapshot_date": "2025-11-01",
+      "language_codes": [
+        "eng"
+      ],
+      "article_count": 80656,
+      "size_bytes": 221251590584,
+      "sha256": "01677c8d554a1cab2cbfd020ac99ebca7dd6c74d3ce0d13f266a2ba603dfaf28",
+      "flavour": "all_books_english",
+      "tier": "large_archive",
+      "content_license": "Project Gutenberg title-level terms and U.S.-based public-domain assessment apply; non-U.S. users must check local copyright. Preserve Gutenberg notices.",
+      "required_runtime": "Approved Kiwix-compatible ZIM reader; not bundled/activated.",
+      "source_catalog_url": "https://library.kiwix.org/catalog/v2/entries?category=gutenberg",
+      "download_requires_explicit_selection": true,
+      "local_status": "PINNED_NOT_DOWNLOADED"
+    }
+  ],
+  "research_candidates": [
+    {
+      "id": "openstreetmap-geofabrik",
+      "source": "https://download.geofabrik.de/",
+      "target": "Thailand/region-scoped PBF and diffs",
+      "license": "ODbL 1.0",
+      "verdict": "ADAPT separate ODbL-governed geographic store; pin region/date/SHA and display attribution before acquisition."
+    },
+    {
+      "id": "natural-earth",
+      "source": "https://www.naturalearthdata.com/",
+      "target": "Small-scale world geography and country boundaries",
+      "license": "Public domain",
+      "verdict": "COPY candidate after exact release/hash."
+    },
+    {
+      "id": "geonames",
+      "source": "https://www.geonames.org/export/",
+      "target": "Multilingual place-name gazetteer",
+      "license": "CC BY 4.0",
+      "verdict": "ADAPT independently attributed, pinned subset."
+    },
+    {
+      "id": "wikidata",
+      "source": "https://www.wikidata.org/wiki/Wikidata:Database_download",
+      "target": "Structured multilingual entities and aliases",
+      "license": "CC0 for structured data; linked media has separate terms",
+      "verdict": "ADAPT filtered regional slices; full dump not suitable for compact baseline."
+    },
+    {
+      "id": "linux-kernel-history",
+      "source": "https://github.com/torvalds/linux",
+      "target": "Full Linux kernel git history for offline coding/research",
+      "license": "GPL-2.0-only with file-level SPDX exceptions/notices",
+      "verdict": "DEFER until exact commit, disk budget, bare-mirror update policy and file-license inventory are pinned; never nest mirror in product repo."
+    },
+    {
+      "id": "ifixit-repair-content",
+      "source": "https://about.ifixit.com/Info/Licensing",
+      "target": "Repair guides/teardowns",
+      "license": "CC BY-NC-SA 3.0; commercial use requires separate paid license, API content has strict retention/deletion limits",
+      "verdict": "REJECT bulk offline copying for commercial aLandi without a signed commercial license; prefer individually licensed manufacturer/public-domain manuals."
+    },
+    {
+      "id": "project-gutenberg-thai",
+      "source": "https://www.gutenberg.org/",
+      "target": "Thai public-domain books",
+      "license": "Per-work and jurisdiction-specific; Project Gutenberg is U.S.-based",
+      "verdict": "DEFER until Thai title inventory/rights verified; current Kiwix Gutenberg catalogue has no Thai entry, Thai Wikisource is the available pack."
+    }
+  ],
+  "notes": [
+    "Wikipedia mini contains only introductions and infoboxes; nopic preserves full text without images.",
+    "Full EN/RU Wikipedia (about 52.7/18.4 GB) and global Stack Overflow (about 114.9 GB) are catalogued but never default-selected.",
+    "The multilingual Gutenberg archive is about 197.7 GB and includes Russian but not Thai; the current separate Russian Gutenberg pack has 18 entries.",
+    "Manifest proves source snapshot and transfer integrity only, not content accuracy, item-level rights or retrieval quality.",
+    "No ZIM file was downloaded as part of repository changes; reader, indexer, citation adapter and network-denied acceptance are separate."
+  ]
+}
