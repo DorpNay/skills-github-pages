@@ -18,6 +18,14 @@
 
 **Отдельная задача:** полный aLandi должен переноситься с GitHub на другой Git host или компьютер владельца, устанавливаться локально вместо Pages и перемещаться между компьютером и собственным сервером без привязки к GitHub как runtime. Это не определение Offline Core.
 
+## Единый переносимый data contract — реализован фундамент (P5.16 PARTIAL)
+
+`gateway/memory/portable_contract.py` задаёт версионированный JSON bundle schema v1 для типов `conversation`, `project`, `memory`, `source` и `artifact`. У каждой записи есть стабильный ID, scope, revision/base_revision, UTC timestamp, opaque JSON payload и SHA-256; у bundle — собственный SHA-256. Модель и provider не участвуют в идентичности или правилах слияния.
+
+Правила слияния консервативны: одинаковая версия с тем же содержимым идемпотентна; устаревшая запись не перезаписывает новую; обновление принимается только как прямой successor текущей revision; divergent same-revision ветки и несовпадающий scope возвращаются как конфликты; tombstone нельзя воскресить. Неизвестные поля/версии, дубли ID, неверные timestamp/digest и превышение лимитов отклоняются.
+
+**Граница текущей реализации:** это проверенный serialization/merge foundation, а не sync service. Пока отсутствуют browser/UI integration, durable unified store, encryption/transport, migration from earlier bundle schemas, conflict-resolution UI, export/import workflow и online↔offline round-trip. Не отправляйте bundle во внешние сервисы: этот код не шифрует данные.
+
 ## Текущие вспомогательные assets (не Offline Core)
 
 Существующие Actions-архивы сохранены как staging-набор уже скачанных вспомогательных runtime/model assets. Они не являются mini-edition, не образуют один компактный архив, не устанавливают весь aLandi и не доказывают offline closure. Не дублировать уже приобретённые компоненты; переиспользовать их только после проверки платформы, размера, лицензии, runtime-совместимости и реальной необходимости. Крупнейшая основная модель остаётся owner-supplied и не скачивается.
