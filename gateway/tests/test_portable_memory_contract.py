@@ -64,6 +64,8 @@ def test_bundle_rejects_duplicate_ids_and_oversized_payloads():
 
 
 def test_bundle_rejects_invalid_revision_timestamp_and_tombstone_payload():
+    with pytest.raises(PortableContractError, match="record shape"):
+        seal_record({**record(), "unexpected": True})
     with pytest.raises(PortableContractError, match="record type"):
         seal_record(record(record_type=[]))
     with pytest.raises(PortableContractError, match="scope type"):

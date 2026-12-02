@@ -63,7 +63,7 @@ def _check_timestamp(value: object, field: str) -> str:
 
 def seal_record(record: dict[str, Any], *, max_record_bytes: int = DEFAULT_MAX_RECORD_BYTES) -> dict[str, Any]:
     """Validate and attach a payload digest to one stable, revisioned record."""
-    if not isinstance(record, dict) or set(record) - (_RECORD_KEYS - {"payload_sha256"}):
+    if not isinstance(record, dict) or set(record) - _RECORD_KEYS:
         raise PortableContractError("Invalid portable record shape")
     required = _RECORD_KEYS - {"payload_sha256"}
     if not required.issubset(record):
