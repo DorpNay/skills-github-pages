@@ -293,3 +293,69 @@ test('Notebook imports a verified local Kiwix article with archive provenance in
   await page.locator('#askSourcesButton').click();
   await expect(page.locator('#sourceChatLog')).toContainText('Apple is a fruit');
 });
+
+
+test('Notebook previews Stack Exchange articles without indexing unverified per-post rights', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_ui_language_v1', 'en');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://api.example.test/v1');
+    localStorage.setItem('ai_api_key_alandi', 'test-local-gateway-key');
+  });
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization,content-type',
+    'access-control-allow-methods': 'GET,POST,OPTIONS'
+  };
+  await page.route('**/v1/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/knowledge/kiwix/packs')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix', enabled: true, rag_enabled: true, availability: 'not_verified',
+        packs: [{ id: 'stackoverflow-en-full', title: 'Stack Overflow English', filename: 'stackoverflow.com_en_all.zim',
+          language_codes: ['eng'], size_bytes: 114855633696, sha256: 'a'.repeat(64), snapshot_date: '2026-07-01',
+          content_license: 'User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices.',
+          source_catalog_url: 'https://library.kiwix.org/catalog/v2/entries?category=stackoverflow', availability: 'not_verified' }]
+      }) });
+    }
+    if (path.endsWith('/knowledge/kiwix/search')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix', query: 'example', count: 1, pack: { id: 'stackoverflow-en-full' },
+        results: [{ title: 'Example question', article_path: 'questions/1/example', source_uri: 'kiwix://stackoverflow-en-full/questions/1/example' }]
+      }) });
+    }
+    if (path.endsWith('/knowledge/kiwix/article')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix',
+        pack: { id: 'stackoverflow-en-full', snapshot_date: '2026-07-01', language_codes: ['eng'],
+          content_license: 'User-contributed posts use per-post CC BY-SA versions; preserve author attribution, source URL and license notices.',
+          source_catalog_url: 'https://library.kiwix.org/catalog/v2/entries?category=stackoverflow',
+          filename: 'stackoverflow.com_en_all.zim', size_bytes: 114855633696, sha256: 'a'.repeat(64) },
+        article: { title: 'Example question', article_path: 'questions/1/example',
+          source_uri: 'https://stackoverflow.com/questions/1/example', source_uri_verified: true,
+          text: 'Example post body. Per-post license and attribution are not yet verified.',
+          raw_sha256: 'b'.repeat(64), raw_size_bytes: 1024, raw_content_type: 'text/html',
+          untrusted_content: true, authors: ['Example author'],
+          item_license_url: null, truncated: false, indexable: false,
+          indexing_block_reason: 'item_level_license_and_attribution_not_verified' }
+      }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: JSON.stringify({ detail: 'Unexpected route' }) });
+  });
+  await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#newNotebookName').fill('Stack Overflow preview');
+  await page.locator('#createNotebookButton').click();
+  await page.locator('#loadKiwixPacksButton').click();
+  await page.locator('#kiwixPack').selectOption('stackoverflow-en-full');
+  await page.locator('#kiwixQuery').fill('example');
+  await page.locator('#kiwixSearchButton').click();
+  await page.locator('#kiwixResults button').click();
+  await expect(page.locator('.kiwix-preview')).toContainText('Example post body.');
+  await expect(page.locator('.kiwix-preview')).toContainText('Preview only');
+  const stored = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    return (await window.AlandiNotebookStore.listItems(notebook.id)).some(item => item.sourceType === 'kiwix');
+  });
+  expect(stored).toBe(false);
+});
