@@ -56,7 +56,7 @@
         "acquire-openshell.yml",
         "acquire-prismml-bonsai.yml"
       ],
-      "estimated_bytes": 5300000000,
+      "estimated_bytes": 5321897889,
       "max_bytes": 8000000000,
       "contents": [
         "Qwen3.5-2B helper",
