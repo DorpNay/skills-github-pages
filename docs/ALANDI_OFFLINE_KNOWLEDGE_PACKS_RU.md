@@ -57,6 +57,12 @@ The archive SHA-256 proves transfer integrity, not the rights of every embedded 
 
 OpenStreetMap is a separate ODbL dataset, not mixed into unrelated corpora. The candidate stack is Geofabrik regional PBF + Natural Earth (public domain) + GeoNames (CC BY 4.0) + filtered Wikidata (CC0), each in its own independently attributed namespace. OSM's region and dated checksum must be pinned before acquisition. iFixit community repair content is CC BY-NC-SA 3.0; bulk reuse in a commercial product is blocked without a commercial license. The future repair corpus must prefer individually licensed manufacturer/public-domain manuals and preserve per-document provenance.
 
-## Not yet implemented
+## Implemented search bridge — CI VERIFIED, live integration OPEN
 
-This slice does not install a ZIM reader, create a full-text/RAG index, map ZIM entries to SourceRecord/BlockRef, enforce per-contribution license filtering, add citations in chat, or prove retrieval with networking disabled. Kiwix's `kiwix-tools` is GPL-3.0 and must remain a separately reviewed optional component unless its copyleft obligations are deliberately accepted. P4.8/P5.11 remain open until RU/EN/TH golden retrieval tests, scope/attribution tests, offline E2E and owner-device resource benchmarks pass.
+The Gateway exposes authenticated `POST /v1/knowledge/kiwix/search` when `ALANDI_KIWIX_ENABLED=true`. It resolves `pack_id` only from the committed manifest, calls an operator-managed `kiwix-serve` on HTTP loopback, bounds response bytes/results, disables redirects, filters article links to the selected book and returns `kiwix://` locators with snapshot date, language, corpus license and source catalogue metadata. The feature is off by default. The Gateway does not install/start Kiwix, download/extract archives or accept arbitrary URLs/filesystem paths. Kiwix is a separate GPL-3.0 process.
+
+Exact Gateway CI on `d95ba739b3ffff78794bab9f50f84b98ffcf947e` passed for Python 3.12/3.13/3.14, including repository regression tests, deployment preflight and six-layer offline evaluation. This uses MockTransport; it does not prove a real Kiwix server or downloaded archive works.
+
+## Still not implemented
+
+The current slice does not fetch article bodies, extract clean text, create SourceRecord/BlockRef records, enforce per-contribution attribution, add citations to chat, or prove network-denied RU/EN/TH retrieval. Kiwix's `kiwix-tools` is GPL-3.0 and must remain a separately reviewed optional component unless its copyleft obligations are deliberately accepted. P4.8/P5.11 remain open until RU/EN/TH golden retrieval tests, scope/attribution tests, offline E2E and owner-device resource benchmarks pass.

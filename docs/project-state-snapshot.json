@@ -1,23 +1,24 @@
 {
   "schema_version": 1,
   "repository": "DorpNay/skills-github-pages",
-  "captured_at": "2026-11-17",
+  "captured_at": "2026-12-03",
   "checkpoint": {
-    "main_sha": "d3520e0eee70ee9a2b6a3f887e0008c3b6cfe3dc",
-    "main_commit_subject": "docs: synchronize root orienter checkpoint SHA",
-    "main_commit_date": "2026-11-17T03:05:53Z",
-    "last_functional_checkpoint_sha": "c7ac7ab976ae5333010b72370b6f1fec28c9c655",
-    "last_functional_milestone": "Project Sources manager implements scoped upload/extraction/index/catalog/preview/delete with SHA-256 deduplication; original bytes are not retained. Quality 44006105936 passed 143 built-app Chromium tests + 1 published-site smoke; Graphify 44006105833 and Pages 44006104480 passed. Gateway 44004983557 passed on backend f69a999; no backend changes after.",
-    "main_quality_run": 44006105936,
-    "main_pages_deployment_run": 44006104480,
-    "functional_parent_gateway_run": 44004983557,
-    "functional_parent_quality_run": 44006105936,
-    "functional_parent_graphify_run": 44006105833,
-    "functional_parent_pages_run": 44006104480,
+    "main_sha": "d95ba739b3ffff78794bab9f50f84b98ffcf947e",
+    "main_commit_subject": "test(knowledge): isolate Kiwix fixtures and assert capability flag",
+    "main_commit_date": "2026-12-03T12:13:23Z",
+    "last_functional_checkpoint_sha": "d95ba739b3ffff78794bab9f50f84b98ffcf947e",
+    "last_functional_milestone": "Optional local Kiwix Gateway search bridge is implemented; exact-head Lite Gateway Tests passed on Python 3.12/3.13/3.14, including repository regressions, deployment preflight and six-layer offline evaluation. Graphify and Pages build/report/deploy passed. MockTransport only; no live Kiwix server, downloaded ZIM, article extraction, SourceRecord/BlockRef/RAG indexing, chat citations or offline retrieval is claimed.",
+    "main_quality_run": null,
+    "main_pages_deployment_run": 47103503963,
+    "functional_parent_gateway_run": 47103506217,
+    "functional_parent_quality_run": null,
+    "functional_parent_graphify_run": 47103506345,
+    "functional_parent_pages_run": 47103503963,
     "open_pull_requests": [],
     "open_issues": [
       111,
-      186
+      197,
+      198
     ],
     "merged_prs": [
       {

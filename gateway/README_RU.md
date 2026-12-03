@@ -143,3 +143,11 @@ Direct turns use scope_kind=conversation, origin=direct_chat, and the existing a
 Prompts and streamed output are encrypted with Fernet in the existing agent_run_payloads table. The key is stored beside the configured SQLite database as <database path>.chat-encryption.key, created atomically with mode 0600; keep that key and the database together in owner-controlled backups. A missing/corrupt key is a fail-closed error and is never silently regenerated. Retention follows ALANDI_AGENT_RUNS_RETENTION_SECONDS; payloads are pruned while event metadata remains content-free. After a Gateway restart, active turns are fenced as turn_interrupted and are not silently sent to the model a second time. A browser reconnect can replay the stored partial response using its event cursor; the user explicitly retries an interrupted turn.
 
 The route accepts text-only direct turns without tools. Research/tool/AgentRun requests continue to use their explicit lifecycle and the existing /v1/chat/completions compatibility route.
+
+
+## Локальный офлайн-поиск Kiwix
+
+- Опциональный `POST /v1/knowledge/kiwix/search` принимает `{pack_id, query, limit?}`; `pack_id` выбирается только из закреплённого `models/offline-knowledge-packs.manifest.json`.
+- Включение: `ALANDI_KIWIX_ENABLED=true`, `ALANDI_KIWIX_BASE_URL=http://127.0.0.1:8080`; предел результатов — `ALANDI_KIWIX_MAX_RESULTS` (1–25). По умолчанию функция выключена.
+- Оператор отдельно устанавливает и запускает `kiwix-serve` на loopback с выбранными локальными ZIM-файлами. Gateway не запускает процессы, не скачивает и не распаковывает архивы. Kiwix — отдельный GPL-3.0 процесс.
+- Ответ содержит corpus-level лицензию, дату снимка, языки и локаторы `kiwix://`. Реальное извлечение статей, SourceRecord/BlockRef, RAG/chat и per-item attribution пока не подключены; CI использует MockTransport.

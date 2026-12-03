@@ -658,3 +658,14 @@ PR #169 exact-head run set on df3a: Freshness #42402738727 PASS; Provenance #424
 - Parent Freshness #43973857682 passed. Product/test SHA `6117ceb6d3360bc0b47ef3179d73536f854cebf4` remains verified: Quality #43970945532 7/7 (139 built-app Chromium + 1 published-site smoke), Pages #43970944970, Graphify #43970945690, public root exact.
 - This direct-child state refresh updates NOW/AGENTS/PROJECT_STATE/snapshot/VOLLEY_LOG together. Exact-child Freshness/Provenance/Quality/Pages are pending.
 - Next: pass metadata and exact child gates, then continue Direct/search default slice.
+
+
+## V-2026-12-03-P5-15-KIWIX-SEARCH-BRIDGE
+
+- Functional parent main: `d95ba739b3ffff78794bab9f50f84b98ffcf947e`; 0 open PRs; open issues #111, #197, #198.
+- Added `gateway/knowledge/kiwix.py` and authenticated `POST /v1/knowledge/kiwix/search`. Pack selection resolves only against `models/offline-knowledge-packs.manifest.json`; configured Kiwix service URL is HTTP loopback only, request URLs/filenames are rejected, response bytes/results are bounded, redirects are disabled, and article links are restricted to the selected ZIM book. Responses preserve snapshot, language, corpus license and stable `kiwix://` locators.
+- Kiwix remains a separate optional GPL-3.0 process; Gateway does not install/start it, download/extract archives or access the network except the configured loopback service. Feature defaults off.
+- Initial exact-head run on `75a8e3e` exposed two test fixture issues: cache path defaulted to production storage and capabilities fixture omitted the new disabled flag. Corrected both without weakening assertions in `d95ba73`.
+- Exact functional SHA `d95ba739b3ffff78794bab9f50f84b98ffcf947e`: Gateway run #47103506217 PASS on Python 3.12/3.13/3.14; each job passed Gateway tests, repository regressions, deploy preflight and six-layer offline evaluation. Graphify #47103506345 PASS. Pages #47103503963 build/report/deploy PASS (3/3).
+- **STATUS:** P5.15 PARTIAL; read-only Kiwix search bridge IMPLEMENTED and CI-VERIFIED. Live local Kiwix/ZIM integration, article-body extraction, SourceRecord/BlockRef/RAG ingestion, per-item attribution, chat citations and network-denied RU/EN/TH E2E remain OPEN. No browser Quality run was triggered; no Pages mechanism/settings changed.
+- Next: implement article-body retrieval into the existing SourceRecord/BlockRef/RAG contract with item-level attribution, then add real local Kiwix integration tests.

@@ -261,3 +261,8 @@ Report to the owner **in Russian**, using:
 - **NEXT** — one concrete next action.
 
 Lead with the outcome. Separate facts from assumptions. State what could not be checked. Do not claim production readiness from code inspection, a mock, a green unit test or a successful CI run alone.
+
+
+## Current checkpoint pointer — 2026-12-03
+
+The verified functional checkpoint for the local knowledge search slice is `d95ba739b3ffff78794bab9f50f84b98ffcf947e`. The accompanying state-refresh commit is its direct documentation-only child; `NOW.md` remains the sole operational entrypoint. Always resolve the live `main` SHA and exact-head checks before acting.
