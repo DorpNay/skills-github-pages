@@ -79,7 +79,7 @@ def test_pending_candidate_must_not_claim_new_artifact_id_or_digest(tmp_path):
 def test_runtime_lock_commit_must_match_manifest(tmp_path):
     value = candidate("PENDING_VERIFICATION")
     value["tag_commit"] = "d" * 40
-    with pytest.raises(ValueError, match="tag commit"):
+    with pytest.raises(ValueError, match="commit differs"):
         CHECKER.validate_openshell_runtime(value, fixture_root(tmp_path))
 
 
