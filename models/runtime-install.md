@@ -11,18 +11,48 @@ The exact upstream tag commit `2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2` has Git
 
 The v0.1.11 set includes the package, gateway, sandbox, supervisor, Docker, Podman and VM drivers, and policy prover. This proves temporary artifact integrity and packaging only. It does not prove the owner host supports Docker 28+, rootless Podman 5/cgroups v2 or KVM, and it does not enable shell or start a service. Review NVIDIA Product Security Bulletin 5929 and v0.1.11 release notes; do not infer that every CVE listed for 0.0.x builds is universally fixed by this 0.1.x release. Host preflight and P3.10 acceptance remain open.
 
-## 0. Download the optional Offline Core support-assets bundle (2026-11-29)
+## 0. Latest verified Offline Core support-assets bundle (2026-12-03)
 
-This is a staging bundle of auxiliary model/runtime assets, **not** Offline Core mini-edition and not a full aLandi installer. One successful workflow publishes three checksum-sealed, 90-day GitHub Actions artifacts. From an authenticated owner workstation:
+Workflow run **47122738641** completed successfully on source commit
+`9669f931840df0095c9e996c97289a599c78fe8c`. The three artifacts below were
+published with SHA-256 digests and 90-day retention. The source blobs for
+`models/runtime-stack.lock.json`, `models/offline-core-pack.manifest.json` and
+`models/artifacts.manifest.json` were compared with current main and are identical
+(blob SHAs: `b2e71fe3b363341a2ac7bf9338ce71f9ee2b9feb`,
+`a833f8af22968a86dc94b3602fbe329fc2d4f5b9`,
+`2ca838c35e6ce5b7523148020cefcf561666336c`).
+
+| Artifact | Artifact ID | Bytes | SHA-256 |
+|---|---:|---:|---|
+| `alandi-offline-core-00-bootstrap-v1` | `15732185388` | 101,596 | `3530976d93967a361b1f2630b40a8711c9e978c39fe7dd1abaafda76616d5d2a` |
+| `alandi-offline-core-01-runtime-and-speech-v1` | `15734017315` | 8,568,894,392 | `1b762b90ce6a3e74b484cac20bfd64831a99ec8e1b3ffbd3bf4f2216dc5ce5cd` |
+| `alandi-offline-core-02-helpers-and-server-runtime-v1` | `15730403545` | 5,157,350,601 | `372fcbe1db9d2fc78c4f2b272ba6c5ac07145a2a09e9c8a148084b2bc26ee4a9` |
+
+All three artifacts expire at **2027-03-03T14:05:31Z**. From an authenticated
+owner workstation:
 
     bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
 
-The script downloads all three support-assets artifacts from the latest successful main run and verifies each SHA256SUMS. The metadata artifact contains model manifests, runtime lock, provenance ledger and optional asset-install references; it is not an executable bootstrap for the full product. docs/ALANDI_OFFLINE_CORE_PACK_RU.md defines the mini-edition and distinguishes it from this asset staging bundle.
+The downloader retrieves the three artifacts from the latest successful main
+acquisition run and verifies each SHA256SUMS before promotion.
 
-The runtime/speech artifact includes the pinned Qwen3-TTS 0.6B Base snapshot for evaluation (about 2.52 GB upstream, 2.8 GB disk preflight allowance). It is not installed or active. The primary qwen35_uncensored_main checkpoint and the separate qwen35_4b_base_reference comparator are intentionally excluded. The helper/runtime artifact contains only the 2B helper, embedding and OCR packages, Python caches, and separate uninstalled OpenShell/Bonsai candidates.
+This is still a **support-assets bundle**, not Offline Core mini-edition and not a
+full aLandi installer:
 
-Nothing in the support-assets bundle installs a service or changes host configuration. Do not treat it as a complete Offline Core or full aLandi deployment. Check target OS/architecture, disk/RAM/VRAM, model/voice licenses, artifact checksums and rollback before following the install sections below.
+- Bootstrap contains manifests, runtime lock, provenance and install references.
+- Runtime/speech contains the pinned auxiliary speech and voice assets, including
+  the Qwen3-TTS 0.6B Base evaluation snapshot. It is not installed or active.
+- Helpers/server runtime contains auxiliary helper, embedding/OCR and runtime
+  packages, Python caches, and separately staged OpenShell/Bonsai candidates.
+- The primary `qwen35_uncensored_main` checkpoint and separate
+  `qwen35_4b_base_reference` comparator remain intentionally excluded.
 
+Nothing in these artifacts installs or enables a service, modifies systemd,
+changes the host, exposes a port, configures a domain or starts a model. They are
+not proof that the target server supports their OS/architecture, disk, RAM/VRAM,
+kernel, cgroups or GPU requirements. Verify those constraints and the individual
+licenses before selecting optional assets. Keep the downloaded ZIPs and extracted
+folders in durable storage; GitHub artifact retention is temporary.
 
 ## 0.1 Historical source-artifact acquisition snapshot (2026-11-21)
 
