@@ -66,6 +66,47 @@ class _SearchAnchorParser(HTMLParser):
         self._text = []
 
 
+def list_knowledge_packs() -> list[dict[str, Any]]:
+    """Return safe pinned-catalog metadata; never claim an archive is downloaded or served."""
+    manifest_path = Path(__file__).resolve().parents[2] / "models" / "offline-knowledge-packs.manifest.json"
+    raw = manifest_path.read_bytes()
+    if len(raw) > 256 * 1024:
+        raise ValueError("knowledge-pack manifest exceeds its size limit")
+    manifest = json.loads(raw)
+    archives = manifest.get("archives") if isinstance(manifest, dict) else None
+    if not isinstance(archives, list) or len(archives) > 100:
+        raise ValueError("knowledge-pack manifest has an invalid archive list")
+    result: list[dict[str, Any]] = []
+    for item in archives:
+        if not isinstance(item, dict):
+            raise ValueError("knowledge-pack manifest entry is invalid")
+        pack = load_knowledge_pack(item.get("id"))
+        size_bytes = item.get("size_bytes")
+        sha256 = item.get("sha256")
+        title = item.get("title") or pack["filename"][:-4]
+        if (
+            isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or size_bytes <= 0
+            or not isinstance(sha256, str) or re.fullmatch(r"[a-f0-9]{64}", sha256) is None
+            or not isinstance(title, str) or not title.strip() or len(title) > 240
+        ):
+            raise ValueError("knowledge-pack size, digest or title is invalid")
+        result.append({
+            "id": pack["id"], "title": title, "filename": pack["filename"],
+            "language_codes": pack["language_codes"], "size_bytes": size_bytes,
+            "sha256": sha256, "snapshot_date": pack["snapshot_date"],
+            "content_license": pack["content_license"],
+            "source_catalog_url": pack["source_catalog_url"],
+            "availability": "not_verified",
+        })
+    priority = lambda item: (
+        0 if "rus" in item["language_codes"] else
+        1 if "eng" in item["language_codes"] else
+        2 if "tha" in item["language_codes"] else 3,
+        item["title"].casefold(),
+    )
+    return sorted(result, key=priority)
+
+
 def load_knowledge_pack(pack_id: str) -> dict[str, Any]:
     """Resolve only a pinned pack from the committed manifest; never accept a filename."""
     if not isinstance(pack_id, str) or re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", pack_id) is None:

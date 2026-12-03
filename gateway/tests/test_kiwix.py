@@ -297,3 +297,21 @@ def test_kiwix_chunk_builder_clamps_overlap_and_keeps_exact_unicode_offsets():
         assert len(chunk["content"]) <= 100
         assert chunk["end_offset"] - chunk["start_offset"] == len(chunk["content"])
         assert text[chunk["start_offset"]:chunk["end_offset"]] == chunk["content"]
+
+
+def test_kiwix_pack_catalog_is_authenticated_and_never_claims_download_or_runtime_availability():
+    with TestClient(create_app(settings(kiwix_enabled=False, kiwix_base_url=""))) as client:
+        denied = client.get("/v1/knowledge/kiwix/packs")
+        response = client.get("/v1/knowledge/kiwix/packs", headers=AUTH)
+
+    assert denied.status_code == 401
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["enabled"] is False
+    assert payload["rag_enabled"] is False
+    assert payload["availability"] == "not_verified"
+    assert len(payload["packs"]) == 22
+    assert "rus" in payload["packs"][0]["language_codes"]
+    assert all(item["availability"] == "not_verified" for item in payload["packs"])
+    assert all("sha256" in item and "size_bytes" in item for item in payload["packs"])
+    assert all("path" not in item and "download_url" not in item for item in payload["packs"])

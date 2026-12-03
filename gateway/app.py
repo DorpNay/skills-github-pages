@@ -53,9 +53,9 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from rag.evidence_ledger import EvidenceLedgerConflictError
 
 try:
-    from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article, build_kiwix_chunks)
+    from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, list_knowledge_packs, search_kiwix, fetch_kiwix_article, build_kiwix_chunks)
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
-    from knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
+    from knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, list_knowledge_packs, search_kiwix, fetch_kiwix_article, build_kiwix_chunks)
 
 logger = logging.getLogger("alandi.gateway")
 
@@ -2389,6 +2389,23 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
 
 
+
+
+    @app.get("/v1/knowledge/kiwix/packs")
+    async def list_local_knowledge_packs(authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        try:
+            packs = list_knowledge_packs()
+        except (OSError, ValueError, KeyError):
+            logger.warning("Pinned knowledge-pack manifest could not be loaded")
+            raise HTTPException(503, "The pinned knowledge-pack manifest is unavailable") from None
+        return JSONResponse({
+            "provider": "kiwix",
+            "enabled": config.kiwix_enabled,
+            "rag_enabled": config.rag_enabled,
+            "availability": "not_verified",
+            "packs": packs,
+        }, headers={"Cache-Control": "no-store"})
 
     @app.post("/v1/knowledge/kiwix/search")
     async def search_local_knowledge(request: Request,
