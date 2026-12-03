@@ -176,6 +176,7 @@ class LazyGraphRAG:
             "parser_version": descriptor.get("parser_version", "unknown"),
             "license": descriptor.get("license", "unknown"),
             "license_url": descriptor.get("license_url"),
+            "item_license_url": descriptor.get("item_license_url"),
             "freshness": descriptor.get("freshness", "unknown"),
             "attribution": descriptor.get("attribution", []),
             "provenance": descriptor.get("provenance", {}),
@@ -369,7 +370,9 @@ class LazyGraphRAG:
                 "schema_version", "origin", "storage_mode", "parser_id",
                 "parser_version", "license", "freshness",
             }
-            allowed_source_fields = required_source_fields | {"license_url", "provenance", "attribution"}
+            allowed_source_fields = required_source_fields | {
+                "license_url", "item_license_url", "provenance", "attribution",
+            }
             if (not isinstance(source_record, dict) or
                     not required_source_fields.issubset(source_record) or
                     set(source_record) - allowed_source_fields):
@@ -397,6 +400,13 @@ class LazyGraphRAG:
                         not parsed_license.hostname or parsed_license.username or parsed_license.password or
                         parsed_license.query or parsed_license.fragment):
                     raise ValueError("metadata.source_record.license_url must be a clean HTTPS URL")
+            item_license_url = source_record.get("item_license_url")
+            if item_license_url is not None:
+                parsed_item_license = urlsplit(item_license_url) if isinstance(item_license_url, str) else None
+                if (parsed_item_license is None or parsed_item_license.scheme != "https" or
+                        not parsed_item_license.hostname or parsed_item_license.username or parsed_item_license.password or
+                        parsed_item_license.query or parsed_item_license.fragment):
+                    raise ValueError("metadata.source_record.item_license_url must be a clean HTTPS URL")
             attribution = source_record.get("attribution", [])
             if (
                 not isinstance(attribution, list) or len(attribution) > 20
@@ -408,7 +418,11 @@ class LazyGraphRAG:
             ):
                 raise ValueError("metadata.source_record.attribution must be a list of at most 20 bounded text values")
             provenance = source_record.get("provenance", {})
-            allowed_provenance_fields = {"capture_method", "captured_at", "parent_source_id", "source_revision"}
+            allowed_provenance_fields = {
+                "capture_method", "captured_at", "parent_source_id", "source_revision",
+                "source_archive_filename", "source_archive_sha256",
+                "source_archive_size_bytes", "source_catalog_url",
+            }
             if not isinstance(provenance, dict) or set(provenance) - allowed_provenance_fields:
                 raise ValueError("metadata.source_record.provenance has unsupported fields")
             for field, value in provenance.items():

@@ -127,6 +127,8 @@ def load_knowledge_pack(pack_id: str) -> dict[str, Any]:
         license_text = item.get("content_license")
         catalog_url = item.get("source_catalog_url")
         snapshot_date = item.get("snapshot_date")
+        size_bytes = item.get("size_bytes")
+        archive_sha256 = item.get("sha256")
         if (
             not isinstance(filename, str) or Path(filename).name != filename
             or not filename.endswith(".zim") or len(filename) > 255
@@ -135,6 +137,8 @@ def load_knowledge_pack(pack_id: str) -> dict[str, Any]:
             or not isinstance(license_text, str) or not license_text or len(license_text) > 1200
             or not isinstance(catalog_url, str) or not catalog_url.startswith("https://")
             or not isinstance(snapshot_date, str) or not snapshot_date
+            or isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or size_bytes <= 0
+            or not isinstance(archive_sha256, str) or re.fullmatch(r"[a-f0-9]{64}", archive_sha256) is None
         ):
             raise ValueError("knowledge-pack manifest entry is invalid")
         return {
@@ -145,6 +149,8 @@ def load_knowledge_pack(pack_id: str) -> dict[str, Any]:
             "language_codes": languages,
             "content_license": license_text,
             "source_catalog_url": catalog_url,
+            "size_bytes": size_bytes,
+            "sha256": archive_sha256,
         }
     raise KeyError(pack_id)
 

@@ -199,6 +199,14 @@ def test_kiwix_article_fails_closed_for_unexpected_content_type():
     assert response.status_code == 502
 
 
+
+def test_kiwix_pack_loader_requires_pinned_archive_digest_and_size():
+    pack = load_knowledge_pack("wikipedia-ru-full")
+    assert pack["size_bytes"] > 0
+    assert re.fullmatch(r"[a-f0-9]{64}", pack["sha256"])
+    assert pack["filename"].endswith(".zim")
+
+
 def test_every_pinned_knowledge_pack_has_an_explicit_canonical_host_policy():
     from pathlib import Path
     import json
@@ -239,8 +247,10 @@ def test_kiwix_index_wikipedia_article_creates_scoped_source_record_and_block_re
     assert index_payload["status"] == "indexed"
     assert index_payload["chunks"] >= 1
     assert index_payload["source_record"]["attribution"] == ["Wikipedia contributors"]
-    assert index_payload["source_record"]["license"] == "CC BY-SA 4.0"
+    assert index_payload["source_record"]["license"] == load_knowledge_pack("wikipedia-en-full")["content_license"]
     assert index_payload["source_record"]["provenance"]["parent_source_id"] == "wikipedia-en-full"
+    assert index_payload["source_record"]["provenance"]["source_archive_sha256"] == load_knowledge_pack("wikipedia-en-full")["sha256"]
+    assert index_payload["source_record"]["provenance"]["source_archive_filename"].endswith(".zim")
     assert retrieved.status_code == 200, retrieved.text
     chunks = retrieved.json()["chunks"]
     assert chunks
@@ -248,7 +258,8 @@ def test_kiwix_index_wikipedia_article_creates_scoped_source_record_and_block_re
     block = chunks[0]["block_ref"]
     assert source["source_uri"] == "https://en.wikipedia.org/wiki/Apple"
     assert source["attribution"] == ["Wikipedia contributors"]
-    assert source["license"] == "CC BY-SA 4.0"
+    assert source["license"] == load_knowledge_pack("wikipedia-en-full")["content_license"]
+    assert source["provenance"]["source_archive_sha256"] == load_knowledge_pack("wikipedia-en-full")["sha256"]
     assert block["offset_unit"] == "unicode_code_point"
     assert block["offset_status"] == "reported_shape_validated"
     assert block["end_offset"] - block["start_offset"] == len(chunks[0]["content"])

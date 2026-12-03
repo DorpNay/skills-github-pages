@@ -2595,8 +2595,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "storage_mode": "index_only",
                 "parser_id": "kiwix-raw-html",
                 "parser_version": "1.0",
-                "license": "CC BY-SA 4.0",
+                "license": pack["content_license"],
                 "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "item_license_url": article["item_license_url"],
                 "freshness": "unknown",
                 "attribution": ["Wikipedia contributors"],
                 "provenance": {
@@ -2604,6 +2605,10 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                     "captured_at": captured_at,
                     "parent_source_id": pack_id,
                     "source_revision": pack["snapshot_date"],
+                    "source_archive_filename": pack["filename"],
+                    "source_archive_sha256": pack["sha256"],
+                    "source_archive_size_bytes": str(pack["size_bytes"]),
+                    "source_catalog_url": pack["source_catalog_url"],
                 },
             },
         }
