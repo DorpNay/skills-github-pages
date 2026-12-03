@@ -54,7 +54,7 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
 try:
     from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
-    from knowledge.kiwix import KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix
+    from knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
 
 logger = logging.getLogger("alandi.gateway")
 

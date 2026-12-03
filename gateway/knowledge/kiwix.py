@@ -6,6 +6,7 @@ a service URL from a request.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from html.parser import HTMLParser
