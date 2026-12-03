@@ -2,6 +2,22 @@ name: aLandi Server Release Pack
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.md'
+      - 'assets/**'
+      - 'workspace/**'
+      - 'notebook/**'
+      - 'sw.js'
+      - 'gateway/**'
+      - 'models/**'
+      - 'scripts/server_pack.py'
+      - 'scripts/check_deploy_preflight.py'
+      - 'scripts/check_model_runtime_lock.py'
+      - 'scripts/check_offline_core_pack_manifest.py'
+      - 'infra/deploy/**'
+      - '.github/workflows/server-release-pack.yml'
 
 permissions:
   contents: read
@@ -30,10 +46,30 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund tailwindcss@3.4.17
           npx tailwindcss -c tailwind.config.cjs -i assets/css/tailwind.input.css -o assets/css/tailwind.generated.css --minify
           node scripts/verify-tailwind-output.mjs assets/css/tailwind.generated.css
+      - name: Configure root-relative self-hosted site build
+        run: |
+          cp _config.yml "$RUNNER_TEMP/alandi-config.yml"
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("_config.yml")
+          content = path.read_text(encoding="utf-8")
+          replacements = (
+              ('url: "https://DorpNay.github.io"', 'url: ""'),
+              ('baseurl: "/skills-github-pages"', 'baseurl: ""'),
+          )
+          for old, new in replacements:
+              if content.count(old) != 1:
+                  raise SystemExit(f"Expected exactly one Jekyll config entry: {old}")
+              content = content.replace(old, new)
+          path.write_text(content, encoding="utf-8")
+          PY
       - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1
         with:
           source: ./
           destination: ./_site
+      - name: Restore repository Jekyll config
+        if: always()
+        run: cp "$RUNNER_TEMP/alandi-config.yml" _config.yml
       - name: Verify exact built-site revision
         run: |
           test -s ./_site/index.html

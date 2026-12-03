@@ -174,6 +174,10 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     marker = f'name="alandi-build-revision" content="{source_sha}"'
     if marker not in html:
         raise PackError("Built static site does not carry the exact source commit SHA")
+    if re.search(r'(?:src|href)=["\']/skills-github-pages/', html, re.IGNORECASE):
+        raise PackError("Self-hosted static site still contains the GitHub Pages baseurl")
+    if "https://dorpnay.github.io/skills-github-pages" in html.lower():
+        raise PackError("Self-hosted static site still advertises the GitHub Pages canonical URL")
     env_example = (root / "gateway/.env.example").read_text(encoding="utf-8")
     if "ALANDI_API_KEY=" not in env_example:
         raise PackError("Gateway environment example is missing ALANDI_API_KEY")
