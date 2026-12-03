@@ -77,6 +77,7 @@ def test_capabilities_require_auth_and_only_report_enabled_flags():
     payload = response.json()
     assert {key: value for key, value in payload.items() if key != "documents"} == {
         "search": {"searxng": False},
+        "knowledge": {"kiwix": False},
         "audio": {"transcription": True, "speech": False, "speech_voices": []},
         "connectors": {"github_app": False},
         "rag": {"enabled": False, "evidence_ledger": False},

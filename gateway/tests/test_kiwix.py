@@ -24,6 +24,7 @@ def settings(**overrides):
         ollama_base_url="http://127.0.0.1:11434",
         allowed_models=("qwen3.5:4b",),
         cors_origins=("https://dorpnay.github.io",),
+        cache_enabled=False,
         kiwix_enabled=True,
         kiwix_base_url="http://127.0.0.1:8080",
         kiwix_max_results=10,
