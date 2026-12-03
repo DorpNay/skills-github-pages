@@ -7868,7 +7868,7 @@ let agentRuntimeRefreshPromise = null;
         }
         const assistantMessage = {
           role: 'assistant', content: typeof message.content === 'string' ? message.content : '',
-          ...(!toolCalls.length&&message.finish_reason==='length'?{truncated:true}:{}),
+          ...(!toolCalls.length&&data?.choices?.[0]?.finish_reason==='length'?{truncated:true}:{}),
           ...(toolCalls.length ? { tool_calls: toolCalls } : {})
         };
         if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo=buildProviderInfoSnapshot();

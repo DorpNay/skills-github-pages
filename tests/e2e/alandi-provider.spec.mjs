@@ -415,6 +415,10 @@ for (const language of ['ru', 'en']) {
         status: 200, headers: cors, contentType: 'application/json',
         body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
       });
+      if (url.pathname === '/v1/chat/completions') return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] })
+      });
       if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
         const payload = request.postDataJSON();
         turnRequests.push(payload);
@@ -430,6 +434,10 @@ for (const language of ['ru', 'en']) {
         return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
       }
       if (url.pathname === '/v1/chat/completions') {
+        const payload = request.postDataJSON();
+        if (payload.messages?.at(-1)?.content === 'Reply with exactly OK.') {
+          return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] }) });
+        }
         legacyCompletionRequests += 1;
         return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Legacy path was used.' } }] }) });
       }
@@ -634,7 +642,7 @@ for (const language of ['ru', 'en']) {
         const prompt = payload.messages?.at(-1)?.content;
         return route.fulfill({
           status: 200, headers: cors, contentType: 'application/json',
-          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: prompt === 'Reply with exactly OK. No other words.' ? 'OK' : 'Legacy path was used.' } }] })
+          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: prompt === 'Reply with exactly OK.' ? 'OK' : 'Legacy path was used.' } }] })
         });
       }
       return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
