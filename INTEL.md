@@ -2802,3 +2802,38 @@ Research note: general AGENTS.md writing guidance favors durable, repository-spe
 Wikipedia text carries CC BY-SA/GFDL obligations; Wikisource rights vary per work. Gutenberg's official machine-readable catalog and rsync mirrors support controlled acquisition, but its U.S.-focused public-domain status is not a worldwide rights warranty; filter individual works for RU/TH use and preserve notices. OSM planet data is very large and ODbL obligations must remain separate from Natural Earth (public domain), GeoNames (CC BY 4.0) and Wikidata (CC0) layers. Start with a dated regional extract, not the whole planet. Open Repair Alliance publishes repair-event records under CC BY-SA 4.0; these are not step-by-step manuals. iFixit API data cannot be permanently mirrored, replicated or used for AI training under its self-serve terms; use only compliant just-in-time retrieval or obtain a separate written license. Linux Git history is useful offline, but the Git-imported history does not provide commit-by-commit history before the Git era; preserve earlier release archives/patches separately and verify signed tags/checksums. Sources: https://meta.stackexchange.com/questions/419975/the-return-of-the-network-data-dump ; https://www.gutenberg.org/ebooks/offline_catalogs.html ; https://www.gutenberg.org/help/mirroring.html ; https://planet.openstreetmap.org/ ; https://www.openstreetmap.org/copyright ; https://openrepair.org/open-data/downloads/ ; https://www.ifixit.com/Developers/Pricing ; https://www.kernel.org/doc/html/latest/admin-guide/quickly-build-trimmed-linux.html .
 
 - **Evidence boundary:** this review inspected primary-source repositories, licenses, official data/catalog pages and documentation. It did not download or execute third-party code, models, voices or bulk datasets. No private prompt, file, voice sample or credential was sent to research providers. Source review is not integration or offline acceptance; P5.15 remains PARTIAL until acquisition, reader/index integration, item-level attribution and RU/EN/TH network-denied retrieval tests pass.
+
+## 2026-12-03 — Portable self-hosted serving and runtime operations
+
+### Caddy: optional same-origin static UI and Gateway front door
+
+- Primary documentation: https://caddyserver.com/docs/caddyfile/directives/file_server
+- Reverse proxy contract: https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
+- Linux service operations: https://caddyserver.com/docs/running#linux-service
+- License: Apache-2.0, https://github.com/caddyserver/caddy/blob/master/LICENSE
+- Verdict: **ADAPT configuration pattern; do not vendor the binary**.
+
+The release pack now carries an optional Caddyfile template. It serves the built static UI from the versioned release directory and proxies only the Gateway API/health paths to 127.0.0.1:8000. Caddy binds to 127.0.0.1:8080; the Gateway remains on loopback. This gives the owner a same-origin deployment option without requiring GitHub Pages at runtime. Caddy is not installed or configured by the pack, and no Tunnel, domain, DNS or public ingress is created. Validate the exact Caddyfile against the selected target Caddy version before enabling it.
+
+### Ollama: preserve the vendor systemd unit and use a drop-in
+
+- Linux service documentation: https://docs.ollama.com/linux
+- Environment configuration: https://docs.ollama.com/faq#how-do-i-configure-ollama-server
+- License: MIT, https://github.com/ollama/ollama/blob/main/LICENSE
+- Verdict: **ADAPT operational rule; no Ollama code copied**.
+
+Use `systemctl edit ollama.service` for host-specific environment overrides such as `OLLAMA_MODELS`; do not replace or patch the vendor unit in place. Keep the model store separate from the Gateway state directory and keep the primary checkpoint owner-supplied. The existing runtime-install guidance already treats Ollama installation and model activation as owner-run, host-specific steps.
+
+### Podman Quadlet: retain as an optional sandbox dependency, not the app control plane
+
+- Quadlet/systemd documentation: https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html
+- Auto-update documentation: https://docs.podman.io/en/latest/markdown/podman-auto-update.1.html
+- License: Apache-2.0, https://github.com/containers/podman/blob/main/LICENSE
+- Verdict: **DEFER full adoption; INSPIRE only where P3 sandbox isolation requires it**.
+
+Quadlet provides a useful declarative systemd integration for rootless containers, but adopting it for the entire Gateway/runtime would add a second deployment/control plane and more host dependencies. Keep the current FastAPI + Ollama + systemd baseline. Revisit Podman only for a measured, isolated execution worker after target-host cgroups v2/rootless support, policy boundaries, image provenance and escape tests are verified.
+
+### Integration boundary
+
+These sources inform deployment configuration only. The public product UI does not expose source names or research provenance. The internal INTEL catalog is excluded from the server release pack. The Caddy template, installer and rollback helper are packaged as files; no server was modified and no service was enabled or started.
+
