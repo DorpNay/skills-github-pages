@@ -61,7 +61,7 @@ bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
 - лицензию каждого engine отдельно от лицензии его модели/голоса;
 - локальный checksum каждого файла и сохранность прежнего рабочего runtime.
 
-Подробные проверяемые команды и rollback — в models/runtime-install.md внутри 00-bootstrap. Загрузчик не запускает systemd, не меняет firewall/DNS/Tunnel, не публикует сервер и не активирует модели. OpenShell и Bonsai — необязательные кандидаты, не установленный sandbox и не замена текущему runtime.
+Подробные проверяемые команды и rollback — в models/runtime-install.md внутри 00-bootstrap. Загрузчик не запускает systemd, не меняет firewall/DNS/Tunnel, не публикует сервер и не активирует модели. OpenShell v0.1.11 (Actions artifact 15730610292, SHA-256 `21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0`) staged and hash-verified only; the target host runtime remains uninstalled. P3.10 host preflight and sandbox escape acceptance are still required. Bonsai remains an optional candidate, not an installed runtime.
 
 ## Личный голос
 
