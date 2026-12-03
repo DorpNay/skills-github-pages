@@ -155,7 +155,8 @@ class _ArticleParser(HTMLParser):
         self.license_links: list[str] = []
         self._title_depth = 0
         self._body_depth = 0
-        self._main_stack: list[str] = []
+        self._main_container_tag: str | None = None
+        self._main_container_depth = 0
         self._ignored_stack: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -168,9 +169,15 @@ class _ArticleParser(HTMLParser):
         if tag == "body":
             self._body_depth += 1
         classes = set((values.get("class") or "").split())
-        if (tag in {"main", "article"} or values.get("id") == "mw-content-text"
-                or "s-prose" in classes or "js-post-body" in classes):
-            self._main_stack.append(tag)
+        is_main_container = (
+            tag in {"main", "article"} or values.get("id") == "mw-content-text"
+            or "s-prose" in classes or "js-post-body" in classes
+        )
+        if self._main_container_tag is None and is_main_container:
+            self._main_container_tag = tag
+            self._main_container_depth = 1
+        elif self._main_container_tag == tag:
+            self._main_container_depth += 1
         if tag == "meta":
             key = (values.get("property") or values.get("name") or values.get("itemprop") or "").strip().casefold()
             value = (values.get("content") or "").strip()
@@ -193,15 +200,17 @@ class _ArticleParser(HTMLParser):
             self._title_depth -= 1
         if tag == "body" and self._body_depth:
             self._body_depth -= 1
-        if tag in self._main_stack:
-            self._main_stack.remove(tag)
+        if tag == self._main_container_tag and self._main_container_depth:
+            self._main_container_depth -= 1
+            if self._main_container_depth == 0:
+                self._main_container_tag = None
 
     def handle_data(self, data: str) -> None:
         if self._ignored_stack:
             return
         if self._title_depth:
             self.title_parts.append(data)
-        if self._main_stack:
+        if self._main_container_depth:
             self.main_parts.append(data)
         elif self._body_depth:
             self.body_parts.append(data)

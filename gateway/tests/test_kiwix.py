@@ -127,7 +127,8 @@ def test_kiwix_article_fetch_returns_bounded_text_and_verified_wikipedia_canonic
     <title>Apple</title>
     <link rel="canonical" href="https://en.wikipedia.org/wiki/Apple">
     </head><body><nav>Navigation should not be indexed</nav>
-    <main><p>Apple is a fruit and a widely cultivated tree.</p></main>
+    <div id="mw-content-text"><div><p>Apple is a fruit and a widely cultivated tree.</p></div>
+    <div><p>Second paragraph remains inside the article.</p></div></div>
     <script>secret()</script></body></html>"""
 
     def handler(request):
@@ -147,6 +148,7 @@ def test_kiwix_article_fetch_returns_bounded_text_and_verified_wikipedia_canonic
     assert article["authors"] == ["Wikipedia contributors"]
     assert article["corpus_license"].startswith("Wikipedia text: CC BY-SA 4.0")
     assert "Apple is a fruit" in article["text"]
+    assert "Second paragraph remains inside the article" in article["text"]
     assert "Navigation should not be indexed" not in article["text"]
     assert "secret()" not in article["text"]
     assert response.headers["cache-control"] == "no-store"
