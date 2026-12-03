@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
+import re
 from fastapi.testclient import TestClient
 
 from gateway.app import Settings, create_app, validate_kiwix_base_url
@@ -126,6 +127,7 @@ def test_kiwix_article_fetch_returns_bounded_text_and_verified_wikipedia_canonic
     html = """<!doctype html><html><head>
     <title>Apple</title>
     <link rel="canonical" href="https://en.wikipedia.org/wiki/Apple">
+    <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
     </head><body><nav>Navigation should not be indexed</nav>
     <div id="mw-content-text"><div><p>Apple is a fruit and a widely cultivated tree.</p></div>
     <div><p>Second paragraph remains inside the article.</p></div></div>
@@ -251,6 +253,7 @@ def test_kiwix_index_wikipedia_article_creates_scoped_source_record_and_block_re
     assert index_payload["source_record"]["provenance"]["parent_source_id"] == "wikipedia-en-full"
     assert index_payload["source_record"]["provenance"]["source_archive_sha256"] == load_knowledge_pack("wikipedia-en-full")["sha256"]
     assert index_payload["source_record"]["provenance"]["source_archive_filename"].endswith(".zim")
+    assert index_payload["source_record"]["item_license_url"] == "https://creativecommons.org/licenses/by-sa/4.0/"
     assert retrieved.status_code == 200, retrieved.text
     chunks = retrieved.json()["chunks"]
     assert chunks

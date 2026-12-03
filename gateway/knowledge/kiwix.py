@@ -311,6 +311,23 @@ _PACK_SOURCE_HOSTS = {
 }
 
 
+def _verified_license_url(raw_url: object) -> str | None:
+    if not isinstance(raw_url, str) or len(raw_url) > 4096:
+        return None
+    try:
+        parsed = urlsplit(raw_url)
+        port = parsed.port
+    except ValueError:
+        return None
+    if (
+        parsed.scheme != "https" or not parsed.hostname
+        or parsed.username or parsed.password or port is not None
+        or parsed.query or parsed.fragment
+    ):
+        return None
+    return raw_url
+
+
 def _verified_canonical_url(pack_id: str, raw_url: object) -> str | None:
     if not isinstance(raw_url, str) or len(raw_url) > 4096:
         return None
@@ -388,6 +405,7 @@ async def fetch_kiwix_article(
     truncated = len(text_value) > 80_000
     text_value = text_value[:80_000]
     canonical_url = _verified_canonical_url(pack_id, extracted["canonical_url"])
+    item_license_url = _verified_license_url(extracted["license_url"])
     wikipedia_license = pack_id.startswith("wikipedia-")
     indexable = bool(wikipedia_license and canonical_url and text_value.strip() and not truncated)
     return {
@@ -402,7 +420,7 @@ async def fetch_kiwix_article(
         "raw_content_type": content_type,
         "untrusted_content": True,
         "authors": extracted["authors"] or (["Wikipedia contributors"] if wikipedia_license else []),
-        "item_license_url": extracted["license_url"],
+        "item_license_url": item_license_url,
         "truncated": truncated,
         "indexable": indexable,
         "indexing_block_reason": None if indexable else (
