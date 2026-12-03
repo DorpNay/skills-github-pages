@@ -1,6 +1,6 @@
 # Offline knowledge packs — aLandi
 
-**Status:** P5.15 PARTIAL. ZIM archives are catalogued and hash-pinned; the Gateway supports bounded article fetch and scoped Wikipedia-only RAG indexing. Archives are not downloaded or mounted on an owner device, a real Kiwix runtime is not verified, and normal-chat citation integration is still open.
+**Status:** P5.15 PARTIAL. ZIM archives are catalogued and hash-pinned; the Gateway supports bounded article fetch and scoped Wikipedia-only RAG indexing. aNoteBooki now exposes corpus catalog/search, explicit Wikipedia import and preview-only Stack Exchange reading. Archives are not downloaded or mounted on an owner device, a real Kiwix runtime is not verified, and normal-chat citation integration is still open.
 
 ## What is in the source catalogue
 
@@ -55,7 +55,17 @@ Downloads use Kiwix META4 metadata. Before transfer, the downloader requires the
 
 The archive SHA-256 proves transfer integrity, not the rights of every embedded contribution. Wikipedia, Stack Exchange, Wikisource and Project Gutenberg have different attribution and licensing rules. Keep source URLs and relevant per-page/post/work notices with retrieval results. Project Gutenberg makes no worldwide public-domain warranty; non-U.S. use needs local rights review.
 
+Stack Exchange licensing is revision-specific: content before 2011-04-08 uses CC BY-SA 2.5; from 2011-04-08 to before 2018-05-02 uses 3.0; on/after 2018-05-02 uses 4.0. Each edit creates a new revision with the license applicable on that revision date. Attribution must retain the author/pseudonym, supplied title, source URL, exact license version and license URL, and modification indication where applicable. See https://stackoverflow.com/help/licensing and https://meta.stackexchange.com/questions/347758/creative-commons-licensing-ui-and-data-updates.
+
 OpenStreetMap is a separate ODbL dataset, not mixed into unrelated corpora. The candidate stack is Geofabrik regional PBF + Natural Earth (public domain) + GeoNames (CC BY 4.0) + filtered Wikidata (CC0), each in its own independently attributed namespace. OSM's region and dated checksum must be pinned before acquisition. iFixit community repair content is CC BY-NC-SA 3.0; bulk reuse in a commercial product is blocked without a commercial license. The future repair corpus must prefer individually licensed manufacturer/public-domain manuals and preserve per-document provenance.
+
+## Implemented Notebook bridge — browser acceptance pending
+
+The aNoteBooki UI now loads the pinned 22-pack catalog through the configured Gateway, selects a language/corpus, searches local Kiwix, and requests an article only after a user action. A verified Wikipedia article may be imported into the active Notebook; the local record preserves its canonical source URI, corpus rights notice, available article license link, parser/version, snapshot, archive filename/size/SHA-256 and source-catalog URL. Imported text becomes available to existing local evidence retrieval; it is not automatically sent to aServi.
+
+Stack Exchange results can be opened in a **preview-only** panel when their canonical URL is verified. Preview content is not persisted and is not eligible for AI/RAG until each question/answer/revision is split and its author, title, exact CC BY-SA revision version, source URI, license URL and modification history are retained. One question page may contain several independently licensed posts; archive-level license text or a single page-level author is insufficient.
+
+Catalog metadata reports `availability: not_verified`; a manifest entry is not evidence that the archive is present in the local Kiwix process.
 
 ## Implemented Gateway bridge — CI VERIFIED on exact main SHA, real runtime OPEN
 
