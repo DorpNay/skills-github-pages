@@ -2420,7 +2420,7 @@ permalink: /
       ru:{
         settingsTitle:'⚙️ Настройки',sidebarTitle:'💬 Проекты и чаты',sidebarMenuOpenAria:'Открыть меню',sidebarMenuCloseAria:'Закрыть меню',chatsTitle:'Чаты',newChat:'＋ Новый чат',clearChat:'🗑 Очистить чат',newPersonalChat:'＋ Новый личный чат',
         memoryLabel:'🧠 Долгосрочная память',memoryMenuTitle:'🧠 Память',globalMemoryTitle:'🌐 Общая память',personalMemoryTitle:'🔒 Личная память',memoryPlaceholder:'Факт, который нужно запомнить',exportChats:'Экспорт',importChats:'Импорт',
-        appearanceTitle:'Внешний вид',traceTitle:'Журнал исследования',traceDescription:'План, черновик исследователя и критика перед итоговым ответом. Это журнал выполненных этапов, а не скрытая внутренняя цепочка мыслей модели.',traceCloseAria:'Закрыть журнал',traceDownloadMarkdown:'Скачать журнал .md',traceDownloadJson:'Скачать журнал .json',traceCopyLocalLink:'Копировать локальную ссылку',traceClose:'Закрыть',traceLocalLinkHelp:'Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.',skipToChat:'Перейти к содержимому чата',codingStudioOpenAria:'Открыть aCodingi',codingStudioLinkDescriptor:'Код',notebookOpenAria:'Открыть aNoteBooki Notebook',notebookLinkDescriptor:'Блокнот',chatMessagesAria:'Сообщения чата',agentRunChatRefreshAria:'Проверить статус AgentRun',agentRunChatRefreshTitle:'Проверить статус',agentRunChatCancelAria:'Отменить AgentRun',agentRunChatDismissAria:'Скрыть статус AgentRun',agentRunChatTasksAria:'Состояние задач AgentRun',agentRunChatEventsAria:'Последние события AgentRun',agentRuntimeTasksAria:'Задачи AgentRun',agentRuntimeEventsAria:'События AgentRun',languageRussian:'Русский',languageEnglish:'English',themeLabel:'Тема',motionLabel:'Анимации',motionAuto:'Авто',motionReduced:'Уменьшить',motionOff:'Выкл.',apiKeyLabel:'Ключ API',systemPromptPlaceholder:'Свои правила для всех запросов',editSystemPromptAria:'Редактировать системный промпт',crossProviderFallbackTitle:'Спрашивать перед резервом у другого провайдера',crossProviderFallbackWarning:'После ошибки выбранного маршрута появится отдельный вопрос Yes/No перед отправкой запроса, истории, вложений и контекста другому провайдеру. Разрешение действует только для одной отправки.',crossProviderFallbackStorageNotice:'Настройка разрешает только задать вопрос. Само согласие не сохраняется; без подтверждения резервный запрос не отправляется.',exportSettingsProfile:'Скачать профиль настроек',importSettingsProfile:'Импорт профиля',settingsProfilePrivacyNote:'Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.',downloadRecoveryBackup:'Скачать резервную копию истории',projectSettingsAction:'⚙ Настройки проекта',composerPositionLabel:'Положение поля ввода',composerBottom:'Снизу',composerTop:'Сверху, под панелью режимов',cloudCardTitle:'Мой сервер',cloudCardCopy:'',cloudBaseUrl:'URL моего сервера',cloudModel:'Модель моего сервера',cloudApiKey:'Ключ доступа к серверу',cloudConnect:'Проверить и подключить',providerLabel:'Сторонний API',providerSelectPlaceholder:'Выберите стороннего провайдера',customProviderOption:'Свой OpenAI-совместимый API',modelCatalogDefaultStatus:'Встроенный каталог моделей.',refreshAllCatalogs:'Обновить все',providerDocsLinkLabel:'Открыть страницу API-ключа',providerSetupLinkLabel:'Инструкция по подключению',cloudflareAccountLabel:'Cloudflare Account ID (32 шестнадцатеричных символа)',cloudflareAccountPlaceholder:'Account ID из Cloudflare Dashboard',cloudflareAccountHelp:'Адрес соберётся автоматически. Нужен Workers AI Read token; Account ID не секрет.',apiKeyPlaceholder:'Ключ API',pasteProviderKey:'Вставить ключ',pollinationsAuthHelp:'Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.',pollinationsConnect:'Подключить аккаунт Pollinations · PKCE',pollinationsDisconnect:'Завершить сессию Pollinations',testProviderConnection:'Проверить соединение и модель',clearProviderKey:'Удалить ключ',modelNamePlaceholder:'ID модели',
+        appearanceTitle:'Внешний вид',traceTitle:'Журнал исследования',traceDescription:'План, черновик исследователя и критика перед итоговым ответом. Это журнал выполненных этапов, а не скрытая внутренняя цепочка мыслей модели.',traceCloseAria:'Закрыть журнал',traceDownloadMarkdown:'Скачать журнал .md',traceDownloadJson:'Скачать журнал .json',traceCopyLocalLink:'Копировать локальную ссылку',traceClose:'Закрыть',traceLocalLinkHelp:'Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.',skipToChat:'Перейти к содержимому чата',codingStudioOpenAria:'Открыть aCodingi',codingStudioLinkDescriptor:'Код',notebookOpenAria:'Открыть aNoteBooki Notebook',notebookLinkDescriptor:'Блокнот',chatMessagesAria:'Сообщения чата',agentRunChatRefreshAria:'Проверить статус AgentRun',agentRunChatRefreshTitle:'Проверить статус',agentRunChatCancelAria:'Отменить AgentRun',agentRunChatDismissAria:'Скрыть статус AgentRun',agentRunChatTasksAria:'Состояние задач AgentRun',agentRunChatEventsAria:'Последние события AgentRun',agentRunChatProgressTitle:'Ход выполнения задач',agentRuntimeTasksAria:'Задачи AgentRun',agentRuntimeEventsAria:'События AgentRun',languageRussian:'Русский',languageEnglish:'English',themeLabel:'Тема',motionLabel:'Анимации',motionAuto:'Авто',motionReduced:'Уменьшить',motionOff:'Выкл.',apiKeyLabel:'Ключ API',systemPromptPlaceholder:'Свои правила для всех запросов',editSystemPromptAria:'Редактировать системный промпт',crossProviderFallbackTitle:'Спрашивать перед резервом у другого провайдера',crossProviderFallbackWarning:'После ошибки выбранного маршрута появится отдельный вопрос Yes/No перед отправкой запроса, истории, вложений и контекста другому провайдеру. Разрешение действует только для одной отправки.',crossProviderFallbackStorageNotice:'Настройка разрешает только задать вопрос. Само согласие не сохраняется; без подтверждения резервный запрос не отправляется.',exportSettingsProfile:'Скачать профиль настроек',importSettingsProfile:'Импорт профиля',settingsProfilePrivacyNote:'Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.',downloadRecoveryBackup:'Скачать резервную копию истории',projectSettingsAction:'⚙ Настройки проекта',composerPositionLabel:'Положение поля ввода',composerBottom:'Снизу',composerTop:'Сверху, под панелью режимов',cloudCardTitle:'Мой сервер',cloudCardCopy:'',cloudBaseUrl:'URL моего сервера',cloudModel:'Модель моего сервера',cloudApiKey:'Ключ доступа к серверу',cloudConnect:'Проверить и подключить',providerLabel:'Сторонний API',providerSelectPlaceholder:'Выберите стороннего провайдера',customProviderOption:'Свой OpenAI-совместимый API',modelCatalogDefaultStatus:'Встроенный каталог моделей.',refreshAllCatalogs:'Обновить все',providerDocsLinkLabel:'Открыть страницу API-ключа',providerSetupLinkLabel:'Инструкция по подключению',cloudflareAccountLabel:'Cloudflare Account ID (32 шестнадцатеричных символа)',cloudflareAccountPlaceholder:'Account ID из Cloudflare Dashboard',cloudflareAccountHelp:'Адрес соберётся автоматически. Нужен Workers AI Read token; Account ID не секрет.',apiKeyPlaceholder:'Ключ API',pasteProviderKey:'Вставить ключ',pollinationsAuthHelp:'Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.',pollinationsConnect:'Подключить аккаунт Pollinations · PKCE',pollinationsDisconnect:'Завершить сессию Pollinations',testProviderConnection:'Проверить соединение и модель',clearProviderKey:'Удалить ключ',modelNamePlaceholder:'ID модели',
         modelSearchLabel:'Поиск по каталогу моделей',modelPresetLabel:'Быстрый выбор модели · список обновляется из API',
         baseUrlLabel:'Base URL (без /chat/completions)',modelNameLabel:'Модель',systemPromptLabel:'Системный промпт',
         legacySettings:'Дополнительные настройки',settingsAppearanceGroup:'Внешний вид и доступность',settingsBehaviorGroup:'Поведение и инструкции',settingsPrivacyGroup:'Приватность и резервирование',settingsTransferGroup:'Перенос настроек',composerPlaceholder:'Напиши сообщение...',
@@ -2444,7 +2444,7 @@ permalink: /
       en:{
         settingsTitle:'⚙️ Settings',sidebarTitle:'💬 Projects & chats',sidebarMenuOpenAria:'Open navigation',sidebarMenuCloseAria:'Close navigation',chatsTitle:'Chats',newChat:'＋ New chat',clearChat:'🗑 Clear chat',newPersonalChat:'＋ New personal chat',
         memoryLabel:'🧠 Long-term memory',memoryMenuTitle:'🧠 Memory',globalMemoryTitle:'🌐 Global Memory',personalMemoryTitle:'🔒 Personal Memory',memoryPlaceholder:'A fact to remember',exportChats:'Export',importChats:'Import',
-        appearanceTitle:'Appearance',traceTitle:'Research trace',traceDescription:'The plan, researcher draft and critique are shown before the final answer. This is a record of completed stages, not hidden model reasoning.',traceCloseAria:'Close research trace',traceDownloadMarkdown:'Download trace .md',traceDownloadJson:'Download trace .json',traceCopyLocalLink:'Copy local link',traceClose:'Close',traceLocalLinkHelp:'The local link works in this browser where the history is stored. Use the trace file to transfer it to another device.',skipToChat:'Skip to chat content',codingStudioOpenAria:'Open aCodingi',codingStudioLinkDescriptor:'Code',notebookOpenAria:'Open aNoteBooki Notebook',notebookLinkDescriptor:'Notebook',chatMessagesAria:'Chat messages',agentRunChatRefreshAria:'Check AgentRun status',agentRunChatRefreshTitle:'Check status',agentRunChatCancelAria:'Cancel AgentRun',agentRunChatDismissAria:'Hide AgentRun status',agentRunChatTasksAria:'AgentRun task status',agentRunChatEventsAria:'Latest AgentRun events',agentRuntimeTasksAria:'AgentRun tasks',agentRuntimeEventsAria:'AgentRun events',languageRussian:'Russian',languageEnglish:'English',themeLabel:'Theme',motionLabel:'Motion',motionAuto:'Auto',motionReduced:'Reduce',motionOff:'Off',apiKeyLabel:'API key',systemPromptPlaceholder:'Your rules for all requests',editSystemPromptAria:'Edit system prompt',crossProviderFallbackTitle:'Ask before another-provider fallback',crossProviderFallbackWarning:'After the selected route fails, a separate Yes/No prompt appears before the request, history, attachments and project context are sent to another provider. Approval applies to one request only.',crossProviderFallbackStorageNotice:'This setting only enables the prompt. Approval is never saved; without confirmation the alternate request is not sent.',exportSettingsProfile:'Download settings profile',importSettingsProfile:'Import profile',settingsProfilePrivacyNote:'The profile transfers settings but intentionally excludes API keys and tokens. Import does not change secrets already stored.',downloadRecoveryBackup:'Download chat history backup',projectSettingsAction:'⚙ Project settings',composerPositionLabel:'Composer position',composerBottom:'Bottom',composerTop:'Top, below mode controls',cloudCardTitle:'My server',cloudCardCopy:'',cloudBaseUrl:'My server URL',cloudModel:'My server model',cloudApiKey:'Server access key',cloudConnect:'Check and connect',providerLabel:'Third-party API',providerSelectPlaceholder:'Choose a third-party provider',customProviderOption:'Custom OpenAI-compatible API',modelCatalogDefaultStatus:'Built-in model catalog.',refreshAllCatalogs:'Refresh all',providerDocsLinkLabel:'Open API key page',providerSetupLinkLabel:'Setup instructions',cloudflareAccountLabel:'Cloudflare Account ID (32 hexadecimal characters)',cloudflareAccountPlaceholder:'Account ID from Cloudflare Dashboard',cloudflareAccountHelp:'The endpoint is generated automatically. A Workers AI Read token is required. The Account ID is not a secret.',apiKeyPlaceholder:'API key',pasteProviderKey:'Paste key',pollinationsAuthHelp:'Use a Pollinations App Key (pk_) and OAuth PKCE. The temporary sk_ token is stored only in this tab’s sessionStorage.',pollinationsConnect:'Connect Pollinations account · PKCE',pollinationsDisconnect:'End Pollinations session',testProviderConnection:'Test connection and model',clearProviderKey:'Delete key',modelNamePlaceholder:'Model ID',
+        appearanceTitle:'Appearance',traceTitle:'Research trace',traceDescription:'The plan, researcher draft and critique are shown before the final answer. This is a record of completed stages, not hidden model reasoning.',traceCloseAria:'Close research trace',traceDownloadMarkdown:'Download trace .md',traceDownloadJson:'Download trace .json',traceCopyLocalLink:'Copy local link',traceClose:'Close',traceLocalLinkHelp:'The local link works in this browser where the history is stored. Use the trace file to transfer it to another device.',skipToChat:'Skip to chat content',codingStudioOpenAria:'Open aCodingi',codingStudioLinkDescriptor:'Code',notebookOpenAria:'Open aNoteBooki Notebook',notebookLinkDescriptor:'Notebook',chatMessagesAria:'Chat messages',agentRunChatRefreshAria:'Check AgentRun status',agentRunChatRefreshTitle:'Check status',agentRunChatCancelAria:'Cancel AgentRun',agentRunChatDismissAria:'Hide AgentRun status',agentRunChatTasksAria:'AgentRun task status',agentRunChatEventsAria:'Latest AgentRun events',agentRunChatProgressTitle:'Task progress',agentRuntimeTasksAria:'AgentRun tasks',agentRuntimeEventsAria:'AgentRun events',languageRussian:'Russian',languageEnglish:'English',themeLabel:'Theme',motionLabel:'Motion',motionAuto:'Auto',motionReduced:'Reduce',motionOff:'Off',apiKeyLabel:'API key',systemPromptPlaceholder:'Your rules for all requests',editSystemPromptAria:'Edit system prompt',crossProviderFallbackTitle:'Ask before another-provider fallback',crossProviderFallbackWarning:'After the selected route fails, a separate Yes/No prompt appears before the request, history, attachments and project context are sent to another provider. Approval applies to one request only.',crossProviderFallbackStorageNotice:'This setting only enables the prompt. Approval is never saved; without confirmation the alternate request is not sent.',exportSettingsProfile:'Download settings profile',importSettingsProfile:'Import profile',settingsProfilePrivacyNote:'The profile transfers settings but intentionally excludes API keys and tokens. Import does not change secrets already stored.',downloadRecoveryBackup:'Download chat history backup',projectSettingsAction:'⚙ Project settings',composerPositionLabel:'Composer position',composerBottom:'Bottom',composerTop:'Top, below mode controls',cloudCardTitle:'My server',cloudCardCopy:'',cloudBaseUrl:'My server URL',cloudModel:'My server model',cloudApiKey:'Server access key',cloudConnect:'Check and connect',providerLabel:'Third-party API',providerSelectPlaceholder:'Choose a third-party provider',customProviderOption:'Custom OpenAI-compatible API',modelCatalogDefaultStatus:'Built-in model catalog.',refreshAllCatalogs:'Refresh all',providerDocsLinkLabel:'Open API key page',providerSetupLinkLabel:'Setup instructions',cloudflareAccountLabel:'Cloudflare Account ID (32 hexadecimal characters)',cloudflareAccountPlaceholder:'Account ID from Cloudflare Dashboard',cloudflareAccountHelp:'The endpoint is generated automatically. A Workers AI Read token is required. The Account ID is not a secret.',apiKeyPlaceholder:'API key',pasteProviderKey:'Paste key',pollinationsAuthHelp:'Use a Pollinations App Key (pk_) and OAuth PKCE. The temporary sk_ token is stored only in this tab’s sessionStorage.',pollinationsConnect:'Connect Pollinations account · PKCE',pollinationsDisconnect:'End Pollinations session',testProviderConnection:'Test connection and model',clearProviderKey:'Delete key',modelNamePlaceholder:'Model ID',
         modelSearchLabel:'Search model catalog',modelPresetLabel:'Quick model pick · list loads from API',
         baseUrlLabel:'Base URL (without /chat/completions)',modelNameLabel:'Model',systemPromptLabel:'System prompt',
         legacySettings:'Additional settings',settingsAppearanceGroup:'Appearance & accessibility',settingsBehaviorGroup:'Behavior & instructions',settingsPrivacyGroup:'Privacy & fallback',settingsTransferGroup:'Settings transfer',composerPlaceholder:'Write a message...',
@@ -2618,6 +2618,30 @@ permalink: /
         const cache=node.dataset.provider==='alandi'&&node.dataset.cacheStatus
           ? (english?' · cache ':' · кэш ')+node.dataset.cacheStatus:'';
         node.textContent=provider+' · '+model+requested+cache;
+      });
+      const routeFailureLabels={
+        'model-unavailable':english?'model unavailable':'модель недоступна',
+        'authentication-or-permission':english?'authentication/permission':'ошибка авторизации/доступа',
+        'rate-limit-or-quota':english?'rate limit/quota':'лимит или квота',
+        'http-error':english?'HTTP error':'HTTP-ошибка',
+        'network-or-cors':english?'network/CORS':'сеть/CORS',
+        'cancelled':english?'cancelled':'отменено',
+        'consent-denied':english?'alternate route not approved':'резервный маршрут не подтверждён',
+        'unknown':english?'unknown failure':'неизвестная ошибка'
+      };
+      document.querySelectorAll('#chatBox .message-route-attempts').forEach(details=>{
+        const items=[...details.querySelectorAll('li')],summary=details.querySelector('summary');
+        const count=Number(details.dataset.attemptCount)||items.length;
+        if(summary)summary.textContent=english?'Show route attempts ('+count+')':'Показать попытки маршрута ('+count+')';
+        items.forEach(item=>{
+          const data=item.dataset,success=data.success==='true';
+          const outcome=success?(english?'success':'успешно'):(routeFailureLabels[data.failureType]||(english?'failed':'ошибка'));
+          const elapsedValue=Number(data.elapsedMs);
+          const elapsed=data.elapsedMs!==''&&Number.isFinite(elapsedValue)
+            ?' · '+(elapsedValue>=1000?(elapsedValue/1000).toFixed(1)+(english?' s':' с'):Math.round(elapsedValue)+' ms'):'';
+          const status=data.status!==''?' · HTTP '+data.status:'';
+          item.textContent=(data.index||'')+'. '+(data.provider||'')+' · '+(data.model||'')+(data.stage?' · '+data.stage:'')+' · '+outcome+elapsed+status;
+        });
       });
       document.querySelectorAll('#chatBox .research-trace-open').forEach(button=>{
         button.textContent=english?'Open research trace':'Открыть журнал исследования';
@@ -3246,6 +3270,7 @@ permalink: /
           const details=document.createElement('details');
           details.className='message-route-attempts mt-1 text-[10px] text-gray-400';
           const summary=document.createElement('summary');
+          details.dataset.attemptCount=String(routeAttempts.length);
           summary.className='cursor-pointer py-1 underline underline-offset-2';
           summary.textContent=english?'Show route attempts ('+routeAttempts.length+')':'Показать попытки маршрута ('+routeAttempts.length+')';
           const list=document.createElement('ol');
@@ -3255,6 +3280,14 @@ permalink: /
             const attemptProvider=String(attemptRecord.providerLabel||attemptRecord.provider||(english?'Unknown provider':'Неизвестный провайдер'));
             const attemptModel=String(attemptRecord.model||(english?'model not specified':'модель не указана'));
             const attemptStage=String(attemptRecord.stage||'');
+            item.dataset.index=String(index+1);
+            item.dataset.provider=attemptProvider;
+            item.dataset.model=attemptModel;
+            item.dataset.stage=attemptStage;
+            item.dataset.success=String(attemptRecord.success===true);
+            item.dataset.failureType=String(attemptRecord.failureType||'');
+            item.dataset.elapsedMs=Number.isFinite(attemptRecord.elapsedMs)?String(attemptRecord.elapsedMs):'';
+            item.dataset.status=Number.isInteger(attemptRecord.status)?String(attemptRecord.status):'';
             const attemptElapsed=Number.isFinite(attemptRecord.elapsedMs)
               ?' · '+(attemptRecord.elapsedMs>=1000?(attemptRecord.elapsedMs/1000).toFixed(1)+(english?' s':' с'):Math.round(attemptRecord.elapsedMs)+' ms'):'';
             const attemptOutcome=attemptRecord.success===true
@@ -3464,10 +3497,15 @@ permalink: /
     }
     function restoreProjectModalFocus(){
       const opener=projectSettingsOpener;projectSettingsOpener=null;
-      const sidebarOpen=!$('sidebar').classList.contains('-translate-x-full');
-      const visibleOpener=opener&&document.contains(opener)&&(!opener.closest('#sidebar')||sidebarOpen)?opener:null;
+      const isVisible=element=>{
+        if(!element||element.closest('[hidden],.hidden,[inert]')||element.disabled)return false;
+        const style=getComputedStyle(element),rect=element.getBoundingClientRect();
+        return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0
+          &&rect.right>0&&rect.bottom>0&&rect.left<innerWidth&&rect.top<innerHeight;
+      };
+      const visibleOpener=document.contains(opener)&&isVisible(opener)?opener:null;
       const target=visibleOpener||$('appSidebarToggle');
-      if(target&&!target.disabled&&target.getClientRects().length)target.focus({preventScroll:true});
+      if(isVisible(target))target.focus({preventScroll:true});
     }
     function closeProjectSettings(){
       const modal=$('projectSettingsModal');
@@ -5724,19 +5762,21 @@ permalink: /
       renderSkillConfiguration();updateModeUI();showToast(getUiLanguage()==='en'?'Skill profile applied to this chat.':'Профиль навыка применён к этому чату.');
     }
     function renderAgentConfiguration(){
-      const required=['agentTeamSize','agentTeamSizeValue','agentTeamScenario','agentRolePreset','agentTeamCustomScenario','agentCustomRoles','agentRuntimeStrategy','agentCustomFields','agentConfigSummary'];
+      const required=['agentTeamSize','agentTeamSizeValue','agentTeamScenario','agentRolePreset','agentTeamCustomScenario','agentCustomRoles','agentCustomFields','agentConfigSummary'];
       if(required.some(id=>!$(id)))return;
       const chat=getCurrentChat();if(!chat)return;ensureChatFunctionSettings(chat);
       $('agentTeamSize').value=String(chat.agentTeamSize);const roleCount=chat.agentTeamSize,english=getUiLanguage()==='en';$('agentTeamSizeValue').textContent=roleCount+' '+(english?(roleCount===1?'role':'roles'):(roleCount===1?'роль':roleCount>=2&&roleCount<=4?'роли':'ролей'));
       $('agentTeamScenario').value=chat.agentTeamScenario;$('agentRolePreset').value=chat.agentRolePreset;
       $('agentTeamCustomScenario').value=chat.agentTeamCustomScenario;$('agentCustomRoles').value=chat.agentCustomRoles;
-      if([ ...$('agentRuntimeStrategy').options ].some(option=>option.value===chat.agentRuntimeStrategy))$('agentRuntimeStrategy').value=chat.agentRuntimeStrategy;
+      const runtimeStrategy=$('agentRuntimeStrategy');
+      if(runtimeStrategy&&[...runtimeStrategy.options].some(option=>option.value===chat.agentRuntimeStrategy))runtimeStrategy.value=chat.agentRuntimeStrategy;
       renderAgentRuntimeStrategyHelp(chat.agentRuntimeStrategy);
       $('agentCustomFields').classList.toggle('hidden',chat.agentTeamScenario!=='custom'&&chat.agentRolePreset!=='custom');
       $('agentConfigSummary').textContent=getUiLanguage()==='en'?'Blueprint: '+chat.agentTeamSize+' · '+chat.agentTeamScenario+' · '+chat.agentRolePreset+' · Direct by default; research workflow for complex tasks':'Blueprint: '+chat.agentTeamSize+' · '+chat.agentTeamScenario+' · '+chat.agentRolePreset+' · прямой режим по умолчанию; исследовательский workflow для сложных задач';
     }
     function persistAgentConfiguration(){
       const chat=getCurrentChat();if(!chat)return;ensureChatFunctionSettings(chat);
+      if(!['agentTeamSize','agentTeamScenario','agentRolePreset','agentTeamCustomScenario','agentCustomRoles'].every(id=>$(id)))return;
       const updates = {
         agentTeamSize: Math.max(1,Math.min(50,Number($('agentTeamSize').value)||1)),
         agentTeamScenario: $('agentTeamScenario').value,
@@ -5812,7 +5852,7 @@ let agentRuntimeRefreshPromise = null;
           ? 'Coder drafts from text you supply; Reviewer checks that draft; Coordinator returns the result. One model slot, sequential calls, no repository access, tools, shell, filesystem or test execution.'
           : 'Coder готовит черновик по переданному тексту; Reviewer проверяет черновик; Coordinator формирует итог. Один слот модели, последовательные вызовы; без доступа к репозиторию, инструментов, shell, файлов и запуска тестов.'
       };
-      $('agentRuntimeStrategyHelp').textContent=help[strategyId]|| (english?'Select an available strategy.':'Выберите доступную стратегию.');
+      const node=$('agentRuntimeStrategyHelp');if(node)node.textContent=help[strategyId]|| (english?'Select an available strategy.':'Выберите доступную стратегию.');
     }
 
     function setAgentRuntimeStrategy(strategyId) {
@@ -9962,6 +10002,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       await renderMemory();
       await renderSharedMemory();
       updateState(null, currentChatId);
+      if(!$('skillFunctionSettings').classList.contains('hidden'))renderSkillConfiguration();
+      if(!$('agentFunctionSettings').classList.contains('hidden')){
+        renderAgentConfiguration();setAgentRuntimeCopy();
+        renderAgentRuntimeTasks(agentRuntimeLastTasks);
+        renderAgentRunChatTasks(agentRunChatLastTasks);
+        renderAgentRunChatStatus(agentRuntimeActiveRun,agentRuntimeActiveRun?.latestSnapshot);
+      }
+      if(!$('researchFunctionSettings').classList.contains('hidden'))renderResearchConfiguration();
       scheduleStorageHealthCheck();
       window.AlandiProjectStore=Object.freeze({listCodingProjects,createCodingProject,updateCodingProject,openCodingProject,exportCodingProject});
       window.dispatchEvent(new Event('alandi:ready'));
