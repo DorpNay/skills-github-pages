@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import ipaddress
 import io
 import json
 import logging
@@ -49,6 +50,11 @@ try:
     from .rag.evidence_ledger import EvidenceLedgerConflictError
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from rag.evidence_ledger import EvidenceLedgerConflictError
+
+try:
+    from .knowledge.kiwix import KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix
+except ImportError:  # supports "uvicorn app:app" from the gateway directory
+    from knowledge.kiwix import KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix
 
 logger = logging.getLogger("alandi.gateway")
 
@@ -146,6 +152,20 @@ def validate_ollama_base_url(value: str) -> str:
         raise ValueError("OLLAMA_BASE_URL must target the local loopback listener on port 11434")
     return base
 
+def validate_kiwix_base_url(value: str) -> str:
+    """Keep the optional Kiwix reader on this Gateway host; never accept request-supplied URLs."""
+    base = validate_fixed_service_base_url(value, "ALANDI_KIWIX_BASE_URL")
+    parsed = urlsplit(base)
+    try:
+        address = ipaddress.ip_address(parsed.hostname or "")
+    except ValueError:
+        address = None
+    if parsed.scheme != "http" or not (
+        parsed.hostname == "localhost" or (address is not None and address.is_loopback)
+    ):
+        raise ValueError("ALANDI_KIWIX_BASE_URL must target an HTTP loopback listener on this host")
+    return base
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -178,6 +198,10 @@ class Settings:
     searxng_enabled: bool = False
     searxng_base_url: str = ""
     searxng_max_results: int = 5
+    # Optional local kiwix-serve; loopback only and disabled until the operator starts it.
+    kiwix_enabled: bool = False
+    kiwix_base_url: str = ""
+    kiwix_max_results: int = 10
     # Optional local whisper.cpp CLI; no remote ASR provider is contacted.
     audio_transcription_enabled: bool = False
     audio_transcription_binary: str = ""
@@ -320,6 +344,15 @@ class Settings:
             searxng_base_url = validate_fixed_service_base_url(searxng_base_url, "ALANDI_SEARXNG_BASE_URL")
         if searxng_enabled and not searxng_base_url:
             raise ValueError("ALANDI_SEARXNG_ENABLED requires ALANDI_SEARXNG_BASE_URL")
+        kiwix_enabled = bool_env("ALANDI_KIWIX_ENABLED", False)
+        kiwix_base_url = os.getenv("ALANDI_KIWIX_BASE_URL", "").strip()
+        if kiwix_base_url:
+            kiwix_base_url = validate_kiwix_base_url(kiwix_base_url)
+        if kiwix_enabled and not kiwix_base_url:
+            raise ValueError("ALANDI_KIWIX_ENABLED requires ALANDI_KIWIX_BASE_URL")
+        kiwix_max_results = int_env("ALANDI_KIWIX_MAX_RESULTS", 10, 1)
+        if kiwix_max_results > 25:
+            raise ValueError("ALANDI_KIWIX_MAX_RESULTS must be <= 25")
         audio_transcription_enabled = bool_env("ALANDI_AUDIO_TRANSCRIPTION_ENABLED", False)
         audio_transcription_binary = os.getenv("ALANDI_AUDIO_TRANSCRIPTION_BINARY", "").strip()
         audio_transcription_model = os.getenv("ALANDI_AUDIO_TRANSCRIPTION_MODEL", "").strip()
@@ -419,6 +452,9 @@ class Settings:
             searxng_enabled=searxng_enabled,
             searxng_base_url=searxng_base_url,
             searxng_max_results=int_env("ALANDI_SEARXNG_MAX_RESULTS", 5, 1),
+            kiwix_enabled=kiwix_enabled,
+            kiwix_base_url=kiwix_base_url,
+            kiwix_max_results=kiwix_max_results,
             audio_transcription_enabled=audio_transcription_enabled,
             audio_transcription_binary=audio_transcription_binary,
             audio_transcription_model=audio_transcription_model,
@@ -1620,6 +1656,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         authorize(config, authorization)
         return JSONResponse({
             "search": {"searxng": config.searxng_enabled},
+            "knowledge": {"kiwix": config.kiwix_enabled},
             "audio": {
                 "transcription": config.audio_transcription_enabled,
                 "speech": config.audio_speech_enabled,
@@ -2350,6 +2387,61 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                             headers={"Cache-Control": "no-store"})
 
 
+
+
+    @app.post("/v1/knowledge/kiwix/search")
+    async def search_local_knowledge(request: Request,
+                                     authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.kiwix_enabled or not config.kiwix_base_url:
+            raise HTTPException(503, "Local Kiwix search is disabled")
+        body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
+        try:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
+        if not isinstance(payload, dict) or set(payload) - {"pack_id", "query", "limit"}:
+            raise HTTPException(400, "Expected only pack_id, query, and optional limit")
+        pack_id, query = payload.get("pack_id"), payload.get("query")
+        limit = payload.get("limit", config.kiwix_max_results)
+        if not isinstance(pack_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", pack_id):
+            raise HTTPException(400, "pack_id must be a known lowercase knowledge-pack ID")
+        if not isinstance(query, str) or not query.strip() or len(query) > 300 or any(ord(char) < 32 for char in query):
+            raise HTTPException(400, "query must contain 1 to 300 printable characters")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= config.kiwix_max_results:
+            raise HTTPException(400, f"limit must be between 1 and {config.kiwix_max_results}")
+        try:
+            pack = load_knowledge_pack(pack_id)
+        except KeyError:
+            raise HTTPException(404, "The selected knowledge pack is not in the pinned manifest") from None
+        except (OSError, ValueError):
+            logger.warning("Pinned knowledge-pack manifest could not be loaded")
+            raise HTTPException(503, "The pinned knowledge-pack manifest is unavailable") from None
+        try:
+            results = await search_kiwix(
+                request.app.state.client, config.kiwix_base_url,
+                pack_id=pack_id, book_name=pack["book_name"], query=query.strip(), limit=limit,
+            )
+        except KiwixPackUnavailable:
+            raise HTTPException(404, "The selected knowledge pack is not loaded by local kiwix-serve") from None
+        except httpx.TimeoutException:
+            raise HTTPException(504, "Local Kiwix search timed out") from None
+        except (httpx.RequestError, KiwixServiceError):
+            logger.warning("Local Kiwix search failed; response body omitted")
+            raise HTTPException(502, "Local Kiwix search is unavailable or returned an invalid response") from None
+        return JSONResponse({
+            "provider": "kiwix",
+            "query": query.strip(),
+            "pack": {
+                "id": pack_id,
+                "snapshot_date": pack["snapshot_date"],
+                "language_codes": pack["language_codes"],
+                "content_license": pack["content_license"],
+                "source_catalog_url": pack["source_catalog_url"],
+            },
+            "results": results,
+            "count": len(results),
+        }, headers={"Cache-Control": "no-store"})
 
     @app.post("/v1/documents/convert")
     async def convert_document(request: Request, filename: str = Query(min_length=1, max_length=255),

@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from gateway.app import Settings, create_app, validate_kiwix_base_url
+
+API_KEY = "a" * 64
+AUTH = {"Authorization": f"Bearer {API_KEY}"}
+BOOK_NAME = "wikipedia_en_all_nopic_2026-06"
+SEARCH_HTML = f"""<!doctype html><html><body>
+<a href="/{BOOK_NAME}/A/Apple">Apple</a>
+<a href="https://outside.example.test/poison">External result</a>
+<a href="/another_book/A/Apple">Other book</a>
+<a href="/{BOOK_NAME}/B/Orange">Orange</a>
+<a href="/{BOOK_NAME}/A/Apple">Duplicate Apple</a>
+</body></html>"""
+
+
+def settings(**overrides):
+    values = dict(
+        api_key=API_KEY,
+        ollama_base_url="http://127.0.0.1:11434",
+        allowed_models=("qwen3.5:4b",),
+        cors_origins=("https://dorpnay.github.io",),
+        kiwix_enabled=True,
+        kiwix_base_url="http://127.0.0.1:8080",
+        kiwix_max_results=10,
+    )
+    values.update(overrides)
+    return Settings(**values)
+
+
+def test_kiwix_search_requires_auth_and_is_disabled_by_default():
+    def handler(_request):
+        return httpx.Response(404)
+
+    with TestClient(create_app(settings(kiwix_enabled=False, kiwix_base_url=""), transport=httpx.MockTransport(handler))) as client:
+        assert client.post("/v1/knowledge/kiwix/search", json={"pack_id": "wikipedia-en-full", "query": "apple"}).status_code == 401
+        response = client.post(
+            "/v1/knowledge/kiwix/search",
+            headers=AUTH,
+            json={"pack_id": "wikipedia-en-full", "query": "apple"},
+        )
+    assert response.status_code == 503
+
+
+def test_kiwix_search_uses_only_pinned_book_and_returns_attributed_local_locators():
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        if request.url.path == "/search":
+            assert request.url.params["books.name"] == BOOK_NAME
+            assert request.url.params["pattern"] == "apple"
+            assert request.url.params["format"] == "html"
+            return httpx.Response(200, text=SEARCH_HTML, headers={"content-type": "text/html; charset=utf-8"})
+        return httpx.Response(404)
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post(
+            "/v1/knowledge/kiwix/search",
+            headers=AUTH,
+            json={"pack_id": "wikipedia-en-full", "query": "apple", "limit": 5},
+        )
+
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["provider"] == "kiwix"
+    assert payload["pack"]["snapshot_date"] == "2026-06-17"
+    assert "CC BY-SA" in payload["pack"]["content_license"]
+    assert payload["count"] == 2
+    assert payload["results"] == [
+        {"title": "Apple", "article_path": "A/Apple", "source_uri": "kiwix://wikipedia-en-full/A/Apple"},
+        {"title": "Orange", "article_path": "B/Orange", "source_uri": "kiwix://wikipedia-en-full/B/Orange"},
+    ]
+    assert response.headers["cache-control"] == "no-store"
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("base_url", [
+    "https://127.0.0.1:8080",
+    "http://example.com:8080",
+    "http://192.0.2.10:8080",
+    "http://127.0.0.1:8080?next=http://example.com",
+])
+def test_kiwix_base_url_rejects_non_loopback_or_ambiguous_targets(base_url):
+    with pytest.raises(ValueError):
+        validate_kiwix_base_url(base_url)
+
+
+def test_kiwix_base_url_allows_loopback_with_a_root_prefix():
+    assert validate_kiwix_base_url("http://[::1]:8080/kiwix/") == "http://[::1]:8080/kiwix"
+
+
+def test_kiwix_search_rejects_unknown_pack_and_unbounded_request():
+    def handler(_request):
+        raise AssertionError("invalid request must not reach Kiwix")
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        unknown = client.post("/v1/knowledge/kiwix/search", headers=AUTH,
+                              json={"pack_id": "not-in-manifest", "query": "apple"})
+        oversized = client.post("/v1/knowledge/kiwix/search", headers=AUTH,
+                                json={"pack_id": "wikipedia-en-full", "query": "x" * 301})
+        extra = client.post("/v1/knowledge/kiwix/search", headers=AUTH,
+                            json={"pack_id": "wikipedia-en-full", "query": "apple", "base_url": "http://evil"})
+    assert unknown.status_code == 404
+    assert oversized.status_code == 400
+    assert extra.status_code == 400
+
+
+def test_kiwix_search_fails_closed_when_selected_pack_is_not_served():
+    def handler(_request):
+        return httpx.Response(404, text="missing")
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/knowledge/kiwix/search", headers=AUTH,
+                               json={"pack_id": "wikipedia-en-full", "query": "apple"})
+    assert response.status_code == 404
