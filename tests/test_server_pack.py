@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts/server_pack.py"
+SPEC = importlib.util.spec_from_file_location("alandi_server_pack", MODULE_PATH)
+server_pack = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(server_pack)
+
+
+def make_pack(root: Path, sha: str) -> Path:
+    files = {
+        "web/index.html": f'<meta name="alandi-build-revision" content="{sha}">',
+        "gateway/app.py": "from fastapi import FastAPI\n",
+        "gateway/requirements.txt": "fastapi==0.0.0\n",
+        "gateway/.env.example": "ALANDI_API_KEY=replace-with-a-local-secret\n",
+        "gateway/alandi-gateway.service": (
+            "User=alandi\nEnvironmentFile=/etc/alandi-gateway.env\n"
+            "WorkingDirectory=/opt/alandi/skills-github-pages/gateway\n"
+            "ExecStart=/opt/alandi/venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000\n"
+        ),
+        "models/runtime-stack.lock.json": "{}\n",
+        "models/offline-core-pack.manifest.json": "{}\n",
+        "scripts/server_pack.py": "# pack installer\n",
+        "infra/deploy/Caddyfile.example": (
+            "http://127.0.0.1:8080 {\n"
+            "  reverse_proxy 127.0.0.1:8000\n"
+            "  root * /opt/alandi/skills-github-pages/web\n"
+            "}\n"
+        ),
+        "PACK_README_RU.md": "Основная модель скачивается владельцем отдельно.\n",
+        "MANIFEST.txt": "web/index.html\n",
+    }
+    for relative, content in files.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    source = {
+        "schema_version": 1,
+        "source_commit": sha,
+        "primary_model_included": False,
+        "model_weights_included": False,
+        "secrets_included": False,
+        "user_data_included": False,
+    }
+    (root / "SOURCE.json").write_text(json.dumps(source), encoding="utf-8")
+    server_pack.write_checksums(root)
+    return root
+
+
+class ServerPackTests(unittest.TestCase):
+    def test_dry_run_does_not_mutate_install_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            pack = make_pack(base / "pack", "a" * 40)
+            install_root = base / "host"
+            plan = server_pack.install_pack(pack, install_root, apply=False)
+            self.assertIn("current_link", plan)
+            self.assertFalse((install_root / "opt/alandi").exists())
+
+    def test_install_update_and_rollback_use_atomic_release_links(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            host = base / "host"
+            first = make_pack(base / "pack-a", "a" * 40)
+            second = make_pack(base / "pack-b", "b" * 40)
+            server_pack.install_pack(first, host, apply=True)
+            current = host / "opt/alandi/skills-github-pages"
+            previous = host / "opt/alandi/previous-release"
+            self.assertEqual(current.resolve(), host / "opt/alandi/releases" / ("a" * 40))
+            self.assertTrue((host / "etc/alandi-gateway.env").is_file())
+            self.assertTrue((host / "etc/systemd/system/alandi-gateway.service").is_file())
+            (host / "etc/alandi-gateway.env").write_text("ALANDI_API_KEY=keep-existing\n", encoding="utf-8")
+            server_pack.install_pack(second, host, apply=True)
+            self.assertEqual(current.resolve(), host / "opt/alandi/releases" / ("b" * 40))
+            self.assertEqual(previous.resolve(), host / "opt/alandi/releases" / ("a" * 40))
+            self.assertEqual((host / "etc/alandi-gateway.env").read_text(encoding="utf-8"), "ALANDI_API_KEY=keep-existing\n")
+            server_pack.rollback_pack(host, apply=True)
+            self.assertEqual(current.resolve(), host / "opt/alandi/releases" / ("a" * 40))
+            self.assertEqual(previous.resolve(), host / "opt/alandi/releases" / ("b" * 40))
+
+    def test_rejects_secret_env_and_model_weights(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "pack"
+            make_pack(root, "c" * 40)
+            (root / "gateway/.env").write_text("ALANDI_API_KEY=secret\n", encoding="utf-8")
+            with self.assertRaises(server_pack.PackError):
+                server_pack.verify_tree(root)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "pack"
+            make_pack(root, "d" * 40)
+            (root / "models/primary.gguf").write_bytes(b"model")
+            with self.assertRaises(server_pack.PackError):
+                server_pack.verify_tree(root)
+
+    def test_archive_round_trip_is_verified_against_exact_sha(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = make_pack(base / "pack", "e" * 40)
+            archive = base / "release.tar.gz"
+            server_pack.create_archive(root, archive)
+            source = server_pack.verify_archive(archive, "e" * 40)
+            self.assertEqual(source["source_commit"], "e" * 40)
+            with self.assertRaises(server_pack.PackError):
+                server_pack.verify_archive(archive, "f" * 40)
+
+
+if __name__ == "__main__":
+    unittest.main()

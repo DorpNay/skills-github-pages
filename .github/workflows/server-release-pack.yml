@@ -1,0 +1,55 @@
+name: aLandi Server Release Pack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alandi-server-release-pack-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify portable server release pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Enforce immutable workflow actions
+        run: node scripts/check-action-pinning.mjs
+      - name: Build production Tailwind CSS
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund tailwindcss@3.4.17
+          npx tailwindcss -c tailwind.config.cjs -i assets/css/tailwind.input.css -o assets/css/tailwind.generated.css --minify
+          node scripts/verify-tailwind-output.mjs assets/css/tailwind.generated.css
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Verify exact built-site revision
+        run: |
+          test -s ./_site/index.html
+          grep --fixed-strings --quiet "name=\"alandi-build-revision\" content=\"$GITHUB_SHA\"" ./_site/index.html
+      - name: Test server pack build, verification, install and rollback
+        run: python tests/test_server_pack.py
+      - name: Build and seal release archive
+        run: python scripts/server_pack.py build --site-dir ./_site --out-dir ./dist --source-sha "$GITHUB_SHA"
+      - name: Verify archive and external checksums
+        run: |
+          python scripts/server_pack.py verify --archive ./dist/alandi-server-release.tar.gz --expected-sha "$GITHUB_SHA"
+          ( cd dist && sha256sum --check SHA256SUMS )
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alandi-server-release-\${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

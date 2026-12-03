@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""Build, verify, install and roll back a portable aLandi server release pack."""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import pwd
+import grp
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path, PurePosixPath
+from typing import Iterable
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PACK_ROOT_NAME = "alandi-server-release"
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+FORBIDDEN_SUFFIXES = {
+    ".gguf", ".ggml", ".safetensors", ".onnx", ".zim", ".sqlite", ".sqlite3",
+    ".db", ".bin", ".pt", ".pth", ".model", ".weights"
+}
+FORBIDDEN_PARTS = {
+    ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache", ".lighthouseci"
+}
+MODEL_TEXT_SUFFIXES = {
+    ".json", ".jsonl", ".md", ".yaml", ".yml", ".txt", ".toml", ".lock",
+    ".meta4", ".sha256", ".sha"
+}
+SCRIPT_FILES = (
+    "check_deploy_preflight.py",
+    "check_model_runtime_lock.py",
+    "check_offline_core_pack_manifest.py",
+    "diagnose_model_runtime.sh",
+    "download_offline_core_pack.sh",
+    "install_ollama_registry_model.py",
+    "seal_offline_core_artifact.sh",
+    "server_pack.py",
+)
+
+
+class PackError(RuntimeError):
+    pass
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_forbidden(path: Path) -> bool:
+    if any(part in FORBIDDEN_PARTS for part in path.parts):
+        return True
+    if path.name == ".env" or (path.name.startswith(".env.") and path.name != ".env.example"):
+        return True
+    return path.suffix.lower() in FORBIDDEN_SUFFIXES
+
+
+def _copy_tree(source: Path, destination: Path, *, excluded_parts: Iterable[str] = (),
+               allowed_suffixes: set[str] | None = None) -> None:
+    if not source.is_dir():
+        raise PackError(f"Required source directory is missing: {source}")
+    excluded = set(excluded_parts)
+    destination.mkdir(parents=True, exist_ok=True)
+    for path in sorted(source.rglob("*")):
+        relative = path.relative_to(source)
+        if any(part in excluded for part in relative.parts):
+            continue
+        if path.is_symlink():
+            raise PackError(f"Symlink is not allowed in release input: {path}")
+        if path.is_dir():
+            (destination / relative).mkdir(parents=True, exist_ok=True)
+            continue
+        if not path.is_file():
+            continue
+        if _is_forbidden(relative):
+            raise PackError(f"Forbidden runtime payload found: {path}")
+        if allowed_suffixes is not None and path.suffix.lower() not in allowed_suffixes:
+            continue
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target)
+
+
+def _copy_file(source: Path, destination: Path) -> None:
+    if not source.is_file() or source.is_symlink():
+        raise PackError(f"Required release file is missing or unsafe: {source}")
+    if _is_forbidden(source):
+        raise PackError(f"Forbidden release file: {source}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+
+
+def write_checksums(root: Path) -> None:
+    entries = []
+    for path in sorted(root.rglob("*")):
+        if path.is_file() and path.name != "SHA256SUMS":
+            entries.append(f"{sha256_file(path)}  {path.relative_to(root).as_posix()}")
+    if not entries:
+        raise PackError("Refusing to seal an empty release pack")
+    (root / "SHA256SUMS").write_text("\n".join(entries) + "\n", encoding="utf-8")
+
+
+def verify_checksums(root: Path) -> None:
+    checksum_file = root / "SHA256SUMS"
+    if not checksum_file.is_file():
+        raise PackError("SHA256SUMS is missing")
+    expected: dict[str, str] = {}
+    for line in checksum_file.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            raise PackError(f"Invalid checksum entry: {line}")
+        relative = PurePosixPath(parts[1])
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise PackError(f"Unsafe checksum path: {parts[1]}")
+        expected[relative.as_posix()] = parts[0]
+    actual = {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path.name != "SHA256SUMS"
+    }
+    if actual != set(expected):
+        missing = sorted(set(expected) - actual)
+        extra = sorted(actual - set(expected))
+        raise PackError(f"Checksum inventory mismatch; missing={missing}, extra={extra}")
+    for relative, digest in expected.items():
+        path = root.joinpath(*PurePosixPath(relative).parts)
+        if sha256_file(path) != digest:
+            raise PackError(f"SHA-256 mismatch: {relative}")
+
+
+def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
+    if not root.is_dir():
+        raise PackError(f"Release root is not a directory: {root}")
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise PackError(f"Symlink is not allowed in release pack: {path}")
+        if path.is_file() and _is_forbidden(path.relative_to(root)):
+            raise PackError(f"Forbidden file in release pack: {path.relative_to(root)}")
+    required = (
+        "SOURCE.json", "PACK_README_RU.md", "MANIFEST.txt", "SHA256SUMS",
+        "web/index.html", "gateway/app.py", "gateway/requirements.txt",
+        "gateway/.env.example", "gateway/alandi-gateway.service",
+        "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
+        "scripts/server_pack.py", "infra/deploy/Caddyfile.example",
+    )
+    missing = [name for name in required if not (root / name).is_file()]
+    if missing:
+        raise PackError(f"Required release files are missing: {missing}")
+    if any((root / name).exists() for name in ("INTEL.md", "NOW.md", "AGENTS.md", "ALANDI_MASTER_PLAN_RU.md")):
+        raise PackError("Internal project working documents must not ship to the server")
+    source = json.loads((root / "SOURCE.json").read_text(encoding="utf-8"))
+    source_sha = source.get("source_commit", "")
+    if not isinstance(source_sha, str) or not SHA_RE.fullmatch(source_sha):
+        raise PackError("SOURCE.json has no valid 40-character source_commit")
+    if expected_sha and source_sha != expected_sha:
+        raise PackError(f"Source SHA mismatch: expected {expected_sha}, found {source_sha}")
+    if source.get("primary_model_included") is not False or source.get("model_weights_included") is not False:
+        raise PackError("Primary model and all model weights must remain outside the server source pack")
+    if source.get("secrets_included") is not False or source.get("user_data_included") is not False:
+        raise PackError("Secrets and user data must remain outside the server source pack")
+    html = (root / "web/index.html").read_text(encoding="utf-8")
+    marker = f'name="alandi-build-revision" content="{source_sha}"'
+    if marker not in html:
+        raise PackError("Built static site does not carry the exact source commit SHA")
+    env_example = (root / "gateway/.env.example").read_text(encoding="utf-8")
+    if "ALANDI_API_KEY=" not in env_example:
+        raise PackError("Gateway environment example is missing ALANDI_API_KEY")
+    service = (root / "gateway/alandi-gateway.service").read_text(encoding="utf-8")
+    for marker in ("User=alandi", "EnvironmentFile=/etc/alandi-gateway.env",
+                   "WorkingDirectory=/opt/alandi/skills-github-pages/gateway",
+                   "127.0.0.1:8000"):
+        if marker not in service:
+            raise PackError(f"Gateway systemd unit is missing required contract: {marker}")
+    caddy = (root / "infra/deploy/Caddyfile.example").read_text(encoding="utf-8")
+    for marker in ("http://127.0.0.1:8080", "reverse_proxy 127.0.0.1:8000",
+                   "/opt/alandi/skills-github-pages/web"):
+        if marker not in caddy:
+            raise PackError(f"Caddy template is missing required contract: {marker}")
+    verify_checksums(root)
+    return source
+
+
+def _tar_add_path(archive: tarfile.TarFile, path: Path, arcname: str) -> None:
+    info = archive.gettarinfo(str(path), arcname=arcname)
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
+    info.mtime = 0
+    if path.is_dir():
+        info.mode = 0o755
+        archive.addfile(info)
+    else:
+        source_mode = path.stat().st_mode
+        info.mode = 0o755 if source_mode & 0o111 else 0o644
+        with path.open("rb") as stream:
+            archive.addfile(info, stream)
+
+
+def create_archive(root: Path, archive_path: Path) -> None:
+    temporary = archive_path.with_suffix(archive_path.suffix + ".tmp")
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    with temporary.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
+                _tar_add_path(archive, root, PACK_ROOT_NAME)
+                for path in sorted(root.rglob("*")):
+                    relative = path.relative_to(root).as_posix()
+                    _tar_add_path(archive, path, f"{PACK_ROOT_NAME}/{relative}")
+    os.replace(temporary, archive_path)
+
+
+def verify_archive(archive_path: Path, expected_sha: str | None = None) -> dict:
+    if not archive_path.is_file():
+        raise PackError(f"Archive does not exist: {archive_path}")
+    with tempfile.TemporaryDirectory(prefix="alandi-pack-verify-") as temporary:
+        destination = Path(temporary)
+        with tarfile.open(archive_path, "r:gz") as archive:
+            members = archive.getmembers()
+            for member in members:
+                name = PurePosixPath(member.name)
+                if name.is_absolute() or ".." in name.parts or not name.parts:
+                    raise PackError(f"Unsafe archive member: {member.name}")
+                if not (member.isdir() or member.isfile()):
+                    raise PackError(f"Unsupported archive member type: {member.name}")
+            for member in members:
+                target = destination.joinpath(*PurePosixPath(member.name).parts)
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                stream = archive.extractfile(member)
+                if stream is None:
+                    raise PackError(f"Cannot read archive member: {member.name}")
+                with stream, target.open("wb") as output:
+                    shutil.copyfileobj(stream, output)
+        return verify_tree(destination / PACK_ROOT_NAME, expected_sha)
+
+
+def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
+    if not site_dir.is_dir() or not (site_dir / "index.html").is_file():
+        raise PackError("A built Jekyll site is required at --site-dir")
+    _copy_tree(site_dir, stage / "web")
+    _copy_tree(REPO_ROOT / "gateway", stage / "gateway",
+               excluded_parts={".git", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "tests"})
+    _copy_tree(REPO_ROOT / "models", stage / "models", allowed_suffixes=MODEL_TEXT_SUFFIXES)
+    for name in SCRIPT_FILES:
+        _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
+    _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.example", stage / "infra/deploy/Caddyfile.example")
+    for name in ("LICENSE", "README.md"):
+        source = REPO_ROOT / name
+        if source.is_file():
+            _copy_file(source, stage / name)
+
+
+def _write_readme(path: Path, source_sha: str) -> None:
+    text = f"""# aLandi Server Release Pack
+
+Source commit: {source_sha}
+
+Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
+его systemd unit, конфигурационный пример Caddy, runtime manifests и установочные
+скрипты. Пакет не выполняет установку и не меняет сервер при распаковке.
+
+## Что намеренно не включено
+
+- основной checkpoint и любые другие веса моделей;
+- Ollama runtime, Python interpreter и wheel/cache bundle;
+- ZIM/Kiwix архивы и большие офлайн-корпуса;
+- секреты, пользовательские данные, базы SQLite и runtime state;
+- DNS, домен, Cloudflare Tunnel и настройки firewall.
+
+Основную модель владелец загружает отдельно на целевой сервер. Вспомогательные
+runtime assets поставляются отдельным проверяемым пакетом. Это source release,
+а не полностью автономный offline installer.
+
+## Проверка и установка
+
+1. Проверьте внешний SHA-256 командой sha256sum -c SHA256SUMS.
+2. Распакуйте alandi-server-release.tar.gz в отдельный staging-каталог.
+3. Проверьте пакет: python3 scripts/server_pack.py verify --pack-root alandi-server-release.
+4. Сначала выполните dry-run: python3 scripts/server_pack.py install --pack-root alandi-server-release.
+5. Только после проверки ОС, архитектуры, диска, Python/Ollama и резервной копии
+   применяйте установку: sudo python3 scripts/server_pack.py install --pack-root alandi-server-release --apply.
+
+Установка создаёт версионный каталог и атомарную ссылку /opt/alandi/skills-github-pages,
+сохраняет предыдущий release для rollback, создаёт env-файл из примера только если
+его ещё нет и устанавливает systemd unit только если его ещё нет. Она не включает
+и не запускает сервисы, не перезаписывает существующие секреты и не настраивает Caddy.
+
+## Переносимость
+
+Пакет не зависит от GitHub Pages во время работы. Для self-hosted UI используйте
+infra/deploy/Caddyfile.example: Caddy слушает только 127.0.0.1:8080 и проксирует
+Gateway на 127.0.0.1:8000. Для переноса исходного проекта на другой Git host
+клонируйте репозиторий, смените origin и перенесите host state отдельной резервной
+копией; не копируйте секреты в Git.
+"""
+    path.write_text(text, encoding="utf-8")
+
+
+def build_pack(site_dir: Path, out_dir: Path, source_sha: str) -> Path:
+    source_sha = source_sha.lower()
+    if not SHA_RE.fullmatch(source_sha):
+        raise PackError("--source-sha must be a full 40-character commit SHA")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="alandi-server-release-") as temporary:
+        stage = Path(temporary) / PACK_ROOT_NAME
+        stage.mkdir()
+        _copy_release_inputs(stage, site_dir.resolve())
+        source = {
+            "schema_version": 1,
+            "package_kind": "alandi-self-hosted-server-release",
+            "source_repository": "DorpNay/skills-github-pages",
+            "source_branch": "main",
+            "source_commit": source_sha,
+            "built_site_revision": source_sha,
+            "primary_model_included": False,
+            "model_weights_included": False,
+            "offline_knowledge_archives_included": False,
+            "secrets_included": False,
+            "user_data_included": False,
+            "host_mutated": False,
+            "deployment_performed": False,
+        }
+        (stage / "SOURCE.json").write_text(json.dumps(source, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _write_readme(stage / "PACK_README_RU.md", source_sha)
+        manifest = sorted(path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file())
+        (stage / "MANIFEST.txt").write_text("\n".join(manifest) + "\n", encoding="utf-8")
+        write_checksums(stage)
+        verify_tree(stage, source_sha)
+        archive_path = out_dir / "alandi-server-release.tar.gz"
+        create_archive(stage, archive_path)
+        verify_archive(archive_path, source_sha)
+        shutil.copy2(stage / "SOURCE.json", out_dir / "SOURCE.json")
+        shutil.copy2(stage / "PACK_README_RU.md", out_dir / "PACK_README_RU.md")
+    outer = []
+    for name in ("alandi-server-release.tar.gz", "SOURCE.json", "PACK_README_RU.md"):
+        path = out_dir / name
+        outer.append(f"{sha256_file(path)}  {name}")
+    (out_dir / "SHA256SUMS").write_text("\n".join(outer) + "\n", encoding="utf-8")
+    return archive_path
+
+
+def _atomic_symlink(target: Path, link: Path) -> None:
+    link.parent.mkdir(parents=True, exist_ok=True)
+    temporary = link.with_name(f".{link.name}.new")
+    if temporary.is_symlink() or temporary.exists():
+        temporary.unlink()
+    temporary.symlink_to(target, target_is_directory=True)
+    os.replace(temporary, link)
+
+
+def _ensure_service_account() -> None:
+    try:
+        group = grp.getgrnam("alandi")
+    except KeyError:
+        subprocess.run(["groupadd", "--system", "alandi"], check=True)
+        group = grp.getgrnam("alandi")
+    try:
+        user = pwd.getpwnam("alandi")
+    except KeyError:
+        subprocess.run([
+            "useradd", "--system", "--gid", "alandi", "--home-dir", "/var/lib/alandi-gateway",
+            "--create-home", "--shell", "/usr/sbin/nologin", "alandi"
+        ], check=True)
+        user = pwd.getpwnam("alandi")
+    state = Path("/var/lib/alandi-gateway")
+    state.mkdir(parents=True, exist_ok=True)
+    os.chown(state, user.pw_uid, group.gr_gid)
+    os.chmod(state, 0o750)
+
+
+def install_pack(pack_root: Path, root_prefix: Path = Path("/"), apply: bool = False) -> dict:
+    source = verify_tree(pack_root)
+    prefix = root_prefix.resolve()
+    base = prefix / "opt/alandi"
+    releases = base / "releases"
+    release = releases / source["source_commit"]
+    app_link = base / "skills-github-pages"
+    previous_link = base / "previous-release"
+    env_file = prefix / "etc/alandi-gateway.env"
+    service_file = prefix / "etc/systemd/system/alandi-gateway.service"
+    if release.exists():
+        raise PackError(f"Release already exists: {release}")
+    if app_link.exists() and not app_link.is_symlink():
+        raise PackError(f"Refusing to replace a non-symlink app path: {app_link}")
+    if previous_link.exists() and not previous_link.is_symlink():
+        raise PackError(f"Refusing to replace a non-symlink rollback path: {previous_link}")
+    plan = {
+        "release": str(release),
+        "current_link": str(app_link),
+        "previous_link": str(previous_link),
+        "environment_file": str(env_file),
+        "service_file": str(service_file),
+        "will_start_services": False,
+        "will_overwrite_existing_environment": False,
+    }
+    if not apply:
+        print(json.dumps({"mode": "dry-run", **plan}, ensure_ascii=False, indent=2))
+        return plan
+    if prefix == Path("/") and os.geteuid() != 0:
+        raise PackError("Applying a host installation requires root; use sudo")
+    releases.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(pack_root, release, symlinks=False)
+    if app_link.is_symlink():
+        current_target = app_link.resolve()
+        if current_target.exists():
+            _atomic_symlink(current_target, previous_link)
+    _atomic_symlink(release, app_link)
+    env_file.parent.mkdir(parents=True, exist_ok=True)
+    if not env_file.exists():
+        shutil.copy2(release / "gateway/.env.example", env_file)
+        os.chmod(env_file, 0o600)
+    service_file.parent.mkdir(parents=True, exist_ok=True)
+    if not service_file.exists():
+        shutil.copy2(release / "gateway/alandi-gateway.service", service_file)
+        os.chmod(service_file, 0o644)
+    elif service_file.read_bytes() != (release / "gateway/alandi-gateway.service").read_bytes():
+        candidate = service_file.with_name("alandi-gateway.service.alandi-new")
+        if not candidate.exists():
+            shutil.copy2(release / "gateway/alandi-gateway.service", candidate)
+    state = prefix / "var/lib/alandi-gateway"
+    state.mkdir(parents=True, exist_ok=True)
+    if prefix == Path("/"):
+        _ensure_service_account()
+        if shutil.which("systemctl"):
+            subprocess.run(["systemctl", "daemon-reload"], check=True)
+    return plan
+
+
+def rollback_pack(root_prefix: Path = Path("/"), apply: bool = False) -> dict:
+    prefix = root_prefix.resolve()
+    base = prefix / "opt/alandi"
+    app_link = base / "skills-github-pages"
+    previous_link = base / "previous-release"
+    if not app_link.is_symlink() or not previous_link.is_symlink():
+        raise PackError("Rollback requires both current and previous release symlinks")
+    current = app_link.resolve()
+    previous = previous_link.resolve()
+    if not current.is_dir() or not previous.is_dir():
+        raise PackError("Current or previous release directory is missing")
+    verify_tree(previous)
+    plan = {"current": str(current), "rollback_target": str(previous), "restart_required": "systemctl restart alandi-gateway"}
+    if not apply:
+        print(json.dumps({"mode": "dry-run", **plan}, ensure_ascii=False, indent=2))
+        return plan
+    if prefix == Path("/") and os.geteuid() != 0:
+        raise PackError("Applying a rollback requires root; use sudo")
+    _atomic_symlink(previous, app_link)
+    _atomic_symlink(current, previous_link)
+    return plan
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build and operate portable aLandi server release packs")
+    sub = parser.add_subparsers(dest="command", required=True)
+    build = sub.add_parser("build")
+    build.add_argument("--site-dir", type=Path, required=True)
+    build.add_argument("--out-dir", type=Path, required=True)
+    build.add_argument("--source-sha", required=True)
+    verify = sub.add_parser("verify")
+    verify.add_argument("--archive", type=Path)
+    verify.add_argument("--pack-root", type=Path)
+    verify.add_argument("--expected-sha")
+    install = sub.add_parser("install")
+    install.add_argument("--pack-root", type=Path, default=Path("."))
+    install.add_argument("--root-prefix", type=Path, default=Path("/"))
+    install.add_argument("--apply", action="store_true")
+    rollback = sub.add_parser("rollback")
+    rollback.add_argument("--root-prefix", type=Path, default=Path("/"))
+    rollback.add_argument("--apply", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.command == "build":
+            archive = build_pack(args.site_dir, args.out_dir, args.source_sha)
+            print(f"SERVER_PACK_READY={archive} SHA256={sha256_file(archive)}")
+        elif args.command == "verify":
+            if bool(args.archive) == bool(args.pack_root):
+                raise PackError("Provide exactly one of --archive or --pack-root")
+            source = verify_archive(args.archive, args.expected_sha) if args.archive else verify_tree(args.pack_root, args.expected_sha)
+            print(json.dumps({"verified": True, "source": source}, ensure_ascii=False, indent=2))
+        elif args.command == "install":
+            install_pack(args.pack_root.resolve(), args.root_prefix, args.apply)
+        elif args.command == "rollback":
+            rollback_pack(args.root_prefix, args.apply)
+    except (PackError, OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        print(f"SERVER_PACK_ERROR: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
