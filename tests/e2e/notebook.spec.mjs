@@ -195,3 +195,79 @@ test('Notebook asks aServi only with explicitly selected excerpts and persists s
   expect(staleReport.summary.staleEvidenceTurns).toBe(2);
   expect(staleReport.turns.every(x=>x.evidenceCurrent===false)).toBe(true);
 });
+
+
+test('Notebook imports a verified local Kiwix article with archive provenance into local evidence', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_ui_language_v1', 'en');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://api.example.test/v1');
+    localStorage.setItem('ai_api_key_alandi', 'test-local-gateway-key');
+    localStorage.setItem('ai_alandi_cloud_model', 'qwen3.5:4b');
+  });
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization,content-type',
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-max-age': '600'
+  };
+  await page.route('**/v1/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/knowledge/kiwix/packs')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix', enabled: true, rag_enabled: true, availability: 'not_verified',
+        packs: [{ id: 'wikipedia-en-full', title: 'Wikipedia English full', filename: 'wikipedia_en_all_nopic.zim',
+          language_codes: ['eng'], size_bytes: 52690706555, sha256: 'a'.repeat(64), snapshot_date: '2026-06-17',
+          content_license: 'Wikipedia text: CC BY-SA 4.0 and GFDL terms.', source_catalog_url: 'https://library.kiwix.org/catalog/v2/entries?category=wikipedia',
+          availability: 'not_verified' }]
+      }) });
+    }
+    if (path.endsWith('/knowledge/kiwix/search')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix', query: 'Apple', count: 1, pack: { id: 'wikipedia-en-full' },
+        results: [{ title: 'Apple', article_path: 'A/Apple', source_uri: 'kiwix://wikipedia-en-full/A/Apple' }]
+      }) });
+    }
+    if (path.endsWith('/knowledge/kiwix/article')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        provider: 'kiwix',
+        pack: { id: 'wikipedia-en-full', snapshot_date: '2026-06-17', language_codes: ['eng'],
+          content_license: 'Wikipedia text: CC BY-SA 4.0 and GFDL terms.',
+          source_catalog_url: 'https://library.kiwix.org/catalog/v2/entries?category=wikipedia',
+          filename: 'wikipedia_en_all_nopic_2026-06.zim', size_bytes: 52690706555, sha256: 'a'.repeat(64) },
+        article: { title: 'Apple', article_path: 'A/Apple', source_uri: 'https://en.wikipedia.org/wiki/Apple',
+          source_uri_verified: true, text: 'Apple is a fruit and a widely cultivated tree. Apple trees produce edible fruit.',
+          character_count: 78, raw_sha256: 'b'.repeat(64), raw_size_bytes: 2048, raw_content_type: 'text/html',
+          untrusted_content: true, authors: [], item_license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+          truncated: false, indexable: true, indexing_block_reason: null,
+          corpus_license: 'Wikipedia text: CC BY-SA 4.0 and GFDL terms.', snapshot_date: '2026-06-17',
+          source_catalog_url: 'https://library.kiwix.org/catalog/v2/entries?category=wikipedia' }
+      }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: JSON.stringify({ detail: 'Unexpected route' }) });
+  });
+  await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#newNotebookName').fill('Offline knowledge');
+  await page.locator('#createNotebookButton').click();
+  await page.locator('#loadKiwixPacksButton').click();
+  await expect(page.locator('#kiwixPack')).toBeEnabled();
+  await page.locator('#kiwixPack').selectOption('wikipedia-en-full');
+  await page.locator('#kiwixQuery').fill('Apple');
+  await page.locator('#kiwixSearchButton').click();
+  await expect(page.locator('#kiwixResults')).toContainText('Apple');
+  await page.locator('#kiwixResults button').click();
+  await expect(page.locator('#notebookItems')).toContainText('Apple');
+  const saved = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    return (await window.AlandiNotebookStore.listItems(notebook.id)).find(item => item.sourceType === 'kiwix');
+  });
+  expect(saved.sourceUri).toBe('https://en.wikipedia.org/wiki/Apple');
+  expect(saved.sourceRecord.license).toContain('CC BY-SA 4.0');
+  expect(saved.sourceRecord.provenance.source_archive_sha256).toBe('a'.repeat(64));
+  expect(saved.provenance.originalBytesRetained).toBe(false);
+  await page.locator('#sourcePicker input').check();
+  await page.locator('#sourceQuestion').fill('What is Apple?');
+  await page.locator('#askSourcesButton').click();
+  await expect(page.locator('#sourceChatLog')).toContainText('Apple is a fruit');
+});

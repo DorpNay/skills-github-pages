@@ -142,7 +142,10 @@ def test_kiwix_article_fetch_returns_bounded_text_and_verified_wikipedia_canonic
                                json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple"})
 
     assert response.status_code == 200, response.text
-    article = response.json()["article"]
+    payload = response.json()
+    article = payload["article"]
+    assert payload["pack"]["sha256"] == load_knowledge_pack("wikipedia-en-full")["sha256"]
+    assert payload["pack"]["size_bytes"] == load_knowledge_pack("wikipedia-en-full")["size_bytes"]
     assert article["title"] == "Apple"
     assert article["source_uri"] == "https://en.wikipedia.org/wiki/Apple"
     assert article["source_uri_verified"] is True

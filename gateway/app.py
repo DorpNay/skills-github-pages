@@ -2513,6 +2513,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "language_codes": pack["language_codes"],
                 "content_license": pack["content_license"],
                 "source_catalog_url": pack["source_catalog_url"],
+                "filename": pack["filename"],
+                "size_bytes": pack["size_bytes"],
+                "sha256": pack["sha256"],
             },
             "article": article,
         }, headers={"Cache-Control": "no-store"})
