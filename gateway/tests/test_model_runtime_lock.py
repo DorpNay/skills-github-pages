@@ -88,3 +88,19 @@ def test_expired_previous_fallback_is_rejected_while_candidate_is_pending(tmp_pa
     value["previous_verified_artifact"]["expires_on"] = "2020-01-01T00:00:00Z"
     with pytest.raises(ValueError, match="expired"):
         CHECKER.validate_openshell_runtime(value, fixture_root(tmp_path))
+
+
+def test_locked_candidate_version_accepts_semver_and_matches_manifest(tmp_path):
+    root = fixture_root(tmp_path)
+    selected = candidate("PENDING_VERIFICATION")
+    selected["version"] = "0.1.11"
+    selected["artifact_name"] = "openshell-v0.1.11-ubuntu24.04-x86_64"
+    assert CHECKER.validate_openshell_runtime(selected, root) == 220880333
+
+
+def test_locked_candidate_rejects_malformed_version_before_manifest_lookup(tmp_path):
+    root = fixture_root(tmp_path)
+    selected = candidate("PENDING_VERIFICATION")
+    selected["version"] = r"0.1.11\\"
+    with pytest.raises(ValueError, match="OpenShell version invalid"):
+        CHECKER.validate_openshell_runtime(selected, root)
