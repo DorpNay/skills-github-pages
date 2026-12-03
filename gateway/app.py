@@ -52,7 +52,7 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from rag.evidence_ledger import EvidenceLedgerConflictError
 
 try:
-    from .knowledge.kiwix import KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix
+    from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from knowledge.kiwix import KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix
 
@@ -2441,6 +2441,62 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             },
             "results": results,
             "count": len(results),
+        }, headers={"Cache-Control": "no-store"})
+
+
+    @app.post("/v1/knowledge/kiwix/article")
+    async def read_local_knowledge_article(request: Request,
+                                           authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.kiwix_enabled or not config.kiwix_base_url:
+            raise HTTPException(503, "Local Kiwix search is disabled")
+        body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
+        try:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
+        if not isinstance(payload, dict) or set(payload) != {"pack_id", "article_path"}:
+            raise HTTPException(400, "Expected only pack_id and article_path")
+        pack_id, article_path = payload.get("pack_id"), payload.get("article_path")
+        if not isinstance(pack_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", pack_id):
+            raise HTTPException(400, "pack_id must be a known lowercase knowledge-pack ID")
+        if (not isinstance(article_path, str) or not article_path or len(article_path) > 2048
+                or article_path.startswith("/") or "\\" in article_path
+                or any(ord(char) < 32 for char in article_path)
+                or any(part in {"", ".", ".."} for part in article_path.split("/"))):
+            raise HTTPException(400, "article_path must be a safe relative ZIM entry path")
+        try:
+            pack = load_knowledge_pack(pack_id)
+        except KeyError:
+            raise HTTPException(404, "The selected knowledge pack is not in the pinned manifest") from None
+        except (OSError, ValueError):
+            logger.warning("Pinned knowledge-pack manifest could not be loaded")
+            raise HTTPException(503, "The pinned knowledge-pack manifest is unavailable") from None
+        try:
+            article = await fetch_kiwix_article(
+                request.app.state.client, config.kiwix_base_url,
+                pack_id=pack_id, book_name=pack["book_name"], article_path=article_path,
+            )
+        except KiwixArticleUnavailable:
+            raise HTTPException(404, "The selected ZIM article is unavailable") from None
+        except httpx.TimeoutException:
+            raise HTTPException(504, "Local Kiwix article retrieval timed out") from None
+        except (httpx.RequestError, KiwixServiceError):
+            logger.warning("Local Kiwix article retrieval failed; response body omitted")
+            raise HTTPException(502, "Local Kiwix article retrieval is unavailable or invalid") from None
+        article["corpus_license"] = pack["content_license"]
+        article["snapshot_date"] = pack["snapshot_date"]
+        article["source_catalog_url"] = pack["source_catalog_url"]
+        return JSONResponse({
+            "provider": "kiwix",
+            "pack": {
+                "id": pack_id,
+                "snapshot_date": pack["snapshot_date"],
+                "language_codes": pack["language_codes"],
+                "content_license": pack["content_license"],
+                "source_catalog_url": pack["source_catalog_url"],
+            },
+            "article": article,
         }, headers={"Cache-Control": "no-store"})
 
     @app.post("/v1/documents/convert")

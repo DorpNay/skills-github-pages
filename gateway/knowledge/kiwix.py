@@ -137,6 +137,221 @@ def _article_path_from_href(base_url: str, book_name: str, href: str) -> str | N
     return article_path
 
 
+class KiwixArticleUnavailable(KiwixServiceError):
+    """The selected ZIM article is not present in the served archive."""
+
+
+class _ArticleParser(HTMLParser):
+    _IGNORED = {"script", "style", "svg", "nav", "header", "footer", "aside", "form", "button", "noscript"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title_parts: list[str] = []
+        self.body_parts: list[str] = []
+        self.main_parts: list[str] = []
+        self.meta: dict[str, list[str]] = {}
+        self.canonical_url: str | None = None
+        self.license_links: list[str] = []
+        self._title_depth = 0
+        self._body_depth = 0
+        self._main_stack: list[str] = []
+        self._ignored_stack: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        values = {key.lower(): value for key, value in attrs if value is not None}
+        if tag in self._IGNORED:
+            self._ignored_stack.append(tag)
+        if tag == "title":
+            self._title_depth += 1
+        if tag == "body":
+            self._body_depth += 1
+        classes = set((values.get("class") or "").split())
+        if (tag in {"main", "article"} or values.get("id") == "mw-content-text"
+                or "s-prose" in classes or "js-post-body" in classes):
+            self._main_stack.append(tag)
+        if tag == "meta":
+            key = (values.get("property") or values.get("name") or values.get("itemprop") or "").strip().casefold()
+            value = (values.get("content") or "").strip()
+            if key and value:
+                self.meta.setdefault(key, []).append(value[:1000])
+        if tag == "link" and "canonical" in (values.get("rel") or "").casefold().split():
+            href = values.get("href")
+            if href and len(href) <= 4096:
+                self.canonical_url = href
+        if tag == "a" and "license" in (values.get("rel") or "").casefold().split():
+            href = values.get("href")
+            if href and len(href) <= 4096:
+                self.license_links.append(href)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in self._IGNORED and tag in self._ignored_stack:
+            self._ignored_stack.remove(tag)
+        if tag == "title" and self._title_depth:
+            self._title_depth -= 1
+        if tag == "body" and self._body_depth:
+            self._body_depth -= 1
+        if tag in self._main_stack:
+            self._main_stack.remove(tag)
+
+    def handle_data(self, data: str) -> None:
+        if self._ignored_stack:
+            return
+        if self._title_depth:
+            self.title_parts.append(data)
+        if self._main_stack:
+            self.main_parts.append(data)
+        elif self._body_depth:
+            self.body_parts.append(data)
+
+    @staticmethod
+    def _clean(parts: list[str]) -> str:
+        return " ".join(" ".join(parts).split())
+
+    def result(self) -> dict[str, Any]:
+        title = self._clean(self.title_parts) or self._clean(self.meta.get("og:title", []))
+        raw_text = self._clean(self.main_parts) or self._clean(self.body_parts)
+        authors: list[str] = []
+        for key in ("author", "citation_author", "article:author", "dc.creator"):
+            for value in self.meta.get(key, []):
+                normalized = " ".join(value.split())
+                if normalized and normalized not in authors:
+                    authors.append(normalized[:200])
+                if len(authors) >= 12:
+                    break
+        license_url = next((item for item in self.license_links if item.startswith("https://")), None)
+        if license_url is None:
+            for key in ("license", "dcterms.license", "dc.rights"):
+                license_url = next((item for item in self.meta.get(key, []) if item.startswith("https://")), None)
+                if license_url:
+                    break
+        return {
+            "title": title[:300] or "Untitled article",
+            "text": raw_text,
+            "canonical_url": self.canonical_url or next(iter(self.meta.get("og:url", [])), None),
+            "authors": authors,
+            "license_url": license_url,
+        }
+
+
+_PACK_SOURCE_HOSTS = {
+    "wikipedia-en-full": "en.wikipedia.org", "wikipedia-en-mini": "en.wikipedia.org",
+    "wikipedia-ru-full": "ru.wikipedia.org", "wikipedia-ru-mini": "ru.wikipedia.org",
+    "wikipedia-th-mini": "th.wikipedia.org", "wikipedia-th-full-nopic": "th.wikipedia.org",
+    "stackoverflow-en-full": "stackoverflow.com", "stackoverflow-ru": "ru.stackoverflow.com",
+    "unix-linux-stackexchange": "unix.stackexchange.com",
+    "engineering-stackexchange": "engineering.stackexchange.com",
+    "network-engineering-stackexchange": "networkengineering.stackexchange.com",
+    "electronics-stackexchange": "electronics.stackexchange.com",
+    "reverse-engineering-stackexchange": "reverseengineering.stackexchange.com",
+    "software-engineering-stackexchange": "softwareengineering.stackexchange.com",
+    "serverfault-stackexchange": "serverfault.com", "superuser-stackexchange": "superuser.com",
+    "wikisource-en": "en.wikisource.org", "wikisource-ru": "ru.wikisource.org",
+    "wikisource-th": "th.wikisource.org",
+    "gutenberg-ru": "www.gutenberg.org", "gutenberg-multilingual": "www.gutenberg.org",
+    "gutenberg-en-full": "www.gutenberg.org",
+}
+
+
+def _verified_canonical_url(pack_id: str, raw_url: object) -> str | None:
+    if not isinstance(raw_url, str) or len(raw_url) > 4096:
+        return None
+    try:
+        parsed = urlsplit(raw_url)
+        port = parsed.port
+    except ValueError:
+        return None
+    if (
+        parsed.scheme != "https" or parsed.hostname != _PACK_SOURCE_HOSTS.get(pack_id)
+        or parsed.username or parsed.password or port is not None or parsed.query or parsed.fragment
+    ):
+        return None
+    return raw_url
+
+
+async def fetch_kiwix_article(
+    client: httpx.AsyncClient,
+    base_url: str,
+    *,
+    pack_id: str,
+    book_name: str,
+    article_path: str,
+) -> dict[str, Any]:
+    """Fetch bounded raw ZIM content and expose only allowlisted canonical source URLs."""
+    if re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", pack_id) is None:
+        raise ValueError("pack_id is invalid")
+    if not isinstance(book_name, str) or re.fullmatch(r"[A-Za-z0-9._-]{1,255}", book_name) is None:
+        raise ValueError("book_name is invalid")
+    if (
+        not isinstance(article_path, str) or not article_path or len(article_path) > 2048
+        or article_path.startswith("/") or "\\" in article_path
+        or any(ord(char) < 32 for char in article_path)
+        or any(part in {"", ".", ".."} for part in article_path.split("/"))
+    ):
+        raise ValueError("article_path is invalid")
+
+    endpoint = base_url.rstrip("/") + "/raw/" + quote(book_name, safe="") + "/content/" + quote(article_path, safe="/")
+    async with client.stream(
+        "GET", endpoint, headers={"Accept": "text/html, application/xhtml+xml, text/plain"},
+        timeout=8.0, follow_redirects=False,
+    ) as response:
+        if response.status_code in {400, 404}:
+            raise KiwixArticleUnavailable("article is not present")
+        if response.status_code != 200:
+            raise KiwixServiceError(f"local Kiwix returned HTTP {response.status_code}")
+        content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if content_type not in {"text/html", "application/xhtml+xml", "text/plain"}:
+            raise KiwixServiceError("local Kiwix article has an unsupported content type")
+        declared_length = response.headers.get("content-length", "")
+        if declared_length.isdigit() and int(declared_length) > 2_000_000:
+            raise KiwixServiceError("local Kiwix article exceeds its byte limit")
+        body = bytearray()
+        async for chunk in response.aiter_bytes():
+            body.extend(chunk)
+            if len(body) > 2_000_000:
+                raise KiwixServiceError("local Kiwix article exceeds its byte limit")
+
+    if content_type == "text/plain":
+        extracted = {
+            "title": article_path.rsplit("/", 1)[-1],
+            "text": body.decode("utf-8", errors="replace"),
+            "canonical_url": None, "authors": [], "license_url": None,
+        }
+    else:
+        parser = _ArticleParser()
+        try:
+            parser.feed(body.decode("utf-8", errors="replace"))
+            parser.close()
+            extracted = parser.result()
+        except Exception as exc:
+            raise KiwixServiceError("local Kiwix article HTML could not be parsed") from exc
+
+    text_value = extracted["text"]
+    truncated = len(text_value) > 80_000
+    text_value = text_value[:80_000]
+    canonical_url = _verified_canonical_url(pack_id, extracted["canonical_url"])
+    wikipedia_license = pack_id.startswith("wikipedia-")
+    indexable = bool(wikipedia_license and canonical_url and text_value.strip() and not truncated)
+    return {
+        "title": extracted["title"],
+        "article_path": article_path,
+        "source_uri": canonical_url,
+        "source_uri_verified": canonical_url is not None,
+        "text": text_value,
+        "character_count": len(text_value),
+        "raw_sha256": hashlib.sha256(body).hexdigest(),
+        "authors": extracted["authors"] or (["Wikipedia contributors"] if wikipedia_license else []),
+        "item_license_url": extracted["license_url"],
+        "truncated": truncated,
+        "indexable": indexable,
+        "indexing_block_reason": None if indexable else (
+            "item_level_license_and_attribution_not_verified" if not wikipedia_license
+            else "canonical_source_url_missing_or_unverified"
+        ),
+    }
+
+
 async def search_kiwix(
     client: httpx.AsyncClient,
     base_url: str,

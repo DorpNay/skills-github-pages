@@ -119,3 +119,78 @@ def test_kiwix_search_fails_closed_when_selected_pack_is_not_served():
         response = client.post("/v1/knowledge/kiwix/search", headers=AUTH,
                                json={"pack_id": "wikipedia-en-full", "query": "apple"})
     assert response.status_code == 404
+
+
+def test_kiwix_article_fetch_returns_bounded_text_and_verified_wikipedia_canonical_url():
+    html = """<!doctype html><html><head>
+    <title>Apple</title>
+    <link rel="canonical" href="https://en.wikipedia.org/wiki/Apple">
+    </head><body><nav>Navigation should not be indexed</nav>
+    <main><p>Apple is a fruit and a widely cultivated tree.</p></main>
+    <script>secret()</script></body></html>"""
+
+    def handler(request):
+        assert request.url.path == f"/raw/{BOOK_NAME}/content/A/Apple"
+        return httpx.Response(200, text=html, headers={"content-type": "text/html; charset=utf-8"})
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/knowledge/kiwix/article", headers=AUTH,
+                               json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple"})
+
+    assert response.status_code == 200, response.text
+    article = response.json()["article"]
+    assert article["title"] == "Apple"
+    assert article["source_uri"] == "https://en.wikipedia.org/wiki/Apple"
+    assert article["source_uri_verified"] is True
+    assert article["indexable"] is True
+    assert article["authors"] == ["Wikipedia contributors"]
+    assert article["corpus_license"].startswith("Wikipedia text: CC BY-SA 4.0")
+    assert "Apple is a fruit" in article["text"]
+    assert "Navigation should not be indexed" not in article["text"]
+    assert "secret()" not in article["text"]
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_kiwix_article_rejects_path_traversal_without_contacting_local_service():
+    def handler(_request):
+        raise AssertionError("unsafe article path must not reach Kiwix")
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/knowledge/kiwix/article", headers=AUTH,
+                               json={"pack_id": "wikipedia-en-full", "article_path": "../outside"})
+
+    assert response.status_code == 400
+
+
+def test_kiwix_article_keeps_stackexchange_content_non_indexable_until_item_rights_are_verified():
+    html = """<!doctype html><html><head>
+    <title>Example question</title>
+    <link rel="canonical" href="https://stackoverflow.com/questions/1/example">
+    <meta name="author" content="Example author">
+    </head><body><article><p>Example post body.</p></article></body></html>"""
+
+    def handler(request):
+        assert request.url.path == "/raw/stackoverflow.com_en_all_2026-07/content/questions/1/example"
+        return httpx.Response(200, text=html, headers={"content-type": "text/html; charset=utf-8"})
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/knowledge/kiwix/article", headers=AUTH,
+                               json={"pack_id": "stackoverflow-en-full", "article_path": "questions/1/example"})
+
+    assert response.status_code == 200, response.text
+    article = response.json()["article"]
+    assert article["source_uri"] == "https://stackoverflow.com/questions/1/example"
+    assert article["authors"] == ["Example author"]
+    assert article["indexable"] is False
+    assert article["indexing_block_reason"] == "item_level_license_and_attribution_not_verified"
+
+
+def test_kiwix_article_fails_closed_for_unexpected_content_type():
+    def handler(_request):
+        return httpx.Response(200, content=b"%PDF-1.7", headers={"content-type": "application/pdf"})
+
+    with TestClient(create_app(settings(), transport=httpx.MockTransport(handler))) as client:
+        response = client.post("/v1/knowledge/kiwix/article", headers=AUTH,
+                               json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple"})
+
+    assert response.status_code == 502
