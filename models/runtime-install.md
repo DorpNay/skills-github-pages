@@ -1,3 +1,16 @@
+## Current sandbox candidate — v0.1.11 (2026-12-03, staged and verified)
+
+The exact upstream tag commit `2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2` has GitHub signature verification `verified=true`. Acquisition run `47120279695` successfully verified all eight pinned asset byte counts and SHA-256 values, Debian package identity/version/architecture, and tar archive readability.
+
+- Artifact: `openshell-v0.1.11-ubuntu24.04-x86_64`
+- Artifact ID: `15730610292`
+- Bytes: `242778222`
+- GitHub artifact SHA-256: `21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0`
+- Expires: `2026-12-17T13:52:33Z`
+- Install state: `CANDIDATE_NOT_INSTALLED`
+
+The v0.1.11 set includes the package, gateway, sandbox, supervisor, Docker, Podman and VM drivers, and policy prover. This proves temporary artifact integrity and packaging only. It does not prove the owner host supports Docker 28+, rootless Podman 5/cgroups v2 or KVM, and it does not enable shell or start a service. Review NVIDIA Product Security Bulletin 5929 and v0.1.11 release notes; do not infer that every CVE listed for 0.0.x builds is universally fixed by this 0.1.x release. Host preflight and P3.10 acceptance remain open.
+
 ## 0. Download the optional Offline Core support-assets bundle (2026-11-29)
 
 This is a staging bundle of auxiliary model/runtime assets, **not** Offline Core mini-edition and not a full aLandi installer. One successful workflow publishes three checksum-sealed, 90-day GitHub Actions artifacts. From an authenticated owner workstation:

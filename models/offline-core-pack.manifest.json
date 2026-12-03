@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "id": "alandi-offline-core-support-assets",
-  "updated_on": "2026-11-29",
+  "updated_on": "2026-12-03",
   "purpose": "Owner-downloadable auxiliary runtime/model assets for future Offline Core mini-edition; this is not the mini-edition and not a full aLandi installer.",
   "bundle_role": "optional_support_assets_only",
   "is_complete_offline_core": false,
   "is_full_alandi_installer": false,
   "single_archive": false,
-  "estimated_total_payload_bytes": 14154000000,
+  "estimated_total_payload_bytes": 14175897889,
   "target_product_spec": "docs/ALANDI_OFFLINE_CORE_PACK_RU.md",
   "future_core_delivery": "one compact platform-appropriate archive downloaded/exported from Settings",
   "repository_policy": {
@@ -63,7 +63,7 @@
         "Qwen3 embedding 0.6B Q8_0",
         "GLM-OCR Q8_0",
         "Ubuntu 24.04 x86_64 Python caches",
-        "OpenShell v0.1.8 candidate",
+        "OpenShell v0.1.11 candidate (verified staging artifact; not installed)",
         "Bonsai PTQ1_0 candidate"
       ],
       "install_state": "downloaded_candidates_not_installed"
@@ -91,11 +91,28 @@
     "Each package is sealed with SHA256SUMS.",
     "Bootstrap runbook includes local Office-to-PDF preparation and operator-only sandbox acknowledgement; conversion stays disabled by default.",
     "Voice cloning remains an owner-consented local evaluation; samples and profiles never enter Actions or Pages.",
-    "No runtime install or host configuration changes."
+    "No runtime install or host configuration changes.",
+    "OpenShell v0.1.11 is staged and hash-verified as an Actions artifact; it remains uninstalled until owner-host preflight and P3.10 escape/security acceptance pass."
   ],
   "build_triggers": {
     "push_manifest_change": "models/offline-core-pack.manifest.json",
     "after_verified_external_acquisition": "acquire-external-model-cache.yml",
     "manual": "workflow_dispatch"
+  },
+  "latest_verified_acquisitions": {
+    "openshell_runtime": {
+      "workflow_run": 47120279695,
+      "artifact_id": 15730610292,
+      "artifact_name": "openshell-v0.1.11-ubuntu24.04-x86_64",
+      "artifact_bytes": 242778222,
+      "artifact_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
+      "version": "0.1.11",
+      "tag_commit": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
+      "license": "Apache-2.0",
+      "target": "Ubuntu 24.04 x86_64",
+      "install_state": "CANDIDATE_NOT_INSTALLED",
+      "artifact_state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
+      "expires_on": "2026-12-17T13:52:33Z"
+    }
   }
 }

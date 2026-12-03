@@ -223,7 +223,8 @@ def main() -> int:
             digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
             require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
         package_script = (ROOT / "scripts/package_offline_core_artifact.sh").read_text(encoding="utf-8")
-        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script and "sort -V | tail -n1" in package_script, "support pack must select the highest semver manifest and derive its artifact name")
+        require("models/runtime-stack.lock.json" in package_script, "support pack must read the selected OpenShell version from the runtime lock")
+        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script, "support pack must derive its OpenShell artifact name from the locked version")
 
     except ValueError as exc:
         print(f"MODEL RUNTIME INVENTORY FAILED: {exc}")
