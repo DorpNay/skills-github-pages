@@ -2547,7 +2547,10 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         except (httpx.RequestError, KiwixServiceError):
             logger.warning("Local Kiwix article retrieval failed; response body omitted")
             raise HTTPException(502, "Local Kiwix article retrieval is unavailable or invalid") from None
-        if not article["indexable"] or not article["source_uri"]:
+        if (
+            not article["indexable"] or not article["source_uri"]
+            or "CC BY-SA 4.0" not in pack["content_license"]
+        ):
             raise HTTPException(409, "This corpus item is not eligible for indexing until item-level rights and attribution are verified")
         text_value = article["text"]
         if not isinstance(text_value, str) or not text_value.strip():
@@ -2577,7 +2580,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "license": "CC BY-SA 4.0",
                 "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
                 "freshness": "unknown",
-                "attribution": article["authors"] or ["Wikipedia contributors"],
+                "attribution": ["Wikipedia contributors"],
                 "provenance": {
                     "capture_method": "kiwix-serve-raw",
                     "captured_at": captured_at,

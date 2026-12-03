@@ -443,8 +443,12 @@ def build_kiwix_chunks(text: str, *, document_id: str, max_chunk_chars: int = 80
         return []
     if not isinstance(document_id, str) or not document_id or len(document_id) > 160:
         raise ValueError("document_id is invalid")
-    if not 100 <= max_chunk_chars <= 20_000 or not 0 <= overlap_chars < max_chunk_chars:
+    if (
+        isinstance(max_chunk_chars, bool) or not 100 <= max_chunk_chars <= 20_000
+        or isinstance(overlap_chars, bool) or overlap_chars < 0
+    ):
         raise ValueError("chunk limits are invalid")
+    overlap_chars = min(overlap_chars, max_chunk_chars // 10)
     chunks: list[dict[str, Any]] = []
     start = 0
     while start < len(text):

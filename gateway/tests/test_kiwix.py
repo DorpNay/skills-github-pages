@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from gateway.app import Settings, create_app, validate_kiwix_base_url
-from gateway.knowledge.kiwix import _PACK_SOURCE_HOSTS, load_knowledge_pack
+from gateway.knowledge.kiwix import _PACK_SOURCE_HOSTS, build_kiwix_chunks, load_knowledge_pack
 
 API_KEY = "a" * 64
 AUTH = {"Authorization": f"Bearer {API_KEY}"}
@@ -287,3 +287,13 @@ def test_kiwix_index_requires_enabled_rag_store():
                   "scope": "project", "scope_id": "project-a"},
         )
     assert response.status_code == 503
+
+
+def test_kiwix_chunk_builder_clamps_overlap_and_keeps_exact_unicode_offsets():
+    text = ("ภาษาไทย และ Apple fruit information. " * 80) + "終"
+    chunks = build_kiwix_chunks(text, document_id="doc", max_chunk_chars=100)
+    assert len(chunks) > 1
+    for chunk in chunks:
+        assert len(chunk["content"]) <= 100
+        assert chunk["end_offset"] - chunk["start_offset"] == len(chunk["content"])
+        assert text[chunk["start_offset"]:chunk["end_offset"]] == chunk["content"]
