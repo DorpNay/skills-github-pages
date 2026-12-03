@@ -96,7 +96,7 @@ def test_expired_tickets_are_rejected_and_pruned(monkeypatch):
 
 
 def test_registry_rejects_invalid_ttl_and_enforces_capacity():
-    registry = ApprovalRegistry(max_ttl_seconds=30, max_entries=1)
+    registry = ApprovalRegistry(max_entries=1)
     with pytest.raises(ApprovalError, match="TTL"):
         registry.issue_after_human_confirmation(
             action="workspace.write", arguments={}, scope="project:alpha",
