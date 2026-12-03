@@ -8,13 +8,13 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
 OPENSHELL_VERSION="$(python3 - "$SCRIPT_DIR/../models/runtime-stack.lock.json" <<'PY'
 import json
-import re
 import sys
 from pathlib import Path
 
 lock = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 version = lock["acquisition"]["openshell_runtime"]["version"]
-if not isinstance(version, str) or re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+", version) is None:
+parts = version.split(".") if isinstance(version, str) else []
+if len(parts) != 3 or not all(part.isdigit() for part in parts):
     raise SystemExit("OpenShell version in runtime-stack.lock.json is invalid")
 print(version)
 PY
@@ -23,7 +23,7 @@ OPENSHELL_MANIFEST="$SCRIPT_DIR/../infra/sandbox/openshell-v${OPENSHELL_VERSION}
 [[ -f "$OPENSHELL_MANIFEST" ]] || {
   echo "Manifest for lock-selected OpenShell version is missing" >&2; exit 1;
 }
-MANIFEST_VERSION="$(sed -n 's/^version: "\\([^"]*\\)"/\\1/p' "$OPENSHELL_MANIFEST")"
+MANIFEST_VERSION="$(awk -F '"' '/^version: / {print $2; exit}' "$OPENSHELL_MANIFEST")"
 [[ "$MANIFEST_VERSION" == "$OPENSHELL_VERSION" ]] || {
   echo "Selected OpenShell manifest version does not match runtime lock" >&2; exit 1;
 }
