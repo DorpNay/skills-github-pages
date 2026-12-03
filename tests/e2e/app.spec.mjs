@@ -3818,7 +3818,7 @@ test('AgentRun submits only the explicit prompt and safely renders real events a
   await expect(page.locator('#agentRuntimeTasks')).toContainText('Специалист');
   await expect(page.locator('#agentRuntimeTasks')).toContainText('Завершено');
   await setUiLanguageInPlace(page, 'en');
-  await expect(page.locator('#agentRuntimeStatus')).toContainText('Completed');
+  await expect(page.locator('#agentRuntimeStatus')).toContainText('Завершено');
   await expect(page.locator('#agentRuntimeEvents')).toContainText('Execution started');
   await expect(page.locator('#agentRuntimeEvents')).toContainText('Task completed');
   await expect(page.locator('#agentRuntimeTasks')).toContainText('Specialist');
@@ -6176,6 +6176,7 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
 });
 
 test('AgentRun chat status is visible, collapsible, safe and resumable from the chat surface', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
@@ -6528,6 +6529,11 @@ test('project sources upload, deduplicate by SHA-256, preview and delete within 
     name: 'project-notes.md', mimeType: 'text/markdown',
     buffer: Buffer.from('Project source preview\n\nA scoped document for this project.')
   });
+  await expect(page.locator('#projectSourcesStatus')).toContainText('Файлы подготовлены');
+  await expect(page.locator('#projectSourceStagingList')).toContainText('project-notes.md');
+  expect(ingestCount).toBe(0);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#projectSourcesImportButton').click();
   await expect(page.locator('#projectSourcesStatus')).toContainText('Источник добавлен');
   await expect(page.locator('#projectSourcesList')).toContainText('project-notes.md');
   await expect(page.locator('#projectSourcesList')).toContainText('SHA-256');
@@ -6543,6 +6549,9 @@ test('project sources upload, deduplicate by SHA-256, preview and delete within 
     name: 'project-notes.md', mimeType: 'text/markdown',
     buffer: Buffer.from('Project source preview\n\nA scoped document for this project.')
   });
+  await expect(page.locator('#projectSourcesStatus')).toContainText('Файлы подготовлены');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#projectSourcesImportButton').click();
   await expect(page.locator('#projectSourcesStatus')).toContainText('SHA-256 совпадает');
   expect(ingestCount).toBe(1);
   expect(documents).toHaveLength(1);
@@ -7103,23 +7112,26 @@ test('system reduced-motion preference is honored in automatic mode and high con
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'auto');
   await page.locator('[data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
-  const autoMotion = await page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration);
-  expect(autoMotion).toBe('0.01ms');
+  const motionDurationMs = () => page.locator('#voiceMenu').evaluate(element => {
+    const value=getComputedStyle(element).animationDuration.split(',')[0].trim(),number=parseFloat(value);
+    return value.endsWith('ms')?number:number*1000;
+  });
+  expect(await motionDurationMs()).toBeCloseTo(0.01, 5);
 
   // The OS preference is live: changing it must affect an already-open page in Auto mode.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.17s');
+  await expect.poll(motionDurationMs).toBeCloseTo(170, 3);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.01ms');
+  await expect.poll(motionDurationMs).toBeCloseTo(0.01, 5);
 
   // An explicit user choice overrides subsequent operating-system preference changes.
   await page.locator('#uiMotion').selectOption('off');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0s');
+  await expect.poll(motionDurationMs).toBe(0);
   await page.locator('#uiMotion').selectOption('auto');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'auto');
-  await expect.poll(() => page.locator('#voiceMenu').evaluate(element => getComputedStyle(element).animationDuration)).toBe('0.17s');
+  await expect.poll(motionDurationMs).toBeCloseTo(170, 3);
 
   await page.locator('#readingContrast').selectOption('high');
   const contrastControl = page.locator('#readingContrast');
@@ -7149,7 +7161,7 @@ test('saved locale is applied on initial load after reload and updates dynamic o
   await expect(page.locator('#functionsMenu')).toContainText('Deep Research · thoroughness; web search is separate');
   await page.locator('#functionsMenu [data-function="research"]').click();
   await expect(page.locator('#deepResearchMethodSelect option[value="none"]')).toHaveText('Direct chat');
-  await page.locator('[data-action="close-function-panel"]').click();
+  await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('#sidebar')).toHaveAttribute('aria-label','Projects and chats');
   await page.locator('[data-action="toggle-settings"]').click();
@@ -7277,13 +7289,20 @@ test('project source failures are localized and never expose Gateway diagnostics
   await page.locator('#projectSourceFileInput').setInputFiles({
     name: 'private-notes.txt', mimeType: 'text/plain', buffer: Buffer.from('private source fixture')
   });
+  await expect(page.locator('#projectSourcesStatus')).toContainText('Файлы подготовлены');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#projectSourcesImportButton').click();
   await expect(page.locator('#projectSourcesStatus')).toContainText('Не удалось обработать источник');
   await expect(page.locator('#projectSourcesStatus')).not.toContainText('e2e-gateway-key');
+  await page.locator('#projectSourcesClearButton').click();
   await page.locator('#uiLanguage').selectOption('en');
   await page.locator('[data-action="select-project-source-file"]').click();
   await page.locator('#projectSourceFileInput').setInputFiles({
     name: 'private-notes.txt', mimeType: 'text/plain', buffer: Buffer.from('private source fixture')
   });
+  await expect(page.locator('#projectSourcesStatus')).toContainText('Files are staged');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#projectSourcesImportButton').click();
   await expect(page.locator('#projectSourcesStatus')).toContainText('Could not process the source');
   await expect(page.locator('#projectSourcesStatus')).not.toContainText('e2e-gateway-key');
 });

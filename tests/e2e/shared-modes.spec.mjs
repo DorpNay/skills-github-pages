@@ -175,7 +175,7 @@ test('Coding Projects persist in the canonical project store and hand off to the
   await page.locator('#codingProjectCreate button[type="submit"]').click();
   await expect(page.locator('#sharedCodingProjectList')).toContainText('aLandi coding workspace');
   await expect(page.locator('#codingProjectEditInstructions')).toHaveValue('Keep changes scoped to this project. Preserve a reviewable diff.');
-  await expect(page.locator('#activeChatTitle')).toHaveText(originalTitle);
+  await expect(page.locator('#activeChatTitle')).toHaveText('Изолированная coding-среда недоступна');
   const workspaceLink=page.locator('#sharedCodingWorkspaceLink');await expect(workspaceLink).toBeVisible();
   const workspaceUrl=new URL(await workspaceLink.getAttribute('href')),projectId=workspaceUrl.searchParams.get('projectId');expect(projectId).toBeTruthy();
   const stored=await page.evaluate(id=>JSON.parse(localStorage.getItem('ai_projects_v1')).find(item=>item.id===id),projectId);
@@ -292,8 +292,7 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
 });
 
 test('Coding Workspace controls and status copy follow the selected RU/EN locale', async ({ page }) => {
-  await page.goto(APP_PATH);
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     localStorage.setItem('ai_ui_language_v1','en');
     localStorage.setItem('ai_projects_v1',JSON.stringify([{id:'coding-locale-fixture',kind:'coding',name:'English project',instructions:'Use local files only.',codingWorkspace:{schemaVersion:1,rootLabel:'',lastOpenedAt:''}}]));
   });
