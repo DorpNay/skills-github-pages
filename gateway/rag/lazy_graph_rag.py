@@ -177,6 +177,7 @@ class LazyGraphRAG:
             "license": descriptor.get("license", "unknown"),
             "license_url": descriptor.get("license_url"),
             "freshness": descriptor.get("freshness", "unknown"),
+            "attribution": descriptor.get("attribution", []),
             "provenance": descriptor.get("provenance", {}),
             "recorded_at": created_at,
         }
@@ -368,7 +369,7 @@ class LazyGraphRAG:
                 "schema_version", "origin", "storage_mode", "parser_id",
                 "parser_version", "license", "freshness",
             }
-            allowed_source_fields = required_source_fields | {"license_url", "provenance"}
+            allowed_source_fields = required_source_fields | {"license_url", "provenance", "attribution"}
             if (not isinstance(source_record, dict) or
                     not required_source_fields.issubset(source_record) or
                     set(source_record) - allowed_source_fields):
@@ -396,6 +397,16 @@ class LazyGraphRAG:
                         not parsed_license.hostname or parsed_license.username or parsed_license.password or
                         parsed_license.query or parsed_license.fragment):
                     raise ValueError("metadata.source_record.license_url must be a clean HTTPS URL")
+            attribution = source_record.get("attribution", [])
+            if (
+                not isinstance(attribution, list) or len(attribution) > 20
+                or any(
+                    not isinstance(value, str) or not value.strip() or len(value) > 500
+                    or any(ord(char) < 32 for char in value)
+                    for value in attribution
+                )
+            ):
+                raise ValueError("metadata.source_record.attribution must be a list of at most 20 bounded text values")
             provenance = source_record.get("provenance", {})
             allowed_provenance_fields = {"capture_method", "captured_at", "parent_source_id", "source_revision"}
             if not isinstance(provenance, dict) or set(provenance) - allowed_provenance_fields:

@@ -351,6 +351,9 @@ async def fetch_kiwix_article(
         "text": text_value,
         "character_count": len(text_value),
         "raw_sha256": hashlib.sha256(body).hexdigest(),
+        "raw_size_bytes": len(body),
+        "raw_content_type": content_type,
+        "untrusted_content": True,
         "authors": extracted["authors"] or (["Wikipedia contributors"] if wikipedia_license else []),
         "item_license_url": extracted["license_url"],
         "truncated": truncated,
@@ -431,3 +434,35 @@ async def search_kiwix(
         if len(results) >= limit:
             break
     return results
+
+
+def build_kiwix_chunks(text: str, *, document_id: str, max_chunk_chars: int = 8000,
+                       overlap_chars: int = 200) -> list[dict[str, Any]]:
+    """Create deterministic Unicode-code-point chunks with exact, validated source offsets."""
+    if not isinstance(text, str) or not text.strip():
+        return []
+    if not isinstance(document_id, str) or not document_id or len(document_id) > 160:
+        raise ValueError("document_id is invalid")
+    if not 100 <= max_chunk_chars <= 20_000 or not 0 <= overlap_chars < max_chunk_chars:
+        raise ValueError("chunk limits are invalid")
+    chunks: list[dict[str, Any]] = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_chunk_chars, len(text))
+        if end < len(text):
+            boundary = text.rfind(" ", start + max_chunk_chars // 2, end)
+            if boundary > start:
+                end = boundary + 1
+        content = text[start:end]
+        if content.strip():
+            chunk_id = hashlib.sha256(f"{document_id}:{start}:{end}".encode("utf-8")).hexdigest()[:32]
+            chunks.append({
+                "chunk_id": chunk_id,
+                "content": content,
+                "start_offset": start,
+                "end_offset": end,
+            })
+        if end >= len(text):
+            break
+        start = max(start + 1, end - overlap_chars)
+    return chunks

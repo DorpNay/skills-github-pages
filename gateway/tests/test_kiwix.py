@@ -208,3 +208,82 @@ def test_every_pinned_knowledge_pack_has_an_explicit_canonical_host_policy():
     assert {item["id"] for item in manifest["archives"]} == set(_PACK_SOURCE_HOSTS)
     for item in manifest["archives"]:
         assert load_knowledge_pack(item["id"])["book_name"] == item["filename"][:-4]
+
+
+def test_kiwix_index_wikipedia_article_creates_scoped_source_record_and_block_refs(tmp_path):
+    html = """<!doctype html><html><head>
+    <title>Apple</title>
+    <link rel="canonical" href="https://en.wikipedia.org/wiki/Apple">
+    </head><body><div id="mw-content-text"><div><p>Apple is a fruit and a widely cultivated tree with many varieties.</p></div>
+    <div><p>Apple trees are grown across temperate climates and provide edible fruit.</p></div></div></body></html>"""
+
+    def handler(request):
+        assert request.url.path == f"/raw/{BOOK_NAME}/content/A/Apple"
+        return httpx.Response(200, text=html, headers={"content-type": "text/html; charset=utf-8"})
+
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    with TestClient(create_app(config, transport=httpx.MockTransport(handler))) as client:
+        indexed = client.post(
+            "/v1/knowledge/kiwix/index", headers=AUTH,
+            json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple",
+                  "scope": "project", "scope_id": "project-a"},
+        )
+        retrieved = client.post(
+            "/v1/rag/retrieve", headers=AUTH,
+            json={"query": "Apple fruit cultivated varieties", "scope": "project",
+                  "scope_id": "project-a", "top_k": 5},
+        )
+
+    assert indexed.status_code == 200, indexed.text
+    index_payload = indexed.json()
+    assert index_payload["status"] == "indexed"
+    assert index_payload["chunks"] >= 1
+    assert index_payload["source_record"]["attribution"] == ["Wikipedia contributors"]
+    assert index_payload["source_record"]["license"] == "CC BY-SA 4.0"
+    assert index_payload["source_record"]["provenance"]["parent_source_id"] == "wikipedia-en-full"
+    assert retrieved.status_code == 200, retrieved.text
+    chunks = retrieved.json()["chunks"]
+    assert chunks
+    source = chunks[0]["source_record"]
+    block = chunks[0]["block_ref"]
+    assert source["source_uri"] == "https://en.wikipedia.org/wiki/Apple"
+    assert source["attribution"] == ["Wikipedia contributors"]
+    assert source["license"] == "CC BY-SA 4.0"
+    assert block["offset_unit"] == "unicode_code_point"
+    assert block["offset_status"] == "reported_shape_validated"
+    assert block["end_offset"] - block["start_offset"] == len(chunks[0]["content"])
+
+
+def test_kiwix_index_refuses_stackexchange_without_item_level_license_proof(tmp_path):
+    html = """<!doctype html><html><head>
+    <title>Example question</title>
+    <link rel="canonical" href="https://stackoverflow.com/questions/1/example">
+    <meta name="author" content="Example author">
+    </head><body><article><p>Example post body.</p></article></body></html>"""
+
+    def handler(_request):
+        return httpx.Response(200, text=html, headers={"content-type": "text/html; charset=utf-8"})
+
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    with TestClient(create_app(config, transport=httpx.MockTransport(handler))) as client:
+        response = client.post(
+            "/v1/knowledge/kiwix/index", headers=AUTH,
+            json={"pack_id": "stackoverflow-en-full", "article_path": "questions/1/example",
+                  "scope": "project", "scope_id": "project-a"},
+        )
+
+    assert response.status_code == 409
+    assert "item-level rights" in response.text
+
+
+def test_kiwix_index_requires_enabled_rag_store():
+    def handler(_request):
+        raise AssertionError("RAG-disabled request must not contact Kiwix")
+
+    with TestClient(create_app(settings(rag_enabled=False), transport=httpx.MockTransport(handler))) as client:
+        response = client.post(
+            "/v1/knowledge/kiwix/index", headers=AUTH,
+            json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple",
+                  "scope": "project", "scope_id": "project-a"},
+        )
+    assert response.status_code == 503

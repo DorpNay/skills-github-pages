@@ -52,7 +52,7 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from rag.evidence_ledger import EvidenceLedgerConflictError
 
 try:
-    from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
+    from .knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article, build_kiwix_chunks)
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from knowledge.kiwix import (KiwixArticleUnavailable, KiwixPackUnavailable, KiwixServiceError, load_knowledge_pack, search_kiwix, fetch_kiwix_article)
 
@@ -2497,6 +2497,114 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "source_catalog_url": pack["source_catalog_url"],
             },
             "article": article,
+        }, headers={"Cache-Control": "no-store"})
+
+
+    @app.post("/v1/knowledge/kiwix/index")
+    async def index_local_knowledge_article(request: Request,
+                                            authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.kiwix_enabled or not config.kiwix_base_url:
+            raise HTTPException(503, "Local Kiwix search is disabled")
+        store = request.app.state.rag_store
+        if store is None:
+            raise HTTPException(503, "RAG indexing is disabled")
+        body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
+        try:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
+        required = {"pack_id", "article_path", "scope", "scope_id"}
+        if not isinstance(payload, dict) or set(payload) != required:
+            raise HTTPException(400, "Expected only pack_id, article_path, scope, and scope_id")
+        pack_id, article_path = payload.get("pack_id"), payload.get("article_path")
+        scope, scope_id = payload.get("scope"), payload.get("scope_id")
+        if not isinstance(pack_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,79}", pack_id):
+            raise HTTPException(400, "pack_id must be a known lowercase knowledge-pack ID")
+        if (not isinstance(article_path, str) or not article_path or len(article_path) > 2048
+                or article_path.startswith("/") or "\\" in article_path
+                or any(ord(char) < 32 for char in article_path)
+                or any(part in {"", ".", ".."} for part in article_path.split("/"))):
+            raise HTTPException(400, "article_path must be a safe relative ZIM entry path")
+        if not isinstance(scope, str) or not isinstance(scope_id, str):
+            raise HTTPException(400, "scope and scope_id must be strings")
+        try:
+            pack = load_knowledge_pack(pack_id)
+        except KeyError:
+            raise HTTPException(404, "The selected knowledge pack is not in the pinned manifest") from None
+        except (OSError, ValueError):
+            logger.warning("Pinned knowledge-pack manifest could not be loaded")
+            raise HTTPException(503, "The pinned knowledge-pack manifest is unavailable") from None
+        try:
+            article = await fetch_kiwix_article(
+                request.app.state.client, config.kiwix_base_url,
+                pack_id=pack_id, book_name=pack["book_name"], article_path=article_path,
+            )
+        except KiwixArticleUnavailable:
+            raise HTTPException(404, "The selected ZIM article is unavailable") from None
+        except httpx.TimeoutException:
+            raise HTTPException(504, "Local Kiwix article retrieval timed out") from None
+        except (httpx.RequestError, KiwixServiceError):
+            logger.warning("Local Kiwix article retrieval failed; response body omitted")
+            raise HTTPException(502, "Local Kiwix article retrieval is unavailable or invalid") from None
+        if not article["indexable"] or not article["source_uri"]:
+            raise HTTPException(409, "This corpus item is not eligible for indexing until item-level rights and attribution are verified")
+        text_value = article["text"]
+        if not isinstance(text_value, str) or not text_value.strip():
+            raise HTTPException(409, "The selected article contains no extractable text")
+        document_id = "kiwix-" + hashlib.sha256(article["source_uri"].encode("utf-8")).hexdigest()[:40]
+        chunk_limit = max(100, min(config.rag_max_chunk_chars, 8_000))
+        chunks = build_kiwix_chunks(text_value, document_id=document_id, max_chunk_chars=chunk_limit)
+        if not chunks:
+            raise HTTPException(409, "The selected article produced no indexable text chunks")
+        captured_at = datetime.now(timezone.utc).isoformat()
+        metadata = {
+            "original_name": article["title"],
+            "mime_type": article["raw_content_type"],
+            "size_bytes": article["raw_size_bytes"],
+            "sha256": article["raw_sha256"],
+            "parser": "kiwix-raw-html",
+            "character_count": article["character_count"],
+            "source_type": "url",
+            "imported_at": captured_at,
+            "preview": text_value[:1200],
+            "source_record": {
+                "schema_version": 1,
+                "origin": "url",
+                "storage_mode": "index_only",
+                "parser_id": "kiwix-raw-html",
+                "parser_version": "1.0",
+                "license": "CC BY-SA 4.0",
+                "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "freshness": "unknown",
+                "attribution": article["authors"] or ["Wikipedia contributors"],
+                "provenance": {
+                    "capture_method": "kiwix-serve-raw",
+                    "captured_at": captured_at,
+                    "parent_source_id": pack_id,
+                    "source_revision": pack["snapshot_date"],
+                },
+            },
+        }
+        try:
+            inserted = store.ingest_document(
+                document_id, article["source_uri"], chunks,
+                scope=scope, scope_id=scope_id, metadata=metadata,
+            )
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(400, str(exc)) from None
+        except sqlite3.Error:
+            logger.warning("Kiwix article RAG indexing failed")
+            raise HTTPException(503, "RAG index is unavailable") from None
+        return JSONResponse({
+            "status": "indexed",
+            "document_id": document_id,
+            "source_uri": article["source_uri"],
+            "scope": scope,
+            "scope_id": scope_id,
+            "chunks": inserted,
+            "source_record": metadata["source_record"],
+            "block_ref_offset_status": "reported_shape_validated",
         }, headers={"Cache-Control": "no-store"})
 
     @app.post("/v1/documents/convert")

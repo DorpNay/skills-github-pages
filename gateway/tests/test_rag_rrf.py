@@ -151,3 +151,62 @@ def test_retrieval_uses_rrf_without_losing_scope_or_source_metadata(tmp_path) ->
     assert all(isinstance(result["page_number"], int) for result in results)
     assert all("fts5" in result["retrieval_path"] for result in results)
     assert all("concept_graph" in result["retrieval_path"] for result in results)
+
+
+def test_source_record_preserves_bounded_attribution_and_blockref_offsets(tmp_path):
+    rag = LazyGraphRAG(tmp_path / "rag-attribution.sqlite3")
+    rag.initialize()
+    content = "A locally indexed article with source attribution."
+    metadata = {
+        "source_type": "url",
+        "mime_type": "text/html",
+        "size_bytes": 123,
+        "sha256": "a" * 64,
+        "parser": "kiwix-raw-html",
+        "source_record": {
+            "schema_version": 1,
+            "origin": "url",
+            "storage_mode": "index_only",
+            "parser_id": "kiwix-raw-html",
+            "parser_version": "1.0",
+            "license": "CC BY-SA 4.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "freshness": "unknown",
+            "attribution": ["Wikipedia contributors"],
+            "provenance": {
+                "capture_method": "kiwix-serve-raw",
+                "captured_at": "2026-12-03T12:00:00+00:00",
+                "parent_source_id": "wikipedia-en-full",
+                "source_revision": "2026-06-17",
+            },
+        },
+    }
+    rag.ingest_document(
+        "kiwix-doc-a", "https://en.wikipedia.org/wiki/Apple",
+        [{"chunk_id": "kiwix-chunk-a", "content": content,
+          "start_offset": 0, "end_offset": len(content)}],
+        scope="project", scope_id="project-a", metadata=metadata,
+    )
+    result = rag.retrieve("article source attribution", scope="project", scope_id="project-a", top_k=1)[0]
+    assert result["source_record"]["attribution"] == ["Wikipedia contributors"]
+    assert result["source_record"]["license"] == "CC BY-SA 4.0"
+    assert result["block_ref"]["end_offset"] - result["block_ref"]["start_offset"] == len(content)
+    assert result["block_ref"]["offset_status"] == "reported_shape_validated"
+
+
+def test_source_record_rejects_unbounded_attribution_metadata(tmp_path):
+    rag = LazyGraphRAG(tmp_path / "rag-invalid-attribution.sqlite3")
+    rag.initialize()
+    metadata = {
+        "source_record": {
+            "schema_version": 1, "origin": "url", "storage_mode": "index_only",
+            "parser_id": "test", "parser_version": "1", "license": "CC BY-SA 4.0",
+            "freshness": "unknown", "attribution": "not-a-list",
+        }
+    }
+    with pytest.raises(ValueError, match="attribution"):
+        rag.ingest_document(
+            "doc-invalid-attribution", "https://example.test/article",
+            [{"chunk_id": "chunk-1", "content": "A bounded article chunk."}],
+            scope="project", scope_id="project-a", metadata=metadata,
+        )
