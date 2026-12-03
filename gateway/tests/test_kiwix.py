@@ -224,6 +224,7 @@ def test_kiwix_index_wikipedia_article_creates_scoped_source_record_and_block_re
     html = """<!doctype html><html><head>
     <title>Apple</title>
     <link rel="canonical" href="https://en.wikipedia.org/wiki/Apple">
+    <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
     </head><body><div id="mw-content-text"><div><p>Apple is a fruit and a widely cultivated tree with many varieties.</p></div>
     <div><p>Apple trees are grown across temperate climates and provide edible fruit.</p></div></div></body></html>"""
 

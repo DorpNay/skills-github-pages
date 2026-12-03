@@ -234,7 +234,7 @@ class _ArticleParser(HTMLParser):
             href = values.get("href")
             if href and len(href) <= 4096:
                 self.canonical_url = href
-        if tag == "a" and "license" in (values.get("rel") or "").casefold().split():
+        if tag in {"a", "link"} and "license" in (values.get("rel") or "").casefold().split():
             href = values.get("href")
             if href and len(href) <= 4096:
                 self.license_links.append(href)
