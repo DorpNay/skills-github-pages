@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from gateway.app import Settings, create_app, validate_kiwix_base_url
+from gateway.knowledge.kiwix import _PACK_SOURCE_HOSTS, load_knowledge_pack
 
 API_KEY = "a" * 64
 AUTH = {"Authorization": f"Bearer {API_KEY}"}
@@ -194,3 +195,14 @@ def test_kiwix_article_fails_closed_for_unexpected_content_type():
                                json={"pack_id": "wikipedia-en-full", "article_path": "A/Apple"})
 
     assert response.status_code == 502
+
+
+def test_every_pinned_knowledge_pack_has_an_explicit_canonical_host_policy():
+    from pathlib import Path
+    import json
+
+    manifest_path = Path(__file__).resolve().parents[2] / "models" / "offline-knowledge-packs.manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert {item["id"] for item in manifest["archives"]} == set(_PACK_SOURCE_HOSTS)
+    for item in manifest["archives"]:
+        assert load_knowledge_pack(item["id"])["book_name"] == item["filename"][:-4]
