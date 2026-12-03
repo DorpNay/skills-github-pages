@@ -184,7 +184,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     service = (root / "gateway/alandi-gateway.service").read_text(encoding="utf-8")
     for marker in ("User=alandi", "EnvironmentFile=/etc/alandi-gateway.env",
                    "WorkingDirectory=/opt/alandi/skills-github-pages/gateway",
-                   "127.0.0.1:8000"):
+                   "--host 127.0.0.1", "--port 8000"):
         if marker not in service:
             raise PackError(f"Gateway systemd unit is missing required contract: {marker}")
     caddy = (root / "infra/deploy/Caddyfile.example").read_text(encoding="utf-8")
