@@ -258,6 +258,28 @@ test('Notebook imports a verified local Kiwix article with archive provenance in
   await expect(page.locator('#kiwixResults')).toContainText('Apple');
   await page.locator('#kiwixResults button').click();
   await expect(page.locator('#notebookItems')).toContainText('Apple');
+  const rejectedLicense = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    const article = { title: 'Unsafe', text: 'Should not persist', source_uri: 'https://en.wikipedia.org/wiki/Unsafe',
+      source_uri_verified: true, indexable: true, truncated: false, raw_sha256: 'c'.repeat(64),
+      raw_size_bytes: 20, corpus_license: 'Public domain' };
+    const pack = { id: 'wikipedia-en-full', filename: 'wikipedia.zim', size_bytes: 100,
+      sha256: 'd'.repeat(64), content_license: 'Public domain' };
+    try { await window.AlandiNotebookStore.addKiwixArticle(notebook.id, article, pack); return false; }
+    catch { return true; }
+  });
+  expect(rejectedLicense).toBe(true);
+  const rejectedHost = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    const article = { title: 'Unsafe', text: 'Should not persist', source_uri: 'https://outside.example/Unsafe',
+      source_uri_verified: true, indexable: true, truncated: false, raw_sha256: 'e'.repeat(64),
+      raw_size_bytes: 20, corpus_license: 'Wikipedia text: CC BY-SA 4.0 and GFDL terms.' };
+    const pack = { id: 'wikipedia-en-full', filename: 'wikipedia.zim', size_bytes: 100,
+      sha256: 'f'.repeat(64), content_license: 'Wikipedia text: CC BY-SA 4.0 and GFDL terms.' };
+    try { await window.AlandiNotebookStore.addKiwixArticle(notebook.id, article, pack); return false; }
+    catch { return true; }
+  });
+  expect(rejectedHost).toBe(true);
   const saved = await page.evaluate(async () => {
     const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
     return (await window.AlandiNotebookStore.listItems(notebook.id)).find(item => item.sourceType === 'kiwix');

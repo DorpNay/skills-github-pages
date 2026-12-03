@@ -18,13 +18,16 @@ async function addTextFiles(key,files){const notebook=await getNotebook(key);ass
 async function addTextFile(key,fileName,mimeType,byteSize,sha256,content){return(await addTextFiles(key,[{fileName,mimeType,byteSize,sha256,content}]))[0];}
 async function addKiwixArticle(key,article,pack){
  const notebook=await getNotebook(key);assert(notebook,'Блокнот не найден.');
- assert(article&&article.indexable===true&&article.source_uri_verified===true,'Эта статья не прошла проверку источника и лицензии для импорта доказательств.');
+ assert(article&&article.indexable===true&&article.source_uri_verified===true&&article.truncated!==true,'Эта статья не прошла проверку источника и лицензии для импорта доказательств.');
  const title=text(article.title,200),content=String(article.text??''),sourceUri=String(article.source_uri??''),sha256=String(article.raw_sha256??''),byteSize=Number(article.raw_size_bytes);
+ const expectedHost=pack?.id?.startsWith('wikipedia-ru-')?'ru.wikipedia.org':pack?.id?.startsWith('wikipedia-th-')?'th.wikipedia.org':pack?.id?.startsWith('wikipedia-en-')?'en.wikipedia.org':null;
+ const corpusLicense=String(pack?.content_license??'');
+ assert(expectedHost&&corpusLicense.includes('CC BY-SA 4.0')&&article.corpus_license===corpusLicense,'Корпус не прошёл проверку лицензии и языка.');
  assert(title&&content.trim()&&content.length<=80000,'Статья пуста или превышает лимит 80 000 символов.');
  assert(Number.isInteger(byteSize)&&byteSize>0&&byteSize<=2097152,'Исходная статья превышает лимит 2 МБ.');
  assert(/^[a-f0-9]{64}$/.test(sha256),'Некорректный SHA-256 статьи.');
  let url;try{url=new URL(sourceUri);}catch{throw new Error('Некорректный canonical source URI.');}
- assert(url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash,'Разрешён только проверенный HTTPS source URI.');
+ assert(url.protocol==='https:'&&url.hostname===expectedHost&&!url.username&&!url.password&&!url.search&&!url.hash,'Разрешён только проверенный canonical HTTPS source URI соответствующей языковой Википедии.');
  assert(pack&&typeof pack.id==='string'&&/^[a-z0-9][a-z0-9-]{1,79}$/.test(pack.id),'Некорректный ID корпуса.');
  assert(typeof pack.sha256==='string'&&/^[a-f0-9]{64}$/.test(pack.sha256),'У корпуса отсутствует закреплённый SHA-256.');
  assert(Number.isInteger(pack.size_bytes)&&pack.size_bytes>0,'У корпуса отсутствует закреплённый размер.');
