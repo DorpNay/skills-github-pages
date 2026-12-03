@@ -308,17 +308,27 @@
       "expires_on": "2026-12-21T11:39:49Z"
     },
     "openshell_runtime": {
-      "workflow_run": 46426743892,
-      "artifact_id": 15380778128,
-      "artifact_name": "openshell-v0.1.10-ubuntu24.04-x86_64",
-      "artifact_bytes": 220880333,
-      "artifact_sha256": "4634cf177bb8befe586e7d4bf819a1aea96eafcc89d23244bf47cb3590a50dee",
-      "version": "0.1.10",
-      "tag_commit": "152c59d3178039e3fbb4a5595f9fff7216a6be92",
+      "workflow_run": null,
+      "artifact_id": null,
+      "artifact_name": "openshell-v0.1.11-ubuntu24.04-x86_64",
+      "artifact_bytes": 0,
+      "artifact_sha256": null,
+      "version": "0.1.11",
+      "tag_commit": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
       "license": "Apache-2.0",
       "target": "Ubuntu 24.04 x86_64",
       "install_state": "CANDIDATE_NOT_INSTALLED",
-      "expires_on": "2026-12-14T13:16:44Z"
+      "artifact_state": "PENDING_VERIFICATION",
+      "expires_on": null,
+      "previous_verified_artifact": {
+        "workflow_run": 46426743892,
+        "artifact_id": 15380778128,
+        "artifact_name": "openshell-v0.1.10-ubuntu24.04-x86_64",
+        "artifact_bytes": 220880333,
+        "artifact_sha256": "4634cf177bb8befe586e7d4bf819a1aea96eafcc89d23244bf47cb3590a50dee",
+        "version": "0.1.10",
+        "expires_on": "2026-12-14T13:16:44Z"
+      }
     }
   }
 }

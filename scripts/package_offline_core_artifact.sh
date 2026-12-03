@@ -6,16 +6,26 @@ REPO="DorpNay/skills-github-pages"
 if [[ -n "$GITHUB_REPOSITORY" ]]; then REPO="$GITHUB_REPOSITORY"; fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
-OPENSHELL_MANIFESTS=( "$SCRIPT_DIR"/../infra/sandbox/openshell-v*-manifest.yaml )
-if [[ ${#OPENSHELL_MANIFESTS[@]} -lt 1 ]]; then
-  echo "No pinned OpenShell manifest found" >&2
-  exit 1
-fi
-OPENSHELL_MANIFEST="$(printf '%s\n' "${OPENSHELL_MANIFESTS[@]}" | sort -V | tail -n1)"
-OPENSHELL_VERSION="$(sed -n 's/^version: "\([^"]*\)"/\1/p' "$OPENSHELL_MANIFEST")"
-[[ "$OPENSHELL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-  echo "OpenShell manifest version is missing or invalid" >&2
-  exit 1
+OPENSHELL_VERSION="$(python3 - "$SCRIPT_DIR/../models/runtime-stack.lock.json" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+lock = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+version = lock["acquisition"]["openshell_runtime"]["version"]
+if not isinstance(version, str) or re.fullmatch(r"[0-9]+\\.[0-9]+\\.[0-9]+", version) is None:
+    raise SystemExit("OpenShell version in runtime-stack.lock.json is invalid")
+print(version)
+PY
+)"
+OPENSHELL_MANIFEST="$SCRIPT_DIR/../infra/sandbox/openshell-v${OPENSHELL_VERSION}-manifest.yaml"
+[[ -f "$OPENSHELL_MANIFEST" ]] || {
+  echo "Manifest for lock-selected OpenShell version is missing" >&2; exit 1;
+}
+MANIFEST_VERSION="$(sed -n 's/^version: "\\([^"]*\\)"/\\1/p' "$OPENSHELL_MANIFEST")"
+[[ "$MANIFEST_VERSION" == "$OPENSHELL_VERSION" ]] || {
+  echo "Selected OpenShell manifest version does not match runtime lock" >&2; exit 1;
 }
 OPENSHELL_ARTIFACT="openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64"
 if [[ -z "$MODE" || -z "$OUT" ]]; then echo "Usage: $0 runtime|support OUT_DIR" >&2; exit 2; fi

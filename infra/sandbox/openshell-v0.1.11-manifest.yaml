@@ -1,0 +1,64 @@
+schema_version: 1
+name: openshell-sandbox-runtime
+version: "0.1.11"
+status: CANDIDATE_NOT_INSTALLED
+release_date: "2026-12-01"
+source_repository: https://github.com/ai-openshell/openshell
+release_url: https://github.com/ai-openshell/openshell/releases/tag/v0.1.11
+tag: v0.1.11
+tag_commit: 2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2
+tag_commit_signature: GITHUB_VERIFIED
+license: Apache-2.0
+target_platform:
+  os: Ubuntu 24.04
+  architecture: x86_64
+  note: "Staging target only; actual owner host OS, architecture and kernel have not been inspected."
+artifact_policy:
+  destination: GitHub Actions artifact
+  retention_days: 14
+  git_tracked_binaries: false
+  install_before_host_preflight: false
+requirements:
+  one_of: [Docker, Podman, host_virtualization]
+  notes:
+    - "The v0.1.11 release commit is GitHub-verified; asset size and SHA-256 values are pinned to the release API metadata."
+    - "Docker requires Docker Engine 28.0 or later; Podman requires Linux, Podman 5.x, cgroups v2 and an active rootless Podman user socket."
+    - "MicroVM requires host virtualization: KVM on Linux. This candidate is pinned for Ubuntu 24.04 x86_64 only."
+    - "Docker, Podman and VM compute drivers are separate release binaries; all three are included beside gateway, supervisor, sandbox and policy prover."
+    - "v0.1.11 clients verify sandbox SSH host keys on every connection. Do not disable verification or reuse pre-upgrade SSH configuration."
+    - "v0.1.11 fixes a sandbox egress EIO regression on kernels older than 6.4; target kernel and runtime still require verification."
+    - "Network egress defaults to deny. L7 REST enforcement defaults to audit; execution policies must explicitly choose enforce and narrow endpoint, binary, method and path grants."
+    - "Kubernetes has separate user-namespace, resource and read-only-root-fs migration considerations and is not included in this Ubuntu Linux staging profile."
+    - "OpenShell is not installed or enabled by this manifest. Verify host kernel, cgroups, rootless runtime, filesystem/network policy, resource limits, host-key behavior and escape tests first."
+    - "No private project files, prompts, credentials or user data are included in this staging artifact."
+upstream_security_updates:
+  - "v0.1.11 adds mandatory sandbox SSH host-key verification for CLI, TUI and generated SSH config clients."
+  - "v0.1.11 fixes egress EIO on kernels older than 6.4, including RHEL 9-class kernels."
+  - "v0.1.11 removes SSH session tokens from OpenSSH process arguments."
+  - "v0.1.11 separates Docker, Podman and VM compute-driver binaries and tightens managed-workspace SSH NetworkPolicy behavior."
+  - "NVIDIA Product Security Bulletin 5929 (2026-11-17) lists CVEs against specified 0.0.x builds; it does not provide a complete CVE-by-CVE matrix for every 0.1.x build."
+assets:
+  - name: openshell_0.1.11-1_amd64.deb
+    bytes: 98063222
+    sha256: 523f1dc8b7fce84fc7da5cfe868728eb95273b392168aa907fb85ec0bfe84825
+  - name: openshell-gateway-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 46043754
+    sha256: c8b298875cbcdaaf35227e081194db21ad65944e5da2814f31c1583d563a9b2a
+  - name: openshell-sandbox-x86_64-unknown-linux-musl.tar.gz
+    bytes: 4822977
+    sha256: 74205a8435b64313ccb9aae22822d2536763f6d4ff894a712c40a3c79e915279
+  - name: openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 24818826
+    sha256: ae7942129355c73c1f6e7bc3dd6703c46ebe3e87b833e4a8d631a4fbb00da207
+  - name: openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 40729828
+    sha256: 397a9b6dacec67be66b4397017e4d7eed71f3e6e5887be3cc7635d49b3b6e28d
+  - name: openshell-driver-docker-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 7587998
+    sha256: 41b1c9097b5010d5936858514244eb094109e8bf2f14bb32531b4cbbe2168ba0
+  - name: openshell-driver-podman-x86_64-unknown-linux-gnu.tar.gz
+    bytes: 6124790
+    sha256: a03a30fff93c214bd032d9f198c9b2da508ceb3930867121bbf9b8a22e25ea87
+  - name: openshell-prover-x86_64-unknown-linux-musl.tar.gz
+    bytes: 14579673
+    sha256: 2cb8603c1a59802a6cf5a03ba9605cb2f784a5c3461b31549d90c9ba090bd54c

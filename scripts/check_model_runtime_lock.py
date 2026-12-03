@@ -54,6 +54,78 @@ def artifact(record: dict[str, Any], label: str, *, inner_hash: bool = False) ->
     return record["size_bytes"]
 
 
+
+OPEN_SHELL_ASSETS = {
+    "openshell_0.1.11-1_amd64.deb",
+    "openshell-gateway-x86_64-unknown-linux-gnu.tar.gz",
+    "openshell-sandbox-x86_64-unknown-linux-musl.tar.gz",
+    "openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz",
+    "openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz",
+    "openshell-driver-docker-x86_64-unknown-linux-gnu.tar.gz",
+    "openshell-driver-podman-x86_64-unknown-linux-gnu.tar.gz",
+    "openshell-prover-x86_64-unknown-linux-musl.tar.gz",
+}
+
+
+def validate_openshell_runtime(openshell: dict[str, Any], root: Path = ROOT) -> int:
+    """Validate the selected OpenShell manifest and staging state without installing it."""
+    require(isinstance(openshell, dict), "openshell_runtime metadata missing")
+    require(openshell.get("install_state") == "CANDIDATE_NOT_INSTALLED", "OpenShell must remain candidate/not installed")
+    require(openshell.get("target") == "Ubuntu 24.04 x86_64", "OpenShell target mismatch")
+    version = openshell.get("version")
+    require(isinstance(version, str) and re.fullmatch(r"\\d+\\.\\d+\\.\\d+", version), "OpenShell version invalid")
+    tag_commit = openshell.get("tag_commit")
+    require(isinstance(tag_commit, str) and re.fullmatch(r"[0-9a-f]{40}", tag_commit), "OpenShell tag commit invalid")
+    require(openshell.get("artifact_name") == f"openshell-v{version}-ubuntu24.04-x86_64", "OpenShell artifact name/version mismatch")
+    try:
+        import yaml
+        manifest_path = root / "infra" / "sandbox" / f"openshell-v{version}-manifest.yaml"
+        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        fail(f"OpenShell manifest cannot be parsed ({type(exc).__name__})")
+    require(isinstance(manifest, dict), "OpenShell manifest top-level mapping required")
+    require(manifest.get("version") == version and manifest.get("tag") == f"v{version}", "OpenShell manifest filename/version mismatch")
+    require(manifest.get("tag_commit") == tag_commit, "OpenShell runtime lock commit differs from manifest")
+    require(manifest.get("tag_commit_signature") == "GITHUB_VERIFIED", "OpenShell tag signature has not been verified")
+    require(manifest.get("status") == "CANDIDATE_NOT_INSTALLED", "OpenShell manifest must remain candidate/not installed")
+    require(manifest.get("license") == "Apache-2.0", "OpenShell license mismatch")
+    require(manifest.get("target_platform", {}).get("os") == "Ubuntu 24.04", "OpenShell manifest OS mismatch")
+    require(manifest.get("target_platform", {}).get("architecture") == "x86_64", "OpenShell manifest architecture mismatch")
+    require(manifest.get("artifact_policy", {}).get("install_before_host_preflight") is False, "OpenShell install must wait for host preflight")
+    listed = manifest.get("assets")
+    require(isinstance(listed, list) and len(listed) == len(OPEN_SHELL_ASSETS), "OpenShell asset list incomplete")
+    names = [item.get("name") for item in listed if isinstance(item, dict)]
+    require(len(names) == len(listed) and set(names) == OPEN_SHELL_ASSETS, "OpenShell manifest asset set mismatch")
+    for index, item in enumerate(listed):
+        digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
+        require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
+
+    if openshell.get("artifact_state") == "PENDING_VERIFICATION":
+        require(openshell.get("workflow_run") is None and openshell.get("artifact_id") is None, "pending OpenShell artifact must not claim a run or ID")
+        require(openshell.get("artifact_bytes") == 0 and openshell.get("artifact_sha256") is None, "pending OpenShell artifact must not claim verified bytes or digest")
+        require(openshell.get("expires_on") is None, "pending OpenShell artifact must not claim an expiry")
+        previous = openshell.get("previous_verified_artifact")
+        require(isinstance(previous, dict), "pending OpenShell refresh must preserve the prior verified fallback")
+        previous_version = previous.get("version")
+        require(isinstance(previous_version, str) and re.fullmatch(r"\\d+\\.\\d+\\.\\d+", previous_version), "fallback OpenShell version invalid")
+        require(tuple(map(int, previous_version.split("."))) < tuple(map(int, version.split("."))), "OpenShell fallback must be older than the selected candidate")
+        require(previous.get("artifact_name") == f"openshell-v{previous_version}-ubuntu24.04-x86_64", "fallback OpenShell artifact name mismatch")
+        require(isinstance(previous.get("workflow_run"), int) and previous["workflow_run"] > 0, "fallback OpenShell workflow run missing")
+        require(isinstance(previous.get("artifact_id"), int) and previous["artifact_id"] > 0, "fallback OpenShell artifact ID missing")
+        require(isinstance(previous.get("artifact_bytes"), int) and previous["artifact_bytes"] > 0, "fallback OpenShell artifact size invalid")
+        digest(previous.get("artifact_sha256"), "fallback OpenShell artifact SHA-256")
+        expiry(previous.get("expires_on"), "fallback OpenShell artifact")
+        return previous["artifact_bytes"]
+
+    require(openshell.get("artifact_state") == "VERIFIED_DOWNLOADED_NOT_INSTALLED", "OpenShell artifact state invalid")
+    require(isinstance(openshell.get("workflow_run"), int) and openshell["workflow_run"] > 0, "OpenShell workflow run missing")
+    require(isinstance(openshell.get("artifact_id"), int) and openshell["artifact_id"] > 0, "OpenShell artifact ID missing")
+    require(isinstance(openshell.get("artifact_bytes"), int) and openshell["artifact_bytes"] > 0, "OpenShell artifact size invalid")
+    digest(openshell.get("artifact_sha256"), "OpenShell artifact SHA-256")
+    expiry(openshell.get("expires_on"), "OpenShell artifact")
+    return openshell["artifact_bytes"]
+
+
 def main() -> int:
     try:
         lock = read_json(ROOT / "models/runtime-stack.lock.json")
@@ -109,16 +181,12 @@ def main() -> int:
         expiry(bonsai.get("expires_on"), "bonsai_helper")
 
         openshell = acquisition.get("openshell_runtime")
-        require(isinstance(openshell, dict), "openshell_runtime metadata missing")
-        require(openshell.get("install_state") == "CANDIDATE_NOT_INSTALLED", "OpenShell must remain candidate/not installed")
-        require(openshell.get("target") == "Ubuntu 24.04 x86_64", "OpenShell target mismatch")
-        digest(openshell.get("artifact_sha256"), "openshell_runtime.archive_sha256")
-        require(isinstance(openshell.get("artifact_id"), int) and openshell["artifact_id"] not in seen_ids, "OpenShell artifact ID invalid/duplicate")
-        seen_ids.add(openshell["artifact_id"])
-        require(isinstance(openshell.get("artifact_bytes"), int) and openshell["artifact_bytes"] > 0, "OpenShell artifact size invalid")
-        expiry(openshell.get("expires_on"), "openshell_runtime")
+        openshell_bytes = validate_openshell_runtime(openshell, ROOT)
+        if openshell.get("artifact_state") == "VERIFIED_DOWNLOADED_NOT_INSTALLED":
+            require(openshell["artifact_id"] not in seen_ids, "duplicate Actions artifact ID")
+            seen_ids.add(openshell["artifact_id"])
 
-        expected_total = external["artifact_bytes"] + ollama_bytes + python_bytes + bonsai["artifact_bytes"] + openshell["artifact_bytes"]
+        expected_total = external["artifact_bytes"] + ollama_bytes + python_bytes + bonsai["artifact_bytes"] + openshell_bytes
         require(acquisition.get("total_all_artifact_bytes") == expected_total, "total_all_artifact_bytes mismatch")
 
         bonsai_manifest = read_json(ROOT / "models/manifest-prismml-bonsai.json")

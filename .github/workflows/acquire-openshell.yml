@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/acquire-openshell.yml"
-      - "infra/sandbox/openshell-v0.1.10-manifest.yaml"
+      - "infra/sandbox/openshell-v0.1.11-manifest.yaml"
   workflow_dispatch:
     inputs:
       release:
@@ -13,8 +13,8 @@ on:
         required: true
         type: choice
         options:
-          - v0.1.10
-        default: v0.1.10
+          - v0.1.11
+        default: v0.1.11
 
 permissions:
   contents: read
@@ -33,41 +33,57 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Verify upstream tag identity and signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ inputs.release || 'v0.1.11' }}"
+          test "$version" = "v0.1.11"
+          expected_commit="2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2"
+          actual_commit="$(gh api "repos/ai-openshell/openshell/git/ref/tags/$version" --jq '.object.sha')"
+          test "$actual_commit" = "$expected_commit"
+          verified="$(gh api "repos/ai-openshell/openshell/commits/$expected_commit" --jq '.commit.verification.verified')"
+          test "$verified" = "true"
       - name: Download pinned release assets and verify SHA-256
         shell: bash
         run: |
           set -euo pipefail
-          version="${{ inputs.release || 'v0.1.10' }}"
+          version="${{ inputs.release || 'v0.1.11' }}"
           base="https://github.com/ai-openshell/openshell/releases/download/${version}"
           out="dist/openshell-${version}-ubuntu24.04-x86_64"
           mkdir -p "$out"
           download_verify() {
             local name="$1" digest="$2" bytes="$3"
-            curl --fail --location --silent --show-error --retry 3 "$base/$name" -o "$out/$name"
+            curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --silent --show-error --retry 3 "$base/$name" -o "$out/$name"
             local actual_bytes
             actual_bytes="$(stat -c '%s' "$out/$name")"
             test "$actual_bytes" = "$bytes"
-            printf '%s  %s\n' "$digest" "$out/$name" | sha256sum --check --status
-            printf '%s  %s\n' "$digest" "$name" >> "$out/SHA256SUMS"
+            printf '%s  %s\\n' "$digest" "$out/$name" | sha256sum --check --status
+            printf '%s  %s\\n' "$digest" "$name" >> "$out/SHA256SUMS"
           }
-          download_verify openshell_0.1.10-1_amd64.deb a0aac37b56683ba249cb281fcc99edbedc847381e1ae607e0d49b5cb7415a2db 89075128
-          download_verify openshell-gateway-x86_64-unknown-linux-gnu.tar.gz 2d609a3fa586aacdd29834f66379bb6ec565549a6dc572285115d2c129d078ac 49444270
-          download_verify openshell-sandbox-x86_64-unknown-linux-musl.tar.gz 4ee38fbf38a9d3f383f958f868f1eefabb31f1e095d4e08f44a1394ab0a0b95c 4742247
-          download_verify openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz d7aa20027d37ec828969fc9179082aa99578ba270d617116ac348c008c7a6ef6 23404748
-          download_verify openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz 0518338eb001ea8592c2700d657a2bdd73b2849e9f1ef63ca211b2e205585e67 39635123
-          download_verify openshell-prover-x86_64-unknown-linux-musl.tar.gz b69e516579de506dc1613af142feac28f41071ed293b137cdaf1ab62180c9bc1 14574059
-          dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Package Version Architecture
-          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Package)" = "openshell"
-          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Version)" = "0.1.10-1"
-          test "$(dpkg-deb -f "$out/openshell_0.1.10-1_amd64.deb" Architecture)" = "amd64"
+          download_verify openshell_0.1.11-1_amd64.deb 523f1dc8b7fce84fc7da5cfe868728eb95273b392168aa907fb85ec0bfe84825 98063222
+          download_verify openshell-gateway-x86_64-unknown-linux-gnu.tar.gz c8b298875cbcdaaf35227e081194db21ad65944e5da2814f31c1583d563a9b2a 46043754
+          download_verify openshell-sandbox-x86_64-unknown-linux-musl.tar.gz 74205a8435b64313ccb9aae22822d2536763f6d4ff894a712c40a3c79e915279 4822977
+          download_verify openshell-supervisor-x86_64-unknown-linux-gnu.tar.gz ae7942129355c73c1f6e7bc3dd6703c46ebe3e87b833e4a8d631a4fbb00da207 24818826
+          download_verify openshell-driver-vm-x86_64-unknown-linux-gnu.tar.gz 397a9b6dacec67be66b4397017e4d7eed71f3e6e5887be3cc7635d49b3b6e28d 40729828
+          download_verify openshell-driver-docker-x86_64-unknown-linux-gnu.tar.gz 41b1c9097b5010d5936858514244eb094109e8bf2f14bb32531b4cbbe2168ba0 7587998
+          download_verify openshell-driver-podman-x86_64-unknown-linux-gnu.tar.gz a03a30fff93c214bd032d9f198c9b2da508ceb3930867121bbf9b8a22e25ea87 6124790
+          download_verify openshell-prover-x86_64-unknown-linux-musl.tar.gz 2cb8603c1a59802a6cf5a03ba9605cb2f784a5c3461b31549d90c9ba090bd54c 14579673
+          dpkg-deb -f "$out/openshell_0.1.11-1_amd64.deb" Package Version Architecture
+          test "$(dpkg-deb -f "$out/openshell_0.1.11-1_amd64.deb" Package)" = "openshell"
+          test "$(dpkg-deb -f "$out/openshell_0.1.11-1_amd64.deb" Version)" = "0.1.11-1"
+          test "$(dpkg-deb -f "$out/openshell_0.1.11-1_amd64.deb" Architecture)" = "amd64"
           for archive in "$out"/*.tar.gz; do tar -tzf "$archive" >/dev/null; done
-          cp infra/sandbox/openshell-v0.1.10-manifest.yaml "$out/"
+          cp infra/sandbox/openshell-v0.1.11-manifest.yaml "$out/"
+          printf '{"schema_version":1,"source_repository":"ai-openshell/openshell","release":"%s","tag_commit":"%s","tag_commit_signature":"GITHUB_VERIFIED","install_state":"CANDIDATE_NOT_INSTALLED"}\\n' "$version" "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2" > "$out/SOURCE.json"
           ( cd "$out" && sha256sum --check SHA256SUMS )
       - name: Upload verified staging artifact (not installed)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: openshell-v0.1.10-ubuntu24.04-x86_64
-          path: dist/openshell-v0.1.10-ubuntu24.04-x86_64/
+          name: openshell-v0.1.11-ubuntu24.04-x86_64
+          path: dist/openshell-v0.1.11-ubuntu24.04-x86_64/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
