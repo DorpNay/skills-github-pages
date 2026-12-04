@@ -1,8 +1,8 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
-- **Current main:** `378316a02cb3567c4a390120a80633101fb2d8ed` (documentation-only MIR research expansion). Exact-head Actions: Pages build/deployment #47411642098 IN_PROGRESS; no push-event workflow runs or combined statuses returned at the time of check. No code verification is claimed.
-- **Main before this checkpoint-only edit:** `804019b9e330324654248dc1dcedfb17d8811fab` (2026-12-04). This commit changes only `NOW.md`; implementation and source research are preserved.
+- **Main before this checkpoint update:** `81f4940f10f5b0caa238a492ff82fd1a92cbd244` (MIR/INTEL documentation updates only). The preceding Pages build/deployment #47411642098 on `378316a02cb3567c4a390120a80633101fb2d8ed` was IN_PROGRESS at last read; no push-event workflow runs or combined statuses were returned for the documentation SHA. No code verification is claimed.
+- **Earlier checkpoint baseline:** `804019b9e330324654248dc1dcedfb17d8811fab` (2026-12-04); superseded by the current live main and later source updates.
 - **Governance:** one open PR #199 (head `933310921ca14a3bdca903f9fff573c94805df51`, base `7bfff42292e11290f5b747e34b8b66a6e11eb16a`, mergeability unknown; not merged); open issues #111, #197, #198. No PR approved for merge. Live root AGENTS.md v6.0 is binding; uploaded v4.0 mirror is stale.
 - **P0.7 responsive:** reproduced 390px RU/EN header overflow (scrollWidth 398px vs max 391px); fixed compact header gap/padding at <=420px on UI SHA `fb30f402c2eee0f658517a070d6363489a1feba6`. Assertion unchanged; 44px control targets preserved. Root boot/interaction smoke #144867950046 SUCCESS.
 - **P0.20 browser acceptance:** Quality run #47281497272 on `fb30f402c2eee0f658517a070d6363489a1feba6`: Jekyll, Security, Integrity, Context and root smoke SUCCESS. Real Chromium #144867950058 remains IN_PROGRESS at last read (built-app test running; published-site steps pending). Pages #47281496126 and Graphify #47281497366 SUCCESS. Full browser/published-site/RU-EN/320–1440px/keyboard/screen-reader/native-device acceptance OPEN. Conditional static analysis/Lightpanda/published contract SKIPPED, not PASS.
