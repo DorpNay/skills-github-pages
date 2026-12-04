@@ -282,7 +282,13 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
     return {a,b,c,handleA,handleB,handleC,events,cEvents,exported,imported,rejectedUnknownEvent,removed:await store.getWorkspace('coding-project-a')};
   });
   expect(result.a.lastEventSeq).toBe(5);
-  expect(result.b.lastEventSeq).toBe(1);\n  expect(result.imported.importedEvents).toBe(5);\n  expect(result.c.lastEventSeq).toBe(6);\n  expect(result.c.rootLabel).toBe('');\n  expect(result.c.hasRootHandle).toBe(false);\n  expect(result.handleC).toBeNull();\n  expect(result.cEvents.map(event => event.type).at(-1)).toBe('workspace_history_imported');
+  expect(result.b.lastEventSeq).toBe(1);
+  expect(result.imported.importedEvents).toBe(5);
+  expect(result.c.lastEventSeq).toBe(6);
+  expect(result.c.rootLabel).toBe('');
+  expect(result.c.hasRootHandle).toBe(false);
+  expect(result.handleC).toBeNull();
+  expect(result.cEvents.map(event => event.type).at(-1)).toBe('workspace_history_imported');
   expect(result.handleA.name).toBe('project-a-root');
   expect(result.handleB.name).toBe('project-b-root');
   expect(result.events.map(event => event.seq)).toEqual([1,2,3,4,5]);

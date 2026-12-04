@@ -28,14 +28,14 @@ async function exportMetadata(id){id=cleanId(id);await recordEvent(id,'workspace
  const workspaceKeys=['schemaVersion','projectId','revision','lastEventSeq','rootLabel','hasRootHandle','createdAt','updatedAt'];
  const workspace=bundle.workspace;
  assert(Object.keys(workspace).length===workspaceKeys.length&&workspaceKeys.every(key=>Object.prototype.hasOwnProperty.call(workspace,key)),'Workspace summary contains unsupported fields; directory handles and file data are never imported.');
- assert(workspace.schemaVersion===1&&Number.isSafeInteger(workspace.revision)&&workspace.revision>=0&&Number.isSafeInteger(workspace.lastEventSeq)&&workspace.lastEventSeq>=0&&typeof workspace.rootLabel==='string'&&typeof workspace.hasRootHandle==='boolean'&&!Number.isNaN(Date.parse(workspace.createdAt))&&!Number.isNaN(Date.parse(workspace.updatedAt)),'Workspace summary is invalid.');
+ assert(workspace.schemaVersion===1&&Number.isSafeInteger(workspace.revision)&&workspace.revision>=0&&Number.isSafeInteger(workspace.lastEventSeq)&&workspace.lastEventSeq>=0&&typeof workspace.rootLabel==='string'&&workspace.rootLabel.length<=128&&typeof workspace.hasRootHandle==='boolean'&&!Number.isNaN(Date.parse(workspace.createdAt))&&!Number.isNaN(Date.parse(workspace.updatedAt)),'Workspace summary is invalid.');
  assert(bundle.events.length<=MAX_EVENTS,'Workspace metadata contains more than 500 events.');
  let previousSeq=0;
  const events=[];
  for(const event of bundle.events){
   const keys=['projectId','seq','type','createdAt','details'];
   assert(event&&typeof event==='object'&&Object.keys(event).length===keys.length&&keys.every(key=>Object.prototype.hasOwnProperty.call(event,key)),'Workspace event contains unsupported fields.');
-  assert(event.projectId===sourceProjectId&&Number.isSafeInteger(event.seq)&&event.seq>previousSeq&&EVENT_TYPES.has(event.type)&&!Number.isNaN(Date.parse(event.createdAt))&&event.details&&typeof event.details==='object'&&!Array.isArray(event.details),'Workspace event is invalid or out of order.');
+  assert(event.projectId===sourceProjectId&&Number.isSafeInteger(event.seq)&&event.seq>previousSeq&&event.seq<=workspace.lastEventSeq&&EVENT_TYPES.has(event.type)&&!Number.isNaN(Date.parse(event.createdAt))&&event.details&&typeof event.details==='object'&&!Array.isArray(event.details),'Workspace event is invalid or out of order.');
   previousSeq=event.seq;
   events.push({type:event.type,createdAt:new Date(event.createdAt).toISOString(),details:safeDetails(event.type,event.details)});
  }
