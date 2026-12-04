@@ -313,6 +313,50 @@ curl -fsS http://127.0.0.1:8000/readyz
 
 В исходном Coding Project нажми **Экспорт метаданных workspace**. На целевом Coding Project (создай его заранее и открой /workspace с его projectId) нажми **Импорт истории workspace** и выбери JSON. Импорт добавляет очищенную историю событий с новыми локальными sequence-номерами и сохраняет текущую папку/дескриптор целевого проекта без изменений. Папку исходного устройства, её разрешение, файлы, diff, содержимое редакторов, recovery snapshots и команды импорт не переносит. После переноса отдельно выбери локальную папку на целевом устройстве и проверь её содержимое. Импорт ограничен 1 МиБ и 500 событиями; он добавляет историю, не заменяя существующую и не создавая проект автоматически.
 
+### 13.1 Полная автономная копия Git-репозитория (ноутбук / без GitHub)
+
+Эта копия переносит Git-коммиты и refs, но **не** секреты GitHub Actions, Pages settings, домены, DNS, инфраструктуру, артефакты Actions, пользовательскую базу/секреты Gateway или файлы вне Git. Перед переносом закоммить либо отдельно сохрани нужные локальные изменения; Git bundle включает только committed Git history.
+
+На рабочем компьютере в корне клона:
+
+```bash
+git status --short
+git remote -v
+git fsck --full
+git bundle create ../alandi-repository.bundle --all
+git bundle verify ../alandi-repository.bundle
+sha256sum ../alandi-repository.bundle
+```
+
+Скопируй `alandi-repository.bundle` на доверенный локальный носитель. Не загружай его в публичное хранилище, если в истории случайно есть секреты или пользовательские данные; Git bundle содержит всю историю refs, а не только текущий checkout.
+
+**Восстановить полностью локальный рабочий клон без GitHub:**
+
+```bash
+git clone ../alandi-repository.bundle alandi-local
+cd alandi-local
+git remote -v
+git remote remove origin
+git switch main
+git status --short
+```
+
+После этого Git и версия исходников работают локально. Для синхронизации с другим хостом позже:
+
+```bash
+git remote add alternate https://git.example.org/OWNER/alandi.git
+git push -u alternate main
+git push alternate --all
+git push alternate --tags
+git remote -v
+```
+
+Если целевой репозиторий уже содержит историю, сначала сравни ancestry и сделай отдельный backup destination; не форсируй push ради «синхронизации». **Не используй `git push --mirror` вслепую:** mirror может удалить refs на принимающей стороне. Для локального закрытого варианта просто не добавляй remote; никакой GitHub-связи для чтения/редактирования файлов не требуется.
+
+Если в будущем появятся Git LFS pointers, отдельно переноси LFS-объекты (`git lfs fetch --all` и `git lfs push --all alternate` после проверки storage/квоты); Git bundle не содержит сами LFS payloads. Для текущего дерева этот блок условный: сначала проверь `git lfs ls-files`.
+
+**Возврат к GitHub или новому host:** после локального теста добавь нужный remote, push `main`/branches/tags, затем отдельно настрой CI, Pages/static hosting, action secrets/permissions и release artifacts. Они не хранятся в Git и не мигрируют с bundle. Не копируй секреты в репозиторий.
+
 ## 14. Definition of first host smoke и открытые gates
 
 Первый host smoke принят только после того, как: (1) package/archive hashes и `SOURCE.json` проверены; (2) locked offline Python sync + `pip check` успешны на целевой платформе; (3) Ollama показывает exact installed model/tag/digest; (4) Gateway `livez`/`readyz` успешны; (5) no-key API отказал и authenticated completion прошёл; (6) Caddy/HTTPS origin проверены без публикации внутренних портов; (7) backup/rollback и redacted evidence сохранены.
