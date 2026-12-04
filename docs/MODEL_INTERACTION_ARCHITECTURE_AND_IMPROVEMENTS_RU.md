@@ -1,6 +1,6 @@
 # aLandi — Model Interaction Runtime (MIR): аудит и реестр улучшений
 
-**Срез исследования:** 2026-12-05 · **Текущий документ проверен на main:** `3112684289790fc881d9034ea34c997b771097b5` · **Последний функциональный baseline по NOW:** `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`  
+**Срез исследования:** 2026-12-05 · **Последняя revalidation перед этой docs-only правкой:** `6da7e22f6dc5c99d1030b3bcfc38c7e45977f7e7` · **Последний функциональный baseline по NOW:** `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`  
 **Статус:** исследование + implementation handoff для ИИ-кодера. Кодовые статусы и CI приведены отдельно; документ не утверждает live-проверку всех моделей или провайдеров.
 
 ## 0. Название и границы
@@ -901,13 +901,13 @@ Update the existing P2/P3/P7 acceptance IDs and NOW; do not create a new P0–P8
 - No Pages, DNS/Tunnel, infrastructure, secrets, permissions, billing or deployment changes.
 ## 14. Current-head revalidation and document maintenance
 
-**Revalidated:** 2026-12-05 against live `main` `3112684289790fc881d9034ea34c997b771097b5`. The current functional/runtime baseline recorded in NOW is `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`; comparing that SHA to current main shows seven commits ahead, with the observed changes limited to `.github/workflows/gateway-tests.yml` (one-line workflow change) and documentation/checkpoint files. No Gateway/provider runtime implementation change was observed in that comparison.
+**Revalidated:** 2026-12-05 against live `main` `6da7e22f6dc5c99d1030b3bcfc38c7e45977f7e7`. The functional/runtime baseline recorded in NOW is `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`; it is 14 commits behind current main. The intervening file set includes a one-line Gateway workflow change, documentation/checkpoint updates, and a two-line `index.md` wording change (`c75eae4`) clarifying that route-change approval is valid for one request only. No routing algorithm, request binding or provider execution change was observed in that `index.md` diff.
 
 **Current project status from NOW:** MIR-01 is implemented but not verified; MIR-02 is specified and implementation-open. P0.20 browser acceptance remains open. Do not infer MIR completion from the documentation update.
 
 **Latest relevant Quality Sentinels evidence:** run `47413650629` on UI SHA `9cc6d86ab1df16e9a7208840fadb14ba7b6d7548` is now `completed / cancelled` overall. Security, Integrity, Context, Jekyll and required root app boot/interaction smoke jobs succeeded. The Real Chromium browser regression job was cancelled; published-site contract, independent static analysis and Lightpanda jobs were skipped. Therefore this run does not close P0.20 or MIR-01 browser verification. Combined commit statuses for `9cc6d86…` returned no entries. Do not describe the whole run as green.
 
-**Current main exact-head checks:** for `3112684289790fc881d9034ea34c997b771097b5`, the push-event workflow query returned no runs and combined commit statuses returned no entries. This is an absence of returned exact-head evidence, not proof that all workflow event types or required checks passed. Re-query before implementation/verification.
+**Current main exact-head checks:** for `6da7e22f6dc5c99d1030b3bcfc38c7e45977f7e7`, the push-event query returned Server Release Pack run `47416446972`, still `IN_PROGRESS` at revalidation; its build/verify job was also in progress. Combined commit statuses returned no entries. This is not a completed verification result. Re-query the exact head before implementation/verification.
 
 **Open governance queue observed in the same refresh:** PR #199 (`test: verify Direct Chat recovery arbitration`) remains open; issues #111, #197 and #198 remain open. PR #199 is not MIR acceptance by itself; inspect its exact base/head, complete diff, reviews and required checks before any merge.
 
