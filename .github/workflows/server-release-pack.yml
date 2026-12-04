@@ -18,8 +18,6 @@ on:
       - 'tests/test_server_pack.py'
       - 'NOW.md'
       - 'scripts/check_deploy_preflight.py'
-      - 'scripts/check_model_runtime_lock.py'
-      - 'scripts/check_offline_core_pack_manifest.py'
       - 'infra/deploy/**'
       - '.github/workflows/server-release-pack.yml'
 
@@ -28,12 +26,12 @@ permissions:
 
 concurrency:
   group: alandi-server-release-pack-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     name: Build and verify portable server release pack
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
