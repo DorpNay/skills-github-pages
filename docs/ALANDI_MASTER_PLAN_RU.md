@@ -2885,7 +2885,7 @@ Requirements crosswalk from docs/ALANDI_REQUIREMENTS_REGISTER_RU.md: preserve ma
    ```bash
    bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
    ```
-   Скачиватель проверяет SHA-256 трёх архивов. Внутри `02-helpers-and-server-runtime` найди Python cache по `cache-manifest.json`; сравни `uv_lock_sha256` и `pyproject_sha256` с файлами server release pack. Не используй cache, если lock hashes, Python ABI, ОС или архитектура не совпадают.
+   Скачиватель проверяет SHA-256 трёх архивов. Найди cache manifests командой `find ./alandi-offline-core-support-assets -name cache-manifest.json -print`; выбери каталог с CPython ABI и платформой целевого сервера, затем задай `PYTHON_CACHE=/полный/путь/к/выбранному/cache`. Сравни `uv_lock_sha256` и `pyproject_sha256` из `cache-manifest.json` с SHA-256 файлов server release pack. Не используй cache, если lock hashes, Python ABI, ОС или архитектура не совпадают.
 5. Support-assets составляют около 14.2 GB до распаковки и не обязательны целиком для базового Gateway. Для первого запуска нужен совместимый Python cache и отдельно выбранный Ollama runtime/основная модель. ASR/TTS, helper models, OpenShell и Bonsai остаются выключенными до своих P3/P6 acceptance. Основную модель скачивает и предоставляет владелец отдельно.
 
 ### 2. Проверить сервер и подготовить резервную копию
@@ -2900,7 +2900,7 @@ Requirements crosswalk from docs/ALANDI_REQUIREMENTS_REGISTER_RU.md: preserve ma
    sudo systemctl stop alandi-gateway
    sudo install -d -m 700 /root/alandi-backups
    sudo cp -a /etc/alandi-gateway.env /root/alandi-backups/ 2>/dev/null || true
-   sudo tar -C /var/lib -czf "/root/alandi-backups/alandi-gateway-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" alandi-gateway
+   if [ -d /var/lib/alandi-gateway ]; then sudo tar -C /var/lib -czf "/root/alandi-backups/alandi-gateway-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" alandi-gateway; fi
    ```
    Если сервиса ещё нет, пропусти остановку. После backup не удаляй старые базы и ключи; проверь, что архив читается и его размер ненулевой.
 4. Установи базовые OS-пакеты под фактическую платформу: Python 3.12 + venv, CA certificates, curl, tar/gzip, sqlite3 и openssl. Не устанавливай GPU drivers, Ollama, Caddy или sandbox до проверки их версии и hardware fit.
@@ -2912,9 +2912,15 @@ Requirements crosswalk from docs/ALANDI_REQUIREMENTS_REGISTER_RU.md: preserve ma
    python3 alandi-server-release/scripts/server_pack.py verify --pack-root alandi-server-release --expected-sha "$APP_SHA"
    python3 alandi-server-release/scripts/server_pack.py install --pack-root alandi-server-release
    ```
-   Это dry-run. Изучи вывод путей release/current/previous/env/service.
-2. Подготовь Python environment из lock. Для совместимого Ubuntu 24.04 x86_64 cache:
-   - проверь `SHA256SUMS` cache artifact;
+   Вторая команда — dry-run. Изучи вывод путей release/current/previous/env/service.
+2. После backup примени установку, чтобы создать release path и symlink:
+   ```bash
+   sudo python3 alandi-server-release/scripts/server_pack.py install --pack-root alandi-server-release --apply
+   ```
+   Скрипт создаёт версионный release и атомарные ссылки, service account/state directory, env-файл из примера только если его нет и unit только если его нет. Отличающийся существующий unit сохраняется, новый кладётся рядом как `.alandi-new`. Выполняется `systemctl daemon-reload`, но сервисы **не включаются и не запускаются**, secrets не перезаписываются.
+3. Подготовь Python environment из lock. Для совместимого Ubuntu 24.04 x86_64 cache:
+   - проверь `SHA256SUMS` выбранного Python cache;
+   - убедись, что `PYTHON_CACHE/cache-manifest.json` соответствует платформе, ABI и lock hashes;
    - установи `uv==0.13.6` из локального `uv-bootstrap/*.whl`;
    - распакуй `uv-cache.tar.gz` в `/opt/alandi`;
    - синхронизируй только locked runtime dependencies:
@@ -2925,11 +2931,6 @@ Requirements crosswalk from docs/ALANDI_REQUIREMENTS_REGISTER_RU.md: preserve ma
    sudo env UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project --offline
    ```
    Для другой ОС/архитектуры не переиспользуй этот cache. Собери новый cache из того же `uv.lock` под target platform либо выполни locked sync с доступом к PyPI.
-3. После backup применяй установку:
-   ```bash
-   sudo python3 alandi-server-release/scripts/server_pack.py install --pack-root alandi-server-release --apply
-   ```
-   Скрипт создаёт версионный release и атомарные ссылки, service account/state directory, env-файл из примера только если его нет и unit только если его нет. Отличающийся существующий unit сохраняется, новый кладётся рядом как `.alandi-new`. Выполняется `systemctl daemon-reload`, но сервисы **не включаются и не запускаются**, secrets не перезаписываются.
 4. Открой `sudoedit /etc/alandi-gateway.env`; сгенерируй новый `ALANDI_API_KEY` локально через `openssl rand -hex 32`, задай точный model tag и `OLLAMA_BASE_URL=http://127.0.0.1:11434`. Оставь concurrency=1 и все experimental flags false; не включай AgentRun, RAG, extraction, ASR/TTS, OAuth или GitHub App без acceptance. Не копируй env обратно в репозиторий/чат.
 5. Установи Ollama только после проверки официального runtime archive, SHA-256, архитектуры и disk/RAM/VRAM. Основную модель владелец скачивает отдельно; проверь её tag, digest, template и license. Не загружай несколько моделей одновременно на 8-GB baseline. Используй systemd drop-in для `OLLAMA_MODELS`, не заменяй vendor unit.
 6. Только после готовности Python environment, Ollama, env и backup включи сервис вручную:
