@@ -62,3 +62,17 @@ def test_qwen_compact_model_is_bound_to_the_locked_registry_tag_and_archive():
     candidate = next(item for item in changed["components"] if item["id"] == "qwen35_2b_q4_k_m")
     candidate["model_digest_prefix"] = "000000000000"
     assert any("candidate digest differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_sha256_format_is_checked():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][0]["sha256"] = "not-a-sha256"
+    assert any("sha256 must be a 64-character lowercase SHA-256" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_component_feature_references_must_be_declared():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][0]["required_for_features"].append("unknown_feature")
+    assert any("required_for_features references an unknown feature" in item for item in validate_manifest(changed, runtime_lock, artifacts))

@@ -100,6 +100,14 @@
       "status": "PARTIAL_STATIC_ASSETS_ONLY",
       "components": [],
       "acceptance": "No complete network-denied first-run and recovery test"
+    },
+    {
+      "feature": "gateway_runtime",
+      "status": "CANDIDATE_ONLY",
+      "components": [
+        "python_runtime_cache_py312"
+      ],
+      "acceptance": "Offline Python environment and full dependency/license closure not installed or tested"
     }
   ],
   "components": [
@@ -341,7 +349,7 @@
       "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
       "optional": false,
       "required_for_features": [
-        "voice_output_ru"
+        "voice_output"
       ],
       "source": {
         "url": "https://huggingface.co/rhasspy/piper-voices",
@@ -375,7 +383,7 @@
       "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
       "optional": false,
       "required_for_features": [
-        "voice_output_en"
+        "voice_output"
       ],
       "source": {
         "url": "https://huggingface.co/rhasspy/piper-voices",
@@ -523,8 +531,7 @@
       "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
       "optional": false,
       "required_for_features": [
-        "gateway_runtime",
-        "voice_runtime"
+        "gateway_runtime"
       ],
       "source": {
         "url": "https://github.com/astral-sh/uv",
@@ -532,7 +539,6 @@
       },
       "provenance": {
         "artifact_id": 14705647626,
-        "artifact_run_id": 44900155000,
         "archive_bytes": 26725581,
         "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a"
       },

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     if len(ids) != len(components) or len(set(ids)) != len(ids):
         errors.append("component ids must be present and unique")
 
+    declared_features = {item.get("feature") for item in manifest.get("feature_matrix", [])}
     known_bytes = 0
     for component in components:
         component_id = component.get("id", "<missing>")
@@ -69,6 +71,24 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             errors.append(f"{component_id}: source URL is required")
         if not isinstance(component.get("required_for_features"), list):
             errors.append(f"{component_id}: required_for_features must be a list")
+        elif not set(component.get("required_for_features", [])).issubset(declared_features):
+            errors.append(f"{component_id}: required_for_features references an unknown feature")
+        source = component.get("source", {})
+        if not source.get("revision"):
+            errors.append(f"{component_id}: source revision/tag is required")
+        for hash_field in ("sha256", "archive_sha256"):
+            hash_value = component.get(hash_field)
+            if hash_value and not re.fullmatch(r"[0-9a-f]{64}", hash_value):
+                errors.append(f"{component_id}: {hash_field} must be a 64-character lowercase SHA-256")
+        archive_hash = component.get("provenance", {}).get("archive_sha256")
+        if archive_hash and not re.fullmatch(r"[0-9a-f]{64}", archive_hash):
+            errors.append(f"{component_id}: provenance archive_sha256 must be a 64-character lowercase SHA-256")
+        git_blob = component.get("git_blob_sha1")
+        if git_blob and not re.fullmatch(r"[0-9a-f]{40}", git_blob):
+            errors.append(f"{component_id}: git_blob_sha1 must be a 40-character lowercase SHA-1")
+        for git_blob in component.get("git_blob_sha1s", []):
+            if not re.fullmatch(r"[0-9a-f]{40}", git_blob):
+                errors.append(f"{component_id}: git_blob_sha1s entries must be 40-character lowercase SHA-1 values")
         state = component.get("state")
         if state in {"READY", "INSTALLED", "SHIPPABLE"}:
             errors.append(f"{component_id}: candidate inventory cannot mark a component ready or installed")
