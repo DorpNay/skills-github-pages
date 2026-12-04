@@ -262,7 +262,9 @@ Separate browser shell cache, chat persistence, IndexedDB attachments, encrypted
 | Standard/project | Status | aLandi verdict |
 |---|---|---|
 | OpenAPI 3.2.1 (latest) / 3.1.2 | Published 2026-09-10 / 2025-09-19 | ADOPT 3.1.2 first for compatibility; test 3.2.1 before upgrade |
-| JSON Schema 2020-12 | Current published dialect | ADOPT for schema validation |\n| HTTP Structured Fields RFC 9651 | Published RFC | ADOPT where headers require it |\n| Problem Details RFC 9457 | Published RFC | ADAPT additive typed errors; preserve v1 clients |
+| JSON Schema 2020-12 | Current published dialect | ADOPT for schema validation |
+| HTTP Structured Fields RFC 9651 | Published RFC | ADOPT where headers require it |
+| Problem Details RFC 9457 | Published RFC | ADAPT additive typed errors; preserve v1 clients |
 | Idempotency-Key draft-09 (2026-11-21) | IETF Internet-Draft, NOT RFC | ADAPT; label as draft |
 | MCP 2026-07-28 | FINAL | ADAPT for tools/resources/prompts, stateless requests, MRTR and auth hardening |
 | MCP 2026-12-15 | NOT READY at snapshot | DEFER |
