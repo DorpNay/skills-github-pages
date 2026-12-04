@@ -57,11 +57,12 @@ async function initialise() {
   }
 }
 
+let runtimeError = null;
 const readyPromise = initialise().then(() => {
   self.postMessage({ type: 'ready', source: runtimeSource, version: PYODIDE_VERSION });
 }).catch(error => {
+  runtimeError = error;
   self.postMessage({ type: 'ready-error', message: outputText(error?.message || error) });
-  throw error;
 });
 
 // Serialise execution: Pyodide's stdout/stderr handlers are mutable runtime state.
@@ -74,6 +75,7 @@ async function execute(message) {
   }
 
   await readyPromise;
+  if (runtimeError) throw runtimeError;
   self.postMessage({ type: 'run-started', id });
   const stdout = [];
   const stderr = [];

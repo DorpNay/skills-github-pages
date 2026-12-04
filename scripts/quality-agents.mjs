@@ -271,8 +271,12 @@ const suites = {
       includes("if (mode !== 'deep' && !useMultiAgent && chosenSkill === 'auto') return '';", 'Automatic skills must not load in fast mode unless research is explicitly enabled.');
       includes("chosenSkill !== 'auto' ? chosenSkill", 'A manually selected skill must be usable in fast mode.');
       includes("new URL('skills/' + selectedSkill + '.txt', document.baseURI)", 'Task skills should load from repository assets only on demand.');
-      assert.ok(!source.includes('<script src="https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js"'), 'Pyodide must not load on initial page render.');
-      includes("script.src = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js'", 'Pyodide should load only when requested.');
+      assert.ok(!source.includes('<script src="https://cdn.jsdelivr.net/pyodide/'), 'Pyodide must not load on initial page render.');
+      assert.ok(!source.includes('cdn.jsdelivr.net/pyodide/'), 'The root document must not reference the Pyodide CDN directly.');
+      includes("new Worker(workerUrl, { type: 'module', name: 'alandi-python-runtime' })", 'Pyodide must run in an on-demand module worker, not the UI thread.');
+      includes("new URL('assets/js/python-worker.mjs', document.baseURI)", 'The Python worker must be a same-origin, relocatable asset.');
+      includes("if (pyodideWorkerReadyPromise) return pyodideWorkerReadyPromise;", 'The Python worker must be initialised lazily and reused.');
+      assert.ok(!source.includes('window.loadPyodide'), 'Pyodide must not be initialised on the UI thread.');
       includes("const isMultimodalTask = /", 'Multimodal task classifier must be explicit and reviewable.');
       includes("const skill = isMultimodalTask ? 'multimodal'", 'Multimodal prompts must select the specialist skill before generic research.');
       for (const skill of ['research', 'code-review', 'data-analysis', 'planning', 'multimodal']) {

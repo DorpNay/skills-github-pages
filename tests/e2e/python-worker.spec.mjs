@@ -1,4 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const WORKER_SOURCE = readFileSync(new URL('../../assets/js/python-worker.mjs', import.meta.url), 'utf8');
+
+async function routeWorkerSource(page) {
+  await page.route('**/assets/js/python-worker.mjs', route => route.fulfill({
+    status: 200,
+    contentType: 'text/javascript',
+    body: WORKER_SOURCE
+  }));
+}
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 const PYODIDE_LOCAL_PATH = '**/assets/vendor/pyodide/0.29.5/pyodide.mjs';
@@ -55,6 +66,7 @@ test('Python executes in a local module worker and leaves the UI event loop resp
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const cdnRequests = [];
+  await routeWorkerSource(page);
   await page.route(PYODIDE_LOCAL_PATH, route => route.fulfill({
     status: 200,
     contentType: 'text/javascript',
@@ -86,6 +98,7 @@ test('Python refuses remote runtime fallback when offline and no local runtime e
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const cdnRequests = [];
+  await routeWorkerSource(page);
   await page.route(PYODIDE_LOCAL_PATH, route => route.fulfill({ status: 404, body: 'not installed' }));
   await page.route('https://cdn.jsdelivr.net/**', route => {
     cdnRequests.push(route.request().url());
@@ -103,6 +116,7 @@ test('Python uses the pinned CDN fallback only when the local runtime is absent 
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
   const cdnRequests = [];
+  await routeWorkerSource(page);
   await page.route(PYODIDE_LOCAL_PATH, route => route.fulfill({ status: 404, body: 'not installed' }));
   await page.route(PYODIDE_CDN_PATH, route => {
     cdnRequests.push(route.request().url());
