@@ -367,7 +367,21 @@ python3 scripts/server_pack.py install --pack-root .  # dry-run; ничего н
 Если на сервере уже есть aLandi, сохраните /etc/alandi-gateway.env и всё
 /var/lib/alandi-gateway, включая SQLite/WAL и ключ шифрования, вне каталога релиза.
 
-## 2. Подготовить Python runtime
+## 2. Установить версионный release
+
+Только после backup и успешного dry-run примените:
+
+```bash
+sudo python3 scripts/server_pack.py install --pack-root . --apply
+```
+
+Установщик создаёт /opt/alandi/releases/<source SHA> и атомарно переключает
+/opt/alandi/skills-github-pages, сохраняя предыдущий release для rollback.
+Он создаёт env-файл из примера только если файла ещё нет, не перезаписывает
+секреты и не включает/не запускает сервисы. Несовпадающий systemd unit
+сохраняется; новый вариант помещается рядом как .alandi-new.
+
+## 3. Подготовить Python runtime
 
 Python 3.12+ и зависимости фиксируются включёнными pyproject.toml + uv.lock.
 Для support-assets cache используйте только совпадающие Ubuntu 24.04 x86_64,
@@ -383,20 +397,6 @@ sudo env UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/al
 
 Не используйте этот cache на другой ОС, архитектуре или Python ABI. Соберите
 совместимый cache либо выполните locked sync с сетью после проверки платформы.
-
-## 3. Установить версионный release
-
-Только после backup и успешного dry-run примените:
-
-```bash
-sudo python3 scripts/server_pack.py install --pack-root . --apply
-```
-
-Установщик создаёт /opt/alandi/releases/<source SHA> и атомарно переключает
-/opt/alandi/skills-github-pages, сохраняя предыдущий release для rollback.
-Он создаёт env-файл из примера только если файла ещё нет, не перезаписывает
-секреты и не включает/не запускает сервисы. Несовпадающий systemd unit
-сохраняется; новый вариант помещается рядом как .alandi-new.
 
 ## 4. Настроить и проверить локальный Gateway
 
