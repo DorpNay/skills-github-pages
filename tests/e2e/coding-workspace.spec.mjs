@@ -103,7 +103,7 @@ test('aCodingi recovery removes newly created files and preserves the rest of th
     const makeFile = (name,parent,content) => ({
       kind:'file',name,parent,content,
       async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
-      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};}},
+      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
       async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
     });
     const makeDir=(name,parent=null)=>({
