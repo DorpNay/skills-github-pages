@@ -10305,7 +10305,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 // Gateway's server-side single-active-turn/idempotency contract.
                 await resumeActiveDirectChatTurnLocked(chat);
             }
-        } catch (error) {
+        } catch (_) {
             directTurnNotice("Не удалось согласовать восстановление диалога между вкладками. Повтори открытие чата.",
                 "Could not coordinate chat recovery across tabs. Reopen the conversation to retry.");
         } finally {
@@ -10320,7 +10320,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if (!directTurnBaseMatches(stored.baseUrl)) return;
         const apiKey = directTurnAuthKey();
         if (!apiKey) return;
-        directTurnRecoveryInFlight.add(chatKey);
         const headers = new Headers({
             "Authorization": "Bearer " + apiKey,
             "Accept": "text/event-stream"
