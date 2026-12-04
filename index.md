@@ -1061,8 +1061,11 @@ permalink: /
           </section>
           <section class="settings-group rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="settingsPrivacyGroupTitle">
             <h3 id="settingsPrivacyGroupTitle" class="text-sm font-semibold" data-i18n="settingsPrivacyGroup">Приватность и резервирование</h3>
-            <label class="flex items-start gap-2 text-xs text-gray-300 mt-2"><input id="allowCrossProviderFallback" type="checkbox" class="mt-0.5 rounded bg-gray-800 border-gray-700"><span><strong data-i18n="crossProviderFallbackTitle">Разрешить резерв у другого провайдера</strong><span class="block text-[11px] leading-relaxed text-amber-200/80" data-i18n="crossProviderFallbackWarning">По умолчанию выключено. При включении текст запроса и контекст могут передаваться другому сервису. Сначала система пробует модели выбранного провайдера.</span></span></label>
-      <p class="text-[10px] leading-relaxed text-gray-500" data-i18n="crossProviderFallbackStorageNotice">Ключи хранятся в этом браузере. Резервный провайдер может получить текст запроса и контекст.</p>
+            <div id="crossProviderFallbackDisclosure" class="space-y-1 rounded-lg border border-amber-700/40 bg-amber-950/10 p-3 text-xs text-gray-300">
+              <strong class="block" data-i18n="crossProviderFallbackTitle">Спрашивать перед резервом у другого провайдера</strong>
+              <p class="leading-relaxed text-amber-200/90" data-i18n="crossProviderFallbackWarning">После ошибки выбранного маршрута система покажет отдельный вопрос с назначением, причиной, классами данных и оценкой стоимости. Вложения и личная память не передаются резервному провайдеру.</p>
+              <p class="text-[11px] leading-relaxed text-gray-400" data-i18n="crossProviderFallbackStorageNotice">Согласие не сохраняется. Каждый переход требует отдельного подтверждения только для этого запроса.</p>
+            </div>
           </section>
           <section class="settings-group rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="settingsTransferGroupTitle">
             <h3 id="settingsTransferGroupTitle" class="text-sm font-semibold" data-i18n="settingsTransferGroup">Перенос настроек</h3>
@@ -1452,7 +1455,7 @@ permalink: /
       chats: 'ai_chats_v87', current: 'ai_current_chat_v87',
       baseUrl: 'ai_base_url', apiKey: 'ai_api_key', model: 'ai_model_name',
       tavilyKey: 'ai_tavily_key', systemPrompt: 'ai_system_prompt', composerPosition: 'ai_composer_position_v1',
-      mode: 'ai_processing_mode', multiAgent: 'ai_multi_agent_research', search: 'ai_web_search', searchMode: 'ai_web_search_preset_v1', offline: 'ai_offline_mode', crossProviderFallback: 'ai_cross_provider_fallback', provider: 'ai_api_provider', cloudflareAccountId: 'ai_cloudflare_account_id', projects: 'ai_projects_v1', projectFilter: 'ai_project_chat_filter_v1', globalMemoryEnabled: 'ai_global_memory_enabled_v1'
+      mode: 'ai_processing_mode', multiAgent: 'ai_multi_agent_research', search: 'ai_web_search', searchMode: 'ai_web_search_preset_v1', offline: 'ai_offline_mode', provider: 'ai_api_provider', cloudflareAccountId: 'ai_cloudflare_account_id', projects: 'ai_projects_v1', projectFilter: 'ai_project_chat_filter_v1', globalMemoryEnabled: 'ai_global_memory_enabled_v1'
     };
     const LEGACY_DEFAULT_SYSTEM = 'Ты автономный ИИ-ассистент. Отвечай ясно, проверяй предположения и выдавай структурированные отчёты. Если включён веб-поиск, используй его для актуальной информации.';
     const LEGACY_PROMPT_PLACEHOLDER = 'Свои правила для всех запросов';
@@ -5084,10 +5087,9 @@ permalink: /
       processingMode = safeGet(STORAGE.mode) === 'deep' ? 'deep' : 'fast';
       $('toggleSearch').checked = safeGet(STORAGE.search) === 'true';
       $('toggleMultiAgent').checked = safeGet(STORAGE.multiAgent) === 'true';
-      $('allowCrossProviderFallback').checked = safeGet(STORAGE.crossProviderFallback) === 'true';
       applyUiLanguage(safeGet('ai_ui_language_v1')||'ru');
       updateOfflineUI(); updateModeUI(); refreshApiKeyLamp();void refreshCloudStatus();scheduleCloudAutoConnect();
-      void refreshConnectedModelCatalogs({ quiet: true, force: false, includeOtherProviders: safeGet(STORAGE.crossProviderFallback) === 'true' });
+      void refreshConnectedModelCatalogs({ quiet: true, force: false, includeOtherProviders: false });
     }
     const VALID_SEARCH_MODES = new Set(['normal','more','offline']);
     const VALID_SKILL_PRESETS = new Set(['auto','planning','research','code-review','data-analysis','agent-systems','multimodal','custom']);
@@ -5385,7 +5387,7 @@ permalink: /
           search: $('toggleSearch').checked,
           multiAgent: $('toggleMultiAgent').checked,
           offline: safeGet(STORAGE.offline) === 'true',
-          crossProviderFallback: $('allowCrossProviderFallback').checked,
+          crossProviderFallback: false,
           readability: getReadabilitySettings()
         }
       };
@@ -5441,7 +5443,6 @@ permalink: /
           [STORAGE.search, String(settings.search !== false)],
           [STORAGE.multiAgent, String(settings.multiAgent === true)],
           [STORAGE.offline, String(settings.offline === true)],
-          [STORAGE.crossProviderFallback, String(settings.crossProviderFallback === true)],
           [STORAGE.systemPrompt, normalizeUserSystemPrompt(settings.systemPrompt)],
           ...(settings.provider === 'cloudflare' ? [[STORAGE.cloudflareAccountId, settings.cloudflareAccountId]] : []),
           [STORAGE.searchMode, nextChatSettings.searchMode],
@@ -5498,7 +5499,6 @@ permalink: /
         $('toggleSearch').checked = settings.search !== false;
         $('toggleMultiAgent').checked = nextChatSettings.deepResearchMethod !== 'none';
         if ($('deepResearchMethodSelect')) $('deepResearchMethodSelect').value = nextChatSettings.deepResearchMethod;
-        $('allowCrossProviderFallback').checked = settings.crossProviderFallback === true;
         processingMode = nextChatSettings.processingMode;
         applyProviderPreset(settings.provider, true);
         $('modelName').value = settings.model.trim();
@@ -5507,7 +5507,6 @@ permalink: /
         $('toggleSearch').checked = settings.search !== false;
         $('toggleMultiAgent').checked = nextChatSettings.deepResearchMethod !== 'none';
         if ($('deepResearchMethodSelect')) $('deepResearchMethodSelect').value = nextChatSettings.deepResearchMethod;
-        $('allowCrossProviderFallback').checked = settings.crossProviderFallback === true;
         if (nextReadability) applyReadabilitySettings(nextReadability);
         updateModeUI();
         updateOfflineUI();
@@ -5588,7 +5587,6 @@ permalink: /
         ...(provider==='gemini'&&enteredApiKey?[safeSet(STORAGE.apiKey,enteredApiKey)]:[]),
         ...(enteredApiKey?[safeSet(providerKeyStorage(provider),enteredApiKey)]:[]),
         safeSet(STORAGE.model,model),
-        safeSet(STORAGE.crossProviderFallback,String($('allowCrossProviderFallback').checked)),
         safeSet(STORAGE.composerPosition, applyComposerPosition($('composerPosition').value)),
         safeSet(STORAGE.systemPrompt,$('systemPromptInput').value.trim()||DEFAULT_SYSTEM)
       ].every(Boolean);
@@ -5597,8 +5595,7 @@ permalink: /
       $('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';
       $('promptEditHint').textContent='';
       refreshApiKeyLamp();showToast(english?'Settings saved.':'Настройки сохранены');
-      if ($('allowCrossProviderFallback').checked) void refreshConnectedModelCatalogs({ quiet: true, force: false });
-      else if (getProviderRequestKey(provider) || provider === 'pollinations') void refreshModelCatalog({ quiet: true, force: false, provider });
+      if (getProviderRequestKey(provider) || provider === 'pollinations') void refreshModelCatalog({ quiet: true, force: false, provider });
     }
 
     function buildApiUrl(baseUrl) { return `${baseUrl.replace(/\/+$/,'')}/chat/completions`; }
@@ -7916,7 +7913,7 @@ let agentRuntimeRefreshPromise = null;
       const finalText = await requestTextStage(systemPrompt + '\nРоль: синтезатор. Ответь прямо на исходный запрос. Используй план, факты из черновика и критику; исправь фактические ошибки, отличай подтверждённое от неопределённого, сохрани полезные ссылки. Не включай шаблонное вступление о возможностях ассистента и не добавляй общих рекомендаций, не нужных для задачи.', [...history, { role: 'user', content: 'План:\n' + plan + '\n\nЧерновик исследователя:\n' + draft + '\n\nКритика (same-model, структурированный результат):\n' + critique }], signal, '🧩 Исследование 4/4: синтез…');
       const traceId=globalThis.crypto?.randomUUID?.()||('trace-'+Date.now()+'-'+Math.random().toString(36).slice(2)),finalRoute=lastSuccessfulRoute?{...lastSuccessfulRoute}:null,traceCreatedAt=new Date().toISOString();
       const researchMessages = workChat.messages.slice(researchStart);
-      const researchTrace={schemaVersion:4,id:traceId,createdAt:traceCreatedAt,chatId:String(chat?.id||''),scope:'conversation',provider:finalRoute?.providerLabel||(PROVIDERS[currentProvider()]?.label||currentProvider()),model:finalRoute?.model||(safeGet(STORAGE.model)||DEFAULT_MODEL),systemPromptCharCount:String(systemPrompt||'').length,run:activeRunTelemetry?{schemaVersion:activeRunTelemetry.schemaVersion,workflow:activeRunTelemetry.workflow,mode:activeRunTelemetry.mode,webSearchEnabled:activeRunTelemetry.webSearchEnabled,deepResearchMethod:activeRunTelemetry.deepResearchMethod||'none',multiAgentEnabled:activeRunTelemetry.multiAgentEnabled,crossProviderFallbackEnabled:activeRunTelemetry.crossProviderFallbackEnabled,startedAt:activeRunTelemetry.startedAt,durationMs:activeRunStartedAt?Date.now()-activeRunStartedAt:null,configuredPromptFingerprint:activeRunTelemetry.configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:activeRunTelemetry.configuredPromptFingerprintAlgorithm}:null,plan,draft,critique,claims:review.claims,contradictions:review.contradictions,reviewParseStatus:review.parseStatus,finalText,sources,routes:activeRunTelemetry?activeRunTelemetry.routes.map(route=>({...route})):[],attempts:activeRunTelemetry?activeRunTelemetry.attempts.map(attempt=>({...attempt})):[]};
+      const researchTrace={schemaVersion:4,id:traceId,createdAt:traceCreatedAt,chatId:String(chat?.id||''),scope:'conversation',provider:finalRoute?.providerLabel||(PROVIDERS[currentProvider()]?.label||currentProvider()),model:finalRoute?.model||(safeGet(STORAGE.model)||DEFAULT_MODEL),systemPromptCharCount:String(systemPrompt||'').length,run:activeRunTelemetry?{schemaVersion:activeRunTelemetry.schemaVersion,workflow:activeRunTelemetry.workflow,mode:activeRunTelemetry.mode,webSearchEnabled:activeRunTelemetry.webSearchEnabled,deepResearchMethod:activeRunTelemetry.deepResearchMethod||'none',multiAgentEnabled:activeRunTelemetry.multiAgentEnabled,crossProviderFallbackEnabled:false,crossProviderConsentRequired:true,startedAt:activeRunTelemetry.startedAt,durationMs:activeRunStartedAt?Date.now()-activeRunStartedAt:null,configuredPromptFingerprint:activeRunTelemetry.configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:activeRunTelemetry.configuredPromptFingerprintAlgorithm}:null,plan,draft,critique,claims:review.claims,contradictions:review.contradictions,reviewParseStatus:review.parseStatus,finalText,sources,routes:activeRunTelemetry?activeRunTelemetry.routes.map(route=>({...route})):[],attempts:activeRunTelemetry?activeRunTelemetry.attempts.map(attempt=>({...attempt})):[]};
       safeSet('ai_research_trace_' + traceId, JSON.stringify(researchTrace));
       chat.messages.push({ role: 'assistant', content: finalText, researchTrace, providerInfo: finalRoute });
       updateState([...chats]);
@@ -8696,7 +8693,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const provider=safeGet(STORAGE.provider)||'alandi',model=safeGet(STORAGE.model)||(PROVIDERS[safeGet(STORAGE.provider)||'alandi']?.models?.[0]?.[0]||DEFAULT_MODEL),workflow=useMultiAgent&&shouldUseMultiAgentResearch(text)?'research':'direct';
       const configuredPrompt=safeGet(STORAGE.systemPrompt),activeConfiguredPrompt=normalizeUserSystemPrompt(configuredPrompt);
       const configuredPromptFingerprint=await makeCacheKey(activeConfiguredPrompt);
-      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,requestedProvider:provider,requestedProviderLabel:PROVIDERS[provider]?.label||provider,requestedModel:model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:safeGet(STORAGE.crossProviderFallback)==='true',startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:configuredPromptFingerprint.startsWith('fnv-')?'fnv1a-fallback':'sha-256',routes:[],attempts:[]};lastSuccessfulRoute=null;
+      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,requestedProvider:provider,requestedProviderLabel:PROVIDERS[provider]?.label||provider,requestedModel:model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:false,crossProviderConsentRequired:true,startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:configuredPromptFingerprint.startsWith('fnv-')?'fnv1a-fallback':'sha-256',routes:[],attempts:[]};lastSuccessfulRoute=null;
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
@@ -9423,7 +9420,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           'Режим: '+(run.mode||'не записан'),
           'Веб-поиск: '+(typeof run.webSearchEnabled==='boolean'?(run.webSearchEnabled?'включён':'выключен'):'не записан'),
           'Мультиагентный режим: '+(typeof run.multiAgentEnabled==='boolean'?(run.multiAgentEnabled?'включён':'выключен'):'не записан'),
-          'Межпровайдерный резерв: '+(typeof run.crossProviderFallbackEnabled==='boolean'?(run.crossProviderFallbackEnabled?'разрешён':'выключен'):'не записан'),
+          'Межпровайдерный резерв: '+(run.crossProviderConsentRequired?'только по отдельному согласию':typeof run.crossProviderFallbackEnabled==='boolean'?(run.crossProviderFallbackEnabled?'разрешён':'выключен'):'не записан'),
           'Начало: '+(run.startedAt||'не записано'),
           'Длительность: '+(Number.isFinite(run.durationMs)?run.durationMs+' мс':'не записана'),
           'Отпечаток системного промпта: '+(run.configuredPromptFingerprint||'не записан')+' ('+(run.configuredPromptFingerprintAlgorithm||'unknown')+')',
@@ -9715,7 +9712,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const origin=[source?.source,source?.tool].filter(Boolean).map(value=>String(value).replace(/[\r\n]+/g,' ').slice(0,80)).join(' · ');
         return safeUrl?['- '+title,'  URL: '+safeUrl,...(origin?['  '+t.retrievedBy+': '+origin]:[]),...(excerpt?['  '+t.excerpt+': '+excerpt]:[])].join('\n'):'';
       }).filter(Boolean).join('\n');
-      const body=['# '+t.title,'','- '+t.date+': '+(activeTrace.createdAt||t.notRecorded),'- '+t.provider+': '+(activeTrace.provider||t.notRecorded),'- '+t.model+': '+(activeTrace.model||t.notRecorded),'','## '+t.runSettings,'','- '+t.schema+': '+(activeTrace.schemaVersion||'legacy'),'- '+t.mode+': '+(run.mode||t.notRecorded),'- '+t.webSearch+': '+(typeof run.webSearchEnabled==='boolean'?(run.webSearchEnabled?t.enabled:t.disabled):t.notRecorded),'- '+t.multiAgent+': '+(typeof run.multiAgentEnabled==='boolean'?(run.multiAgentEnabled?t.enabled:t.disabled):t.notRecorded),'- '+t.fallback+': '+(typeof run.crossProviderFallbackEnabled==='boolean'?(run.crossProviderFallbackEnabled?t.allowed:t.off):t.notRecorded),'- '+t.started+': '+(run.startedAt||t.notRecorded),'- '+t.duration+': '+(Number.isFinite(run.durationMs)?run.durationMs+t.ms:t.notRecorded),'- '+t.fingerprint+': '+(run.configuredPromptFingerprint||t.notRecorded)+' ('+(run.configuredPromptFingerprintAlgorithm||'unknown')+')','','## '+t.successfulRoutes,routeLines,'','## '+t.attempts,attemptLines,'','## '+t.sources,sourceLines||t.noSources,'','## '+t.planner,activeTrace.plan||t.noData,'','## '+t.draft,activeTrace.draft||t.noData,'','## '+t.critique,activeTrace.critique||t.noData,'','## '+t.final,activeTrace.finalText||t.noData].join('\n');
+      const body=['# '+t.title,'','- '+t.date+': '+(activeTrace.createdAt||t.notRecorded),'- '+t.provider+': '+(activeTrace.provider||t.notRecorded),'- '+t.model+': '+(activeTrace.model||t.notRecorded),'','## '+t.runSettings,'','- '+t.schema+': '+(activeTrace.schemaVersion||'legacy'),'- '+t.mode+': '+(run.mode||t.notRecorded),'- '+t.webSearch+': '+(typeof run.webSearchEnabled==='boolean'?(run.webSearchEnabled?t.enabled:t.disabled):t.notRecorded),'- '+t.multiAgent+': '+(typeof run.multiAgentEnabled==='boolean'?(run.multiAgentEnabled?t.enabled:t.disabled):t.notRecorded),'- '+t.fallback+': '+(run.crossProviderConsentRequired?(getUiLanguage()==='en'?'per-request approval':'отдельное согласие на запрос'):(typeof run.crossProviderFallbackEnabled==='boolean'?(run.crossProviderFallbackEnabled?t.allowed:t.off):t.notRecorded)),'- '+t.started+': '+(run.startedAt||t.notRecorded),'- '+t.duration+': '+(Number.isFinite(run.durationMs)?run.durationMs+t.ms:t.notRecorded),'- '+t.fingerprint+': '+(run.configuredPromptFingerprint||t.notRecorded)+' ('+(run.configuredPromptFingerprintAlgorithm||'unknown')+')','','## '+t.successfulRoutes,routeLines,'','## '+t.attempts,attemptLines,'','## '+t.sources,sourceLines||t.noSources,'','## '+t.planner,activeTrace.plan||t.noData,'','## '+t.draft,activeTrace.draft||t.noData,'','## '+t.critique,activeTrace.critique||t.noData,'','## '+t.final,activeTrace.finalText||t.noData].join('\n');
       const url=URL.createObjectURL(new Blob([body],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');
       a.href=url;a.download='research-trace-'+(activeTrace.createdAt||new Date().toISOString()).slice(0,10)+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
       showToast(t.downloaded);
