@@ -35,6 +35,7 @@ def make_pack(root: Path, sha: str) -> Path:
         "pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
         "uv.lock": 'version = 1\nrequires-python = ">=3.12"\n',
         "scripts/server_pack.py": "# pack installer\n",
+        "scripts/download_primary_model.sh": "#!/usr/bin/env bash\nset -euo pipefail\n",
         "infra/deploy/Caddyfile.example": (
             "http://127.0.0.1:8080 {\n"
             "  reverse_proxy 127.0.0.1:8000\n"
@@ -324,10 +325,14 @@ if __name__ == "__main__":
 def test_primary_model_downloader_is_pinned_to_the_canonical_manifest():
     import json
 
-    manifest = json.loads((ROOT / "models/artifacts.manifest.json").read_text(encoding="utf-8"))
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "models/artifacts.manifest.json").read_text(encoding="utf-8"))
     primary = next(item for item in manifest["packages"] if item["id"] == "qwen35_uncensored_main")
     file_entry = primary["files"][0]
-    script = (ROOT / "scripts/download_primary_model.sh").read_text(encoding="utf-8")
+    script_path = root / "scripts/download_primary_model.sh"
+    script = script_path.read_text(encoding="utf-8")
+    syntax = subprocess.run(["bash", "-n", str(script_path)], capture_output=True, text=True)
+    assert syntax.returncode == 0, syntax.stderr
     assert primary["download"] is False
     assert primary["owner_supplied"] is True
     assert primary["repo_id"] in script

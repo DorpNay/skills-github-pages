@@ -163,7 +163,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "gateway/.env.example", "gateway/alandi-gateway.service",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:

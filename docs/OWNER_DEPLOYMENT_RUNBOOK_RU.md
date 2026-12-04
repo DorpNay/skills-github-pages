@@ -220,21 +220,22 @@ Ollama и главные model weights не входят в Server Release Pack.
 Сначала установи Hugging Face CLI в отдельное временное окружение, не меняя lock Gateway:
 
 ```bash
-python3.12 -m venv /opt/alandi/hf-download-venv
-/opt/alandi/hf-download-venv/bin/pip install "huggingface_hub>=0.34,<2"
+sudo install -d -o alandi -g alandi -m 0750 /var/lib/alandi/models/primary
+sudo -u alandi python3.12 -m venv /var/lib/alandi/hf-download-venv
+sudo -u alandi /var/lib/alandi/hf-download-venv/bin/pip install "huggingface_hub>=0.34,<2"
 ```
 
 Из корня клона репозитория скачай checkpoint в отдельный каталог вне Git checkout:
 
 ```bash
-PATH="/opt/alandi/hf-download-venv/bin:$PATH" bash scripts/download_primary_model.sh /var/lib/alandi/models/primary
+sudo -u alandi env PATH="/var/lib/alandi/hf-download-venv/bin:$PATH" bash scripts/download_primary_model.sh /var/lib/alandi/models/primary
 ```
 
 Скрипт фиксирует repo/revision/file/size/SHA из manifest, не перезаписывает существующий несовпадающий файл, отказывается складывать веса внутрь Git checkout и формирует локальный `SHA256SUMS`. Повторный запуск на уже проверенном файле безопасен. При несовпадении размера или SHA не импортируй модель в Ollama — сохрани диагностику и повтори загрузку после выяснения причины.
 
 Это community fine-tune, а не официальный checkpoint Qwen. До регистрации тега прочитай upstream model card и проверь chat template/stop tokens относительно официального Qwen3.5 шаблона. Не создавай Modelfile с догадками и не запускай модель до этого review.
 
-Ollama и главные model weights не входят в Server Release Pack. Сверить `models/runtime-stack.lock.json`, `models/artifacts.manifest.json` и `models/runtime-install.md`; проверить pinned version, archive digest, размер, модельный tag, template и лицензию. Установить runtime только для фактической ОС/архитектуры и bind на loopback. Скачай/перенеси главную модель сам; проверь точный digest и результат:
+После успешной загрузки и проверки checkpoint проверь Ollama и фактический tag:
 
 ```bash
 ollama --version

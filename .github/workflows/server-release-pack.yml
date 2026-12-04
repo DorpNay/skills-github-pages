@@ -15,6 +15,7 @@ on:
       - 'gateway/**'
       - 'models/**'
       - 'scripts/server_pack.py'
+      - 'scripts/download_primary_model.sh'
       - 'tests/test_server_pack.py'
       - 'NOW.md'
       - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'
