@@ -10289,6 +10289,32 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if (!chat || !chat.id) return;
         const chatKey = String(chat.id);
         if (directTurnRecoveryInFlight.has(chatKey)) return;
+        directTurnRecoveryInFlight.add(chatKey);
+        try {
+            // Reuse the exact lock held by normal sends. Recovery waits for an
+            // in-flight send in another tab, then re-reads durable state under
+            // the lock so it cannot open a duplicate replay stream.
+            if (navigator.locks?.request) {
+                await navigator.locks.request(
+                    "alandi:direct-turn:" + chatKey,
+                    {mode: "exclusive"},
+                    async () => resumeActiveDirectChatTurnLocked(chat)
+                );
+            } else {
+                // Older browsers keep the in-document coalescing guard and the
+                // Gateway's server-side single-active-turn/idempotency contract.
+                await resumeActiveDirectChatTurnLocked(chat);
+            }
+        } catch (error) {
+            directTurnNotice("Не удалось согласовать восстановление диалога между вкладками. Повтори открытие чата.",
+                "Could not coordinate chat recovery across tabs. Reopen the conversation to retry.");
+        } finally {
+            directTurnRecoveryInFlight.delete(chatKey);
+        }
+    }
+
+    async function resumeActiveDirectChatTurnLocked(chat) {
+        if (!chat || !chat.id) return;
         const stored = readStoredDirectTurn(chat.id);
         if (!stored || directTurnStorageValue(/^provider$/i).toLowerCase() !== "alandi") return;
         if (!directTurnBaseMatches(stored.baseUrl)) return;
@@ -10423,9 +10449,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             } catch (_) {}
             directTurnNotice("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.",
                 "The Gateway connection was interrupted. The unfinished turn is saved for recovery.");
-        } finally {
-            directTurnRecoveryInFlight.delete(chatKey);
-        }
     }
 
     let directTurnResumeAttempts = 0;
