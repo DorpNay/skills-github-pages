@@ -804,7 +804,6 @@ for (const language of ['ru', 'en']) {
 
 
 
-
 for (const language of ['ru', 'en']) {
   test('Direct Chat coalesces concurrent recovery requests for the same chat (' + language + ')', async ({ page }) => {
     let releaseStatus;
