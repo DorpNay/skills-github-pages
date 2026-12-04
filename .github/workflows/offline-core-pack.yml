@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "models/offline-core-pack.manifest.json"
+      - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"
       - "models/runtime-install.md"
       - "infra/license/provenance_manifest.yaml"
       - "scripts/package_offline_core_artifact.sh"

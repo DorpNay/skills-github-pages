@@ -70,9 +70,17 @@ tar -tzf alandi-server-release.tar.gz | head -40
 bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 ```
 
-Скрипт выбирает последний успешный acquisition run на `main`, скачивает три support-архива и проверяет их `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Ориентир — около 14,2 GB. Actions artifacts временные (текущий acquisition record — до 2027-03-03); GitHub Actions не является backup.
+Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний измеренный успешный run [47238118020](https://github.com/DorpNay/skills-github-pages/actions/runs/47238118020), source SHA `fd95d2f0fff3d0d4d4e8edb50ab69eae61cd22d1`, дал такие GitHub Artifact ZIP:
 
-Python cache для Gateway скачивается отдельно по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md`: нужен именно Ubuntu 24.04 x86_64 + CPython 3.12 artifact из `python-runtime-cache.yml`; сверить `SHA256SUMS`. Не использовать старые кэши от предыдущих acquisition runs.
+| Артефакт | Размер ZIP | SHA-256 ZIP |
+|---|---:|---|
+| `00-bootstrap` | 106 697 B | `36f36fa91adf7cd6178110ff31ab76105cba3367271c35e2aad80d12b0e91a9f` |
+| `01-runtime-and-speech` | 8 593 172 421 B | `a16946bc6aafb293a68ce7da254a49beaf1cd793fbdaf24c301ed98033fce856` |
+| `02-helpers-and-server-runtime` | 5 157 349 529 B | `4f7a9cf59d0abe80a3b1fa18061d9c3327335988975c2129ad39f68863b1071f` |
+
+Суммарно ZIP — 13 750 628 647 B (≈13,75 GB / 12,81 GiB); оценка исходного payload в manifest — ≈14,18 GB. Это ориентир последнего завершённого run, а не постоянный размер. Все три артефакта на тот момент истекали `2027-03-04T00:42:44Z`; downloader автоматически выбирает более свежий успешный run. GitHub Actions — временная доставка, не backup.
+
+Архив `02-helpers-and-server-runtime` уже содержит Python offline caches для CPython 3.12/3.13/3.14 под Ubuntu 24.04 x86_64. Для Gateway на целевом сервере выбери CPython 3.12 и используй cache из `02/python-runtime/`. Если нужен только Python cache без остальных 5+ GB helper assets, его можно отдельно скачать по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md` из `python-runtime-cache.yml`; в обоих случаях сверяй `SHA256SUMS` и не смешивай кэши разных Python minor/OS/архитектур.
 
 ## 4. Проверить целевой сервер
 

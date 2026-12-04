@@ -116,3 +116,7 @@ def test_openshell_source_commit_is_bound_to_runtime_lock():
     candidate = next(item for item in changed["components"] if item["id"] == "openshell_v0_1_11")
     candidate["source"]["revision"] = "0" * 40
     assert any("OpenShell source commit differs from runtime-stack.lock.json" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+def test_support_pack_rebuilds_when_embedded_owner_guide_changes():
+    workflow = (ROOT / ".github/workflows/offline-core-pack.yml").read_text(encoding="utf-8")
+    assert '      - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"' in workflow

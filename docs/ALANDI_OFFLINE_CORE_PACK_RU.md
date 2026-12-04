@@ -49,9 +49,11 @@ bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
 |---|---|
 | 00-bootstrap | Manifest, lock, provenance, runbook, инструкции установки и загрузчик |
 | 01-runtime-and-speech | Ollama Linux x86_64 runtime, ASR/Whisper, Qwen3-ASR, Piper RU/EN, VAD, OCR language data, Qwen3-TTS voice-clone evaluation candidate |
-| 02-helpers-and-server-runtime | Qwen3.5-2B helper, Qwen3 embedding Q8_0, GLM-OCR Q8_0, Python offline caches, OpenShell candidate, Bonsai experimental candidate |
+| 02-helpers-and-server-runtime | Qwen3.5-2B helper, Qwen3 embedding Q8_0, GLM-OCR Q8_0, Python offline caches CPython 3.12/3.13/3.14 (Ubuntu 24.04 x86_64), OpenShell candidate, Bonsai experimental candidate |
 
 **Намеренно исключены:** основной крупный checkpoint qwen35_uncensored_main (его предоставляет владелец) и Qwen3.5-4B базовый comparator. Состав и причины исключения закреплены в models/offline-core-pack.manifest.json.
+
+Python cache для Gateway уже лежит внутри `02-helpers-and-server-runtime/python-runtime/`; отдельный workflow `python-runtime-cache.yml` нужен только если требуется забрать cache отдельно от остальных helper assets. Выбирай cache строго по CPython minor version и Ubuntu 24.04 x86_64.
 
 ## Установка отдельных вспомогательных assets — только после проверки целевой машины
 
