@@ -270,6 +270,9 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
     const c = await store.getWorkspace('coding-project-c');
     const handleC = await store.getRootHandle('coding-project-c');
     const cEvents = await store.listEvents('coding-project-c');
+    const repeatedImport = await store.importMetadata('coding-project-c', exported);
+    const cAfterRepeat = await store.getWorkspace('coding-project-c');
+    const cEventsAfterRepeat = await store.listEvents('coding-project-c');
     const a = await store.getWorkspace('coding-project-a');
     const b = await store.getWorkspace('coding-project-b');
     const handleA = await store.getRootHandle('coding-project-a');
@@ -279,7 +282,7 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
     try { await store.recordEvent('coding-project-a','private_prompt',{prompt:'never store this'}); }
     catch (_) { rejectedUnknownEvent = true; }
     await store.forgetWorkspace('coding-project-a');
-    return {a,b,c,handleA,handleB,handleC,events,cEvents,exported,imported,rejectedUnknownEvent,removed:await store.getWorkspace('coding-project-a')};
+    return {a,b,c,cAfterRepeat,handleA,handleB,handleC,events,cEvents,cEventsAfterRepeat,exported,imported,repeatedImport,rejectedUnknownEvent,removed:await store.getWorkspace('coding-project-a')};
   });
   expect(result.a.lastEventSeq).toBe(5);
   expect(result.b.lastEventSeq).toBe(1);
@@ -289,6 +292,10 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
   expect(result.c.hasRootHandle).toBe(false);
   expect(result.handleC).toBeNull();
   expect(result.cEvents.map(event => event.type).at(-1)).toBe('workspace_history_imported');
+  expect(result.repeatedImport.alreadyImported).toBe(true);
+  expect(result.repeatedImport.importedEvents).toBe(0);
+  expect(result.cAfterRepeat.lastEventSeq).toBe(result.c.lastEventSeq);
+  expect(result.cEventsAfterRepeat).toHaveLength(result.cEvents.length);
   expect(result.handleA.name).toBe('project-a-root');
   expect(result.handleB.name).toBe('project-b-root');
   expect(result.events.map(event => event.seq)).toEqual([1,2,3,4,5]);

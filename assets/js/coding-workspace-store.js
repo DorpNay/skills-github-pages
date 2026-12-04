@@ -12,7 +12,7 @@ function summary(w){return{schemaVersion:w.schemaVersion,projectId:w.projectId,r
 async function ensureWorkspace(id){id=cleanId(id);return transact(['workspaces'],'readwrite',(tx,set,fail)=>{const s=tx.objectStore('workspaces'),r=s.get(id);r.onsuccess=()=>{const w=r.result||empty(id);if(!r.result)s.add(w);set(summary(w));};r.onerror=()=>fail(r.error||new Error('Could not read workspace metadata.'));});}
 async function getWorkspace(id){id=cleanId(id);return transact(['workspaces'],'readonly',(tx,set,fail)=>{const r=tx.objectStore('workspaces').get(id);r.onsuccess=()=>set(r.result?summary(r.result):null);r.onerror=()=>fail(r.error||new Error('Could not read workspace metadata.'));});}
 async function getRootHandle(id){id=cleanId(id);return transact(['workspaces'],'readonly',(tx,set,fail)=>{const r=tx.objectStore('workspaces').get(id);r.onsuccess=()=>set(r.result?.rootHandle||null);r.onerror=()=>fail(r.error||new Error('Could not read the saved folder handle.'));});}
-function safeDetails(type,details={}){const safe={};if(['root_selected','root_reauthorized','root_removed'].includes(type)&&typeof details.rootLabel==='string')safe.rootLabel=cleanLabel(details.rootLabel);if(['files_loaded','diff_prepared','files_written','files_restored'].includes(type)){const count=Number(details.count);if(Number.isInteger(count)&&count>=0&&count<=1000)safe.count=count;}if(type==='workspace_exported')safe.format='alandi-coding-workspace-v1';if(type==='workspace_history_imported'){try{safe.sourceProjectId=cleanId(details.sourceProjectId);}catch(_){}const count=Number(details.count);if(Number.isInteger(count)&&count>=0&&count<=MAX_EVENTS)safe.count=count;}return safe;}
+function safeDetails(type,details={}){const safe={};if(['root_selected','root_reauthorized','root_removed'].includes(type)&&typeof details.rootLabel==='string')safe.rootLabel=cleanLabel(details.rootLabel);if(['files_loaded','diff_prepared','files_written','files_restored'].includes(type)){const count=Number(details.count);if(Number.isInteger(count)&&count>=0&&count<=1000)safe.count=count;}if(type==='workspace_exported')safe.format='alandi-coding-workspace-v1';if(type==='workspace_history_imported'){try{safe.sourceProjectId=cleanId(details.sourceProjectId);}catch(_){}const count=Number(details.count);if(Number.isInteger(count)&&count>=0&&count<=MAX_EVENTS)safe.count=count;if(typeof details.bundleSha256==='string'&&/^[a-f0-9]{64}$/.test(details.bundleSha256))safe.bundleSha256=details.bundleSha256;}return safe;}
 async function mutate(id,type,details={},changes={}){id=cleanId(id);assert(EVENT_TYPES.has(type),'Unsupported Coding Workspace event.');const safe=safeDetails(type,details);return transact(['workspaces','events'],'readwrite',(tx,set,fail)=>{const store=tx.objectStore('workspaces'),r=store.get(id);r.onsuccess=()=>{const old=r.result||empty(id),stamp=now(),next={...old,...changes,schemaVersion:1,projectId:id,revision:(Number(old.revision)||0)+1,lastEventSeq:(Number(old.lastEventSeq)||0)+1,updatedAt:stamp};store.put(next);const events=tx.objectStore('events');events.add({projectId:id,seq:next.lastEventSeq,type,createdAt:stamp,details:safe});const history=events.index('projectId').getAll(IDBKeyRange.only(id));history.onsuccess=()=>{const records=history.result||[];for(let i=0;i<records.length-MAX_EVENTS;i++)events.delete([id,records[i].seq]);};history.onerror=()=>fail(history.error||new Error('Could not trim workspace event history.'));set(summary(next));};r.onerror=()=>fail(r.error||new Error('Could not update workspace metadata.'));});}
 async function saveRootHandle(id,handle){assert(handle&&handle.kind==='directory','Choose a directory before saving its workspace link.');const label=cleanLabel(handle.name);return mutate(id,'root_selected',{rootLabel:label},{rootHandle:handle,rootLabel:label});}
 async function recordEvent(id,type,details={}){return mutate(id,type,details,{});}
@@ -24,6 +24,8 @@ async function exportMetadata(id){id=cleanId(id);await recordEvent(id,'workspace
  const byteLength=new TextEncoder().encode(JSON.stringify(bundle)).byteLength;
  assert(byteLength<=1048576,'Coding Workspace metadata bundle exceeds 1 MiB.');
  const sourceProjectId=cleanId(bundle.workspace.projectId);
+ const digestBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(bundle)));
+ const bundleSha256=Array.from(new Uint8Array(digestBytes),part=>part.toString(16).padStart(2,'0')).join('');
  assert(sourceProjectId!==targetProjectId,'Import into the source project is disabled; choose another Coding Project.');
  const workspaceKeys=['schemaVersion','projectId','revision','lastEventSeq','rootLabel','hasRootHandle','createdAt','updatedAt'];
  const workspace=bundle.workspace;
@@ -48,6 +50,11 @@ async function exportMetadata(id){id=cleanId(id);await recordEvent(id,'workspace
    ready--;if(ready!==0)return;
    try{
     assert(target,'Target Coding Workspace was not found.');
+    const priorImport=(history||[]).find(event=>event.type==='workspace_history_imported'&&event.details?.sourceProjectId===sourceProjectId&&event.details?.bundleSha256===bundleSha256);
+    if(priorImport){
+     set({workspace:summary(target),importedEvents:0,hasLocalRootHandle:Boolean(target.rootHandle),alreadyImported:true});
+     return;
+    }
     let seq=Number(target.lastEventSeq)||0;
     const additions=[];
     for(const event of events){
@@ -55,14 +62,14 @@ async function exportMetadata(id){id=cleanId(id);await recordEvent(id,'workspace
      additions.push({projectId:targetProjectId,seq,type:event.type,createdAt:event.createdAt,details:{...event.details,importedFromProjectId:sourceProjectId}});
     }
     seq++;
-    additions.push({projectId:targetProjectId,seq,type:'workspace_history_imported',createdAt:now(),details:{sourceProjectId,count:events.length}});
+    additions.push({projectId:targetProjectId,seq,type:'workspace_history_imported',createdAt:now(),details:{sourceProjectId,count:events.length,bundleSha256}});
     for(const event of additions)eventsStore.add(event);
     const updated={...target,revision:(Number(target.revision)||0)+1,lastEventSeq:seq,updatedAt:now()};
     // rootHandle and rootLabel are inherited only from the target device; source folder handles are not serialized.
     workspaces.put(updated);
     const combined=[...(history||[]),...additions].sort((a,b)=>a.seq-b.seq);
     for(const old of combined.slice(0,Math.max(0,combined.length-MAX_EVENTS)))eventsStore.delete([targetProjectId,old.seq]);
-    set({workspace:summary(updated),importedEvents:events.length,hasLocalRootHandle:Boolean(updated.rootHandle)});
+    set({workspace:summary(updated),importedEvents:events.length,hasLocalRootHandle:Boolean(updated.rootHandle),alreadyImported:false});
    }catch(error){fail(error);}
   };
   targetRequest.onsuccess=()=>{target=targetRequest.result;finish();};
