@@ -40,6 +40,7 @@ SCRIPT_FILES = (
     "check_deploy_preflight.py",
     "diagnose_model_runtime.sh",
     "download_offline_core_pack.sh",
+    "download_primary_model.sh",
     "install_ollama_registry_model.py",
     "seal_offline_core_artifact.sh",
     "server_pack.py",

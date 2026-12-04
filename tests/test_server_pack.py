@@ -338,6 +338,7 @@ class PrimaryModelDownloaderTests(unittest.TestCase):
         self.assertIn(file_entry["sha256"], script)
         self.assertIn("refusing to overwrite", script)
         self.assertIn("outside the Git checkout", script)
+        self.assertIn("download_primary_model.sh", server_pack.SCRIPT_FILES)
 
 
 if __name__ == "__main__":
