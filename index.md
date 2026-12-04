@@ -10300,6 +10300,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             "Accept": "text/event-stream"
         });
         const controller = new AbortController();
+        let recoveryMessage = null;
+        let recoveryCursor = 0;
         try {
             const statusResponse = await alandiOriginalFetch(
                 stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
@@ -10323,10 +10325,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                     break;
                 }
             }
+            recoveryMessage = interruptedMessage;
             const serverCursor = Number(status?.last_event_seq);
-            const cursor = interruptedMessage && Number.isSafeInteger(stored.lastEventSeq)
+            recoveryCursor = interruptedMessage && Number.isSafeInteger(stored.lastEventSeq)
                 && stored.lastEventSeq > 0 && Number.isSafeInteger(serverCursor)
                 && stored.lastEventSeq <= serverCursor ? stored.lastEventSeq : 0;
+            const cursor = recoveryCursor;
             const streamResponse = await alandiOriginalFetch(
                 stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId)
                     + "/stream?after_event_seq=" + cursor,
@@ -10366,6 +10370,43 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 if (typeof updateState === "function") updateState([...chats]);
             }
         } catch (error) {
+            // A replay can deliver text deltas and then a terminal Gateway error
+            // (for example after a server restart). Preserve those deltas as an
+            // interrupted assistant message before clearing or retrying the turn.
+            if (error?.streamResponseStarted === true) {
+                const partial = typeof error.partialContent === "string" ? error.partialContent : "";
+                const messages = Array.isArray(chat.messages) ? chat.messages : [];
+                const lastUserIndex = messages.map((message) => message && message.role).lastIndexOf("user");
+                if (recoveryMessage) {
+                    if (partial) {
+                        recoveryMessage.content = recoveryCursor > 0
+                            ? String(recoveryMessage.content || "") + partial
+                            : partial;
+                    }
+                    recoveryMessage.error = true;
+                    recoveryMessage.interrupted = true;
+                } else {
+                    while (
+                        messages.length - 1 > lastUserIndex
+                        && messages[messages.length - 1]
+                        && messages[messages.length - 1].role === "assistant"
+                        && messages[messages.length - 1].error === true
+                    ) messages.pop();
+                    const english = getUiLanguage() === "en";
+                    messages.push({
+                        role: "assistant",
+                        content: partial || (english
+                            ? "The server-owned turn stopped before the first text chunk."
+                            : "Серверный ход остановился до получения первого фрагмента текста."),
+                        error: true,
+                        interrupted: true
+                    });
+                }
+                chat.messages = messages;
+                if (typeof persistChats === "function") persistChats();
+                if (typeof updateState === "function") updateState([...chats]);
+                announceChatUpdate("interrupted");
+            }
             try {
                 const statusResponse = await alandiOriginalFetch(
                     stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
