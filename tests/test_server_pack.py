@@ -26,6 +26,8 @@ def make_pack(root: Path, sha: str) -> Path:
         ),
         "models/runtime-stack.lock.json": "{}\n",
         "models/offline-core-pack.manifest.json": "{}\n",
+        "pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
+        "uv.lock": 'version = 1\nrequires-python = ">=3.12"\n',
         "scripts/server_pack.py": "# pack installer\n",
         "infra/deploy/Caddyfile.example": (
             "http://127.0.0.1:8080 {\n"
@@ -97,6 +99,23 @@ class ServerPackTests(unittest.TestCase):
             (root / "models/primary.gguf").write_bytes(b"model")
             with self.assertRaises(server_pack.PackError):
                 server_pack.verify_tree(root)
+
+    def test_release_requires_the_pinned_dependency_lock(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "f" * 40)
+            (root / "uv.lock").unlink()
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "uv.lock"):
+                server_pack.verify_tree(root)
+
+    def test_duplicate_checksum_paths_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "1" * 40)
+            checksum = root / "SHA256SUMS"
+            original = checksum.read_text(encoding="utf-8")
+            checksum.write_text(original + original.splitlines()[0] + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(server_pack.PackError, "Duplicate checksum path"):
+                server_pack.verify_checksums(root)
 
     def test_archive_round_trip_is_verified_against_exact_sha(self):
         with tempfile.TemporaryDirectory() as temporary:

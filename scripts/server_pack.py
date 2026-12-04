@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 from pathlib import Path, PurePosixPath
 from typing import Iterable
 
@@ -124,7 +125,10 @@ def verify_checksums(root: Path) -> None:
         relative = PurePosixPath(parts[1])
         if relative.is_absolute() or ".." in relative.parts or not relative.parts:
             raise PackError(f"Unsafe checksum path: {parts[1]}")
-        expected[relative.as_posix()] = parts[0]
+        key = relative.as_posix()
+        if key in expected:
+            raise PackError(f"Duplicate checksum path: {key}")
+        expected[key] = parts[0]
     actual = {
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
@@ -141,6 +145,8 @@ def verify_checksums(root: Path) -> None:
 
 
 def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
+    if root.is_symlink():
+        raise PackError(f"Release root must not be a symlink: {root}")
     if not root.is_dir():
         raise PackError(f"Release root is not a directory: {root}")
     for path in root.rglob("*"):
@@ -153,6 +159,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "web/index.html", "gateway/app.py", "gateway/requirements.txt",
         "gateway/.env.example", "gateway/alandi-gateway.service",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
+        "pyproject.toml", "uv.lock",
         "scripts/server_pack.py", "infra/deploy/Caddyfile.example",
     )
     missing = [name for name in required if not (root / name).is_file()]
@@ -160,6 +167,14 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         raise PackError(f"Required release files are missing: {missing}")
     if any((root / name).exists() for name in ("INTEL.md", "NOW.md", "AGENTS.md", "ALANDI_MASTER_PLAN_RU.md")):
         raise PackError("Internal project working documents must not ship to the server")
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    lock = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    if project.get("project", {}).get("requires-python") != ">=3.12":
+        raise PackError("Server pack Python requirement must remain pinned to >=3.12")
+    if lock.get("requires-python") != project["project"]["requires-python"]:
+        raise PackError("uv.lock Python requirement does not match pyproject.toml")
+    if lock.get("version") != 1:
+        raise PackError("Unsupported uv.lock format version")
     source = json.loads((root / "SOURCE.json").read_text(encoding="utf-8"))
     source_sha = source.get("source_commit", "")
     if not isinstance(source_sha, str) or not SHA_RE.fullmatch(source_sha):
@@ -233,12 +248,26 @@ def verify_archive(archive_path: Path, expected_sha: str | None = None) -> dict:
         destination = Path(temporary)
         with tarfile.open(archive_path, "r:gz") as archive:
             members = archive.getmembers()
+            seen: set[str] = set()
+            expanded_bytes = 0
+            if len(members) > 100_000:
+                raise PackError("Archive contains too many members")
             for member in members:
                 name = PurePosixPath(member.name)
                 if name.is_absolute() or ".." in name.parts or not name.parts:
                     raise PackError(f"Unsafe archive member: {member.name}")
+                if name.parts[0] != PACK_ROOT_NAME or len(name.parts) < 2:
+                    raise PackError(f"Archive member is outside the release root: {member.name}")
+                normalized = name.as_posix().rstrip("/")
+                if normalized in seen:
+                    raise PackError(f"Duplicate archive member: {member.name}")
+                seen.add(normalized)
                 if not (member.isdir() or member.isfile()):
                     raise PackError(f"Unsupported archive member type: {member.name}")
+                if member.isfile():
+                    expanded_bytes += member.size
+                    if member.size < 0 or expanded_bytes > 2_000_000_000:
+                        raise PackError("Archive exceeds the 2 GB expanded-size safety limit")
             for member in members:
                 target = destination.joinpath(*PurePosixPath(member.name).parts)
                 if member.isdir():
@@ -263,6 +292,8 @@ def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
     for name in SCRIPT_FILES:
         _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
     _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.example", stage / "infra/deploy/Caddyfile.example")
+    _copy_file(REPO_ROOT / "pyproject.toml", stage / "pyproject.toml")
+    _copy_file(REPO_ROOT / "uv.lock", stage / "uv.lock")
     for name in ("LICENSE", "README.md"):
         source = REPO_ROOT / name
         if source.is_file():
@@ -296,7 +327,16 @@ runtime assets поставляются отдельным проверяемы�
 2. Распакуйте alandi-server-release.tar.gz в отдельный staging-каталог.
 3. Проверьте пакет: python3 scripts/server_pack.py verify --pack-root alandi-server-release.
 4. Сначала выполните dry-run: python3 scripts/server_pack.py install --pack-root alandi-server-release.
-5. Только после проверки ОС, архитектуры, диска, Python/Ollama и резервной копии
+5. Подготовьте Python 3.12+ и установите зависимости строго из включённых pyproject.toml + uv.lock.
+   Для совместимого Ubuntu 24.04 x86_64 cache из support-assets pack проверьте SHA256SUMS,
+   установите uv==0.13.6 из uv-bootstrap wheel и распакуйте uv-cache.tar.gz в /opt/alandi.
+   Затем выполните:
+   UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv \
+     /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages \
+     --locked --no-dev --no-install-project --offline
+   Для другой ОС/архитектуры не используйте этот cache: создайте отдельный платформенный cache
+   или выполните locked sync с доступом к PyPI после проверки целевой платформы.
+6. Только после проверки ОС, архитектуры, диска, Python/Ollama и резервной копии
    применяйте установку: sudo python3 scripts/server_pack.py install --pack-root alandi-server-release --apply.
 
 Установка создаёт версионный каталог и атомарную ссылку /opt/alandi/skills-github-pages,
