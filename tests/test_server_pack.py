@@ -133,6 +133,17 @@ class ServerPackTests(unittest.TestCase):
             with self.assertRaisesRegex(server_pack.PackError, "MANIFEST.txt does not match"):
                 server_pack.verify_tree(root)
 
+    def test_source_metadata_rejects_control_characters_and_long_branches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "6" * 40)
+            source_path = root / "SOURCE.json"
+            source = json.loads(source_path.read_text(encoding="utf-8"))
+            source["source_branch"] = "main\\rmalicious"
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "invalid source_branch"):
+                server_pack.verify_tree(root)
+
     def test_source_metadata_must_bind_the_built_site_to_the_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_pack(Path(temporary) / "pack", "3" * 40)
