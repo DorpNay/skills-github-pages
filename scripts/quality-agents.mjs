@@ -69,7 +69,14 @@ const suites = {
       includes('const MAX_RESEARCH_EVIDENCE = 40;', 'Research evidence must have a deterministic size cap.');
       includes('const PROVIDERS = {', 'Provider/model presets must be available.');
       includes("alandi: { label: 'aServi'", 'The aLandi private gateway must be a first-class provider.');
-      includes("allowCrossProvider&&selectedProvider!=='alandi'", 'Selecting aLandi must never silently route private prompts to another provider even if global fallback is enabled.');
+      includes("const order=[selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'):[])];", 'Selecting aLandi must not enumerate third-party fallback routes.');
+      includes('function getRequestDataScope(body, chat = null)', 'Cross-provider policy must classify the exact request data scope.');
+      includes("if(requestScope.containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi');", 'Personal-memory requests must remain first-party only.');
+      includes("else if(!requestScope.allowCrossProvider)candidates=candidates.filter(candidate=>candidate.provider===preferredProvider);", 'Attachment and unclassified payloads must not cross provider boundaries.');
+      includes('async function createRouteConsentBinding(serializedBody, candidate, dataScope)', 'Fallback approval must be bound to the exact serialized request, destination and data scope.');
+      includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback must revalidate one-request consent immediately before POST.');
+      includes("const failure=new Error(declined ?", 'Declined or unavailable consent must stop the request without alternate transfer.');
+      includes('crossProviderConsentRequired:true', 'Run telemetry must report that cross-provider fallback requires per-request consent.');
       includes('<section id="cloudSettingsCard"', 'aLandi must have a dedicated first-party server card.');
       includes('<h3 id="cloudCardTitle"', 'The private server card must have its own heading.');
       includes('<optgroup id="providerExternalGroup" label="Сторонние провайдеры">', 'The external provider picker must contain only third-party providers.');
@@ -318,7 +325,8 @@ const suites = {
     ['API credentials are user-configured, not hard-coded', () => {
       includes("apiKey: 'ai_api_key'", 'API key storage slot is missing.');
       includes('safeGet(STORAGE.apiKey)', 'API key must be read from user settings.');
-      includes("...(candidate.key?{'Authorization':`Bearer ${candidate.key}`}:{})", 'Requests must use an optional provider-specific bearer key and omit Authorization for keyless Kilo Free.');
+      includes('safeGet(providerKeyStorage(provider))', 'Provider credentials must be read from the provider-specific user settings slot.');
+      includes("if(candidate.key)requestHeaders.Authorization='Bearer '+candidate.key;", 'Requests must attach a bearer token only when the selected provider has a configured key.');
       includes('type="password" id="apiKey"', 'API key field must be masked.');
     }],
     ['untrusted output is not inserted as raw HTML', () => {

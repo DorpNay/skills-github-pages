@@ -8386,6 +8386,7 @@ test('cross-provider POST requires fresh per-request consent before data transfe
   await page.locator('#sendBtn').click();
   await expect.poll(() => primaryPosts).toBe(1);
   await expect(page.locator('#sendBtn')).toBeEnabled();
+  await expect(page.locator('#userInput')).toHaveValue('do not transfer without approval');
   expect(alternatePosts).toHaveLength(0);
 
   page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
