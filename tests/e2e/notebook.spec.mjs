@@ -359,3 +359,34 @@ test('Notebook previews Stack Exchange articles without indexing unverified per-
   });
   expect(stored).toBe(false);
 });
+
+test('Notebook backup import creates an isolated copy and remaps source evidence links', async ({ page }) => {
+  await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#newNotebookName').fill('Portable source notebook');
+  await page.locator('#createNotebookButton').click();
+  await page.locator('#notebookProject').selectOption({ label: /.+/ }).catch(() => {});
+  await page.locator('#noteTitle').fill('Portable evidence');
+  await page.locator('#noteBody').fill('A portable source contains a stable fact for evidence transfer.');
+  await page.locator('#saveNoteButton').click();
+  const sourceId = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    return (await window.AlandiNotebookStore.listItems(notebook.id)).find(item => item.type === 'note').id;
+  });
+  const exported = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
+    return window.AlandiNotebookStore.exportNotebook(notebook.id);
+  });
+  expect(exported.notebook.id).toBeTruthy();
+  expect(exported.items.some(item => item.id === sourceId)).toBe(true);
+  const imported = await page.evaluate(bundle => window.AlandiNotebookStore.importNotebook(bundle), exported);
+  expect(imported.notebook.id).not.toBe(exported.notebook.id);
+  expect(imported.notebook.projectId).toBeNull();
+  expect(imported.notebook.chatId).toBeNull();
+  expect(imported.notebook.autoTransfer).toBe(false);
+  expect(imported.itemCount).toBe(1);
+  expect(imported.items[0].id).not.toBe(sourceId);
+  expect(imported.items[0].notebookId).toBe(imported.notebook.id);
+  expect(imported.items[0].body).toContain('stable fact');
+  const notebooks = await page.evaluate(() => window.AlandiNotebookStore.listNotebooks());
+  expect(notebooks.filter(item => item.title === 'Portable source notebook')).toHaveLength(2);
+});

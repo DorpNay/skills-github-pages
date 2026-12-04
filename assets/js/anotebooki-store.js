@@ -52,6 +52,84 @@ async function addSourceChatTurn(key,payload){
 }
 async function deleteItem(key){const item=await read('items','get',key);assert(item,'Материал не найден.');const stamp=now(),related=await listItems(item.notebookId),affected=related.filter(x=>x.type==='source_chat_turn'&&(x.selectedSourceIds||[]).includes(key)&&x.provenance?.evidenceCurrent!==false);await write(['items','events'],tx=>{tx.objectStore('items').delete(key);tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'item_deleted',itemId:key,createdAt:stamp});for(const turn of affected){tx.objectStore('items').put({...turn,updatedAt:stamp,provenance:{...turn.provenance,evidenceCurrent:false,invalidatedAt:stamp,invalidatedBySourceId:key}});tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'source_chat_evidence_invalidated',itemId:turn.id,sourceId:key,createdAt:stamp});}});}
 async function exportNotebook(key){const notebook=await getNotebook(key);assert(notebook,'Блокнот не найден.');return{schemaVersion:1,exportedAt:now(),notebook,items:await listItems(key)};}
+async function importNotebook(bundle){
+ const raw=JSON.stringify(bundle??{}),bytes=new TextEncoder().encode(raw).byteLength;
+ assert(bytes<=15728640,'Размер резервной копии блокнота превышает 15 МиБ.');
+ assert(bundle&&bundle.schemaVersion===1&&bundle.notebook&&typeof bundle.notebook==='object'&&Array.isArray(bundle.items),'Неподдерживаемый формат резервной копии блокнота.');
+ const sourceNotebook=bundle.notebook,sourceId=text(sourceNotebook.id,128),title=text(sourceNotebook.title,100);
+ assert(sourceNotebook.schemaVersion===1&&sourceId&&title,'Метаданные блокнота некорректны.');
+ assert(bundle.items.length<=5000,'В блокноте слишком много материалов (лимит 5000).');
+ const oldIds=new Set(),idMap=new Map(),sourceById=new Map();
+ const supported=new Set(['note','source_reference','source_file','source_chat_turn']);
+ for(const item of bundle.items){
+  assert(item&&typeof item==='object'&&item.schemaVersion===1&&item.notebookId===sourceId,'В резервной копии есть материал из другого блокнота.');
+  assert(typeof item.id==='string'&&item.id.length>0&&item.id.length<=128&&!/[\u0000-\u001f]/.test(item.id),'Некорректный ID материала.');
+  assert(!oldIds.has(item.id),'Резервная копия содержит повторяющиеся ID материалов.');
+  assert(supported.has(item.type),'Резервная копия содержит неподдерживаемый тип материала: '+String(item.type));
+  oldIds.add(item.id);sourceById.set(item.id,item);idMap.set(item.id,id());
+ }
+ for(const item of bundle.items){
+  if(item.type==='note'){
+   assert(typeof item.title==='string'&&item.title.trim().length>0&&item.title.length<=140,'Заметка содержит некорректный заголовок.');
+   assert(typeof item.body==='string'&&item.body.trim().length>0&&item.body.length<=30000,'Текст заметки некорректен или превышает лимит.');
+  }else if(item.type==='source_reference'){
+   assert(typeof item.title==='string'&&item.title.trim().length>0&&item.title.length<=160,'Ссылка содержит некорректное название.');
+   let url;try{url=new URL(String(item.url??''));}catch{throw new Error('В резервной копии есть некорректный URL.');}
+   assert(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password,'Ссылка содержит запрещённый протокол или credentials.');
+  }else if(item.type==='source_file'){
+   assert(typeof item.fileName==='string'&&/\.(txt|md|csv|json|html?)$/i.test(item.fileName),'Импортируемый источник имеет неподдерживаемое имя файла.');
+   assert(Number.isInteger(item.byteSize)&&item.byteSize>0&&item.byteSize<=MAX_FILE_BYTES,'Размер исходного источника недопустим.');
+   assert(typeof item.extractedText==='string'&&new TextEncoder().encode(item.extractedText).byteLength<=MAX_FILE_BYTES,'Извлечённый текст источника превышает 2 МиБ.');
+   assert(typeof item.sha256==='string'&&/^[a-f0-9]{64}$/.test(item.sha256),'У источника отсутствует корректный SHA-256 исходных байтов.');
+   assert(['local_text','kiwix'].includes(item.sourceType),'Тип источника не поддерживается при переносе.');
+  }else if(item.type==='source_chat_turn'){
+   assert(typeof item.question==='string'&&item.question.length>0&&item.question.length<=1200,'Вопрос к источникам некорректен.');
+   assert(typeof item.answer==='string'&&item.answer.length>0&&item.answer.length<=16000,'Ответ по источникам некорректен.');
+   assert(Array.isArray(item.selectedSourceIds)&&item.selectedSourceIds.length>0&&item.selectedSourceIds.length<=8,'Вопрос ссылается на недопустимый набор источников.');
+   assert(item.selectedSourceHashes&&typeof item.selectedSourceHashes==='object'&&!Array.isArray(item.selectedSourceHashes),'В вопросе отсутствуют хэши выбранных источников.');
+   assert(Array.isArray(item.evidence)&&item.evidence.length>0&&item.evidence.length<=6,'Вопрос содержит некорректный набор доказательств.');
+   for(const sourceId of item.selectedSourceIds){
+    const source=sourceById.get(sourceId);
+    assert(source&&['note','source_file'].includes(source.type),'Вопрос ссылается на материал, которого нет в резервной копии.');
+    const content=source.type==='note'?source.body:source.extractedText;
+    const digest=await digestText(content);
+    assert(item.selectedSourceHashes[sourceId]===digest,'Хэш выбранного источника не совпадает с содержимым резервной копии.');
+   }
+   const selected=new Set(item.selectedSourceIds);
+   for(const entry of item.evidence){
+    const source=sourceById.get(entry.sourceId);
+    assert(source&&selected.has(entry.sourceId),'Доказательство ссылается на невыбранный источник.');
+    const content=source.type==='note'?source.body:source.extractedText,chars=Array.from(content);
+    assert(entry.sourceHash===item.selectedSourceHashes[entry.sourceId],'Хэш доказательства не совпадает.');
+    assert(Number.isInteger(entry.startOffset)&&Number.isInteger(entry.endOffset)&&entry.startOffset>=0&&entry.endOffset>entry.startOffset&&entry.endOffset<=chars.length,'Смещения доказательства некорректны.');
+    assert(chars.slice(entry.startOffset,entry.endOffset).join('')===entry.quote,'Цитата не совпадает с сохранённым источником.');
+   }
+  }
+ }
+ const stamp=now(),target={schemaVersion:1,id:id(),title,projectId:null,chatId:null,autoTransfer:false,createdAt:stamp,updatedAt:stamp,importedFromSchemaVersion:1};
+ const imported=[];
+ for(const item of bundle.items){
+  const next=JSON.parse(JSON.stringify(item));
+  next.id=idMap.get(item.id);next.notebookId=target.id;next.projectId=null;next.chatId=null;
+  if(item.type==='source_chat_turn'){
+   next.selectedSourceIds=item.selectedSourceIds.map(sourceId=>idMap.get(sourceId));
+   next.selectedSourceHashes=Object.fromEntries(item.selectedSourceIds.map(sourceId=>[idMap.get(sourceId),item.selectedSourceHashes[sourceId]]));
+   next.sourceSelectionKey=JSON.stringify(next.selectedSourceIds.map(sourceId=>[sourceId,next.selectedSourceHashes[sourceId]]));
+   next.evidence=item.evidence.map(entry=>({...entry,sourceId:idMap.get(entry.sourceId)}));
+  }
+  imported.push(next);
+ }
+ await write(['notebooks','items','events'],tx=>{
+  tx.objectStore('notebooks').add(target);
+  for(const item of imported){
+   tx.objectStore('items').add(item);
+   tx.objectStore('events').add({id:id(),notebookId:target.id,type:item.type+'_imported',itemId:item.id,createdAt:stamp});
+  }
+  tx.objectStore('events').add({id:id(),notebookId:target.id,type:'notebook_imported',createdAt:stamp,sourceNotebookId:sourceId,itemCount:imported.length});
+  return true;
+ });
+ return {notebook:target,items:imported,itemCount:imported.length};
+}
 async function listEvents(key){return(await readIndex('events','notebookId',IDBKeyRange.only(key))||[]).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));}
-window.AlandiNotebookStore=Object.freeze({schemaVersion:1,listNotebooks,getNotebook,createNotebook,updateNotebook,listItems,addNote,addSourceReference,addTextFile,addTextFiles,addSourceChatTurn,addKiwixArticle,deleteItem,exportNotebook,listEvents});
+window.AlandiNotebookStore=Object.freeze({schemaVersion:1,listNotebooks,getNotebook,createNotebook,updateNotebook,listItems,addNote,addSourceReference,addTextFile,addTextFiles,addSourceChatTurn,addKiwixArticle,deleteItem,exportNotebook,importNotebook,listEvents});
 })();
