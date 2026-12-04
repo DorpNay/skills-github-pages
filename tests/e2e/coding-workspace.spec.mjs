@@ -77,3 +77,22 @@ test('aCodingi refuses a pre-existing path and does not overwrite it', async ({ 
   expect(result.rejected).toBe(true);
   expect(result.content).toBe('keep me');
 });
+
+test('aCodingi can still edit explicitly selected files without a folder root', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const file = {
+      kind:'file',name:'selected.js',content:'before',
+      async queryPermission(){return 'granted';},
+      async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:value.length,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
+    };
+    const provider=new window.AlandiBrowserLocalProvider.BrowserLocalProvider();
+    provider.fileHandles.set('@selected/selected.js',file);
+    const prepared=await provider.prepareBatch([{path:'@selected/selected.js',handle:file,content:'after'}]);
+    const result=await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});
+    return {content:file.content,written:result.filesWritten,created:result.createdFiles};
+  });
+  expect(result).toEqual({content:'after',written:1,created:[]});
+});

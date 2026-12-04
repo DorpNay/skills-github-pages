@@ -173,9 +173,11 @@
     async prepareBatch(changes) {
       assert(Array.isArray(changes) && changes.length > 0, 'No file changes were supplied.');
       assert(changes.length <= this.limits.maxFiles, 'Too many files in one change set.');
-      assert(this.rootHandle && this.rootHandle.kind === 'directory',
-        'Create-file operations require an explicitly selected workspace folder.');
-      await this.ensurePermission(this.rootHandle, 'readwrite', true);
+      if (changes.some(change => change.operation === 'create')) {
+        assert(this.rootHandle && this.rootHandle.kind === 'directory',
+          'Create-file operations require an explicitly selected workspace folder.');
+        await this.ensurePermission(this.rootHandle, 'readwrite', true);
+      }
       const seen = new Set(), files = [];
       let totalBytes = 0;
       for (const change of changes) {

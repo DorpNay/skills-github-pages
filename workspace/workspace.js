@@ -127,7 +127,8 @@
   function updateControls() {
     const hasSelection = selectedPaths().length > 0;
     $('loadSelected').disabled = !hasSelection;
-    $('previewChanges').disabled = !editors.length || !provider.rootHandle;
+    $('previewChanges').disabled = !editors.length || (editors.some(item => item.isNew) && !provider.rootHandle);
+    $('addNewFile').disabled = !provider.rootHandle;
     $('discardChanges').disabled = !editors.length;
     $('writeChanges').disabled = !prepared || !$('recoveryConsent').checked;
   }
