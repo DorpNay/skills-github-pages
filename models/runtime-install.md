@@ -236,3 +236,25 @@ The current source acquisition and support-pack build are verified on main; use 
   - runtime/speech 15385897778, 8,568,894,331 bytes, SHA-256 5fcded943dc1c3b984e1b2f578c5ad3f741b50bf1e481c70676e5ed4833d1d47.
 - These package artifacts expire 2027-02-28T13:58:46Z; each contains SOURCE.json and SHA256SUMS.
 - The acquisition excludes the owner-supplied primary model. These archives are auxiliary model/runtime support assets, not the compact Offline Core mini-edition, a complete installer or proof of network-denied operation. No host install or model activation is implied.
+
+
+## Latest verified support-assets acquisition — 2026-12-03
+
+The current verified support-assets acquisition supersedes the 2026-11-30 snapshot above. Source commit: `9669f931840df0095c9e996c97289a599c78fe8c`; workflow run: `47122738641`; all three sealed artifacts include `SOURCE.json` and `SHA256SUMS`.
+
+- **Bootstrap:** artifact `15732185388`, 101,596 bytes, SHA-256 `3530976d93967a361b1f2630b40a8711c9e978c39fe7dd1abaafda76616d5d2a`.
+- **Runtime and speech:** artifact `15734017315`, 8,568,894,392 bytes, SHA-256 `1b762b90ce6a3e74b484cac20bfd64831a99ec8e1b3ffbd3bf4f2216dc5ce5cd`.
+- **Helpers and server runtime:** artifact `15730403545`, 5,157,350,601 bytes, SHA-256 `372fcbe1db9d2fc78c4f2b272ba6c5ac07145a2a09e9c8a148084b2bc26ee4a9`.
+- **OpenShell v0.1.11 candidate:** acquisition run `47120279695`, artifact `15730610292`, 242,778,222 bytes, SHA-256 `21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0`, Apache-2.0; expires 2026-12-17. Staged only; not installed or enabled.
+- Support-pack artifacts expire 2027-03-03. Download once to owner-controlled storage; do not place large binaries in the public repository or Pages output.
+
+On an authenticated admin workstation, from the repository root:
+
+```bash
+gh auth status
+bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
+```
+
+The script resolves the latest successful main-branch support-pack run, downloads all three artifacts, and verifies each `SHA256SUMS`. It refuses to overwrite an existing destination. Preserve the verified source run and artifact hashes with the downloaded files.
+
+These are optional auxiliary runtime/model assets, not the Offline Core mini-edition, not a complete installer and not proof of network-denied operation. The owner-supplied primary model remains excluded. Use Python caches only on Ubuntu 24.04 x86_64 with the matching CPython minor/ABI. Keep TTS, OpenShell and helper models inactive until their respective P3/P6 acceptance gates pass. No host installation, model activation or public deployment is implied.
