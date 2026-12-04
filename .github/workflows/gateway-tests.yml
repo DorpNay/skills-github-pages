@@ -24,6 +24,12 @@ on:
   pull_request:
     paths:
       - "gateway/**"
+      - "models/offline-core-mini.manifest.json"
+      - "models/runtime-stack.lock.json"
+      - "models/artifacts.manifest.json"
+      - "scripts/check_offline_core_mini_manifest.py"
+      - "tests/test_offline_core_mini_manifest.py"
+      - "INTEL.md"
       - "intel/**"
       - "latency/**"
       - "router/**"
