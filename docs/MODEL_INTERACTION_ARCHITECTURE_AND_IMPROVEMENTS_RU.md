@@ -312,7 +312,7 @@ Implement the MIR slices in the order below in the live repository. Do not retur
 
 At the beginning of execution:
 1. Fetch latest `main`; record exact SHA. Read `NOW.md` lines 1–100 and root `AGENTS.md`.
-2. Read only relevant P2/P7 sections in `docs/ALANDI_MASTER_PLAN_RU.md`, `docs/ENGINEERING_PLAYBOOK.md`, this document and `PROVIDER_SETUP.md`.
+2. Read only relevant P2/P7 sections in `docs/ALANDI_MASTER_PLAN_RU.md`, `docs/ENGINEERING_PLAYBOOK.md`, this document and `PROVIDER_SETUP.md`. The 2026-11-28 owner update in `PROVIDER_SETUP.md` remains the intended routing contract; its older `fd5309a` implementation-gap audit is historical and must not override current main code.
 3. Inspect current code and tests before changing them. Main may have advanced since this document was written; code on current main wins over stale line references.
 4. First reproduce and diagnose Quality Sentinels failures on the current exact head. Do not dismiss Security/Integrity failures as unrelated without evidence.
 5. Work in small vertical slices: regression first → minimal implementation → focused tests → full relevant checks → update existing acceptance/evidence. Continue independent slices while live-provider/host checks are blocked.
