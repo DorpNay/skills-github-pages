@@ -92,22 +92,40 @@ Target profile lock: Linux x86_64; reference profile 8 GB RAM; рекоменд�
 
 ## 5. Перенести и проверить пакет на сервере
 
-Скопировать каталог artifact и support-assets выбранным защищённым способом (`scp`/SFTP). На сервере:
+На **своём компьютере**, из корня репозитория, укажи SSH alias или `user@host` и точный SHA из шага 2. Передача идёт по SSH; команда ничего не устанавливает и не запускает на сервере:
 
 ```bash
-cd /var/tmp/alandi-install
+HOST="your-ssh-alias"
+SHA="$(git rev-parse origin/main)"
+ssh "$HOST" 'mkdir -p "$HOME/alandi-install" && chmod 700 "$HOME/alandi-install"'
+scp -r "dist/server-release-$SHA" "$HOST:~/alandi-install/"
+```
+
+Если серверу понадобятся вспомогательные assets, передай их отдельно (около 14,2 GB; делай это только при реальной необходимости):
+
+```bash
+scp -r dist/offline-core-support-assets "$HOST:~/alandi-install/"
+```
+
+Если архив был собран раньше, используй исходный SHA из `SOURCE.json`; не вычисляй новый SHA по текущему `main` и не переименовывай старый каталог под новый SHA.
+
+На **сервере**, под обычным SSH-пользователем:
+
+```bash
+SHA="EXPECTED_40_CHAR_SHA"
+cd "$HOME/alandi-install/server-release-$SHA"
 sha256sum -c SHA256SUMS
 mkdir -p unpacked
 tar -xzf alandi-server-release.tar.gz -C unpacked
 cd unpacked/alandi-server-release
-python3 scripts/server_pack.py verify --pack-root . --expected-sha EXPECTED_40_CHAR_SHA
+python3 scripts/server_pack.py verify --pack-root . --expected-sha "$SHA"
 python3 scripts/check_deploy_preflight.py
-python3 scripts/server_pack.py install --pack-root . --expected-sha EXPECTED_40_CHAR_SHA
+python3 scripts/server_pack.py install --pack-root . --expected-sha "$SHA"
 ```
 
 Последняя команда — **dry-run**: ничего не создаёт и не меняет. `check_deploy_preflight.py` проверяет только шаблоны `.env.example` и systemd unit в пакете; он не проверяет live VPS, firewall, DNS, установленный Ollama, model weights или реальные секреты.
 
-Если dry-run показывает неожиданные пути, существующий layout, несимвольную директорию `/opt/alandi/skills-github-pages` или конфликт unit — остановиться и сохранить вывод. Не удалять существующую установку ради повторной попытки.
+Если dry-run показывает неожиданные пути, существующий layout, несимвольную директорию `/opt/alandi/skills-github-pages` или конфликт unit — остановись и сохрани вывод. Не удаляй существующую установку ради повторной попытки.
 
 ## 6. Backup при upgrade
 
