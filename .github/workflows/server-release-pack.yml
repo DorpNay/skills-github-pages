@@ -17,6 +17,7 @@ on:
       - 'scripts/server_pack.py'
       - 'tests/test_server_pack.py'
       - 'NOW.md'
+      - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'
       - 'scripts/check_deploy_preflight.py'
       - 'infra/deploy/**'
       - '.github/workflows/server-release-pack.yml'
