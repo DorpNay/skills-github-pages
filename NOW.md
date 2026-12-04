@@ -1,7 +1,7 @@
 # aLandi — NOW / checkpoint
 
 ## Current exact baseline
-- **Main before this checkpoint refresh:** `7ff60e54be2c78faeea1e70872c6ff020c778c9b`. Functional/runtime baseline remains `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`; subsequent observed commits are docs/checkpoint/INTEL plus a one-line Gateway workflow edit, not Gateway/provider runtime changes. Root `AGENTS.md` v6.0 is binding; uploaded v4.0 mirror is stale.
+- **Main immediately before this checkpoint refresh:** `bcc07c76255c817076605a552f878b5cfa669dab`. Functional/runtime baseline remains `ca1c8d564e0c061c78ea7555edbf50e6cccf4cec`; intervening changes include documentation/checkpoint/INTEL, a one-line Gateway workflow edit and a consent-copy clarification (no routing algorithm change). Root `AGENTS.md` v6.0 is binding; uploaded v4.0 mirror is stale.
 - **Governance:** open PR #199; open issues #111, #197, #198. Do not merge PR #199 without exact-head diff, review/check and security/license verification. P2 Direct Chat remains partial/open; issue #198 still tracks priority behavior.
 - **Owner gates:** no VPS/SSH/SCP, DNS, Tunnel, Cloudflare Access, firewall, secrets, permissions, billing, model download or server deployment performed. Existing GitHub Pages build/deployment workflow auto-ran after main pushes; no Pages settings/workflow changes or manual deploy were made.
 
