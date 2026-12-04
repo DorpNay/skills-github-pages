@@ -248,7 +248,7 @@ class ServerPackTests(unittest.TestCase):
 
 
     def test_owner_runbook_documents_offline_git_bundle_migration_without_mirror(self):
-        runbook = self.pack_root / "OWNER_DEPLOYMENT_RUNBOOK_RU.md"
+        runbook = MODULE_PATH.parents[1] / "docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md"
         text = runbook.read_text(encoding="utf-8")
         for required in (
             "git bundle create ../alandi-repository.bundle --all",
