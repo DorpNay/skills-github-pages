@@ -801,3 +801,121 @@ for (const language of ['ru', 'en']) {
     await expect.poll(() => page.evaluate((chatId) => localStorage.getItem('alandi:chat:direct-turn:' + chatId), originalChatId)).toBeNull();
   });
 }
+
+
+for (const language of ['ru', 'en']) {
+  test('Direct Chat coalesces concurrent recovery requests for the same chat (' + language + ')', async ({ page }) => {
+    let releaseStatus;
+    let markStatusStarted;
+    const statusStarted = new Promise(resolve => { markStatusStarted = resolve; });
+    const statusGate = new Promise(resolve => { releaseStatus = resolve; });
+    const statusUrls = [];
+    const streamUrls = [];
+    const turnPosts = [];
+    await page.route('https://alandi.example.test/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const cors = {
+        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+        'access-control-expose-headers': 'X-AI-Cache',
+        'cache-control': 'no-store'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      if (url.pathname === '/healthz') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+      if (url.pathname === '/v1/models') return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+      });
+      if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+        turnPosts.push(request.postDataJSON());
+        return route.fulfill({ status: 202, headers: cors, contentType: 'application/json', body: '{"state":"queued"}' });
+      }
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+$/.test(url.pathname) && request.method() === 'GET') {
+        statusUrls.push(request.url());
+        markStatusStarted();
+        await statusGate;
+        const turnId = url.pathname.split('/')[4];
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ turn_id: turnId, state: 'succeeded', last_event_seq: 2, updated_at: 1760000000 })
+        });
+      }
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
+        streamUrls.push(request.url());
+        const turnId = url.pathname.split('/')[4];
+        const frames = [
+          'id: 1\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: { content: 'Only one recovery stream.' }, finish_reason: null }]
+          }) + '\n\n',
+          'id: 2\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+          }) + '\n\n',
+          'data: [DONE]\n\n'
+        ].join('');
+        return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
+      }
+      if (url.pathname === '/v1/chat/completions') {
+        const payload = request.postDataJSON();
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: payload.messages?.at(-1)?.content === 'Reply with exactly OK.' ? 'OK' : 'Legacy path was used.' } }] })
+        });
+      }
+      return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudModel').fill('qwen3.5:4b');
+    await page.locator('#cloudApiKey').fill('e2e-chat-recovery-guard-placeholder-key-0123456789');
+    await page.locator('[data-action="connect-alandi-aservi"]').click();
+    await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+    await page.locator('[data-action="close-settings"]').click();
+    await chooseSearchMode(page, 'offline');
+
+    const originalChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatSection [data-action="new-chat"]').click();
+    const otherChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    expect(otherChatId).toBeTruthy();
+    expect(otherChatId).not.toBe(originalChatId);
+    await page.evaluate((chatId) => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      const original = chats.find(chat => chat.id === chatId);
+      if (!original) throw new Error('Original chat fixture was not persisted');
+      original.messages.push({ role: 'user', content: 'A pending turn while another chat is open.' });
+      localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
+      localStorage.setItem('alandi:chat:direct-turn:' + chatId, JSON.stringify({
+        turnId: 'b'.repeat(32), baseUrl: 'https://alandi.example.test/v1', fingerprint: '', lastEventSeq: 0
+      }));
+    }, originalChatId);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(350);
+    expect(statusUrls).toHaveLength(0);
+
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
+    await statusStarted;
+
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatList .chat-row[data-chat-id="' + otherChatId + '"] [data-action="switch-chat"]').click();
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
+    await page.waitForTimeout(150);
+    expect(statusUrls).toHaveLength(1);
+
+    releaseStatus();
+    await expect(page.locator('#chatBox')).toContainText('Only one recovery stream.', { timeout: 15000 });
+    expect(statusUrls).toHaveLength(1);
+    expect(streamUrls).toHaveLength(1);
+    expect(turnPosts).toHaveLength(0);
+    await expect.poll(() => page.evaluate((chatId) => localStorage.getItem('alandi:chat:direct-turn:' + chatId), originalChatId)).toBeNull();
+  });
+}
