@@ -1481,7 +1481,12 @@ permalink: /
     if (!chats.some((chat) => chat.id === currentChatId)) currentChatId = chats[0].id;
     let composerDraftChatId = null;
     let composerDraftSaveTimer = null;
-    let pyodideInstance = null;
+    let pyodideWorker = null;
+    let pyodideWorkerReadyPromise = null;
+    let pyodideWorkerSequence = 0;
+    const pyodidePendingRuns = new Map();
+    const PYODIDE_INIT_TIMEOUT_MS = 90000;
+    const PYTHON_RUN_TIMEOUT_MS = 60000;
     let activeController = null;
     let activeChatId = null;
     let isGenerating = false;
@@ -1517,8 +1522,6 @@ permalink: /
             ), 'error');
       }).catch(() => {});
     }
-    let pyodidePromise = null;
-    let pyodideScriptPromise = null;
     let processingMode = 'fast';
     const selectedRequestProjectIds = new Set();
     const requestProjectContextByChat = new Map();
@@ -9438,73 +9441,120 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         finally { button.disabled = false; button.textContent = '▶ Запустить'; }
       }
     }
+    function rejectPendingPyodideRuns(error) {
+      for (const pending of pyodidePendingRuns.values()) {
+        if (pending.timer) clearTimeout(pending.timer);
+        pending.reject(error);
+      }
+      pyodidePendingRuns.clear();
+    }
+    function resetPyodideWorker(error) {
+      const worker = pyodideWorker;
+      pyodideWorker = null;
+      pyodideWorkerReadyPromise = null;
+      try { worker?.terminate(); } catch (_) {}
+      if (error) rejectPendingPyodideRuns(error);
+    }
     async function initPyodide() {
-      if (pyodideInstance) return pyodideInstance;
-      if (pyodidePromise) return pyodidePromise;
+      if (pyodideWorkerReadyPromise) return pyodideWorkerReadyPromise;
       const status = $('pyStatus');
-      status.textContent = 'Py: загрузка';
-      status.className = 'text-[10px] bg-yellow-600/30 text-yellow-300 px-2 py-0.5 rounded';
-      pyodidePromise = (async () => {
-        try {
-          if (typeof window.loadPyodide !== 'function') {
-            if (!pyodideScriptPromise) pyodideScriptPromise = new Promise((resolve, reject) => {
-              const script = document.createElement('script');
-              script.src = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js';
-              script.onload = resolve;
-              script.onerror = () => reject(new Error('Не удалось загрузить библиотеку Pyodide.'));
-              document.head.appendChild(script);
-            });
-            await pyodideScriptPromise;
+      if (status) {
+        status.textContent = 'Py: загрузка';
+        status.className = 'text-[10px] bg-yellow-600/30 text-yellow-300 px-2 py-0.5 rounded';
+      }
+      if (typeof Worker !== 'function') throw new Error('Module Workers are not supported in this browser.');
+      const workerUrl = new URL('assets/js/python-worker.mjs', document.baseURI);
+      const worker = new Worker(workerUrl, { type: 'module', name: 'alandi-python-runtime' });
+      pyodideWorker = worker;
+      pyodideWorkerReadyPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        const fail = error => {
+          if (settled) {
+            resetPyodideWorker(error);
+            return;
           }
-          if (typeof window.loadPyodide !== 'function') throw new Error('Библиотека Pyodide не загрузилась.');
-          pyodideInstance = await window.loadPyodide({
-            indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/',
-            // Pyodide's js module defaults to globalThis. Give untrusted snippets an
-            // empty, null-prototype namespace instead of the page DOM/storage/network APIs.
-            jsglobals: Object.create(null)
-          });
-          status.textContent = 'Py: готов';
-          status.className = 'text-[10px] bg-green-600/30 text-green-300 px-2 py-0.5 rounded';
-          status.title = 'Python runs in WebAssembly with no page DOM/storage globals; long-running code can still block this tab.';
-          return pyodideInstance;
-        } catch (error) {
-          pyodidePromise = null;
-          pyodideScriptPromise = null;
-          status.textContent = 'Py: не загружен';
-          status.className = 'text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded';
-          status.title = getUiLanguage()==='en'?'Python runtime could not be loaded. Check network access and reload the page.':'Не удалось загрузить среду Python. Проверьте доступ к сети и перезагрузите страницу.';
-          throw error;
-        }
-      })();
-      return pyodidePromise;
+          settled = true;
+          resetPyodideWorker(error);
+          if (status) {
+            status.textContent = 'Py: не загружен';
+            status.className = 'text-[10px] bg-gray-700 text-gray-300 px-2 py-0.5 rounded';
+            status.title = getUiLanguage()==='en'
+              ? 'Python runtime could not be loaded. An installed local runtime is required offline; the online runtime is used only while connected.'
+              : 'Не удалось загрузить среду Python. Без сети требуется установленная локальная среда; при подключении используется закреплённый онлайн-runtime.';
+          }
+          reject(error);
+        };
+        const timeout = setTimeout(() => fail(new Error('Python runtime initialisation timed out.')), PYODIDE_INIT_TIMEOUT_MS);
+        worker.addEventListener('message', event => {
+          const message = event.data || {};
+          if (message.type === 'ready') {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            if (status) {
+              const local = message.source === 'local';
+              status.textContent = local ? 'Py: готов · локально' : 'Py: готов · сеть';
+              status.className = 'text-[10px] bg-green-600/30 text-green-300 px-2 py-0.5 rounded';
+              status.title = getUiLanguage()==='en'
+                ? (local ? 'Local Pyodide runtime. Runs in a Web Worker; this is not a security sandbox.' : 'Pinned Pyodide runtime loaded from the network. Runs in a Web Worker; this is not a security sandbox.')
+                : (local ? 'Локальная среда Pyodide. Работает в Web Worker, но не является песочницей безопасности.' : 'Закреплённый Pyodide загружен из сети. Работает в Web Worker, но не является песочницей безопасности.');
+            }
+            resolve(worker);
+            return;
+          }
+          if (message.type === 'ready-error') {
+            fail(new Error(String(message.message || 'Python runtime could not be loaded.')));
+            return;
+          }
+          if (message.type === 'run-started') {
+            const pending = pyodidePendingRuns.get(message.id);
+            if (pending && !pending.timer) {
+              pending.timer = setTimeout(() => {
+                const error = new Error(getUiLanguage()==='en' ? 'Python execution exceeded the 60-second limit.' : 'Выполнение Python превысило лимит 60 секунд.');
+                resetPyodideWorker(error);
+              }, PYTHON_RUN_TIMEOUT_MS);
+              window.dispatchEvent(new CustomEvent('alandi-python-run-started', { detail: { id: message.id } }));
+            }
+            return;
+          }
+          if (message.type === 'run-result') {
+            const pending = pyodidePendingRuns.get(message.id);
+            if (!pending) return;
+            if (pending.timer) clearTimeout(pending.timer);
+            pyodidePendingRuns.delete(message.id);
+            pending.resolve(String(message.output || ''));
+          }
+        });
+        worker.addEventListener('error', event => fail(new Error(event.message || 'Python worker crashed.')));
+        worker.addEventListener('messageerror', () => fail(new Error('Python worker returned an unreadable message.')));
+      });
+      return pyodideWorkerReadyPromise;
     }
     async function runPythonCode(code) {
-      try { await initPyodide(); }
-      catch (_) { return getUiLanguage()==='en'?'Could not load Python runtime. Check network access and reload the page.':'Не удалось загрузить среду Python. Проверьте доступ к сети и перезагрузите страницу.'; }
-      const stdout = [];
-      const stderr = [];
-      let result;
+      let worker;
       try {
-        pyodideInstance.setStdout?.({ batched: (line) => stdout.push(String(line)) });
-        pyodideInstance.setStderr?.({ batched: (line) => stderr.push(String(line)) });
-        result = await pyodideInstance.runPythonAsync(code);
-        let value = '';
-        if (result !== undefined && result !== null) {
-          if (typeof result.toJs === 'function') value = JSON.stringify(result.toJs({ dict_converter: Object.fromEntries }), null, 2) ?? String(result);
-          else value = String(result);
-        }
-        const printed = [...stdout, ...stderr].filter(Boolean).join('\n');
-        if (printed && value && value !== 'None') return `${printed}\n${value}`;
-        if (printed) return printed;
-        if (value && value !== 'None') return value;
-        return 'Код выполнен без вывода.';
+        worker = await initPyodide();
       } catch (error) {
-        const printed = [...stdout, ...stderr].filter(Boolean).join('\n');
-        return `Ошибка Python: ${error.message}${printed ? `\n${printed}` : ''}`;
-      } finally {
-        result?.destroy?.();
-        try { pyodideInstance.setStdout?.(); pyodideInstance.setStderr?.(); } catch (_) {}
+        const english = getUiLanguage()==='en';
+        const message = navigator.onLine
+          ? (english ? 'Could not load Python. Check the connection or install the local runtime.' : 'Не удалось загрузить Python. Проверь подключение или установи локальную среду.')
+          : (english ? 'Python is unavailable offline because the local runtime is not installed.' : 'Python недоступен без сети: локальная среда не установлена.');
+        return message + (error?.message ? '\n' + error.message : '');
       }
+      const id = ++pyodideWorkerSequence;
+      return new Promise((resolve, reject) => {
+        pyodidePendingRuns.set(id, { resolve, reject, timer: null });
+        try {
+          worker.postMessage({ type: 'run', id, code: String(code), language: getUiLanguage() });
+        } catch (error) {
+          pyodidePendingRuns.delete(id);
+          resetPyodideWorker(error);
+          resolve(getUiLanguage()==='en' ? 'Could not send code to the Python worker.' : 'Не удалось передать код в Python worker.');
+        }
+      }).catch(error => {
+        const message = String(error?.message || error);
+        return getUiLanguage()==='en' ? 'Python execution stopped: ' + message : 'Выполнение Python остановлено: ' + message;
+      });
     }
 
     document.addEventListener('click', async (event) => {
