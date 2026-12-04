@@ -256,12 +256,12 @@ Normalize auth_invalid, permission_denied, quota_exceeded, rate_limited, model_u
 
 Separate browser shell cache, chat persistence, IndexedDB attachments, encrypted server turn payloads, exact-response cache and model KV/prefix cache. Each needs scope, TTL, invalidation, deletion/export. Never cache partials/errors/dynamic tool/research/media or changed-context responses. Do not claim crypto-erasure without storage proof.
 
-## 4. Standards and protocols (snapshot 2026-12-04)
+## 4. Standards and protocols (research snapshot 2026-12-05)
 
 | Standard/project | Status | aLandi verdict |
 |---|---|---|
-| OpenAPI 3.1 + JSON Schema | Published | ADOPT for Gateway contract |
-| HTTP Structured Fields RFC 9651 | Published RFC | ADOPT where headers require it |
+| OpenAPI 3.2.1 (latest) / 3.1.2 | Published 2026-09-10 / 2025-09-19 | ADOPT 3.1.2 first for compatibility; test 3.2.1 before upgrade |
+| JSON Schema 2020-12 | Current published dialect | ADOPT for schema validation |\n| HTTP Structured Fields RFC 9651 | Published RFC | ADOPT where headers require it |\n| Problem Details RFC 9457 | Published RFC | ADAPT additive typed errors; preserve v1 clients |
 | Idempotency-Key draft-09 (2026-11-21) | IETF Internet-Draft, NOT RFC | ADAPT; label as draft |
 | MCP 2026-07-28 | FINAL | ADAPT for tools/resources/prompts, stateless requests, MRTR and auth hardening |
 | MCP 2026-12-15 | NOT READY at snapshot | DEFER |
@@ -269,7 +269,7 @@ Separate browser shell cache, chat persistence, IndexedDB attachments, encrypted
 | AG-UI 1.0 | Published spec | INSPIRE/ADAPT event mapping |
 | OpenTelemetry GenAI conventions | DEVELOPMENT | ADAPT pinned snapshot |
 | OWASP Top 10 for LLM Apps 2025 | Published | ADOPT threat checklist |
-| OAuth 2.0 BCP / PKCE / RFC 9207 | Published | ADOPT where applicable |
+| OAuth 2.0 Security BCP RFC 9700 / RFC 8707 / RFC 9207 | Published | ADOPT where applicable |
 | Fetch Streams/SSE/AbortController/Web Locks/BroadcastChannel | Web platform APIs | ADOPT with browser tests |
 | FastAPI + Pydantic v2 | Current project stack | ADOPT |
 | Ollama native API/model digest | Official API | ADAPT |
