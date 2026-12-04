@@ -8411,6 +8411,59 @@ test('cross-provider POST requires fresh per-request consent before data transfe
 });
 
 
+test('same-provider model fallback requires a fresh one-request approval', async ({ page }) => {
+  let primaryModelPosts = 0;
+  const alternateModelPosts = [];
+  const prompts = [];
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    if (body.model === 'openai/gpt-oss-120b') {
+      primaryModelPosts += 1;
+      return route.fulfill({ status: 404, contentType: 'application/json',
+        body: JSON.stringify({ error: { message: 'model not found' } }) });
+    }
+    if (body.model === 'qwen/qwen3.8-27b') {
+      alternateModelPosts.push(body);
+      return route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ model: body.model, choices: [{ message: {
+          role: 'assistant', content: 'Approved same-provider model completed.'
+        } }] }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'model not found' } }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('e2e-primary-groq-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); });
+  await page.locator('#userInput').fill('do not switch models without approval');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => primaryModelPosts).toBe(1);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  await expect(page.locator('#userInput')).toHaveValue('do not switch models without approval');
+  expect(alternateModelPosts).toHaveLength(0);
+
+  page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
+  await page.locator('#userInput').fill('approve one same-provider model change');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Approved same-provider model completed.');
+  expect(primaryModelPosts).toBe(2);
+  expect(alternateModelPosts).toHaveLength(1);
+  expect(alternateModelPosts[0].model).toBe('qwen/qwen3.8-27b');
+  expect(alternateModelPosts[0].messages.some(message =>
+    message.role === 'user' && message.content === 'approve one same-provider model change'
+  )).toBe(true);
+  expect(prompts).toHaveLength(2);
+  expect(prompts.every(message => /same provider|того же провайдера/i.test(message))).toBe(true);
+  expect(prompts.every(message => /one request only|одной отправки/i.test(message))).toBe(true);
+});
+
 test('AgentRun reconnect resumes from the per-run event sequence and persists no event payloads', async ({ page }) => {
   const runId = 'run-reconnect-001';
   const chatId = 'chat-reconnect-001';

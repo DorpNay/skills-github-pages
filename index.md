@@ -7746,22 +7746,26 @@ let agentRuntimeRefreshPromise = null;
       const containsSharedMemory = /Заметки ОБЩЕЙ памяти|shared memory|global memory/i.test(serialized);
       const containsToolContext = Array.isArray(body?.tools) || Array.isArray(body?.functions) ||
         messages.some(message => message?.role === 'tool' || Array.isArray(message?.tool_calls));
-      const classes = ['текст текущего запроса и история диалога'];
-      if (containsProjectContext) classes.push('инструкции и контекст выбранных проектов');
-      if (containsSharedMemory) classes.push('факты общей памяти');
-      if (containsToolContext) classes.push('описания инструментов и результаты их вызова');
+      const english = getUiLanguage() === 'en';
+      const classes = [english ? 'current request text and conversation history' : 'текст текущего запроса и история диалога'];
+      if (containsProjectContext) classes.push(english ? 'project instructions and context' : 'инструкции и контекст выбранных проектов');
+      if (containsSharedMemory) classes.push(english ? 'shared-memory facts' : 'факты общей памяти');
+      if (containsPrivateMemory) classes.push(english ? 'personal-memory facts' : 'факты личной памяти');
+      if (containsAttachmentData) classes.push(english ? 'file, image, audio or video attachments' : 'файлы, изображения, аудио или видео');
+      if (containsToolContext) classes.push(english ? 'tool definitions and tool results' : 'описания инструментов и результаты их вызова');
       const blockedReasons = [];
       if (containsPrivateMemory) blockedReasons.push('личная память');
-      if (containsAttachmentData) blockedReasons.push('файлы, изображения, видео или аудио');
+      if (containsAttachmentData) blockedReasons.push('файлы, изображения, аудио или видео');
       return {
         allowCrossProvider: blockedReasons.length === 0,
-        id: [containsPrivateMemory?'private-memory':'',containsAttachmentData?'attachments':'',containsProjectContext?'project-context':'',containsSharedMemory?'shared-memory':'',containsToolContext?'tool-context':'',classes[0]].filter(Boolean).join('|'),
+        id: ['request-history',containsPrivateMemory?'private-memory':'',containsAttachmentData?'attachments':'',containsProjectContext?'project-context':'',containsSharedMemory?'shared-memory':'',containsToolContext?'tool-context':''].filter(Boolean).join('|'),
         summary: classes.join('; '),
         containsPrivateMemory,
+        containsAttachmentData,
         blockedReasons
       };
     }
-    async function createRouteConsentBinding(serializedBody, candidate, dataScope) {
+        async function createRouteConsentBinding(serializedBody, candidate, dataScope) {    async function createRouteConsentBinding(serializedBody, candidate, dataScope) {
       try {
         if (!globalThis.crypto?.subtle?.digest || typeof TextEncoder !== 'function') return null;
         const endpoint = new URL(buildApiUrl(candidate.baseUrl), document.baseURI);
@@ -7783,11 +7787,20 @@ let agentRuntimeRefreshPromise = null;
     }
     function confirmAlternateRoute(next, failed, error, binding, dataScope) {
       const english = getUiLanguage() === 'en';
+      const providerChanged = next.provider !== failed.provider;
       const previousProvider = PROVIDERS[failed.provider]?.label || failed.provider;
       const nextProvider = PROVIDERS[next.provider]?.label || next.provider;
       const endpoint = new URL(buildApiUrl(next.baseUrl), document.baseURI);
       const destination = nextProvider + ' · ' + next.model + ' · ' + endpoint.host;
       const previous = previousProvider + ' · ' + failed.model;
+      const transition = providerChanged
+        ? (english ? 'send this exact request to a different provider?' : 'передать этот точный запрос другому провайдеру?')
+        : (english ? 'switch to a different model at the same provider?' : 'переключить запрос на другую модель у того же провайдера?');
+      const privacy = providerChanged
+        ? (english ? 'The payload will be sent to a different provider outside the aLandi Gateway and processed under that provider’s terms. Personal memory and file/audio/image/video attachments are blocked from cross-provider transfer.' : 'Пакет будет передан другому провайдеру за пределами aLandi Gateway и обработан по его правилам. Личная память и вложения (файлы, аудио, изображения, видео) заблокированы для межпровайдерной передачи.')
+        : failed.provider === 'alandi'
+          ? (english ? 'The request stays inside your aLandi Gateway; only the local model changes.' : 'Запрос остаётся внутри твоего aLandi Gateway; меняется только локальная модель.')
+          : (english ? 'The request stays with the same provider; only its model changes. That provider’s processing terms still apply.' : 'Запрос остаётся у того же провайдера; меняется только модель. Продолжают действовать правила обработки этого провайдера.');
       const reason = Number.isInteger(error?.status)
         ? 'HTTP ' + error.status + ([500,502,503,504].includes(error.status) ? ' · server error' : error.status === 404 ? ' · model or route unavailable' : '')
         : classifyRouteFailure(error) === 'network-or-cors'
@@ -7797,9 +7810,9 @@ let agentRuntimeRefreshPromise = null;
         ? 'Cost: UNKNOWN. The destination may consume its free quota, paid quota or account credits.'
         : 'Стоимость: НЕИЗВЕСТНА. Назначение может расходовать бесплатную квоту, платный лимит или средства аккаунта.';
       const message = english
-        ? 'The selected route (' + previous + ') failed (' + reason + '). Send this exact request to a different provider?\n\nDestination: ' + destination + '\nData leaving aLandi: ' + dataScope.summary + '.\nPrivacy: this payload leaves the aLandi Gateway and is governed by the destination provider. Personal memory and file/audio/image/video attachments are blocked from cross-provider transfer.\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is used once and is never saved.'
-        : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). Передать этот точный запрос другому провайдеру?\n\nНазначение: ' + destination + '\nДанные, покидающие aLandi: ' + dataScope.summary + '.\nПриватность: пакет уйдёт за пределы aLandi Gateway и будет обрабатываться по правилам провайдера назначения. Личная память и вложения (файлы, аудио, изображения, видео) заблокированы для межпровайдерной передачи.\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; используется один раз и нигде не сохраняется.';
-      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
+        ? 'The selected route (' + previous + ') failed (' + reason + '). ' + transition + '\n\nDestination: ' + destination + '\nRequest data: ' + dataScope.summary + '.\nPrivacy: ' + privacy + '\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is used once and is never saved.'
+        : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). ' + transition + '\n\nНазначение: ' + destination + '\nСостав запроса: ' + dataScope.summary + '.\nПриватность: ' + privacy + '\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; используется один раз и нигде не сохраняется.';
+      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
       return Object.freeze({
         requestDigest:binding.requestDigest,
         destination:binding.destination,
@@ -7842,7 +7855,7 @@ let agentRuntimeRefreshPromise = null;
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
           const outgoingBody=JSON.stringify({...candidateBody,model:candidate.model});
           let consentGrant=null;
-          if(candidate.provider!==preferredProvider){
+          if(candidate.provider!==preferredProvider||candidate.model!==preferredModel){
             if(!lastFailedCandidate){
               lastError=new Error('Cross-provider fallback cannot start without a recorded primary failure.');lastError.failureType='consent-unavailable';lastError.details='Primary route failure was not recorded.';break;
             }
@@ -7862,7 +7875,7 @@ let agentRuntimeRefreshPromise = null;
           const requestedProvider=activeRunTelemetry?.requestedProvider||preferredProvider;
           const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
           const requestedModel=activeRunTelemetry?.requestedModel||preferredModel;
-          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null,crossProviderConsentGranted:Boolean(consentGrant)};
+          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null,alternateRouteConsentGranted:Boolean(consentGrant),crossProviderConsentGranted:Boolean(consentGrant&&candidate.provider!==preferredProvider)};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
           await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus});
           if(candidate.provider!==preferredProvider||candidate.model!==preferredModel)showToast('Резерв для этого запроса: '+(PROVIDERS[candidate.provider]?.label||candidate.provider)+' · '+candidate.model);
