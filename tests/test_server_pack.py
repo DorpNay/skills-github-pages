@@ -242,5 +242,10 @@ class ServerPackTests(unittest.TestCase):
                 server_pack.verify_archive(archive, "f" * 40)
 
 
+    def test_server_release_rebuilds_when_owner_runbook_changes(self):
+        workflow = (MODULE_PATH.parents[1] / ".github/workflows/server-release-pack.yml").read_text(encoding="utf-8")
+        self.assertIn("      - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
