@@ -152,6 +152,8 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     for path in root.rglob("*"):
         if path.is_symlink():
             raise PackError(f"Symlink is not allowed in release pack: {path}")
+        if not path.is_dir() and not path.is_file():
+            raise PackError(f"Unsupported filesystem entry in release pack: {path.relative_to(root)}")
         if path.is_file() and _is_forbidden(path.relative_to(root)):
             raise PackError(f"Forbidden file in release pack: {path.relative_to(root)}")
     required = (
