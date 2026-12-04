@@ -1,7 +1,7 @@
 # aLandi — Model Interaction Runtime (MIR): аудит и реестр улучшений
 
-**Срез:** 2026-12-04 · **Live main SHA:** 3930595d33a132c494084e281d1caff03418fd74  
-**Статус:** исследование/спецификация; не утверждает, что все модели проверены live.
+**Срез:** 2026-12-05 · **Live main SHA на момент подготовки handoff:** `d5d6f676d4894b8227c725396694a755766fd8fb`  
+**Статус:** исследование + implementation handoff для ИИ-кодера. Кодовые статусы и CI приведены отдельно; документ не утверждает live-проверку всех моделей или провайдеров.
 
 ## 0. Название и границы
 
@@ -77,26 +77,23 @@ Voice chain is browser capture → local ASR → selected chat route → local T
 Priorities below order risk closure; they do not replace P0–P8. Every item requires regression tests and exact-SHA evidence.
 
 ### MIR-01 — Consent-before-transfer for cross-provider routing
-**P0 / SECURITY · SPECIFIED; implementation gap.**
+**P0 / SECURITY · IMPLEMENTED in browser route path; VERIFIED status OPEN.**
 
-PROVIDER_SETUP.md owner update 2026-11-28 explicitly says the saved broad checkbox currently appends alternate providers to candidates; a toast after success is too late. Required:
-1. Retry exact selected provider+model only, with bounded transient retry; honor Retry-After; no blind 401/403 retries; quota-aware 429.
-2. Same-provider model fallback only for explicit model-specific unavailable; show new model ID/reason.
-3. Cross-provider transfer requires focused Yes/No before any alternate POST: recipient, reason, data classes, privacy and cost class.
-4. No preserves draft/route and returns typed provider_unavailable.
-5. Consent is one-request, bound to request digest + destination + data scope. Private memory/files/voice remain first-party-only.
-6. Persistent checkbox is not consent.
+**Live implementation evidence (main):**
+- `cdb6b4a39201bab399d3228d659925d97c470eb2` — removed persistent cross-provider opt-in from candidate selection.
+- `61b46450089b0272b49dc7a0d0a3538ad6718631` — added request-scope classification, SHA-256 binding over serialized request + destination + data-scope ID, one-request grant with a 60-second age bound, explicit destination/privacy/cost disclosure, and fail-closed handling when WebCrypto binding cannot be created.
+- `d5d6f676d4894b8227c725396694a755766fd8fb` — restores the unsent user draft and selected route when consent is declined or unavailable.
+- Main implementation is in `index.md`; relevant regression surface includes `tests/e2e/alandi-provider.spec.mjs` and static contracts in `scripts/quality-agents.mjs`.
 
-Implementation sketch:
-```ts
-type RouteDecision =
- | {kind:"selected"; providerId:string; modelId:string}
- | {kind:"retry"; providerId:string; modelId:string; attempt:number}
- | {kind:"ask_external"; from:Route; to:Route; reason:string; dataClasses:DataClass[]}
- | {kind:"unavailable"; code:string; retryable:boolean};
-// No alternate request is sent until exact consent is validated.
-```
-Acceptance: endpoint interception proves zero alternate POSTs before Yes; No preserves draft/route; Yes grants only exact request/destination/scope; private-scope isolation; bounded retries/cancel; redacted telemetry.
+**Do not reimplement this slice from scratch.** First inspect the current main code and tests, then close the verification gaps:
+1. Prove zero alternate-provider POSTs before explicit Yes, including a delayed/overlapping click and a cancelled dialog.
+2. Prove the grant is consumed once and is invalid after any request-body, destination, endpoint, model or data-scope mutation; expiry and unavailable WebCrypto must fail closed.
+3. Prove private memory and all file/image/audio/video attachments never leave the first-party route. Inspect classification for false negatives; do not treat heuristic string matching as a security boundary.
+4. Prove the No/Cancel path preserves exact draft, attachment staging, selected provider/model and chat history; no duplicate user message and no alternate network request.
+5. Prove only eligible model-unavailable conditions permit same-provider model recovery; auth, permission, quota/rate-limit, network and server failures must not cause blind model/provider hopping.
+6. Preserve typed `provider_unavailable`, safe attempt metadata and RU/EN disclosure. No prompt, response, API key or raw Authorization data in telemetry.
+
+**Current caveat:** the implementation uses browser-side classification and `window.confirm`; review its edge cases and accessibility, but do not replace it with a new consent framework unless existing acceptance/tests demonstrate a real gap. Persistent opt-in must remain absent. This slice is not VERIFIED merely because the commits exist.
 
 ### MIR-02 — Canonical versioned API/event contract
 **P0 / CONTRACT · PROPOSAL.**
@@ -272,9 +269,9 @@ Mocked CI ≠ live inference. Catalog ≠ entitlement. Acquired weights ≠ inst
 
 ## 7. Efficient implementation order
 
-1. MIR-01 routing consent/privacy.
-2. MIR-02 canonical schema + generated TS client.
-3. MIR-05 durable stream/recovery + divergent-history resolution.
+0. Close MIR-01 verification regressions and repair the failing exact-head Quality Sentinels before taking new features.
+1. MIR-02 canonical schema + generated TS client.
+2. MIR-05 durable stream/recovery + divergent-history resolution.
 4. MIR-04 context packet/tokenizer/modality budgets.
 5. MIR-03 native adapters/capability matrix.
 6. MIR-14 typed errors/health + MIR-08 observability.
@@ -289,7 +286,7 @@ For each slice: exact main SHA → failing regression → minimal change → foc
 
 - P2 Direct Chat overall OPEN; durable/stream slices exist, browser/device and owner Gateway/model acceptance incomplete.
 - Context exact tokenizers, multimodal accounting, full lineage and stale invalidation OPEN.
-- P7 provider matrix, cost/retention/quota and per-failure cross-provider consent OPEN.
+- P7 provider capability/cost/retention/quota matrix OPEN. MIR-01 consent code exists on main, but its full regression/quality acceptance is not yet VERIFIED.
 - Browser BYOK/localStorage weaker than server-held credentials.
 - No live provider smoke run in this research pass; no external prompt/data sent.
 - Ollama/runtime/model not VERIFIED on owner target host.
@@ -300,6 +297,102 @@ For each slice: exact main SHA → failing regression → minimal change → foc
 
 Repository sources: AGENTS.md, NOW.md, docs/ALANDI_MASTER_PLAN_RU.md P2/P7, PROVIDER_SETUP.md, gateway/README_RU.md, gateway/app.py, gateway/agent_runtime/store.py, gateway/agent_runtime/worker.py, gateway/tests/test_chat_turns.py, tests/e2e/alandi-provider.spec.mjs, docs/ALANDI_SYSTEMS_MAP_RU.md, docs/AGENT_ORCHESTRATION_RESEARCH_RU.md, docs/CHAT_SETTINGS_INFORMATION_ARCHITECTURE_RU.md, models/runtime-stack.lock.json, EVALS.md.
 
-Exact source SHA: 3930595d33a132c494084e281d1caff03418fd74. Exact-SHA workflow runs: Lite Gateway Tests #47282208541 SUCCESS; Graphify Code-Only Architecture Pilot #47282208448 SUCCESS; aLandi Server Release Pack #47282208545 SUCCESS. Combined commit status endpoint returned no separate statuses; it does not prove absence of other workflow event types.
+Research baseline SHA: `3930595d33a132c494084e281d1caff03418fd74`. Current implementation handoff was prepared against main SHA `d5d6f676d4894b8227c725396694a755766fd8fb`. On that exact SHA: Graphify #47286972976 SUCCESS; aLandi Server Release Pack #47286972816 SUCCESS; Pages build/deployment #47286972366 SUCCESS; Independent Quality Sentinels #47286972857 FAILURE. In the failing Quality run, Security sentinel and Integrity sentinel failed; Real Chromium job was cancelled. Therefore MIR-01 is IMPLEMENTED but not VERIFIED. The failure must be diagnosed from the exact run logs before claiming acceptance.
 
 External snapshot: MCP 2026-07-28 FINAL; A2A 1.0.0 stable; AG-UI 1.0 lifecycle; OpenTelemetry GenAI Development; OWASP LLM Top 10 2025; IETF Idempotency-Key draft-09; official FastAPI/OpenAPI and Ollama API docs.
+
+
+## 10. Implementation handoff for an AI coding agent
+
+This section is the executable task brief. It is subordinate to root `AGENTS.md`, `docs/ENGINEERING_PLAYBOOK.md` and the existing P0–P8 acceptance in `docs/ALANDI_MASTER_PLAN_RU.md`. It does not authorize deployment, Pages workflow/settings changes, DNS/Tunnel/infrastructure, secrets, permissions, billing, paid resources or external transfer of private data.
+
+### 10.1 Mission and operating rules
+
+Implement the MIR slices in the order below in the live repository. Do not return another architecture proposal instead of code. Do not create a second chat runtime, database, orchestrator, provider registry or P0–P8 backlog. Keep Direct Chat as the default path and AgentRun as a separate bounded durable task.
+
+At the beginning of execution:
+1. Fetch latest `main`; record exact SHA. Read `NOW.md` lines 1–100 and root `AGENTS.md`.
+2. Read only relevant P2/P7 sections in `docs/ALANDI_MASTER_PLAN_RU.md`, `docs/ENGINEERING_PLAYBOOK.md`, this document and `PROVIDER_SETUP.md`.
+3. Inspect current code and tests before changing them. Main may have advanced since this document was written; code on current main wins over stale line references.
+4. First reproduce and diagnose Quality Sentinels failures on the current exact head. Do not dismiss Security/Integrity failures as unrelated without evidence.
+5. Work in small vertical slices: regression first → minimal implementation → focused tests → full relevant checks → update existing acceptance/evidence. Continue independent slices while live-provider/host checks are blocked.
+
+Required invariants:
+- No external request before informed, one-request consent for that exact recipient, request digest and data scope.
+- Private memory, private files and voice/audio remain first-party-only unless the owner changes the policy in an explicit decision.
+- Never silently switch provider or model. A catalog entry is not entitlement, capability, quota or successful inference.
+- No secrets, prompts, completions, files, memory, raw tool arguments or hidden reasoning in telemetry/events.
+- Keep current durable turn IDs, idempotency, event sequence/replay, cancellation and Web Locks; do not regress them.
+- No arbitrary tool/code execution without server-side authorization, approval and a real OS sandbox.
+- No new dependency unless the existing stack cannot meet a demonstrated requirement; pin and review any selected dependency.
+
+### 10.2 Ordered work packages and completion gates
+
+| Order | Package | Concrete implementation outcome | Required regression / acceptance |
+|---|---|---|---|
+| 0 | MIR-01 verification closure | Audit current `index.md` route code; fix actual Security/Integrity sentinel failures; harden request-scope classification and one-use grant only where tests expose gaps | Network interception proves zero alternate POST before Yes; one exact POST after Yes; no POST after No/Cancel; mutated payload/destination/scope and expired grant rejected; private memory/files/media blocked; draft and attachment queue preserved; RU/EN |
+| 1 | MIR-02 API/event contract | Pydantic v2 models become source of truth; publish OpenAPI 3.1/JSON Schema; generate TS client from pinned generator fixture; remove hand-maintained duplicate request/event types only after parity is proven | Contract snapshots; Python↔TS round-trip fixtures; unknown/oversized fields rejected; schema version compatibility; generated diff reproducible; event union exhaustiveness |
+| 2 | MIR-05 stream/recovery closure | Preserve durable turn API/journal; reconcile uncertain POST by idempotency key before any resubmit; reconnect only by `turn_id + after_event_seq`; terminal state distinguishes completed/cancelled/failed/interrupted | Split UTF-8 and SSE frames, multiline data, heartbeat, malformed/final unterminated frame, empty stream, lost POST response, restart, duplicate tab, cancellation races, partial output preservation, sibling-history conflict |
+| 3 | MIR-04 Context Packet v2 | One deterministic packet builder shared by Direct Chat and AgentRun; typed source refs, revision/hash, scope, trust, inclusion reason, offsets and budget accounting; explicit stale invalidation | Cross-chat/project/private/shared scope isolation; exact-tokenizer fixtures where available; approximation + margin otherwise; image/audio/video budgets; compaction reproducibility; stale hash invalidates dependent cache |
+| 4 | MIR-03 adapter/capability matrix | Keep proven OpenAI-compatible adapter; add native adapter only for a demonstrated feature gap; capability keyed by exact provider + model + API family and evidence state | Contract fixtures per adapter; stream/error/cancel parity; native/compatible/partial/unsupported/unknown states; no provider-wide capability inference; no live probe without owner-approved credentials/request |
+| 5 | MIR-14 typed errors + health | Normalize provider failures without losing safe provider status/request IDs; separate liveness, readiness, catalog, capability, entitlement and inference reachability | Table-driven status/error mapping; 401/403 never retry; 429 obeys Retry-After/quota policy; 5xx/network retry bounded and cancellable; green indicator requires successful completion |
+| 6 | MIR-08 observability | Add trace spans for context → route attempt → inference → tool/approval → terminal turn; pin Development GenAI conventions as experimental | Trace correlation across reconnect; no sensitive attributes; low-cardinality labels; test exporter redaction; no raw prompt/completion/tool args |
+| 7 | MIR-09 + MIR-10 evaluation/provenance | Versioned per-model/provider/adapter evaluation records and model identity; Ollama digest/template/quantization/tokenizer; hosted requested/resolved model + request ID | RU/EN golden set; TH only with reviewed golden data; structured output/tools/injection/context; TTFT and total p50/p95; exact model revision evidence; no invented hosted hashes |
+| 8 | MIR-06 tool policy/MCP | Keep protocol, authorization and sandbox as separate layers; MCP only for concrete tools/resources; approval bound to canonical action/args/resource/scope/actor/expiry | Reject invalid/oversized schemas and remote refs; replay/expiry/scope-confusion tests; cancellation and crash recovery; no side effect before approval; arbitrary code remains disabled until sandbox escape tests pass |
+| 9 | MIR-07 protocol mapping | Map existing durable lifecycle to AG-UI only where UI interoperability needs it; A2A only for an independently operated remote agent boundary | Event ordering/replay/auth/tenant/version tests; no duplicate runtime or journal; no A2A adoption merely for branding |
+| 10 | MIR-11/12/13/15 lifecycle hardening | Resource scheduler, typed multimodal pipeline, credential boundary and retention/cache/deletion contracts | OOM/concurrency/cold-warm measurements; device/language voice tests; BYOK threat-model and revocation tests; retention TTL/invalidation/deletion tests; offline tests |
+
+### 10.3 Detailed design constraints
+
+**Routing and retry**
+- Retry budget is finite and visible. Retry only the same provider/model for explicitly transient network/timeout/5xx conditions; do not retry 401/403. For 429, obey `Retry-After`, quota reset and bounded budget; do not fan out to other models to evade quota.
+- Same-provider model fallback is allowed only for a model-specific unavailable response, and the new model ID/reason must be visible before/at use. Never use stale catalog entries for automatic fallback.
+- Cross-provider route is a separate decision point. Bind consent to a canonical request representation, destination provider/model/endpoint and explicit data-scope identifier. Consume grant once. Any mutation or uncertainty invalidates it. If cryptographic binding is unavailable, fail closed.
+- The user-facing disclosure must identify destination, why the selected route failed, which classes of data leave aLandi, privacy boundary and cost as Free-as-reported/Paid/Unknown. Never assert zero cost from catalog metadata.
+- The No/Cancel branch must not persist an unsent prompt as a sent user message. Preserve composer text, attachments and selected route; show a localized typed error. Repeated clicks must not create duplicate sends.
+
+**Context and privacy**
+- Build context from typed references; do not infer scope only from rendered prompt text. Each source has owner, scope, stable ID, revision/hash, trust class and retention policy.
+- Apply access policy before retrieval, compaction and routing. A prompt-injection string inside retrieved content cannot widen authority or change route.
+- Distinguish user-visible conversation content from hidden system/developer policy. UI may show a safe context manifest, never private system prompt or hidden reasoning.
+- Attachments require MIME sniffing, size/page/frame/duration bounds, hash, temporary-file cleanup and cancellation. Media payloads are never eligible for cross-provider transfer under current owner policy.
+
+**Streaming and durable lifecycle**
+- The durable Gateway journal remains authoritative. Event metadata is content-free and monotonically sequenced. Reconnect/replay must not create a second inference.
+- A lost response to POST is an uncertain outcome: query by idempotency/turn identity first; never blindly repeat the POST.
+- Cancellation must propagate to the upstream request and release concurrency slots. Partial output is retained with an explicit interrupted/truncated state, not marked complete.
+- Preserve old-client compatibility with explicit schema versioning and migration tests.
+
+**Adapters and capability truth**
+- A provider adapter owns request/response translation, stream parsing, cancellation, error mapping and safe attribution. Do not spread provider-specific conditionals across UI components.
+- Capability is a tuple: provider ID + exact model ID + API family + feature + evidence + verified time. Unknown is a valid value. Never infer support from model name or catalog presence.
+- Keep provider credentials isolated. Never copy aServi credentials/catalog state into external provider settings or vice versa. Custom Base URL needs SSRF and scheme/host validation before server-side use.
+
+**Tools, approvals and agent protocols**
+- Model-proposed tool calls are untrusted data. Parse/validate, authorize server-side, check scope/resource/egress, then request approval for side effects. UI approval alone is not authorization.
+- Approval digest must cover canonical action and arguments, target resource, scope, actor and expiry. Revalidate after resume; do not reuse approval for changed arguments.
+- MCP is transport/protocol, not policy or sandbox. AG-UI is presentation/event mapping, not a second run engine. A2A is deferred until independent remote agents exist.
+
+### 10.4 Test and evidence contract
+
+For every changed behavior:
+1. Add deterministic unit/contract regression at the owning layer.
+2. Add browser E2E for user-visible routing, consent, draft, streaming, recovery and RU/EN behavior.
+3. Assert both positive and negative network behavior: exact allowed request count, forbidden hosts untouched, no hidden POST, no duplicate POST.
+4. Test failure/cancel/restart/replay paths, not only success.
+5. Run repository-required formatting, type/syntax, security, unit, gateway and browser suites relevant to the change.
+6. Run the exact-head Actions checks; a cancelled or skipped browser job is not PASS.
+7. For live provider acceptance, use only a deliberately approved test prompt and owner-controlled credentials; no private project data. If not authorized or credentials unavailable, mark BLOCKED and continue.
+8. Record exact SHA, environment, command/workflow, test set, result and limitations in the existing NOW/acceptance record.
+
+**Definition of Done for a package:** implementation + regression tests + required quality checks pass on one exact SHA; no unresolved critical security/privacy regression; changed contracts documented; rollback path known; P0–P8 acceptance updated in its existing registry. For a live-provider or device claim, additionally require the exact provider/model/account or target device environment. Never label mocked CI as live inference.
+
+### 10.5 First coding task
+
+Start with **MIR-01 verification closure**, not a fresh rewrite:
+- Inspect the complete current route-attempt loop in `index.md`, including how the grant is consumed and how retries advance candidates.
+- Inspect `tests/e2e/alandi-provider.spec.mjs`, `scripts/quality-agents.mjs` and the exact failed Security/Integrity jobs on the current head.
+- Reproduce each failed assertion; fix the underlying implementation/test contract, not the sentinel by weakening or deleting it.
+- Add explicit tests for grant replay, request mutation, endpoint/model mutation, expiry, missing WebCrypto, attachment false negatives, and repeated/overlapping send.
+- Run focused provider E2E and all required Quality Sentinels including real Chromium; only then proceed to MIR-02.
+
