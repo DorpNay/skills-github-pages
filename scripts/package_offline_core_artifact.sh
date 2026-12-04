@@ -40,7 +40,7 @@ case "$MODE" in
     PIPER_SOURCE_DIR="$OUT/payload/third-party-source/piper-1.8.0"
     mkdir -p "$PIPER_SOURCE_DIR"
     curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 300 "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0.tar.gz" --output "$PIPER_SOURCE_DIR/piper_tts-1.8.0.tar.gz"
-    ( cd "$PIPER_SOURCE_DIR" && printf '%s  %s\\n' "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904" "piper_tts-1.8.0.tar.gz" | sha256sum --check - )
+    ( cd "$PIPER_SOURCE_DIR" && printf '%s  %s\n' "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904" "piper_tts-1.8.0.tar.gz" | sha256sum --check - )
     cat > "$PIPER_SOURCE_DIR/SOURCE.json" <<'EOF'
 {"name":"piper_tts-1.8.0.tar.gz","version":"1.8.0","source_commit":"639388b6317fc4731e91d53da42aea68fd4166ff","license":"GPL-3.0-or-later","sha256":"830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904"}
 EOF
