@@ -203,7 +203,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         raise PackError("SOURCE.json built_site_revision does not match source_commit")
     for field, limit in (("source_repository", 512), ("source_branch", 255)):
         value = source.get(field)
-        if (not isinstance(value, str) or not value.strip() or len(value) > limit
+        if (not isinstance(value, str) or not value.strip() or value != value.strip() or len(value) > limit
                 or any(ord(character) < 0x20 or ord(character) == 0x7F for character in value)):
             raise PackError(f"SOURCE.json has invalid {field}")
     if expected_sha and source_sha != expected_sha:
