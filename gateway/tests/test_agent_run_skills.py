@@ -56,7 +56,7 @@ def test_coder_bundle_contains_only_fixed_skills_and_no_capability_grants():
     bundle = load_coder_skill_bundle()
     for skill_id in CODER_SKILL_IDS:
         assert f"### {skill_id}" in bundle
-    assert "CODER SKILL BUNDLE v1.1.0" in bundle
+    assert "CODER SKILL BUNDLE v1.2.0" in bundle
     assert "### accessibility-runtime" in bundle
     assert "do not grant runtime permissions" in bundle
     assert "shell access" in bundle and "filesystem access" in bundle

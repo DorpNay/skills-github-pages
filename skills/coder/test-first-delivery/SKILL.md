@@ -15,3 +15,7 @@ description: Turn coding requests into bounded, reviewable changes with measurab
 
 ## Response contract
 Summarize changed paths, acceptance status, verification evidence, unresolved risks and rollback. Never report completion without evidence.
+
+## Guard validation
+- For new security, policy or integrity guards, include a valid positive control and a deliberately invalid fixture; assert failure for the intended reason.
+- For model/quality evaluations, separate calibration from held-out data and reproduce a baseline before claiming gains.

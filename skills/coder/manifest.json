@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "package_id": "alandi-coder",
-  "package_version": "1.1.0",
+  "package_version": "1.2.0",
   "profile_id": "coder",
-  "profile_version": "1.1.0",
+  "profile_version": "1.2.0",
   "license": "MIT",
   "source": {
     "repository": "DorpNay/skills-github-pages",
     "commit": "873ca72e640a01c2dfc291a982b3c30ce4221f7f",
     "path": "skills/coder"
   },
-  "provenance": "aLandi-authored; process patterns adapted from Superpowers and GitHub awesome-copilot@43a11657b19afaa96568f4736a14f80583b8f583 (agents/accessibility-runtime-tester.agent.md); no upstream skill text, model binding or tool configuration copied.",
+  "provenance": "aLandi-authored; process patterns adapted from Superpowers and GitHub awesome-copilot@43a11657b19afaa96568f4736a14f80583b8f583 (accessibility-runtime-tester, agent-owasp-compliance, agent-governance, research-harness-engineer); no upstream skill text, model binding or tool configuration copied.",
   "runtime_capabilities": [],
   "tool_permissions": [],
   "skills": [
@@ -23,17 +23,17 @@
     },
     {
       "id": "test-first-delivery",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "test-first-delivery/SKILL.md",
-      "bytes": 1148,
-      "sha256": "6241bb372bb86883937aaa0caa6097ffb80143f12d3732bd78d2ff5b4031123f"
+      "bytes": 1447,
+      "sha256": "2790e9060d7ce87f80744038ffb91c99e6bd4c15d564569ab4a1c6d0c2d00f6f"
     },
     {
       "id": "security-boundaries",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "security-boundaries/SKILL.md",
-      "bytes": 1609,
-      "sha256": "2550bba948396a97a0bfa16c793a919725de202d0908c7ab61309d69423120f2"
+      "bytes": 2436,
+      "sha256": "990f281e9a4fde247af6290e2d6e74315d3883247a8dbf0f85f73b2b461213ee"
     },
     {
       "id": "performance-engineering",

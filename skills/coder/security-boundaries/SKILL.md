@@ -15,3 +15,15 @@ description: Review coding-agent changes for trust boundaries, least privilege a
 
 ## Stop conditions
 Block any action that can write outside the authorized workspace, reach unapproved networks, expose credentials or weaken safeguards.
+
+## Agentic threat lens (not a compliance claim)
+- Goal hijack: untrusted content never changes trusted policy or grants.
+- Tool misuse: allowlists, bounded schemas, rate/cost limits and action approval.
+- Identity: scope actor/task credentials; no implicit privilege inheritance.
+- Supply chain: pin versions, hashes, licenses and provenance; reject tampering.
+- Code execution: no model-authored shell/eval without tested isolation.
+- Memory poisoning: provenance, scope, review and expiry; prevent cross-user writes.
+- Inter-agent: authenticate sender, validate schema and reject replay.
+- Cascades: bounded queues/retries, timeouts, cancellation and circuit breakers.
+- Human trust: approval binds canonical action, arguments, scope, actor and expiry.
+- Rogue agents: audit outcomes, kill switch and credential revocation.
