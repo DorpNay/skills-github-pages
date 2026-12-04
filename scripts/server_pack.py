@@ -36,8 +36,6 @@ MODEL_TEXT_SUFFIXES = {
 }
 SCRIPT_FILES = (
     "check_deploy_preflight.py",
-    "check_model_runtime_lock.py",
-    "check_offline_core_pack_manifest.py",
     "diagnose_model_runtime.sh",
     "download_offline_core_pack.sh",
     "install_ollama_registry_model.py",
@@ -361,6 +359,7 @@ tar -xzf alandi-server-release.tar.gz -C "$STAGING"
 cd "$STAGING/alandi-server-release"
 python3 scripts/server_pack.py verify --pack-root . --expected-sha "{source_sha}"
 python3 scripts/server_pack.py install --pack-root . --expected-sha "{source_sha}"  # dry-run; ничего не меняет
+python3 scripts/check_deploy_preflight.py
 ```
 
 До применения проверьте ОС, архитектуру, свободное место и резервную копию.
