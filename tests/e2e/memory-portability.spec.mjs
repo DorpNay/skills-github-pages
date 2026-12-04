@@ -78,9 +78,11 @@ test('portable memory export excludes keys and cache, then restores personal and
   const initialPreview = await page.evaluate(value => window.AlandiMemoryPortability.previewImport(value), bundle);
   expect(initialPreview).toMatchObject({ total: 2, toAdd: 0, identical: 2, conflicts: [] });
 
-  await seedMemoryStores(page);
+  await seedMemoryStores(page, {
+    privateItems: [{ id: 'private-roundtrip', fact: 'private memory round-trip sentinel', time: 1764806400000, scope: 'private-local' }]
+  });
   const applied = await page.evaluate(value => window.AlandiMemoryPortability.importBundle(value), bundle);
-  expect(applied).toEqual({ added: 2, identical: 0 });
+  expect(applied).toEqual({ added: 1, identical: 1 });
   const restored = await readMemoryStores(page);
   expect(restored.privateItems).toEqual([
     { id: 'private-roundtrip', fact: 'private memory round-trip sentinel', time: 1764806400000, scope: 'private-local' }

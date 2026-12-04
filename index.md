@@ -2382,7 +2382,7 @@ permalink: /
     }
     async function validateMemoryPortableBundle(bundle) {
       const exactKeys = (value, expected) => value && typeof value === 'object' && !Array.isArray(value)
-        && Object.keys(value).sort().join('|') === [...expected].sort().join('|');
+        && Object.keys(value).length === expected.length && expected.every(key => Object.prototype.hasOwnProperty.call(value, key));
       if (!exactKeys(bundle, ['schema_version','bundle_id','created_at','records','bundle_sha256'])
           || bundle.schema_version !== 1 || typeof bundle.bundle_id !== 'string'
           || !MEMORY_PORTABLE_ID.test(bundle.bundle_id)
@@ -2503,7 +2503,7 @@ permalink: /
         const privateKeysRequest = tx.objectStore('memory').getAllKeys();
         const sharedRequest = tx.objectStore('sharedMemory').getAll();
         const sharedKeysRequest = tx.objectStore('sharedMemory').getAllKeys();
-        let privateItems, privateKeys, sharedItems, sharedKeys, ready = 4, transactionError = null, addedCount = 0, identicalCount = preview.identical;
+        let privateItems, privateKeys, sharedItems, sharedKeys, ready = 4, transactionError = null, addedCount = 0, identicalCount = 0;
         const fail = error => {
           transactionError = error instanceof Error ? error : new Error(String(error || 'Memory import failed.'));
           try { tx.abort(); } catch (_) {}
@@ -5344,7 +5344,7 @@ permalink: /
           showToast(message);
           return;
         }
-        const prompt = copy.confirm + preview.toAdd + (english ? ' new facts? Existing facts will never be overwritten. File is not encrypted.' : ' новых фактов? Существующие записи не перезаписываются. Файл не зашифрован.');
+        const prompt = copy.confirm + preview.toAdd + (english ? ' new facts; ' + preview.identical + ' identical records will be skipped. Existing facts are never overwritten. The file is not encrypted.' : ' новых фактов; идентичных для пропуска: ' + preview.identical + '. Существующие записи не перезаписываются. Файл не зашифрован.');
         if (!confirm(prompt)) return;
         const result = await window.AlandiMemoryPortability.importBundle(bundle);
         const message = english
