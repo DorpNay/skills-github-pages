@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -116,6 +118,17 @@ class ServerPackTests(unittest.TestCase):
             checksum.write_text(original + original.splitlines()[0] + "\n", encoding="utf-8")
             with self.assertRaisesRegex(server_pack.PackError, "Duplicate checksum path"):
                 server_pack.verify_checksums(root)
+
+    def test_archive_rejects_members_outside_release_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / "unsafe.tar.gz"
+            with tarfile.open(archive, "w:gz") as bundle:
+                payload = b"outside"
+                member = tarfile.TarInfo("outside.txt")
+                member.size = len(payload)
+                bundle.addfile(member, io.BytesIO(payload))
+            with self.assertRaisesRegex(server_pack.PackError, "outside the release root"):
+                server_pack.verify_archive(archive)
 
     def test_archive_round_trip_is_verified_against_exact_sha(self):
         with tempfile.TemporaryDirectory() as temporary:

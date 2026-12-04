@@ -256,7 +256,7 @@ def verify_archive(archive_path: Path, expected_sha: str | None = None) -> dict:
                 name = PurePosixPath(member.name)
                 if name.is_absolute() or ".." in name.parts or not name.parts:
                     raise PackError(f"Unsafe archive member: {member.name}")
-                if name.parts[0] != PACK_ROOT_NAME or len(name.parts) < 2:
+                if name.parts[0] != PACK_ROOT_NAME or (len(name.parts) == 1 and not member.isdir()):
                     raise PackError(f"Archive member is outside the release root: {member.name}")
                 normalized = name.as_posix().rstrip("/")
                 if normalized in seen:
