@@ -265,6 +265,11 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
     await store.recordEvent('coding-project-a','workspace_opened');
     await store.recordEvent('coding-project-a','files_loaded',{count:3});
     const exported = await store.exportMetadata('coding-project-a');
+    await store.ensureWorkspace('coding-project-c');
+    const imported = await store.importMetadata('coding-project-c', exported);
+    const c = await store.getWorkspace('coding-project-c');
+    const handleC = await store.getRootHandle('coding-project-c');
+    const cEvents = await store.listEvents('coding-project-c');
     const a = await store.getWorkspace('coding-project-a');
     const b = await store.getWorkspace('coding-project-b');
     const handleA = await store.getRootHandle('coding-project-a');
@@ -274,10 +279,10 @@ test('Coding Workspace metadata is scoped by project and export omits directory 
     try { await store.recordEvent('coding-project-a','private_prompt',{prompt:'never store this'}); }
     catch (_) { rejectedUnknownEvent = true; }
     await store.forgetWorkspace('coding-project-a');
-    return {a,b,handleA,handleB,events,exported,rejectedUnknownEvent,removed:await store.getWorkspace('coding-project-a')};
+    return {a,b,c,handleA,handleB,handleC,events,cEvents,exported,imported,rejectedUnknownEvent,removed:await store.getWorkspace('coding-project-a')};
   });
   expect(result.a.lastEventSeq).toBe(5);
-  expect(result.b.lastEventSeq).toBe(1);
+  expect(result.b.lastEventSeq).toBe(1);\n  expect(result.imported.importedEvents).toBe(5);\n  expect(result.c.lastEventSeq).toBe(6);\n  expect(result.c.rootLabel).toBe('');\n  expect(result.c.hasRootHandle).toBe(false);\n  expect(result.handleC).toBeNull();\n  expect(result.cEvents.map(event => event.type).at(-1)).toBe('workspace_history_imported');
   expect(result.handleA.name).toBe('project-a-root');
   expect(result.handleB.name).toBe('project-b-root');
   expect(result.events.map(event => event.seq)).toEqual([1,2,3,4,5]);

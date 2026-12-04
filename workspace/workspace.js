@@ -31,7 +31,7 @@
     host.replaceChildren();
     try{
       const events=await codingStore.listEvents(codingProjectId);
-      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
+      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),workspace_history_imported:tr('История перенесена','Workspace history imported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
       for(const event of events.slice(-20).reverse()){
         const item=document.createElement('li'),title=document.createElement('span'),meta=document.createElement('small');
         const detail=event.details||{},label=labels[event.type]||tr('Событие workspace','Workspace event');
@@ -46,7 +46,7 @@
     try{await codingStore.recordEvent(codingProjectId,type,details);await renderWorkspaceActivity();}
     catch(error){status(tr('Не удалось сохранить событие workspace: ','Could not save workspace activity: ')+error.message,'error');}
   }
-  function renderCodingProjectContext(){const panel=$('codingProjectContext');if(!panel||!requestedCodingProjectId)return;panel.hidden=false;if(!codingProject){$('codingProjectName').textContent=tr('Проект недоступен','Coding Project unavailable');$('codingProjectInstructions').textContent=codingProjectError;$('chooseFolder').disabled=true;$('chooseFiles').disabled=true;$('exportWorkspaceMetadata').hidden=true;status(codingProjectError,'error');return;}$('codingProjectName').textContent=String(codingProject.name||'Coding Project').slice(0,100);$('codingProjectInstructions').textContent=String(codingProject.instructions||'').slice(0,6000);const rootLabel=typeof codingProject.codingWorkspace?.rootLabel==='string'?codingProject.codingWorkspace.rootLabel:'';$('codingProjectFolderBinding').textContent=rootLabel?tr('Последняя выбранная папка: ','Last selected folder: ')+rootLabel+tr('. Это подсказка; проверь содержимое.','. This is a reminder; inspect the contents.') : tr('Папка ещё не выбрана для этого проекта.','No folder selected for this project.');}
+  function renderCodingProjectContext(){const panel=$('codingProjectContext');if(!panel||!requestedCodingProjectId)return;panel.hidden=false;if(!codingProject){$('codingProjectName').textContent=tr('Проект недоступен','Coding Project unavailable');$('codingProjectInstructions').textContent=codingProjectError;$('chooseFolder').disabled=true;$('chooseFiles').disabled=true;$('exportWorkspaceMetadata').hidden=true;$('importWorkspaceMetadata').hidden=true;status(codingProjectError,'error');return;}$('codingProjectName').textContent=String(codingProject.name||'Coding Project').slice(0,100);$('codingProjectInstructions').textContent=String(codingProject.instructions||'').slice(0,6000);const rootLabel=typeof codingProject.codingWorkspace?.rootLabel==='string'?codingProject.codingWorkspace.rootLabel:'';$('codingProjectFolderBinding').textContent=rootLabel?tr('Последняя выбранная папка: ','Last selected folder: ')+rootLabel+tr('. Это подсказка; проверь содержимое.','. This is a reminder; inspect the contents.') : tr('Папка ещё не выбрана для этого проекта.','No folder selected for this project.');}
   async function saveCodingProjectFolderLabel(rootName,rootHandle){
     if(!codingProjectId||!codingProject)return true;
     const raw=localStorage.getItem('ai_projects_v1'),current=raw?JSON.parse(raw):[];
@@ -83,7 +83,7 @@
     if(codingProjectId&&codingProject&&codingStore){
       try{await codingStore.ensureWorkspace(codingProjectId);await recordWorkspaceEvent('workspace_opened');await restoreCodingProjectFolder();}
       catch(error){status(tr('Локальное хранилище workspace недоступно: ','Local workspace storage is unavailable: ')+error.message,'error');}
-      $('exportWorkspaceMetadata').hidden=false;
+      $('exportWorkspaceMetadata').hidden=false;$('importWorkspaceMetadata').hidden=false;
     }
     await renderRecovery();
   }
@@ -367,6 +367,18 @@
 
   $('reauthorizeFolder').addEventListener('click',async()=>{
     try{if(!savedDirectoryHandle)savedDirectoryHandle=await codingStore?.getRootHandle(codingProjectId);if(!savedDirectoryHandle)throw new Error(tr('Сохранённая папка не найдена. Выбери её заново.','Saved folder handle not found. Choose it again.'));await provider.ensurePermission(savedDirectoryHandle,'readwrite',true);provider.rootHandle=savedDirectoryHandle;await refreshFolder();$('reauthorizeFolder').hidden=true;status(tr('Доступ к папке восстановлен.','Folder access restored.'),'success');await recordWorkspaceEvent('root_reauthorized',{rootLabel:savedDirectoryHandle.name||''});}catch(error){status(error.message,'error');}
+  });
+  $('importWorkspaceMetadata').addEventListener('click',()=>{if(codingProjectId)$('importWorkspaceMetadataFile').click();});
+  $('importWorkspaceMetadataFile').addEventListener('change',async event=>{
+    const file=event.target.files?.[0];event.target.value='';if(!file)return;
+    if(file.size>1024*1024){status(tr('Файл метаданных превышает 1 МиБ.','Workspace metadata file exceeds 1 MiB.'),'error');return;}
+    try{
+      let bundle;try{bundle=JSON.parse(await file.text());}catch(_){throw new Error(tr('Некорректный JSON workspace.','Invalid workspace JSON.'));}
+      if(!confirm(tr('Добавить историю действий из другого Coding Project? Текущая папка и файлы не изменятся.','Import activity from another Coding Project? The current folder and files will not change.')))return;
+      const result=await codingStore.importMetadata(codingProjectId,bundle);
+      await renderWorkspaceActivity();
+      status(tr('Перенесено событий: ','Imported events: ')+result.importedEvents+tr('. Локальная папка не изменялась.','. Local folder was not changed.'),'success');
+    }catch(error){status(error.message||String(error),'error');}
   });
   $('exportWorkspaceMetadata').addEventListener('click',async()=>{
     try{const data=await codingStore.exportMetadata(codingProjectId);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download='alandi-coding-workspace-'+codingProjectId+'.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status(tr('Метаданные workspace экспортированы. Дескриптор папки и содержимое файлов не включены.','Workspace metadata exported. The folder handle and file contents are not included.'),'success');await renderWorkspaceActivity();}catch(error){status(error.message,'error');}

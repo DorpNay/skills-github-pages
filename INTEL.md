@@ -2926,3 +2926,11 @@ This is an internal source/provenance record only. No third-party model, voice, 
 - Accepted item types are note, HTTP(S) source reference without embedded credentials, bounded local text/Kiwix source record with recorded SHA metadata, and source-chat turn. Import is atomic across notebook/items/events and never updates/deletes an existing notebook.
 - E2E regression verifies a round-trip note + evidence turn, new ID mapping and detached foreign project/chat links. Exact-head Chromium verification pending at the time of this note.
 - File contains unencrypted personal text and is not transferred by any connector. Import is a new copy, not an update/merge protocol; repeated import creates another copy. Notebook revision/tombstone lifecycle remains open.
+
+## 2026-12-04 — Coding Workspace metadata-history import
+
+- Coding Workspace export is a bounded metadata/event JSON envelope, not a file backup. A new importMetadata(targetProjectId,bundle) API validates schema, source project identity, monotonic event sequence, known event types and size.
+- Import is append-only into an already existing Coding Project. It re-sequences bounded, sanitized source event history and preserves the target project's current local rootHandle/rootLabel. It never imports directory handles, file bytes, editor contents, commands, recovery snapshots or private prompts.
+- New workspace_history_imported marker records source project ID and imported event count. The event history remains capped at 500 and is trimmed transactionally.
+- E2E extends the scope/handle test: export project A metadata, import into fresh project C, verify no rootLabel/handle crosses, event log is re-sequenced, existing project A/B handles remain scoped, and private prompt attempts are still rejected.
+- The owner still must select/authorize a destination folder on each device; this is metadata continuity, not file or runtime portability.
