@@ -40,6 +40,7 @@ def make_pack(root: Path, sha: str) -> Path:
             "}\n"
         ),
         "PACK_README_RU.md": "Основная модель скачивается владельцем отдельно.\n",
+        "OWNER_DEPLOYMENT_RUNBOOK_RU.md": "# Инструкция владельцу\\n",
         "MANIFEST.txt": "web/index.html\n",
     }
     for relative, content in files.items():
@@ -84,6 +85,15 @@ class ServerPackTests(unittest.TestCase):
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_model_runtime_lock.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_offline_core_pack_manifest.py", server_pack.SCRIPT_FILES)
+
+    def test_release_pack_requires_owner_deployment_runbook(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "7" * 40)
+            self.assertTrue((root / server_pack.OWNER_RUNBOOK_NAME).is_file())
+            (root / server_pack.OWNER_RUNBOOK_NAME).unlink()
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "Required release files are missing"):
+                server_pack.verify_tree(root)
 
     def test_dry_run_does_not_mutate_install_root(self):
         with tempfile.TemporaryDirectory() as temporary:
