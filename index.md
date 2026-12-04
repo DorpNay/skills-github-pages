@@ -2431,7 +2431,7 @@ permalink: /
         if (digest !== record.payload_sha256) throw new Error('Memory backup payload SHA-256 does not match.');
         records.push(record);
       }
-      const sorted = [...records].sort((a,b) => a.record_id.localeCompare(b.record_id));
+      const sorted = [...records].sort((a,b) => a.record_id < b.record_id ? -1 : a.record_id > b.record_id ? 1 : 0);
       if (records.some((record,index) => record.record_id !== sorted[index].record_id)) {
         throw new Error('Memory backup records are not in canonical order.');
       }
@@ -2451,7 +2451,7 @@ permalink: /
       const records = [];
       for (const item of privateItems) records.push(await memoryPortableRecord(item, 'private'));
       for (const item of sharedItems) records.push(await memoryPortableRecord(item, 'shared'));
-      records.sort((a,b) => a.record_id.localeCompare(b.record_id));
+      records.sort((a,b) => a.record_id < b.record_id ? -1 : a.record_id > b.record_id ? 1 : 0);
       const body = {
         schema_version: 1,
         bundle_id: 'memory-' + Date.now() + '-' + (crypto.randomUUID?.() || Math.random().toString(36).slice(2)),
@@ -2497,13 +2497,13 @@ permalink: /
       if (preview.conflicts.length) throw new Error('Memory import stopped: one or more IDs already exist with different content. Nothing was written.');
       if (!db) throw new Error('IndexedDB is unavailable; memory import was not performed.');
       if (!preview.toAdd) return { added: 0, identical: preview.identical };
-      await new Promise((resolve, reject) => {
+      const applied = await new Promise((resolve, reject) => {
         const tx = db.transaction(['memory','sharedMemory'], 'readwrite');
         const privateRequest = tx.objectStore('memory').getAll();
         const privateKeysRequest = tx.objectStore('memory').getAllKeys();
         const sharedRequest = tx.objectStore('sharedMemory').getAll();
         const sharedKeysRequest = tx.objectStore('sharedMemory').getAllKeys();
-        let privateItems, privateKeys, sharedItems, sharedKeys, ready = 4, transactionError = null;
+        let privateItems, privateKeys, sharedItems, sharedKeys, ready = 4, transactionError = null, addedCount = 0, identicalCount = preview.identical;
         const fail = error => {
           transactionError = error instanceof Error ? error : new Error(String(error || 'Memory import failed.'));
           try { tx.abort(); } catch (_) {}
@@ -2528,6 +2528,7 @@ permalink: /
                 throw new Error('Memory import stopped: a conflicting ID appeared during import. Nothing was written.');
               }
               if (!current) recordsToWrite.push(record);
+              else identicalCount++;
             }
             for (const record of recordsToWrite) {
               const payload = record.payload;
@@ -2540,7 +2541,7 @@ permalink: /
                 }, payload.id);
               }
             }
-            tx.__alandiImportAdded = recordsToWrite.length;
+            addedCount = recordsToWrite.length;
           } catch (error) { fail(error); }
         };
         privateRequest.onsuccess = () => { privateItems = privateRequest.result; settleRead(); };
@@ -2550,12 +2551,12 @@ permalink: /
         for (const request of [privateRequest,privateKeysRequest,sharedRequest,sharedKeysRequest]) {
           request.onerror = () => fail(request.error || new Error('Could not read memory stores.'));
         }
-        tx.oncomplete = () => resolve({ added: tx.__alandiImportAdded || 0, identical: preview.identical });
+        tx.oncomplete = () => resolve({ added: addedCount, identical: identicalCount });
         tx.onerror = () => reject(transactionError || tx.error || new Error('Memory import transaction failed.'));
         tx.onabort = () => reject(transactionError || tx.error || new Error('Memory import transaction aborted.'));
       });
       await Promise.all([renderMemory(), renderSharedMemory()]);
-      return { added: preview.toAdd, identical: preview.identical };
+      return applied;
     }
     window.AlandiMemoryPortability = Object.freeze({
       buildBundle: buildMemoryPortableBundle,
