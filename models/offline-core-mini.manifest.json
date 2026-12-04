@@ -541,7 +541,8 @@
         "artifact_id": 14705647626,
         "archive_bytes": 26725581,
         "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a",
-        "expires_on": "2026-12-21T11:39:56Z"
+        "expires_on": "2026-12-21T11:39:56Z",
+        "artifact_run_id": 44900155000
       },
       "dependencies": [
         "uv.lock",

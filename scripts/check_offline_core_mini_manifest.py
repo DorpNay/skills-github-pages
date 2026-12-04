@@ -193,7 +193,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         errors.append("Python runtime cache run/uv version differs from runtime-stack.lock.json")
 
     openshell_lock = runtime_lock.get("acquisition", {}).get("openshell_runtime", {})
-    if openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("archive_sha256") != openshell.get("archive_sha256"):
+    if (openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("artifact_sha256") != openshell.get("archive_sha256") or openshell_lock.get("artifact_bytes") != openshell.get("size_bytes")):
         errors.append("OpenShell artifact id/SHA-256 differs from runtime-stack.lock.json")
     if openshell_lock.get("tag_commit") != openshell.get("source", {}).get("revision"):
         errors.append("OpenShell source commit differs from runtime-stack.lock.json")

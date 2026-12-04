@@ -100,3 +100,11 @@ def test_tesseract_language_data_git_blobs_are_bound_to_artifact_manifest():
     candidate = next(item for item in changed["components"] if item["id"] == "tesseract_fast_ru_en_th")
     candidate["git_blob_sha1s"][0] = "0" * 40
     assert any("Git blob SHA-1 values differ" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_openshell_artifact_is_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "openshell_v0_1_11")
+    candidate["archive_sha256"] = "0" * 64
+    assert any("OpenShell artifact id/SHA-256" in item for item in validate_manifest(changed, runtime_lock, artifacts))
