@@ -277,6 +277,17 @@ const suites = {
       includes("new URL('assets/js/python-worker.mjs', document.baseURI)", 'The Python worker must be a same-origin, relocatable asset.');
       includes("if (pyodideWorkerReadyPromise) return pyodideWorkerReadyPromise;", 'The Python worker must be initialised lazily and reused.');
       assert.ok(!source.includes('window.loadPyodide'), 'Pyodide must not be initialised on the UI thread.');
+      assert.ok(!source.includes('window.loadPyodide'), 'Pyodide must not be initialised on the UI thread.');
+      const workerSource = readFileSync(resolve(root, 'assets/js/python-worker.mjs'), 'utf8');
+      const browserPythonLock = JSON.parse(readFileSync(resolve(root, 'models/browser-python-runtime.lock.json'), 'utf8'));
+      assert.equal(browserPythonLock.version, '0.29.5', 'Browser Python version must remain explicitly pinned.');
+      assert.match(browserPythonLock.upstream.commit, /^[a-f0-9]{40}$/, 'Browser Python upstream commit must be immutable.');
+      assert.match(browserPythonLock.upstream.sha256, /^[a-f0-9]{64}$/, 'Browser Python core archive must have a SHA-256 pin.');
+      assert.equal(browserPythonLock.license_review.ship, false, 'Unresolved third-party runtime notices must block redistribution.');
+      assert.equal(browserPythonLock.security.security_sandbox, false, 'A Web Worker must never be mislabeled as a security sandbox.');
+      assert.ok(workerSource.includes("const PYODIDE_VERSION = '0.29.5';"), 'Worker version and the reviewed runtime lock must agree.');
+      assert.ok(workerSource.includes('MAX_CAPTURE_CHARS'), 'Worker output capture must have a bounded memory budget.');
+      assert.ok(workerSource.includes('OUTPUT_TRUNCATION_NOTICE'), 'Bounded output must disclose truncation.');
       includes("const isMultimodalTask = /", 'Multimodal task classifier must be explicit and reviewable.');
       includes("const skill = isMultimodalTask ? 'multimodal'", 'Multimodal prompts must select the specialist skill before generic research.');
       for (const skill of ['research', 'code-review', 'data-analysis', 'planning', 'multimodal']) {

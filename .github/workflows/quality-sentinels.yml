@@ -90,6 +90,8 @@ jobs:
         run: node --test tests/check-action-pinning.test.mjs
       - name: Parse app JavaScript and check UI structure
         run: node scripts/quality-agents.mjs integrity
+      - name: Parse browser Python worker module
+        run: node --check assets/js/python-worker.mjs
       - name: Syntax-check the secret-safe live provider probes
         run: |
           node --check scripts/provider-smoke.mjs
