@@ -104,8 +104,9 @@ def _copy_file(source: Path, destination: Path) -> None:
 def write_checksums(root: Path) -> None:
     entries = []
     for path in sorted(root.rglob("*")):
-        if path.is_file() and path.name != "SHA256SUMS":
-            entries.append(f"{sha256_file(path)}  {path.relative_to(root).as_posix()}")
+        relative = path.relative_to(root).as_posix()
+        if path.is_file() and relative != "SHA256SUMS":
+            entries.append(f"{sha256_file(path)}  {relative}")
     if not entries:
         raise PackError("Refusing to seal an empty release pack")
     (root / "SHA256SUMS").write_text("\n".join(entries) + "\n", encoding="utf-8")
@@ -132,7 +133,7 @@ def verify_checksums(root: Path) -> None:
     actual = {
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
-        if path.is_file() and path.name != "SHA256SUMS"
+        if path.is_file() and path.relative_to(root).as_posix() != "SHA256SUMS"
     }
     if actual != set(expected):
         missing = sorted(set(expected) - actual)
@@ -178,7 +179,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     expected_manifest = {
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
-        if path.is_file() and path.name not in {"MANIFEST.txt", "SHA256SUMS"}
+        if path.is_file() and path.relative_to(root).as_posix() not in {"MANIFEST.txt", "SHA256SUMS"}
     }
     if set(manifest_entries) != expected_manifest:
         raise PackError("MANIFEST.txt does not match the release payload inventory")
