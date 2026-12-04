@@ -2941,3 +2941,44 @@ This is an internal source/provenance record only. No third-party model, voice, 
 - Added `scripts/download_primary_model.sh`: uses the official Hugging Face CLI `hf download` pinned to the exact revision, verifies exact size/SHA, refuses overwrite of a mismatching existing file, and refuses a destination inside the Git checkout. It is owner-run and is not invoked by the Server Release Pack installer.
 - Official CLI source: https://huggingface.co/docs/huggingface_hub/guides/cli — `hf download` supports explicit filenames, immutable `--revision` and `--local-dir`. Verdict: suitable for the owner-only model acquisition step; keep the Gateway's uv.lock environment untouched by using a dedicated temporary download venv.
 - The model is a community fine-tune. Its chat template and stop-token behavior must be reviewed against the official Qwen3.5 template before creating an Ollama tag or changing `ALANDI_ALLOWED_MODELS`.
+
+
+## 2026-12-04 — Model Interaction Runtime (MIR) standards and tooling review
+
+**Repository baseline:** `DorpNay/skills-github-pages` main source SHA `3930595d33a132c494084e281d1caff03418fd74`. The focused technical register is `docs/MODEL_INTERACTION_ARCHITECTURE_AND_IMPROVEMENTS_RU.md`.
+
+### Primary protocol and security sources
+
+| Source | Version/status verified at 2026-12-04 | Finding / aLandi verdict |
+|---|---|---|
+| [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28) and [release notes](https://blog.modelcontextprotocol.io/posts/2026-07-28/) | FINAL | Stateless requests, per-request capability metadata, header-based routing, MRTR, authorization hardening and deprecation policy. ADAPT to tool/context boundary; not an approval system or sandbox. |
+| [MCP release tracker](https://plan.modelcontextprotocol.io/releases) | 2026-12-15 listed NOT READY at snapshot | Do not implement a not-yet-final spec as baseline. |
+| [A2A 1.0 specification](https://a2a-protocol.org/latest/specification/) | 1.0.0 stable release | Interoperability for independent remote agents/tasks, Agent Cards, streaming and artifacts. DEFER until a genuine external-agent boundary exists. |
+| [A2A v1.0 changes](https://a2a-protocol.org/latest/whats-new-v1/) | Published | Proto is normative source; clarified versioning, task semantics, auth and interfaces. |
+| [AG-UI lifecycle](https://docs.ag-ui.com/spec/1.0/events/lifecycle) | 1.0 spec | Run lifecycle distinguishes cancelled from failed/succeeded and transport truncation from received cancellation. INSPIRE/ADAPT event mapping; preserve current durable journal. |
+| [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai) | Development | Useful GenAI spans/metrics/token usage vocabulary. Pin snapshot; do not call stable. |
+| [OWASP LLM Top 10](https://genai.owasp.org/llm-top-10/) | 2025 edition | Prompt injection, sensitive disclosure, supply chain, poisoning, output handling, excessive agency, prompt leakage, vector weaknesses, misinformation, unbounded consumption. ADOPT threat checklist. |
+| [IETF Idempotency-Key draft-09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) | Internet-Draft updated 2026-11-21; not an RFC | Reference for POST retry/replay/conflict/expiry semantics; retain explicit draft status. |
+| [FastAPI client generation](https://fastapi.tiangolo.com/advanced/generate-clients/) | Official docs | OpenAPI 3.1 can drive generated TypeScript clients. ADAPT one generator, avoid manual schema duplication. |
+| [Ollama API](https://github.com/ollama/ollama/blob/main/docs/api.md) | Official API | Native /api/chat, model discovery/show and model digest. Pin exact model identity. |
+
+### Provider API primary documentation
+
+- [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) — evaluate as a separate native adapter; do not silently map all semantics to Chat Completions.
+- [Anthropic Messages API](https://docs.anthropic.com/en/api/messages) — current repository provider matrix did not show a native adapter; add only for an explicit supported-provider decision.
+- [Gemini API](https://ai.google.dev/api) — compare native API against the currently used OpenAI-compatible endpoint before exposing native-only capabilities.
+- [Ollama API](https://github.com/ollama/ollama/blob/main/docs/api.md) — local model runtime, chat, embeddings and model metadata.
+
+### Reuse verdicts
+
+- **ADOPT/current:** FastAPI + Pydantic + OpenAPI, Playwright, pytest/httpx, Ollama.
+- **ADAPT:** OpenAPI TypeScript generator (Hey API or OpenAPI Generator; choose one after fixture), MCP SDK for concrete tool boundaries, AG-UI event mapping, OpenTelemetry SDK with pinned Development conventions.
+- **DEFER:** A2A SDK until external agents exist; LangGraph/Temporal/Restate/Hatchet until a measured orchestration gap.
+- **REJECT as wholesale replacement:** LiteLLM Proxy for current route semantics because automatic provider fallback conflicts with per-request consent and private-data isolation. Its routing/budget behavior may be studied selectively.
+- **LIMIT/DEPRECATE:** browser BYOK keys in localStorage for stronger privacy posture; the current public static UI cannot provide a server-side secret vault.
+
+### Repository implementation finding
+
+`PROVIDER_SETUP.md` owner update 2026-11-28 identifies an implementation gap: broad saved cross-provider opt-in adds alternate providers to candidates; successful-route toast is too late to constitute consent before transfer. MIR-01 prioritizes replacing it with one-request consent bound to request digest, destination and data scope. No live provider requests or private prompt transfers were made in this research pass.
+
+**Verdict:** use standards as protocol contracts and testable vocabulary, not as a reason to install multiple orchestration frameworks. Preserve the existing Gateway, SQLite journal, Direct Chat and owner privacy invariants.
