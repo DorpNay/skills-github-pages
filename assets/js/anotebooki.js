@@ -57,7 +57,7 @@ $('importNotebookFile').addEventListener('change',async event=>{
   if(!confirm(T.confirmImportNotebook))return;
   const result=await store.importNotebook(bundle);
   await select(result.notebook.id);
-  status(T.importDone+' '+result.itemCount,status);
+  status(T.importDone+' '+result.itemCount,'success');
  }catch(error){status(String(error?.message||error), 'error');}
 });
 $('exportNotebookButton').addEventListener('click',async()=>{if(!active)return;try{const data=await store.exportNotebook(active.id),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='anotebooki-'+active.id+'.json';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);status(T.exportDone,'success');}catch(e){status(e.message,'error');}});

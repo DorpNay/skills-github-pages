@@ -364,29 +364,51 @@ test('Notebook backup import creates an isolated copy and remaps source evidence
   await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#newNotebookName').fill('Portable source notebook');
   await page.locator('#createNotebookButton').click();
-  await page.locator('#notebookProject').selectOption({ label: /.+/ }).catch(() => {});
   await page.locator('#noteTitle').fill('Portable evidence');
-  await page.locator('#noteBody').fill('A portable source contains a stable fact for evidence transfer.');
+  const sourceText = 'A portable source contains a stable fact for evidence transfer.';
+  await page.locator('#noteBody').fill(sourceText);
   await page.locator('#saveNoteButton').click();
-  const sourceId = await page.evaluate(async () => {
+  const sourceId = await page.evaluate(async text => {
     const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
-    return (await window.AlandiNotebookStore.listItems(notebook.id)).find(item => item.type === 'note').id;
-  });
+    const item = (await window.AlandiNotebookStore.listItems(notebook.id)).find(value => value.type === 'note');
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    const sha256 = Array.from(new Uint8Array(digest), part => part.toString(16).padStart(2, '0')).join('');
+    await window.AlandiNotebookStore.addSourceChatTurn(notebook.id, {
+      question: 'What is the stable fact?',
+      answer: 'The source contains a stable fact [E1].',
+      model: 'portable-e2e',
+      selectedSourceIds: [item.id],
+      selectedSourceHashes: { [item.id]: sha256 },
+      evidence: [{ id: 'E1', sourceId: item.id, sourceHash: sha256, startOffset: 0,
+        endOffset: Array.from(text).length, quote: text }]
+    });
+    await window.AlandiNotebookStore.updateNotebook(notebook.id, {
+      projectId: 'project-from-another-device',
+      chatId: 'chat-from-another-device'
+    });
+    return item.id;
+  }, sourceText);
   const exported = await page.evaluate(async () => {
     const notebook = (await window.AlandiNotebookStore.listNotebooks())[0];
     return window.AlandiNotebookStore.exportNotebook(notebook.id);
   });
   expect(exported.notebook.id).toBeTruthy();
-  expect(exported.items.some(item => item.id === sourceId)).toBe(true);
+  expect(exported.items).toHaveLength(2);
   const imported = await page.evaluate(bundle => window.AlandiNotebookStore.importNotebook(bundle), exported);
   expect(imported.notebook.id).not.toBe(exported.notebook.id);
   expect(imported.notebook.projectId).toBeNull();
   expect(imported.notebook.chatId).toBeNull();
   expect(imported.notebook.autoTransfer).toBe(false);
-  expect(imported.itemCount).toBe(1);
-  expect(imported.items[0].id).not.toBe(sourceId);
-  expect(imported.items[0].notebookId).toBe(imported.notebook.id);
-  expect(imported.items[0].body).toContain('stable fact');
+  expect(imported.itemCount).toBe(2);
+  const importedNote = imported.items.find(item => item.type === 'note');
+  const importedTurn = imported.items.find(item => item.type === 'source_chat_turn');
+  expect(importedNote.id).not.toBe(sourceId);
+  expect(importedNote.notebookId).toBe(imported.notebook.id);
+  expect(importedNote.body).toContain('stable fact');
+  expect(importedTurn.selectedSourceIds).toEqual([importedNote.id]);
+  expect(importedTurn.selectedSourceHashes[importedNote.id]).toMatch(/^[a-f0-9]{64}$/);
+  expect(importedTurn.evidence[0].sourceId).toBe(importedNote.id);
+  expect(importedTurn.evidence[0].quote).toBe(sourceText);
   const notebooks = await page.evaluate(() => window.AlandiNotebookStore.listNotebooks());
   expect(notebooks.filter(item => item.title === 'Portable source notebook')).toHaveLength(2);
 });

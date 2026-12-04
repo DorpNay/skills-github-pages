@@ -2918,3 +2918,11 @@ This is an internal source/provenance record only. No third-party model, voice, 
 - **Safety behavior:** export never reads `cache`, localStorage or provider settings. Import is preview-first and applies personal/shared changes in one IndexedDB read-write transaction. Identical existing records are skipped; divergent same-ID entries abort the complete transaction; the importer never overwrites. Local JSON backup is not encrypted and the bilingual UI warns users to keep the file private.
 - **Explicit exclusions:** API keys/tokens, provider settings, cache, chats/projects (separate existing formats), notebook DB, coding workspace metadata and filesystem directory handles. Not a full product snapshot or a sync transport.
 - **Acceptance:** `tests/e2e/memory-portability.spec.mjs` verifies secret/cache exclusion, bundle validation and round-trip, tamper rejection, conflict detection and all-or-nothing behavior. Exact-head Chromium CI remains the verification authority.
+
+## 2026-12-04 — aNoteBooki notebook copy import
+
+- Existing exportNotebook() JSON can now be imported with the matching importNotebook() API. The importer is copy-only: it allocates a new notebook ID and new item IDs, detaches origin-device project/chat references and forces autoTransfer=false.
+- Source-chat turns are validated against the included source-note/file text hashes; evidence offsets and quoted text are checked against the exact source content before import. selectedSourceIds, hash map keys, sourceSelectionKey and evidence sourceId references are remapped to the newly generated local IDs.
+- Accepted item types are note, HTTP(S) source reference without embedded credentials, bounded local text/Kiwix source record with recorded SHA metadata, and source-chat turn. Import is atomic across notebook/items/events and never updates/deletes an existing notebook.
+- E2E regression verifies a round-trip note + evidence turn, new ID mapping and detached foreign project/chat links. Exact-head Chromium verification pending at the time of this note.
+- File contains unencrypted personal text and is not transferred by any connector. Import is a new copy, not an update/merge protocol; repeated import creates another copy. Notebook revision/tombstone lifecycle remains open.

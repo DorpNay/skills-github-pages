@@ -55,7 +55,7 @@ async function exportNotebook(key){const notebook=await getNotebook(key);assert(
 async function importNotebook(bundle){
  const raw=JSON.stringify(bundle??{}),bytes=new TextEncoder().encode(raw).byteLength;
  assert(bytes<=15728640,'Размер резервной копии блокнота превышает 15 МиБ.');
- assert(bundle&&bundle.schemaVersion===1&&bundle.notebook&&typeof bundle.notebook==='object'&&Array.isArray(bundle.items),'Неподдерживаемый формат резервной копии блокнота.');
+ assert(bundle&&bundle.schemaVersion===1&&typeof bundle.exportedAt==='string'&&!Number.isNaN(Date.parse(bundle.exportedAt))&&bundle.notebook&&typeof bundle.notebook==='object'&&Array.isArray(bundle.items),'Неподдерживаемый формат резервной копии блокнота.');
  const sourceNotebook=bundle.notebook,sourceId=text(sourceNotebook.id,128),title=text(sourceNotebook.title,100);
  assert(sourceNotebook.schemaVersion===1&&sourceId&&title,'Метаданные блокнота некорректны.');
  assert(bundle.items.length<=5000,'В блокноте слишком много материалов (лимит 5000).');
@@ -77,15 +77,15 @@ async function importNotebook(bundle){
    let url;try{url=new URL(String(item.url??''));}catch{throw new Error('В резервной копии есть некорректный URL.');}
    assert(['http:','https:'].includes(url.protocol)&&!url.username&&!url.password,'Ссылка содержит запрещённый протокол или credentials.');
   }else if(item.type==='source_file'){
-   assert(typeof item.fileName==='string'&&/\.(txt|md|csv|json|html?)$/i.test(item.fileName),'Импортируемый источник имеет неподдерживаемое имя файла.');
+   assert(typeof item.fileName==='string'&&item.fileName.length<=200&&!/[\\/\u0000-\u001f]/.test(item.fileName)&&/\.(txt|md|csv|json|html?)$/i.test(item.fileName),'Импортируемый источник имеет неподдерживаемое имя файла.');
    assert(Number.isInteger(item.byteSize)&&item.byteSize>0&&item.byteSize<=MAX_FILE_BYTES,'Размер исходного источника недопустим.');
-   assert(typeof item.extractedText==='string'&&new TextEncoder().encode(item.extractedText).byteLength<=MAX_FILE_BYTES,'Извлечённый текст источника превышает 2 МиБ.');
+   assert(typeof item.extractedText==='string'&&!item.extractedText.includes(String.fromCharCode(0))&&new TextEncoder().encode(item.extractedText).byteLength<=MAX_FILE_BYTES,'Извлечённый текст источника превышает 2 МиБ.');
    assert(typeof item.sha256==='string'&&/^[a-f0-9]{64}$/.test(item.sha256),'У источника отсутствует корректный SHA-256 исходных байтов.');
    assert(['local_text','kiwix'].includes(item.sourceType),'Тип источника не поддерживается при переносе.');
   }else if(item.type==='source_chat_turn'){
    assert(typeof item.question==='string'&&item.question.length>0&&item.question.length<=1200,'Вопрос к источникам некорректен.');
    assert(typeof item.answer==='string'&&item.answer.length>0&&item.answer.length<=16000,'Ответ по источникам некорректен.');
-   assert(Array.isArray(item.selectedSourceIds)&&item.selectedSourceIds.length>0&&item.selectedSourceIds.length<=8,'Вопрос ссылается на недопустимый набор источников.');
+   assert(Array.isArray(item.selectedSourceIds)&&item.selectedSourceIds.length>0&&item.selectedSourceIds.length<=8&&new Set(item.selectedSourceIds).size===item.selectedSourceIds.length,'Вопрос ссылается на недопустимый набор источников.');
    assert(item.selectedSourceHashes&&typeof item.selectedSourceHashes==='object'&&!Array.isArray(item.selectedSourceHashes),'В вопросе отсутствуют хэши выбранных источников.');
    assert(Array.isArray(item.evidence)&&item.evidence.length>0&&item.evidence.length<=6,'Вопрос содержит некорректный набор доказательств.');
    for(const sourceId of item.selectedSourceIds){
