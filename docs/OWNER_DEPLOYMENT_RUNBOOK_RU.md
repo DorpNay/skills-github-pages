@@ -129,7 +129,7 @@ for pack in "$SUPPORT"/alandi-offline-core-*; do
 done
 ```
 
-Структура: `00-bootstrap` содержит manifest/lock/runbook; `01-runtime-and-speech/payload/` — скачанные runtime/model assets ASR/TTS/OCR/VAD и голоса; `02-helpers-and-server-runtime/` — `ollama/`, `python-runtime/`, `openshell-candidate/`, `bonsai-candidate/`. Используй точные пути из manifest и локальные SHA256SUMS. Не распаковывай всё в Git checkout и не смешивай payload с каталогом релиза. Пакеты — staging: после host preflight выбирай и устанавливай только необходимые компоненты по `models/runtime-install.md`.
+Структура: `alandi-offline-core-00-bootstrap-v1/` содержит manifest/lock/runbook; `alandi-offline-core-01-runtime-and-speech-v1/payload/` — скачанные runtime/model assets ASR/TTS/OCR/VAD и голоса; `alandi-offline-core-02-helpers-and-server-runtime-v1/` — `ollama/`, `python-runtime/`, `openshell-candidate/`, `bonsai-candidate/`. Используй точные пути из manifest и локальные SHA256SUMS. Не распаковывай всё в Git checkout и не смешивай payload с каталогом релиза. Пакеты — staging: после host preflight выбирай и устанавливай только необходимые компоненты по `models/runtime-install.md`.
 
 
 На **сервере**, под обычным SSH-пользователем:
