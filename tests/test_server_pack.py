@@ -66,7 +66,7 @@ class ServerPackTests(unittest.TestCase):
         with patch.dict(server_pack.os.environ, {"GITHUB_REPOSITORY": "DorpNay/skills-github-pages", "GITHUB_REF_NAME": "main"}):
             self.assertEqual(server_pack.resolve_source_identity(), ("DorpNay/skills-github-pages", "main"))
         with self.assertRaises(server_pack.PackError):
-            server_pack.resolve_source_identity("invalid\\nrepository", "main")
+            server_pack.resolve_source_identity("invalid\nrepository", "main")
 
     def test_dry_run_does_not_mutate_install_root(self):
         with tempfile.TemporaryDirectory() as temporary:

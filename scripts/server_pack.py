@@ -358,9 +358,9 @@ Gateway на 127.0.0.1:8000. Для переноса исходного прое
 def resolve_source_identity(repository: str | None = None, branch: str | None = None) -> tuple[str, str]:
     source_repository = repository or os.environ.get("GITHUB_REPOSITORY") or "local-checkout"
     source_branch = branch or os.environ.get("GITHUB_REF_NAME") or "local"
-    if not isinstance(source_repository, str) or not source_repository.strip() or "\\n" in source_repository or len(source_repository) > 512:
+    if not isinstance(source_repository, str) or not source_repository.strip() or "\n" in source_repository or len(source_repository) > 512:
         raise PackError("Source repository metadata must be a non-empty single-line value of at most 512 characters")
-    if not isinstance(source_branch, str) or not source_branch.strip() or "\\n" in source_branch or len(source_branch) > 255:
+    if not isinstance(source_branch, str) or not source_branch.strip() or "\n" in source_branch or len(source_branch) > 255:
         raise PackError("Source branch metadata must be a non-empty single-line value of at most 255 characters")
     return source_repository.strip(), source_branch.strip()
 
