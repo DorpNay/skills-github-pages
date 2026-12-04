@@ -715,7 +715,7 @@ for (const language of ['ru', 'en']) {
         turnPosts.push(request.postDataJSON());
         return route.fulfill({ status: 202, headers: cors, contentType: 'application/json', body: '{"state":"queued"}' });
       }
-      if (/^\\/v1\\/chat\\/turns\\/[a-f0-9-]+$/.test(url.pathname) && request.method() === 'GET') {
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+$/.test(url.pathname) && request.method() === 'GET') {
         statusUrls.push(request.url());
         const turnId = url.pathname.split('/')[4];
         return route.fulfill({
@@ -723,19 +723,19 @@ for (const language of ['ru', 'en']) {
           body: JSON.stringify({ turn_id: turnId, state: 'succeeded', last_event_seq: 2, updated_at: 1760000000 })
         });
       }
-      if (/^\\/v1\\/chat\\/turns\\/[a-f0-9-]+\\/stream$/.test(url.pathname)) {
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
         streamUrls.push(request.url());
         const turnId = url.pathname.split('/')[4];
         const frames = [
-          'id: 1\\ndata: ' + JSON.stringify({
+          'id: 1\ndata: ' + JSON.stringify({
             id: turnId, model: 'qwen3.5:4b',
             choices: [{ index: 0, delta: { content: 'Recovered after switching back.' }, finish_reason: null }]
-          }) + '\\n\\n',
-          'id: 2\\ndata: ' + JSON.stringify({
+          }) + '\n\n',
+          'id: 2\ndata: ' + JSON.stringify({
             id: turnId, model: 'qwen3.5:4b',
             choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
-          }) + '\\n\\n',
-          'data: [DONE]\\n\\n'
+          }) + '\n\n',
+          'data: [DONE]\n\n'
         ].join('');
         return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
       }
