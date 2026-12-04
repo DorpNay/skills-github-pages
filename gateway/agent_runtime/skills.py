@@ -14,6 +14,7 @@ CODER_SKILL_IDS = (
     "api-contract-design",
     "database-engineering",
     "debugging-observability",
+    "accessibility-runtime",
 )
 MAX_SKILL_BYTES = 6_000
 MAX_BUNDLE_CHARS = 16_000
@@ -26,6 +27,7 @@ _SKILL_KEYWORDS = {
     "api-contract-design": ("api", "endpoint", "schema", "contract", "payload", "http", "openapi"),
     "database-engineering": ("database", "sqlite", "sql", "migration", "index", "transaction"),
     "debugging-observability": ("debug", "trace", "log", "observability", "error", "failure", "retry"),
+    "accessibility-runtime": ("accessibility", "a11y", "wcag", "aria", "keyboard", "focus", "screen reader", "screen-reader", "assistive technology", "accessible form", "tab order"),
 }
 _NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _VERSION = re.compile(r"^\d+\.\d+\.\d+$")

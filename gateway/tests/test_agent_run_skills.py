@@ -11,6 +11,7 @@ from gateway.agent_runtime.skills import (
     SkillBundleError,
     _parse_skill,
     load_coder_skill_bundle,
+    select_coder_skill_ids,
 )
 
 
@@ -55,13 +56,30 @@ def test_coder_bundle_contains_only_fixed_skills_and_no_capability_grants():
     bundle = load_coder_skill_bundle()
     for skill_id in CODER_SKILL_IDS:
         assert f"### {skill_id}" in bundle
-    assert "CODER SKILL BUNDLE v1.0.0" in bundle
+    assert "CODER SKILL BUNDLE v1.1.0" in bundle
+    assert "### accessibility-runtime" in bundle
     assert "do not grant runtime permissions" in bundle
     assert "shell access" in bundle and "filesystem access" in bundle
     assert "api-contract-design" in bundle
     assert "database-engineering" in bundle
     assert "debugging-observability" in bundle
     assert len(bundle) <= 16_000
+
+
+
+def test_accessibility_request_selects_runtime_accessibility_skill():
+    selected = select_coder_skill_ids(
+        "Review accessibility, keyboard navigation, focus management, WCAG and ARIA roles"
+    )
+    assert "accessibility-runtime" in selected
+    assert len(selected) <= 5
+    bundle = load_coder_skill_bundle(skill_ids=selected)
+    assert "### accessibility-runtime" in bundle
+
+
+def test_unrelated_database_request_does_not_select_accessibility_skill():
+    selected = select_coder_skill_ids("Review SQLite migrations, query plans and database indexes")
+    assert "accessibility-runtime" not in selected
 
 
 def test_loader_rejects_symlinked_skill_directory(tmp_path):

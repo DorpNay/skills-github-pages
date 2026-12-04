@@ -188,6 +188,7 @@ The AgentRun `coder` profile now loads a fixed, repository-owned `SKILL.md` pack
 - `api-contract-design` — typed schemas, auth boundaries, idempotency, timeouts and resilient integration tests;
 - `database-engineering` — scoped/parameterized reads, SQLite/Postgres selection, migrations, query plans and backup/restore;
 - `debugging-observability` — reproducible root-cause analysis, redacted diagnostics and measured regressions.
+- `accessibility-runtime` — keyboard-first runtime checks for focus, forms, live feedback and evidence-backed WCAG review.
 
-The loader accepts only four fixed IDs, checks frontmatter/name agreement, rejects symlinks and path escape, bounds each file and the total prompt, and fails closed if the trusted bundle is unavailable. No external package is added. `allowed-tools` is intentionally absent: these documents are prompt guidance, not permissions. AgentRun still has no filesystem, shell, web, database or repository tools; the GitHub App connector remains separately read-only and allowlisted. Production code execution still requires a separately evaluated sandbox and owner-authorized host configuration.
+The loader accepts only eight fixed IDs, checks frontmatter/name agreement, rejects symlinks and path escape, bounds each file and the total prompt, and fails closed if the trusted bundle is unavailable. No external package is added. `allowed-tools` is intentionally absent: these documents are prompt guidance, not permissions. AgentRun still has no filesystem, shell, web, database or repository tools; the GitHub App connector remains separately read-only and allowlisted. Production code execution still requires a separately evaluated sandbox and owner-authorized host configuration.
 
