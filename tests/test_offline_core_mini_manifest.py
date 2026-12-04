@@ -108,3 +108,11 @@ def test_openshell_artifact_is_bound_to_runtime_lock():
     candidate = next(item for item in changed["components"] if item["id"] == "openshell_v0_1_11")
     candidate["archive_sha256"] = "0" * 64
     assert any("OpenShell artifact id/SHA-256" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_openshell_source_commit_is_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "openshell_v0_1_11")
+    candidate["source"]["revision"] = "0" * 40
+    assert any("OpenShell source commit differs from runtime-stack.lock.json" in item for item in validate_manifest(changed, runtime_lock, artifacts))

@@ -192,6 +192,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     if python_lock.get("workflow_run") != python_component.get("provenance", {}).get("artifact_run_id") or python_lock.get("uv_version") != python_component.get("source", {}).get("revision"):
         errors.append("Python runtime cache run/uv version differs from runtime-stack.lock.json")
 
+    openshell = by_id.get("openshell_v0_1_11", {})
     openshell_lock = runtime_lock.get("acquisition", {}).get("openshell_runtime", {})
     if (openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("artifact_sha256") != openshell.get("archive_sha256") or openshell_lock.get("artifact_bytes") != openshell.get("size_bytes")):
         errors.append("OpenShell artifact id/SHA-256 differs from runtime-stack.lock.json")
@@ -207,7 +208,6 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     if piper_component.get("version") != piper_lock.get("version") or piper_component.get("sha256") != piper_lock.get("linux_x86_64_wheel_sha256"):
         errors.append("Piper runtime version/SHA-256 differs from runtime-stack.lock.json")
 
-    openshell = by_id.get("openshell_v0_1_11", {})
     whisper_lock = runtime_lock.get("runtimes", {}).get("whisper_cpp", {})
     whisper_runtime = by_id.get("whisper_cpp_runtime_1_9_5", {})
     if whisper_runtime.get("version") != whisper_lock.get("version") or whisper_runtime.get("source", {}).get("revision") != whisper_lock.get("commit"):
