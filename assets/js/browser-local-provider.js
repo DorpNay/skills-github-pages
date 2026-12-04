@@ -366,39 +366,57 @@
         assert(beforeBytes <= this.limits.maxFileBytes && snapshotBytes <= this.limits.maxBatchBytes,
           'Recovery snapshot exceeds the configured size limits.');
         const path = normalizePath(item.path);
-        let handle;
+        const created = item.operation === 'create';
+        let handle, directory, name, current = '', currentHash = null, missing = false;
         if (root) {
-          let directory = root;
           const parts = path.split('/');
-          for (const segment of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(segment);
-          handle = await directory.getFileHandle(parts[parts.length - 1]);
+          directory = root;
+          try {
+            for (const segment of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(segment);
+            name = parts[parts.length - 1];
+            try { handle = await directory.getFileHandle(name); }
+            catch (error) { if (error?.name === 'NotFoundError') missing = true; else throw error; }
+          } catch (error) {
+            if (error?.name === 'NotFoundError' && created) missing = true;
+            else throw error;
+          }
         } else {
           handle = this.fileHandles.get(path);
+          missing = !handle;
+        }
+        if (missing && created) {
+          targets.push({ path, operation: 'create', directory, name, missing: true, current: '', currentHash: null,
+            before: '', conflict: false, diff: '--- current/' + path + '\\n+++ removed/' + path + '\\n@@ file absent @@' });
+          continue;
         }
         assert(handle, 'Re-select the original file before restoring: ' + path);
         await this.ensurePermission(handle, 'readwrite', true);
         const file = await handle.getFile();
         assert(file.size <= this.limits.maxFileBytes, 'File exceeds the size limit: ' + path);
-        const current = decodeText(new Uint8Array(await file.arrayBuffer()));
-        const currentHash = await hashText(current);
+        current = decodeText(new Uint8Array(await file.arrayBuffer()));
+        currentHash = await hashText(current);
         const conflict = currentHash !== item.afterHash && currentHash !== beforeHash;
         targets.push({
-          path, handle, current, currentHash, before: item.before, conflict,
-          diff: diffText(current, item.before, 'current/' + path, 'restored/' + path, this.limits.maxDiffCells)
+          path, operation: created ? 'create' : 'edit', handle, directory, name, missing: false,
+          current, currentHash, before: item.before, conflict,
+          diff: created
+            ? diffText(current, '', 'current/' + path, 'removed/' + path, this.limits.maxDiffCells)
+            : diffText(current, item.before, 'current/' + path, 'restored/' + path, this.limits.maxDiffCells)
         });
       }
       const conflicts = targets.filter(target => target.conflict);
       const approved = await options.confirm({
         snapshotId,
         conflicts: conflicts.map(target => target.path),
-        files: targets.map(({ path, current, before, conflict, diff }) => ({
-          path, current, restoreTo: before, conflict, diff
+        files: targets.map(({ path, operation, current, before, conflict, missing, diff }) => ({
+          path, operation, current, restoreTo: operation === 'create' ? '(remove newly created file)' : before,
+          conflict, missing, diff
         }))
       });
       assert(approved === true, 'Restore was not confirmed by the user.');
 
-      // Re-check every file after the confirmation dialog to prevent a stale restore preview.
       for (const target of targets) {
+        if (target.missing) continue;
         const file = await target.handle.getFile();
         const current = decodeText(new Uint8Array(await file.arrayBuffer()));
         assert(await hashText(current) === target.currentHash,
@@ -408,6 +426,13 @@
       const attempted = [];
       try {
         for (const target of targets) {
+          if (target.missing) continue;
+          if (target.operation === 'create') {
+            attempted.push(target);
+            await target.directory.removeEntry(target.name);
+            this.fileHandles.delete(target.path);
+            continue;
+          }
           if (target.currentHash === await hashText(target.before)) continue;
           attempted.push(target);
           const writable = await target.handle.createWritable({ keepExistingData: false });
@@ -418,9 +443,17 @@
         const rollbackErrors = [];
         for (const target of attempted.reverse()) {
           try {
-            const writable = await target.handle.createWritable({ keepExistingData: false });
-            await writable.write(target.current);
-            await writable.close();
+            if (target.operation === 'create') {
+              const handle = await target.directory.getFileHandle(target.name, { create: true });
+              const writable = await handle.createWritable({ keepExistingData: false });
+              await writable.write(target.current);
+              await writable.close();
+              this.fileHandles.set(target.path, handle);
+            } else {
+              const writable = await target.handle.createWritable({ keepExistingData: false });
+              await writable.write(target.current);
+              await writable.close();
+            }
           } catch (rollbackError) {
             rollbackErrors.push({ path: target.path, message: rollbackError.message });
           }
@@ -432,7 +465,8 @@
         if (rollbackErrors.length) failure.rollbackErrors = rollbackErrors;
         throw failure;
       }
-      return { snapshotId, filesRestored: attempted.length, conflicts: conflicts.length };
+      return { snapshotId, filesRestored: attempted.length, conflicts: conflicts.length,
+        removedCreatedFiles: attempted.filter(target => target.operation === 'create').length };
     }
     async deleteRecoverySnapshot(snapshotId) {
       await dbRequest('readwrite', 'delete', snapshotId);

@@ -96,3 +96,35 @@ test('aCodingi can still edit explicitly selected files without a folder root', 
   });
   expect(result).toEqual({content:'after',written:1,created:[]});
 });
+
+test('aCodingi recovery removes newly created files and preserves the rest of the project', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const makeFile = (name,parent,content) => ({
+      kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,async arrayBuffer(){return new TextEncoder().encode(value).buffer};}},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
+    });
+    const makeDir=(name,parent=null)=>({
+      kind:'directory',name,parent,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDir(key,this));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,this,''));}return this.children.get(key);},
+      async removeEntry(key){if(!this.children.has(key)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    });
+    const root=makeDir('project');
+    const existing=makeFile('README.md',root,'keep');
+    root.children.set('README.md',existing);
+    const provider=new window.AlandiBrowserLocalProvider.BrowserLocalProvider();provider.rootHandle=root;
+    const prepared=await provider.prepareBatch([{path:'src/new.js',operation:'create',content:'export const x = 1;'}]);
+    const committed=await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});
+    const dir=await root.getDirectoryHandle('src'),created=await dir.getFileHandle('new.js');
+    created.content='changed after write';
+    const restored=await provider.restoreBatch(committed.snapshotId,{rootHandle:root,confirm:async preview=>preview.files[0].operation==='create'});
+    const missing=await dir.getFileHandle('new.js').then(()=>false).catch(error=>error.name==='NotFoundError');
+    return {missing,readme:existing.content,removed:restored.removedCreatedFiles};
+  });
+  expect(result).toEqual({missing:true,readme:'keep',removed:1});
+});
