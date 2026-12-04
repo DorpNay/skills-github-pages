@@ -69,7 +69,7 @@ def make_pack(root: Path, sha: str) -> Path:
         skill_dir = root / "skills" / "coder" / skill_id
         skill_dir.mkdir(parents=True, exist_ok=True)
         skill_bytes = (
-            f"---\\nname: {skill_id}\\ndescription: Bounded pack test skill.\\n---\\n\\n"
+            f"---\nname: {skill_id}\\ndescription: Bounded pack test skill.\\n---\\n\\n"
             "Use explicit evidence.\\n"
         ).encode("utf-8")
         (skill_dir / "SKILL.md").write_bytes(skill_bytes)

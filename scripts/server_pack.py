@@ -183,7 +183,7 @@ def verify_coder_skill_bundle(root: Path) -> None:
     ):
         raise PackError("Trusted Coder Skills package identity is invalid")
     for field in ("package_version", "profile_version"):
-        if not isinstance(manifest.get(field), str) or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", manifest[field]):
+        if not isinstance(manifest.get(field), str) or not re.fullmatch(r"\d+\.\d+\.\d+", manifest[field]):
             raise PackError(f"Trusted Coder Skills {field} is invalid")
     source = manifest.get("source")
     if (
@@ -202,7 +202,7 @@ def verify_coder_skill_bundle(root: Path) -> None:
         raise PackError("Trusted Coder Skills must match the fixed eight-skill allowlist")
     for skill_id, entry in zip(CODER_SKILL_IDS, entries, strict=True):
         expected_path = f"{skill_id}/SKILL.md"
-        if entry.get("path") != expected_path or not isinstance(entry.get("version"), str) or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", entry["version"]):
+        if entry.get("path") != expected_path or not isinstance(entry.get("version"), str) or not re.fullmatch(r"\d+\.\d+\.\d+", entry["version"]):
             raise PackError(f"Trusted Coder Skill {skill_id!r} has invalid metadata")
         size = entry.get("bytes")
         digest = entry.get("sha256")
