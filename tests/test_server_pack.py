@@ -59,6 +59,12 @@ def make_pack(root: Path, sha: str) -> Path:
         "user_data_included": False,
     }
     (root / "SOURCE.json").write_text(json.dumps(source), encoding="utf-8")
+    manifest = sorted(
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path.relative_to(root).as_posix() not in {"MANIFEST.txt", "SHA256SUMS"}
+    )
+    (root / "MANIFEST.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
     server_pack.write_checksums(root)
     return root
 
@@ -144,6 +150,22 @@ class ServerPackTests(unittest.TestCase):
                 server_pack.write_checksums(root)
                 with self.assertRaisesRegex(server_pack.PackError, "invalid source_branch"):
                     server_pack.verify_tree(root)
+
+    def test_nested_checksum_named_files_are_included_in_the_seal(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "7" * 40)
+            nested = root / "web" / "SHA256SUMS"
+            nested.write_text("nested payload\\n", encoding="utf-8")
+            manifest = sorted(
+                path.relative_to(root).as_posix()
+                for path in root.rglob("*")
+                if path.is_file() and path.relative_to(root).as_posix() not in {"MANIFEST.txt", "SHA256SUMS"}
+            )
+            (root / "MANIFEST.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
+            server_pack.write_checksums(root)
+            server_pack.verify_tree(root)
+            checksum_paths = [line.split("  ", 1)[1] for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines()]
+            self.assertIn("web/SHA256SUMS", checksum_paths)
 
     def test_source_metadata_must_bind_the_built_site_to_the_commit(self):
         with tempfile.TemporaryDirectory() as temporary:
