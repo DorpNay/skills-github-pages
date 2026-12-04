@@ -858,6 +858,7 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 - [ ] P8.5 Security/supply chain: main ruleset, action pins, CSP/SRI, secrets, CORS/SSRF, sandbox escape, backup/restore.
 - [ ] P8.6 Owner-only credentials, payments, account registration, physical mic tests and host operations remain explicit owner actions.
 - [~] P8.7 Recheck free-first hosting terms and limits before public launch. Current recommendation: GitHub Pages is dev/preview only for aLandi SaaS; evaluate Netlify Free vs Cloudflare Pages Free as static frontend hosts, with no SLA/usage cap caveats; keep Python Gateway/model hosting separate. Owner approval required before migration, DNS or account changes.
+- [~] P8.8 **Portable server release pack — IMPLEMENTED / PACK BUILD VERIFIED, host acceptance BLOCKED:** `scripts/server_pack.py` builds a source-SHA-bound self-hosted static UI + FastAPI Gateway archive; excludes model weights, secrets, user data and internal working docs; includes `pyproject.toml`, `uv.lock` and runtime manifests; seals inner/outer SHA-256 inventories; verifies archive paths/member types/expanded-size limits; and provides dry-run/install/atomic release-link/rollback operations. `tests/test_server_pack.py` passed in Server Release Pack workflow #47234069637 on exact source SHA `64268fe3c1c514b6ef65b27897584da1efdae5f3`; artifact #15788645355 (593,217 bytes; SHA-256 `b3233842323bd081183d987199f011e0ccdf035c158e170c5d9ab8411da36c05`; expires 2027-03-04T00:11:18Z). This proves build/archive/dry-run/install/rollback simulation, not a real VPS install, Python/Ollama readiness, public ingress or production service. Regenerate for the final accepted source SHA; this intermediate artifact is not the final release.
 
 
 ## 2.1 Owner detailed acceptance addendum — P1–P8 (2026-11-25; SPECIFIED)
@@ -2854,49 +2855,120 @@ Requirements crosswalk from docs/ALANDI_REQUIREMENTS_REGISTER_RU.md: preserve ma
 - **SOURCE BASIS:** MDN Navigator.onLine and Window online/offline event documentation warns that browser network state is heuristic and must not be used to infer availability of a specific website. Source URL is recorded in INTEL.md.
 - **OPEN:** actual provider/Gateway reachability, request retry/cancel recovery, native iOS offline behavior and Chromium execution remain pending.
 
-## Owner runbook — действия после Landing 2.0 (ручные; сервер не менялся)
+## Owner runbook — действия после завершения Landing 2.0 (ручные; сервер не менялся)
 
-**Разделение:** GitHub Pages — статический клиент; FastAPI/aServi и Ollama — отдельный приватный контур. Live VPS/Tunnel/Ollama не подтверждены. Никогда не передавай пароль, API key, Tunnel token, OAuth secret или полный env-файл в чат/issues/CI.
+**Назначение:** выполнять только после закрытия P0–P8 acceptance и фиксации финального SHA. GitHub Actions artifacts — временный канал доставки, не runtime dependency. Исходный Git и серверные данные должны переноситься независимо от GitHub.
 
-**Read-only inventory, 2026-11-20:** the connected Cloudflare account returned 0 DNS zones and 0 named Tunnels; the connected Hostinger account returned no VPS instances. This does not rule out a Vultr/other-provider server or a separately managed Cloudflare account. Confirm the actual provider, domain, VPS and SSH owner access before installation; do not purchase or create resources based on this inventory alone.
+**Текущая граница доказательств:** server-pack build/install/rollback simulation прошла на SHA `64268fe3c1c514b6ef65b27897584da1efdae5f3` (workflow #47234069637, artifact #15788645355). Это промежуточный пример, не production release. При изменении серверного кода нужен новый pack для итогового SHA. Support-assets archives — не Offline Core mini-edition и не полный installer.
 
-### 1. До сервера
-1. Обнови чистый checkout до выбранного commit main и запиши SHA. Не деплой PR preview.
-2. Из корня репозитория запусти:
+### 1. Зафиксировать финальную версию и скачать пакеты
+
+1. На owner workstation выбери финальный commit после завершения P0–P8:
    ```bash
-   python scripts/check_deploy_preflight.py
-   python -m pytest -q gateway/tests/test_deploy_preflight.py
+   git fetch origin main
+   APP_SHA="$(git rev-parse origin/main)"
+   gh run list --workflow server-release-pack.yml --commit "$APP_SHA" --json databaseId,status,conclusion
    ```
-   Это проверяет шаблон/unit в Git, не живой VPS.
-3. Создай и проверь защищённые резервные копии /etc/alandi-gateway.env и SQLite из /var/lib/alandi-gateway. Храни вне Git и публичных артефактов.
-4. Зафиксируй ОС/архитектуру, CPU/RAM/disk и бюджет. Не создавай платную VM и не скачивай модели без отдельного решения.
+2. Убедись, что для этого exact SHA есть успешный `aLandi Server Release Pack`. Не используй artifact от другого commit:
+   ```bash
+   PACK_RUN_ID="$(gh run list --workflow server-release-pack.yml --commit "$APP_SHA" --json databaseId,status,conclusion --jq '[.[] | select(.status == "completed" and .conclusion == "success")][0].databaseId // empty')"
+   test -n "$PACK_RUN_ID"
+   PACK_DIR="$PWD/alandi-server-release-$APP_SHA"
+   mkdir -m 700 "$PACK_DIR"
+   gh run download "$PACK_RUN_ID" --repo DorpNay/skills-github-pages --name "alandi-server-release-$APP_SHA" --dir "$PACK_DIR"
+   (cd "$PACK_DIR" && sha256sum -c SHA256SUMS)
+   tar -xzf "$PACK_DIR/alandi-server-release.tar.gz" -C "$PACK_DIR"
+   python3 "$PACK_DIR/alandi-server-release/scripts/server_pack.py" verify --pack-root "$PACK_DIR/alandi-server-release" --expected-sha "$APP_SHA"
+   ```
+3. Сохрани внешний artifact SHA, `SOURCE.json`, `PACK_README_RU.md` и архив в owner-controlled backup. Не коммить архивы, runtime caches, модели, secrets или user data в Git.
+4. При необходимости вспомогательных runtime assets скачай support pack отдельно:
+   ```bash
+   bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
+   ```
+   Скачиватель проверяет SHA-256 трёх архивов. Внутри `02-helpers-and-server-runtime` найди Python cache по `cache-manifest.json`; сравни `uv_lock_sha256` и `pyproject_sha256` с файлами server release pack. Не используй cache, если lock hashes, Python ABI, ОС или архитектура не совпадают.
+5. Support-assets составляют около 14.2 GB до распаковки и не обязательны целиком для базового Gateway. Для первого запуска нужен совместимый Python cache и отдельно выбранный Ollama runtime/основная модель. ASR/TTS, helper models, OpenShell и Bonsai остаются выключенными до своих P3/P6 acceptance. Основную модель скачивает и предоставляет владелец отдельно.
 
-### 2. VPS и Gateway
-1. Сверь фактический unit: sudo systemctl cat alandi-gateway. Канонический файл — gateway/alandi-gateway.service: пользователь alandi, один Uvicorn worker, bind 127.0.0.1:8000, EnvironmentFile /etc/alandi-gateway.env, systemd hardening.
-2. Проверь слушающие порты: sudo ss -ltnp. Gateway — только 127.0.0.1:8000; Ollama — только 127.0.0.1:11434. Не открывай их публично.
-3. Создай /etc/alandi-gateway.env вручную из gateway/.env.example. Замени placeholder на новый ALANDI_API_KEY, созданный openssl rand -hex 32. Целевой режим файла 0600, владелец root; production env никогда не копировать обратно в Git.
-4. Сохрани ALANDI_MAX_INFLIGHT_REQUESTS=1, один реально установленный и разрешённый model tag, OLLAMA_BASE_URL=http://127.0.0.1:11434. Все experimental flags false, helper model пустой. Не включай AgentRun, RAG, extraction, ASR/TTS, OAuth или GitHub App без отдельных eval/license/security gates.
-5. Локально проверь ollama --version, ollama list, ollama ps; зафиксируй точный tag/digest/license. Не выполняй ollama pull без явного решения о модели и размере.
-6. После backup и preflight: sudo systemctl daemon-reload; sudo systemctl restart alandi-gateway; sudo systemctl status alandi-gateway --no-pager. При сбое — sudo journalctl -u alandi-gateway -n 100 --no-pager; не публикуй секреты/prompts.
-7. На VPS проверь /livez, /readyz, /healthz через loopback. Отдельно проверь отказ без авторизации и один реальный completion с Bearer key из защищённого локального shell/password manager; не помещай ключ в чат, командную историю или screenshot.
+### 2. Проверить сервер и подготовить резервную копию
 
-### 3. HTTPS Tunnel, Access и CORS
-1. Оставь public frontend на https://dorpnay.github.io/skills-github-pages/; private Gateway API размести на отдельном HTTPS hostname.
-2. Cloudflare Tunnel (или ранее утверждённый эквивалент) направляй только на http://127.0.0.1:8000. Не публикуй порт 8000 и никогда не проксируй Ollama 11434.
-3. Включи Cloudflare Access или эквивалентную identity policy. CORS не является аутентификацией.
-4. В ALANDI_CORS_ORIGINS оставь точный origin https://dorpnay.github.io; дополнительные origins добавляй только после явной настройки домена. Не используй wildcard.
-5. С публичного сайта проверь TLS, Access, CORS preflight, отказ без Bearer key, health/readiness и authenticated completion. Убедись, что прямой origin IP и порты 8000/11434 недоступны извне.
+1. Зафиксируй `/etc/os-release`, `uname -m`, `nproc`, `free -h`, `df -h`, `lsblk`, GPU/VRAM и свободное место. Предсобранный Python cache и OpenShell artifact рассчитаны на Ubuntu 24.04 x86_64; на другой платформе не устанавливай их вслепую — собери platform-matched cache или используй проверенный online locked sync.
+2. Убедись, что порты 8000 и 11434 не опубликованы наружу: `sudo ss -ltnp`. Gateway и Ollama должны слушать только loopback.
+3. До обновления останови Gateway, если он уже существует, и сохрани вне Git:
+   - `/etc/alandi-gateway.env` с доступом только root;
+   - весь `/var/lib/alandi-gateway`, включая SQLite DB, WAL/SHM при наличии, AgentRun payloads и соответствующий `.chat-encryption.key`;
+   - текущие app releases, systemd unit и Caddy config.
+   ```bash
+   sudo systemctl stop alandi-gateway
+   sudo install -d -m 700 /root/alandi-backups
+   sudo cp -a /etc/alandi-gateway.env /root/alandi-backups/ 2>/dev/null || true
+   sudo tar -C /var/lib -czf "/root/alandi-backups/alandi-gateway-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" alandi-gateway
+   ```
+   Если сервиса ещё нет, пропусти остановку. После backup не удаляй старые базы и ключи; проверь, что архив читается и его размер ненулевой.
+4. Установи базовые OS-пакеты под фактическую платформу: Python 3.12 + venv, CA certificates, curl, tar/gzip, sqlite3 и openssl. Не устанавливай GPU drivers, Ollama, Caddy или sandbox до проверки их версии и hardware fit.
 
-### 4. Evidence, rollback и ручная приёмка
-1. Запиши приватно app SHA, OS/архитектуру, unit revision, Python/FastAPI/Uvicorn, Ollama, model tag+digest+license, CORS/Tunnel/Access state, health/auth results, cold/warm latency, RAM/PSS, disk и дату backup. Не записывай ключи, prompts или payloads.
-2. Включай только одну experimental capability за раз после eval, hash/license review, negative auth tests и rollback. База — один model/worker/concurrency=1.
-3. При сбое верни Tunnel на предыдущий проверенный endpoint, восстанови env/SQLite backup по отдельной процедуре и повтори health/auth smoke. Не удаляй базу/backups и не меняй DNS наугад.
-4. Отдельно проверь iPhone Safari/VoiceOver и реальные microphone/voice paths. CI, Pages и TinyFish не заменяют VPS/native-device evidence.
+### 3. Развернуть Gateway и зависимости
 
-**Owner-only:** домен/DNS, Cloudflare account/Access, SSH/VPS, секреты, платные ресурсы и реальные model downloads выполняет владелец в своих аккаунтах. SSH/VPS доступ в текущем контексте не подтверждён; серверных действий этим срезом не выполнялось.
+1. Перенеси проверенный `alandi-server-release.tar.gz` в staging-каталог VPS; повторно проверь внешний SHA-256 и `SOURCE.json`. Распакуй, затем выполни:
+   ```bash
+   python3 alandi-server-release/scripts/server_pack.py verify --pack-root alandi-server-release --expected-sha "$APP_SHA"
+   python3 alandi-server-release/scripts/server_pack.py install --pack-root alandi-server-release
+   ```
+   Это dry-run. Изучи вывод путей release/current/previous/env/service.
+2. Подготовь Python environment из lock. Для совместимого Ubuntu 24.04 x86_64 cache:
+   - проверь `SHA256SUMS` cache artifact;
+   - установи `uv==0.13.6` из локального `uv-bootstrap/*.whl`;
+   - распакуй `uv-cache.tar.gz` в `/opt/alandi`;
+   - синхронизируй только locked runtime dependencies:
+   ```bash
+   sudo python3.12 -m venv /opt/alandi/uv-bootstrap
+   sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$PYTHON_CACHE/uv-bootstrap" uv==0.13.6
+   sudo tar -xzf "$PYTHON_CACHE/uv-cache.tar.gz" -C /opt/alandi
+   sudo env UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project --offline
+   ```
+   Для другой ОС/архитектуры не переиспользуй этот cache. Собери новый cache из того же `uv.lock` под target platform либо выполни locked sync с доступом к PyPI.
+3. После backup применяй установку:
+   ```bash
+   sudo python3 alandi-server-release/scripts/server_pack.py install --pack-root alandi-server-release --apply
+   ```
+   Скрипт создаёт версионный release и атомарные ссылки, service account/state directory, env-файл из примера только если его нет и unit только если его нет. Отличающийся существующий unit сохраняется, новый кладётся рядом как `.alandi-new`. Выполняется `systemctl daemon-reload`, но сервисы **не включаются и не запускаются**, secrets не перезаписываются.
+4. Открой `sudoedit /etc/alandi-gateway.env`; сгенерируй новый `ALANDI_API_KEY` локально через `openssl rand -hex 32`, задай точный model tag и `OLLAMA_BASE_URL=http://127.0.0.1:11434`. Оставь concurrency=1 и все experimental flags false; не включай AgentRun, RAG, extraction, ASR/TTS, OAuth или GitHub App без acceptance. Не копируй env обратно в репозиторий/чат.
+5. Установи Ollama только после проверки официального runtime archive, SHA-256, архитектуры и disk/RAM/VRAM. Основную модель владелец скачивает отдельно; проверь её tag, digest, template и license. Не загружай несколько моделей одновременно на 8-GB baseline. Используй systemd drop-in для `OLLAMA_MODELS`, не заменяй vendor unit.
+6. Только после готовности Python environment, Ollama, env и backup включи сервис вручную:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now ollama
+   sudo systemctl enable --now alandi-gateway
+   sudo systemctl status alandi-gateway --no-pager
+   ```
+   Если Ollama уже настроен, не переустанавливай и не включай его повторно без необходимости.
 
-**Опорные материалы:** docs/DEPLOYMENT_PREFLIGHT_RU.md, docs/DOMAIN_SETUP.md, docs/INFRASTRUCTURE_UPGRADE.md, gateway/alandi-gateway.service, gateway/.env.example и issue #111. Архивный docs/PRE_LAUNCH_STACK_RU.md не использовать как актуальный runbook.
+### 4. Локальная приёмка до публичного ingress
 
+1. Проверь loopback health:
+   ```bash
+   curl -fsS http://127.0.0.1:8000/livez
+   curl -fsS http://127.0.0.1:8000/readyz
+   curl -fsS http://127.0.0.1:8000/healthz
+   ```
+2. Проверь отказ без Bearer key и один authenticated completion с реальной моделью из защищённого локального shell. Не помещай ключ, prompts, outputs, SQLite или traces в CI/chat/screenshots.
+3. Проверь cold/warm latency, RAM/PSS, disk, один worker/один inflight, перезапуск, остановку, восстановление backup и повторный smoke. Запиши app SHA, OS/архитектуру, Python/FastAPI/Uvicorn, Ollama, model tag+digest+license и результаты — без secrets/payloads.
+4. Не активируй P3 sandbox, RAG, voice, provider switching или другие экспериментальные поверхности только потому, что пакеты присутствуют. Каждая capability включается отдельно после eval, permission/negative tests и rollback.
+
+### 5. Front door, домен и перенос
+
+1. Self-hosted вариант — same-origin Caddy: статический UI из `/opt/alandi/skills-github-pages/web`, Gateway API через loopback `127.0.0.1:8000`, Caddy слушает loopback `127.0.0.1:8080`. Установку Caddy и его unit выполняй после проверки официального пакета и домена; перед reload выполни `caddy validate`.
+2. Domain/DNS, Cloudflare Tunnel/Access, TLS/public ingress и firewall — отдельный owner gate. Если будет Tunnel, направляй его только на Caddy `http://127.0.0.1:8080`; никогда не проксируй Ollama 11434 или Gateway 8000 напрямую. Не меняй DNS/Tunnel в ходе подготовки.
+3. Если статический клиент будет на внешнем static host, Gateway остаётся отдельным private API; укажи точный HTTPS origin в CORS, без wildcard, и проверь Access/auth/preflight. GitHub Pages остаётся dev/preview до отдельного policy/hosting решения.
+4. Для переноса на другой Git host/ноутбук/сервер скопируй Git repository и owner-controlled runtime state отдельно: versioned `/opt/alandi/releases`, `/var/lib/alandi-gateway`, защищённый env через secret manager и выбранные model/runtime assets. Замени Git remote, пересобери pack на новой платформе и проверь SHA/lock. Не привязывай запуск к GitHub Actions, Pages или artifact URLs.
+5. Для обновления сначала сделай backup, затем установи новый SHA-bound pack. Для rollback:
+   ```bash
+   sudo python3 /opt/alandi/skills-github-pages/scripts/server_pack.py rollback --apply
+   sudo systemctl restart alandi-gateway
+   ```
+   Повтори health/auth smoke. Не удаляй previous release и backup, пока новый релиз не принят.
+
+**Owner-only:** SSH/VPS, домен/DNS, Cloudflare account/Access/Tunnel, secrets, model download, paid resources, service activation и production deployment выполняет владелец. Сервер этим этапом не изменялся.
+
+**Опорные материалы:** `docs/DEPLOYMENT_PREFLIGHT_RU.md`, `docs/DOMAIN_SETUP.md`, `docs/INFRASTRUCTURE_UPGRADE.md`, `gateway/alandi-gateway.service`, `gateway/.env.example`, `scripts/server_pack.py`, `models/runtime-install.md`, `docs/ALANDI_OFFLINE_CORE_PACK_RU.md` и issue #111. Архивный `docs/PRE_LAUNCH_STACK_RU.md` не использовать как актуальный runbook.
 
 
 **Live implementation evidence — 2026-11-28 (tested code SHA fd5309a7ff5e978e2749e255210fc8cd8e3a1b6f; documentation evidence was recorded against main docs parent 068cda6a129ec863544f30d78b29b6a45c194c40):**
