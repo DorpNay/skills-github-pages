@@ -1,6 +1,7 @@
 # aLandi — NOW / checkpoint
 
 ## Current checkpoint
+- **P8 owner-runbook release trigger — IMPLEMENTED on `e9801585610bc8dd0214ec6d5ade27397df59805`:** `server-release-pack.yml` now rebuilds when `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` changes; `tests/test_server_pack.py` asserts the trigger. Exact-head Actions run has not yet appeared in the connector; this checkpoint update also triggers the release workflow through the existing `NOW.md` path. No host/deployment action.
 - **Live main before this checkpoint:** `13e2ef76a59933ba3340021b527cf637cb952323` (2026-12-04). Open PR: #199. Open issues: #111, #197, #198.
 - **Instruction mirror drift:** uploaded Project copy is v4.0 (2026-11-25); live root `AGENTS.md` is v6.0 (2026-11-30) and binding. Refresh the manual Project Instructions/Sources mirror separately; do not replace live AGENTS with the attachment.
 - **P2.14/P2.20 Direct Chat — IMPLEMENTED, exact-head Chromium pending:** recovery for non-current chats and interrupted partial replay exists. Cross-tab recovery now takes the same origin-scoped Web Lock as ordinary sends, then re-reads durable state under the lock; a second tab waits and cannot create a duplicate status lookup/replay stream or repost a prompt. RU/EN two-tab regression was added to `tests/e2e/alandi-provider.spec.mjs`. Code/test SHA: `4db8e34fa7a466f6b0515286db451631625f9fb8`. Master-plan P2.14 records this slice; P2 remains open for exact Chromium/published/mobile/device/owner Gateway acceptance and divergent sibling-history conflict handling.
