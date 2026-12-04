@@ -7677,8 +7677,8 @@ let agentRuntimeRefreshPromise = null;
       } catch (error) { console.warn('Не удалось загрузить навык из репозитория:', selectedSkill, error); return ''; }
     }
     function getApiCandidates(requestedModel) {
-      const selectedProvider=safeGet(STORAGE.provider)||'alandi',allowCrossProvider=safeGet(STORAGE.crossProviderFallback)==='true';
-      const order=[selectedProvider,...(allowCrossProvider&&selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'):[])];
+      const selectedProvider=safeGet(STORAGE.provider)||'alandi';
+      const order=[selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'):[])];
       const candidates = [], seen = new Set();
       const maxRouterCandidates = 16;
       for (const provider of order) {
@@ -7732,40 +7732,97 @@ let agentRuntimeRefreshPromise = null;
       if(error?.name==='AbortError')return 'cancelled';
       return 'network-or-cors';
     }
-    function confirmAlternateRoute(next, failed) {
+
+    function getRequestDataScope(body, chat = null) {
+      let serialized = '';
+      try { serialized = JSON.stringify(body); } catch (_) { return { allowCrossProvider:false, id:'unserializable', summary:'Содержимое запроса не удалось безопасно классифицировать.', containsPrivateMemory:false }; }
+      const messages = Array.isArray(body?.messages) ? body.messages : [];
+      const containsPrivateMemory = chat?.privateMemoryUsed === true || serialized.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>') || serialized.includes('<ALANDI_PRIVATE_MEMORY_END>');
+      const containsAttachmentData = messages.some(message => message && (
+        Array.isArray(message.content) || (message.content && typeof message.content === 'object') ||
+        (typeof message.content === 'string' && /(?:\[Файл:|\[Аудиофайл:|\[Изображение прикреплено:|\[Видео прикреплено:|data:(?:image|audio|video)\/|input_audio|audio_url)/i.test(message.content))
+      )) || /(?:data:(?:image|audio|video)\/|input_audio|audio_url|\[Файл:|\[Аудиофайл:|\[Изображение прикреплено:|\[Видео прикреплено:)/i.test(serialized);
+      const containsProjectContext = /<PROJECT_INSTRUCTIONS>|Контекст выбранного проекта|Факты проекта|проект.*(?:памят|инструкц|контекст)|project.*(?:memory|instruction|context)/i.test(serialized);
+      const containsSharedMemory = /Заметки ОБЩЕЙ памяти|shared memory|global memory/i.test(serialized);
+      const containsToolContext = Array.isArray(body?.tools) || Array.isArray(body?.functions) ||
+        messages.some(message => message?.role === 'tool' || Array.isArray(message?.tool_calls));
+      const classes = ['текст текущего запроса и история диалога'];
+      if (containsProjectContext) classes.push('инструкции и контекст выбранных проектов');
+      if (containsSharedMemory) classes.push('факты общей памяти');
+      if (containsToolContext) classes.push('описания инструментов и результаты их вызова');
+      const blockedReasons = [];
+      if (containsPrivateMemory) blockedReasons.push('личная память');
+      if (containsAttachmentData) blockedReasons.push('файлы, изображения, видео или аудио');
+      return {
+        allowCrossProvider: blockedReasons.length === 0,
+        id: [containsPrivateMemory?'private-memory':'',containsAttachmentData?'attachments':'',containsProjectContext?'project-context':'',containsSharedMemory?'shared-memory':'',containsToolContext?'tool-context':'',classes[0]].filter(Boolean).join('|'),
+        summary: classes.join('; '),
+        containsPrivateMemory,
+        blockedReasons
+      };
+    }
+    async function createRouteConsentBinding(serializedBody, candidate, dataScope) {
+      try {
+        if (!globalThis.crypto?.subtle?.digest || typeof TextEncoder !== 'function') return null;
+        const endpoint = new URL(buildApiUrl(candidate.baseUrl), document.baseURI);
+        const destination = candidate.provider + '|' + candidate.model + '|' + endpoint.origin + endpoint.pathname;
+        const canonical = JSON.stringify({ body:serializedBody, destination, dataScope:dataScope.id });
+        const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+        const requestDigest = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+        return { requestDigest, destination, dataScope:dataScope.id };
+      } catch (_) { return null; }
+    }
+    function isRouteConsentGrantValid(grant, binding) {
+      return Boolean(grant && binding &&
+        grant.requestDigest === binding.requestDigest &&
+        grant.destination === binding.destination &&
+        grant.dataScope === binding.dataScope &&
+        Number.isFinite(grant.grantedAt) &&
+        Date.now() >= grant.grantedAt &&
+        Date.now() - grant.grantedAt <= 60000);
+    }
+    function confirmAlternateRoute(next, failed, error, binding, dataScope) {
       const english = getUiLanguage() === 'en';
       const previousProvider = PROVIDERS[failed.provider]?.label || failed.provider;
       const nextProvider = PROVIDERS[next.provider]?.label || next.provider;
-      const providerChanged = next.provider !== failed.provider;
-      const target = nextProvider + ' · ' + next.model;
+      const endpoint = new URL(buildApiUrl(next.baseUrl), document.baseURI);
+      const destination = nextProvider + ' · ' + next.model + ' · ' + endpoint.host;
       const previous = previousProvider + ' · ' + failed.model;
-      const message = providerChanged
-        ? (english
-            ? 'The previous route (' + previous + ') failed. Send this same request, conversation history, selected attachments and project context to ' + target + '? This is a different provider. Approval applies to this one request only and is not saved.'
-            : 'Предыдущий маршрут (' + previous + ') завершился ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта в ' + target + '? Это другой провайдер. Разрешение действует только для одной отправки и не сохраняется.')
-        : (english
-            ? 'The previous model (' + previous + ') failed. Send this same request, conversation history, selected attachments and project context to another model on the same provider: ' + target + '? Approval applies to this one request only and is not saved.'
-            : 'Предыдущая модель (' + previous + ') завершилась ошибкой. Отправить тот же запрос, историю чата, выбранные вложения и контекст проекта другой модели того же провайдера: ' + target + '? Разрешение действует только для одной отправки и не сохраняется.');
-      return typeof window.confirm === 'function' && window.confirm(message);
+      const reason = Number.isInteger(error?.status)
+        ? 'HTTP ' + error.status + ([500,502,503,504].includes(error.status) ? ' · server error' : error.status === 404 ? ' · model or route unavailable' : '')
+        : classifyRouteFailure(error) === 'network-or-cors'
+          ? (english ? 'network/CORS failure on the selected route' : 'сбой сети или CORS на выбранном маршруте')
+          : (english ? 'the selected route did not complete' : 'выбранный маршрут не завершился');
+      const cost = english
+        ? 'Cost: UNKNOWN. The destination may consume its free quota, paid quota or account credits.'
+        : 'Стоимость: НЕИЗВЕСТНА. Назначение может расходовать бесплатную квоту, платный лимит или средства аккаунта.';
+      const message = english
+        ? 'The selected route (' + previous + ') failed (' + reason + '). Send this exact request to a different provider?\n\nDestination: ' + destination + '\nData leaving aLandi: ' + dataScope.summary + '.\nPrivacy: this payload leaves the aLandi Gateway and is governed by the destination provider. Personal memory and file/audio/image/video attachments are blocked from cross-provider transfer.\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is used once and is never saved.'
+        : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). Передать этот точный запрос другому провайдеру?\n\nНазначение: ' + destination + '\nДанные, покидающие aLandi: ' + dataScope.summary + '.\nПриватность: пакет уйдёт за пределы aLandi Gateway и будет обрабатываться по правилам провайдера назначения. Личная память и вложения (файлы, аудио, изображения, видео) заблокированы для межпровайдерной передачи.\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; используется один раз и нигде не сохраняется.';
+      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
+      return Object.freeze({
+        requestDigest:binding.requestDigest,
+        destination:binding.destination,
+        dataScope:binding.dataScope,
+        grantedAt:Date.now()
+      });
     }
     async function requestChatCompletion(body,signal,stageName='Ответ модели',onDelta=null,onStreamStart=null){
-      throwIfAborted(signal);const preferredProvider=safeGet(STORAGE.provider)||'alandi',preferredModel=safeGet(STORAGE.model)||body.model||DEFAULT_MODEL;
-      const containsPrivateMemory=Array.isArray(body.messages)&&body.messages.some(message=>typeof message?.content==='string'&&message.content.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>'));
+      throwIfAborted(signal);
+      const preferredProvider=safeGet(STORAGE.provider)||'alandi';
+      const preferredModel=safeGet(STORAGE.model)||body.model||DEFAULT_MODEL;
+      const requestScope=getRequestDataScope(body,getCurrentChat());
+      if(requestScope.containsPrivateMemory&&preferredProvider!=='alandi'){
+        const blocked=new Error('Personal memory is first-party only.');blocked.code='provider_unavailable';blocked.failureType='local-only-data';blocked.details='Personal memory can only be sent through the aLandi Gateway.';throw blocked;
+      }
       let candidates=getApiCandidates(preferredModel);
-      if(containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi');
-      const allowCross=safeGet(STORAGE.crossProviderFallback)==='true';
+      if(requestScope.containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi');
+      else if(!requestScope.allowCrossProvider)candidates=candidates.filter(candidate=>candidate.provider===preferredProvider);
       if((preferredProvider==='alandi'||preferredProvider==='custom')&&!String(safeGet(STORAGE.baseUrl)||'').trim())throw new Error('request_missing_base_url');
       if(!candidates.length)throw new Error('request_missing_provider');
       let lastError=null,lastFailedCandidate=null;
       for(let i=0;i<candidates.length;i++){
         const candidate=candidates[i];throwIfAborted(signal);
-        if(lastFailedCandidate&&(candidate.provider!==preferredProvider||candidate.model!==preferredModel)){
-          if(!confirmAlternateRoute(candidate,lastFailedCandidate)){
-            lastError=new Error('provider_unavailable');lastError.code='provider_unavailable';
-            lastError.failureType='consent-denied';lastError.details='Alternate route declined; no alternate request was sent.';
-            break;
-          }
-        }
         const attemptStartedAt=Date.now(),attemptStartedIso=new Date(attemptStartedAt).toISOString();
         try{
           let candidateBody=body;
@@ -7780,39 +7837,53 @@ let agentRuntimeRefreshPromise = null;
           const dynamicTurn = Array.isArray(body.tools) || Array.isArray(body.functions) ||
             (Array.isArray(body.messages) && body.messages.some(message => message?.role === 'tool' || Array.isArray(message?.tool_calls) || typeof message?.content !== 'string')) ||
             /исслед|research|планировщик|синтезатор|критик|проверяющ|после инструмента/i.test(String(stageName||''));
-          const requestHeaders={'Content-Type':'application/json',...(candidate.key?{'Authorization':`Bearer ${candidate.key}`}:{})};
+          const requestHeaders={'Content-Type':'application/json'};
+          if(candidate.key)requestHeaders.Authorization='Bearer '+candidate.key;
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
-          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:JSON.stringify({...candidateBody,model:candidate.model})},signal,onDelta,onStreamStart);
+          const outgoingBody=JSON.stringify({...candidateBody,model:candidate.model});
+          let consentGrant=null;
+          if(candidate.provider!==preferredProvider){
+            if(!lastFailedCandidate){
+              lastError=new Error('Cross-provider fallback cannot start without a recorded primary failure.');lastError.failureType='consent-unavailable';lastError.details='Primary route failure was not recorded.';break;
+            }
+            const binding=await createRouteConsentBinding(outgoingBody,candidate,requestScope);
+            if(!binding){
+              lastError=new Error('Secure request binding is unavailable.');lastError.failureType='consent-unavailable';lastError.details='WebCrypto SHA-256 is required for one-request approval.';break;
+            }
+            const grant=confirmAlternateRoute(candidate,lastFailedCandidate,lastError,binding,requestScope);
+            const verifiedBinding=await createRouteConsentBinding(outgoingBody,candidate,requestScope);
+            if(!isRouteConsentGrantValid(grant,verifiedBinding)){
+              lastError=new Error('No alternate route was approved or the consent binding changed.');lastError.code='provider_unavailable';lastError.failureType='consent-denied';lastError.details='No alternate request was sent because exact per-request approval was absent or invalid.';break;
+            }
+            consentGrant=grant;
+          }
+          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:outgoingBody},signal,onDelta,onStreamStart);
           const elapsedMs=Date.now()-attemptStartedAt;
           const requestedProvider=activeRunTelemetry?.requestedProvider||preferredProvider;
           const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
-          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null};
+          const requestedModel=activeRunTelemetry?.requestedModel||preferredModel;
+          const attempt={provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider,requestedProviderLabel,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,requestedModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs,success:true,failureType:null,crossProviderConsentGranted:Boolean(consentGrant)};
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({...attempt});
           await recordSuccessfulRoute(candidate,stageName,data?.model,{elapsedMs,attemptIndex:i+1,cacheStatus:data?.__alCacheStatus});
-          if(candidate.provider!==preferredProvider||candidate.model!==preferredModel)showToast(`Резерв для этого запроса: ${PROVIDERS[candidate.provider]?.label||candidate.provider} · ${candidate.model}`);
+          if(candidate.provider!==preferredProvider||candidate.model!==preferredModel)showToast('Резерв для этого запроса: '+(PROVIDERS[candidate.provider]?.label||candidate.provider)+' · '+candidate.model);
           return data;
         }catch(error){
           if(error?.name==='AbortError')throw error;lastError=error;
           const detail=String(error.details||error.message||'').toLowerCase(),modelError=[400,404].includes(error.status)&&/model/.test(detail)&&/not found|unknown|invalid|unsupported|does not exist|not available|not accessible|no such/.test(detail);
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider:activeRunTelemetry.requestedProvider||preferredProvider,requestedProviderLabel:activeRunTelemetry.requestedProviderLabel||PROVIDERS[preferredProvider]?.label||preferredProvider,model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
           lastFailedCandidate=candidate;
-          // Once user-visible text has arrived, never replay the request to another route:
-          // that could duplicate output, charge or side effects after an ambiguous stream failure.
-          if (error?.streamStarted || error?.streamResponseStarted) break;
-          // Same-provider model changes are offered only after model-specific rejection.
+          if(error?.streamStarted||error?.streamResponseStarted)break;
+          if([401,403,429].includes(error?.status))break;
           if(modelError){
             const next=candidates[i+1];
             if(next&&next.provider===candidate.provider){showLocalizedStatus('liveStatusModelFallback',{},'warning');continue;}
           }
-          // Any other provider change requires an enabled offer and fresh Yes/No below.
-          if(allowCross){
-            const nextCrossProvider=candidates.findIndex((item,index)=>index>i&&item.provider!==candidate.provider);
-            if(nextCrossProvider>i){showLocalizedStatus('liveStatusProviderFallback',{},'warning');i=nextCrossProvider-1;continue;}
-          }
+          const nextCrossProvider=candidates.findIndex((item,index)=>index>i&&item.provider!==candidate.provider);
+          if(nextCrossProvider>i){showLocalizedStatus('liveStatusProviderFallback',{},'warning');i=nextCrossProvider-1;continue;}
           break;
         }
       }
-      const declined=lastError?.failureType==='consent-denied';
+      const declined=['consent-denied','consent-unavailable'].includes(lastError?.failureType);
       const failure=new Error(declined ? (getUiLanguage()==='en'
         ? 'Alternate route was not approved. No data was sent to another model or provider.'
         : 'Резервный маршрут не подтверждён. Данные не отправлялись другой модели или провайдеру.') : 'request_failed');
