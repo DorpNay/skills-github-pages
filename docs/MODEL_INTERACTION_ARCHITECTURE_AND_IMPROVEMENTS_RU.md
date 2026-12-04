@@ -103,7 +103,7 @@ Priorities below order risk closure; they do not replace P0–P8. Every item req
 
 **Target pipeline:**
 
-\`\`\`text
+```text
 Pydantic v2 models + explicit validation rules
         |
         +-- runtime request/response validation
@@ -119,7 +119,7 @@ Pydantic v2 models + explicit validation rules
           thin browser transport adapter
                      v
           existing Direct Chat / AgentRun UI
-\`\`\`
+```
 
 OpenAPI 3.2.1 is the latest published OAS version at this research snapshot. It adds useful streaming/media and tag improvements, but the current FastAPI/Pydantic and candidate generator/validator toolchain must be proven compatible before selecting it. Use **OpenAPI 3.1.2 + JSON Schema 2020-12 as the initial interoperability target**, run a small 3.2.1 compatibility fixture, and do not advertise 3.2.1 support until the whole toolchain passes. The public docs/OpenAPI endpoint stays disabled; CI/build tooling may export the schema locally.
 
@@ -296,7 +296,7 @@ Important status notes: MCP 2026-07-28 is the FINAL version confirmed; tracker l
 
 
 **2026-12-05 standards corrections and additions:**
-- OpenAPI 3.2.1 was released 2026-09-10; OpenAPI 3.2.0 was released 2025-09-19 and adds streaming-media and tag improvements. The earlier 3.1-only snapshot was incomplete. Initial project target remains 3.1.2 pending generator/runtime compatibility tests.
+- OpenAPI 3.2.1 was released 2026-09-10 and adds streaming-media and tag improvements. The earlier 3.1-only snapshot was incomplete. Initial project target remains 3.1.2 pending generator/runtime compatibility tests.
 - JSON Schema 2020-12 is still current. Pydantic supports JSON Schema generation; FastAPI documents generating SDKs from response/request models.
 - MCP 2026-07-28 is stable/final and its security guide requires audience-bound tokens and forbids token passthrough. Tasks/MRTR are protocol capabilities, not aLandi approval policy.
 - A2A 1.0 shipped 2026-03-12; AG-UI 1.0 is frozen/stable since 2026-09-17 with a JSON Schema-backed contract. Neither requires adoption as a runtime replacement.
@@ -382,13 +382,13 @@ Mocked CI ≠ live inference. Catalog ≠ entitlement. Acquired weights ≠ inst
 0. Close MIR-01 verification regressions and repair the failing exact-head Quality Sentinels before taking new features.
 1. MIR-02 canonical schema + generated TS client.
 2. MIR-05 durable stream/recovery + divergent-history resolution.
-4. MIR-04 context packet/tokenizer/modality budgets.
-5. MIR-03 native adapters/capability matrix.
-6. MIR-14 typed errors/health + MIR-08 observability.
-7. MIR-09 evals + MIR-10 model provenance.
-8. MIR-06 read-only MCP/tools → approval → sandboxed side effects.
-9. MIR-07 A2A/AG-UI only at justified boundaries.
-10. MIR-11/12/13/15 lifecycle, multimodal, secrets and retention.
+3. MIR-04 context packet/tokenizer/modality budgets.
+4. MIR-03 native adapters/capability matrix.
+5. MIR-14 typed errors/health + MIR-08 observability.
+6. MIR-09 evals + MIR-10 model provenance.
+7. MIR-06 read-only MCP/tools → approval → sandboxed side effects.
+8. MIR-07 A2A/AG-UI only at justified boundaries.
+9. MIR-11/12/13/15 lifecycle, multimodal, secrets and retention.
 
 For each slice: exact main SHA → failing regression → minimal change → focused tests → API/Python/browser checks → exact-head Actions → update existing P2/P3/P7 acceptance + INTEL + NOW. No parallel acceptance registry.
 
@@ -581,4 +581,244 @@ A model leaderboard is not a runtime acceptance test. Build an operational evalu
 - OpenAPI generators and schemas can disagree on advanced JSON Schema features; use fixture-first selection and independent validation.
 - OTel GenAI conventions and the Idempotency-Key Internet-Draft may change; pin reviewed snapshots and revisit before dependency upgrades.
 - No source review authorizes private-data transfer, deployment, infrastructure, credentials, billing, Pages settings or owner-host changes.
+## 12. Execution contract for implementation
 
+This section makes the register operational. It defines how an implementation agent consumes the requirements; it does not add P0–P8 acceptance or change owner authority.
+
+### 12.1 Authority, truth and freshness
+
+Resolve conflicts in this order:
+1. Explicit current owner decision and hard owner gates.
+2. Root `AGENTS.md` for authority, safety and engineering invariants.
+3. `docs/ALANDI_MASTER_PLAN_RU.md` for P0–P8 scope, priority and acceptance IDs.
+4. Current open owner issues and the owning product/spec document for detailed behavior.
+5. Live code, tests, workflow definitions and exact-head evidence for what is actually implemented and verified.
+6. `INTEL.md` for external-source provenance, maturity, license and reuse verdicts.
+7. `NOW.md` for navigation and checkpoint only; it is not proof when live GitHub disagrees.
+
+Important distinction: owner requirements define desired behavior; current code and tests define the implementation baseline. A stale spec must never be used to overwrite newer accepted behavior. Conversely, existing code does not silently repeal an owner requirement merely because it currently behaves differently.
+
+Use these terms precisely:
+- `FACT`: directly supported by a current source, code path, test or workflow result.
+- `HYPOTHESIS`: plausible explanation not yet proven; test it before changing code.
+- `PROPOSAL`: an engineering option, not an accepted owner decision.
+- `SPECIFIED`: desired behavior and acceptance are written down.
+- `IMPLEMENTED`: code exists; correctness and quality are not implied.
+- `VERIFIED`: the relevant acceptance passed on one exact SHA in the required environment.
+- `BLOCKED`: a named prerequisite is unavailable; state the missing evidence and continue independent work.
+- `DEFERRED` / `REJECTED`: explicit disposition, not an unfinished implementation task.
+
+### 12.2 Standard lifecycle for every work package
+
+Execute one coherent vertical slice at a time:
+
+1. **Select** — identify the MIR item and the existing P0–P8 acceptance IDs it advances. Do not invent a new priority or backlog.
+2. **Rebase understanding** — fetch current `main`, read the current checkpoint and relevant owner/spec/test sections, and record the exact starting SHA.
+3. **Trace** — follow the real request path end to end: UI entry → request builder → transport → Gateway route → validation → provider/runtime → persistence/journal → response/event → UI state. Include error, cancel, retry and recovery paths.
+4. **State the contract** — write down current wire behavior, authoritative data owner, privacy scope, compatibility obligations, bounds, failure semantics and rollback before editing.
+5. **Prove the gap** — add or run a deterministic failing regression. A code smell or external best practice alone is not sufficient reason for a broad rewrite.
+6. **Implement minimally** — reuse the existing runtime, storage, event journal, adapters and test harness. Avoid a parallel abstraction when a small adapter or schema layer is enough.
+7. **Verify progressively** — focused tests first, then owning-layer tests, cross-layer contract tests, browser/E2E and exact-head Actions. Do not confuse skipped, cancelled, mocked or in-progress checks with PASS.
+8. **Review and record** — inspect the complete diff, security/privacy/license impact and rollback; update the owning spec/acceptance, `INTEL.md` only when external evidence changed, and `NOW.md` at the end of the coherent slice.
+9. **Continue** — move to the next unblocked dependency. Do not wait on live credentials, a device or owner-host access to complete independent local work.
+
+One logical commit should contain the implementation, regression tests and directly necessary documentation for that slice. Keep unrelated cleanup out of the patch.
+
+### 12.3 Repository discovery map
+
+These are known entry points from the research snapshot, not immutable line references. Reconfirm names and call paths on the current `main` before editing:
+
+| Concern | Start here | Trace next |
+|---|---|---|
+| Browser chat and provider routing | `index.md` | request construction, candidate ordering, consent grant creation/consumption, fetch calls, draft/attachment lifecycle |
+| Provider routing regressions | `tests/e2e/alandi-provider.spec.mjs`, `tests/e2e/app.spec.mjs` | network interception, RU/EN assertions, Quality Sentinels static contracts |
+| Quality policy | `scripts/quality-agents.mjs` | each failing sentinel assertion and the source construct it checks |
+| Gateway API | `gateway/app.py` | all route decorators, body readers, validators, response builders, exception handlers and middleware |
+| Durable turn storage | `gateway/agent_runtime/store.py` | schema/migrations, idempotency, transaction boundaries, event sequence and replay cursor |
+| AgentRun execution | `gateway/agent_runtime/worker.py` | lifecycle transitions, cancellation, approval boundaries and event writes |
+| Gateway regressions | `gateway/tests/test_chat_turns.py` and adjacent tests | fixtures, compatibility assumptions, concurrency and restart behavior |
+| Dependencies and tooling | `pyproject.toml`, `uv.lock`, `package.json` / existing lockfiles | Python support matrix, Node build-only use, generator pinning and security policy |
+| Product acceptance | `docs/ALANDI_MASTER_PLAN_RU.md`, current P2/P7 owner issues | exact acceptance IDs, status and owner decisions |
+
+Use repository search (`rg`, test-name search, route inventory) to discover consumers before changing a shared contract. Do not trust line numbers, old commit IDs or proposed module paths in this document without checking current `main`.
+
+### 12.4 Dependency graph and implementation order
+
+```text
+MIR-01 consent verification closure
+        ↓
+MIR-02 canonical API / event contract
+        ↓
+MIR-05 stream and recovery closure
+        ↓
+MIR-04 context packet and source lineage
+        ↓
+MIR-03 provider adapters and exact capability evidence
+        ↓
+MIR-14 typed errors / health  +  MIR-08 privacy-safe observability
+        ↓
+MIR-09 evaluation matrix  +  MIR-10 model provenance
+        ↓
+MIR-06 MCP tools → policy → approval → sandboxed side effects
+        ↓
+MIR-07 protocol mapping only at proven interoperability boundaries
+        ↓
+MIR-11 resource lifecycle / MIR-12 multimodal / MIR-13 credentials / MIR-15 retention
+```
+
+The arrows express the preferred dependency order, not a claim that every item is blocked by every predecessor. If a downstream task is genuinely independent, continue it only after confirming it cannot bypass an unresolved contract or security gate. Do not pull A2A, AG-UI, MCP, an orchestrator or a second database forward merely because a library is available.
+
+### 12.5 Cross-cutting invariants — apply to every MIR item
+
+- **Wire compatibility:** preserve existing routes, request shapes, status codes, headers, IDs, idempotency semantics, stream frames and stored event rows unless a separately accepted migration explicitly changes them.
+- **Privacy by construction:** authorize scope before retrieval and routing; private memory/files/voice stay first-party-only under current owner policy; external transfer requires one-request consent bound to recipient, exact request and data scope.
+- **No secret propagation:** credentials, raw headers, prompt/completion bodies, private files, hidden reasoning and raw tool arguments/results must not enter public schemas, event metadata, traces, logs, fixtures or artifacts.
+- **No silent recovery:** same-provider retries are bounded and policy-specific; model/provider changes are explicit decisions; 401/403 are not retried; 429 respects provider timing/quota; uncertain POST outcomes are reconciled before any new POST.
+- **Bounded inputs and work:** cap bytes, nesting, strings, arrays, tokens, output, duration, concurrency, retries and resource use at the owning layer. Validate content type and MIME by inspection, not filename alone.
+- **Real cancellation:** propagate cancellation to the active upstream operation, release slots, preserve partial output as interrupted and prevent duplicate side effects.
+- **Truthful status:** catalog ≠ entitlement; capability metadata ≠ successful inference; queued ≠ running; progress is measured; partial ≠ complete; cancelled ≠ failed.
+- **Compatibility and migration:** persisted data and older clients remain readable for the declared compatibility window; migrations are additive/restart-safe and have a tested rollback or forward-recovery strategy.
+- **Offline boundary:** build-time tooling may require Node/network in CI, but deployed static UI and promised Offline Core paths must not acquire hidden runtime dependencies on registries, CDNs or hosted services.
+
+### 12.6 Definition of done and rollback
+
+A MIR work package may be marked `VERIFIED` only when all applicable items below are evidenced on the same exact commit SHA:
+
+1. User-visible or API behavior matches the accepted contract; no unrelated contract changed.
+2. Deterministic regression tests cover the new behavior and the previously failing case.
+3. Negative-path tests prove forbidden network calls, cross-scope reads, duplicate submissions and unauthorized side effects do not occur.
+4. Failure, timeout, cancellation, retry, restart/replay and partial-result behavior are tested where applicable.
+5. Required Python/browser/RU-EN/accessibility/security/integrity suites pass; cancelled, skipped, timed-out or missing jobs are explicitly not PASS.
+6. Generated schemas/clients are reproducible and clean on a second generation, where applicable.
+7. The full diff is reviewed for secrets, private data, unlicensed assets, generated noise, accidental public exposure and unrelated changes.
+8. A rollback or safe forward-recovery path is documented and tested where persistent state or public contracts change.
+9. Exact SHA, environment, workflow/run IDs, test set, result and limitations are recorded in the owning acceptance/checkpoint.
+
+Repository CI cannot prove account entitlement, provider retention, real inference quality, target-host resource behavior or native-device audio. Mark those claims `BLOCKED` until the actual owner-approved environment exists. Never upgrade a local fixture or mock to live verification.
+
+## 13. MIR-02 — step-by-step implementation runbook
+
+This is the first cross-cutting contract implementation after MIR-01 verification closure. Its purpose is to make the existing API explicit and reproducible without changing its semantics or exposing internal schemas publicly.
+
+### 13.1 Entry gate
+
+Do not start MIR-02 until:
+- MIR-01 Security and Integrity failures have been diagnosed and fixed at the root cause on current `main`.
+- Required Quality Sentinels and the real Chromium job pass on the same exact head; no required job is skipped or cancelled.
+- The current route-attempt loop and consent regression suite have been re-read on that head.
+- A current inventory of Gateway routes, request/response builders, persisted event names and frontend consumers is ready.
+
+If the gate is red, continue independent documentation or fixture preparation only where it cannot mask or depend on the failing consent/security behavior. Do not add Pydantic enforcement on top of an unverified request-routing boundary.
+
+### 13.2 Phase A — freeze the existing wire contract
+
+Build a route inventory from the actual FastAPI app and tests. For every route record:
+
+| Field | Required observation |
+|---|---|
+| Identity | HTTP method + exact path + router/tag + owning module |
+| Input | content type, body byte cap, query/path/header fields, defaults, accepted aliases and unknown-field behavior |
+| Authorization | auth mode, principal/tenant, chat/run/project scope and object-level checks |
+| Output | status codes, response shape, headers, cache policy and content type |
+| Failure | every expected HTTP status, error body, retryability and safe upstream metadata |
+| Lifecycle | idempotency scope/fingerprint/retention, cancellation and duplicate behavior |
+| Streaming | frame format, UTF-8/SSE parsing, event IDs, replay cursor, heartbeat and terminal states |
+| Persistence | tables/columns, transaction boundary, migration and compatibility readers |
+
+Include health/readiness, models/capabilities, chat completions, durable chat turns, AgentRun, and conditional audio routes. Explicitly classify internal/admin/owner-only routes as excluded from the generated public client with a reason. Do not infer the public API surface from a hand-maintained list alone.
+
+Output: a checked-in route inventory or a deterministic test fixture colocated with the contract tests; avoid a second manually maintained API registry if FastAPI route metadata can supply the inventory.
+
+### 13.3 Phase B — define contracts from behavior, not guesses
+
+- Add Pydantic v2 models only for aLandi-owned boundaries. Keep provider-specific payloads and compatibility passthrough separate from strict internal contracts.
+- First model the exact existing request and response behavior. Do not introduce new fields, rename IDs, change defaults or tighten accepted values unless current tests prove the change is compatible or the owner has accepted a migration.
+- Derive event variants from actual event writers, persisted fixtures and readers. Do not treat the example event names in this document as a complete or authoritative enum.
+- Keep the durable journal envelope, public Direct Chat SSE frames and AgentRun event API as distinct types. They have different compatibility and serialization rules.
+- Preserve the existing bounded body reader and parse only the bounded bytes. Never replace it with an unbounded automatic request-body read.
+- For legacy persisted rows, use a tolerant read adapter that preserves unknown historic event types as read-only data; new writes remain strict and allowlisted.
+- Keep schema versioning explicit. Additive version fields must have a safe default for legacy data and must not require a destructive rewrite.
+
+Implementation order inside this phase:
+1. Add a direct, pinned Pydantic v2 dependency compatible with the current FastAPI pin; update the existing lock using the repository's normal dependency workflow.
+2. Add common primitives (IDs, timestamps, bounded scalar types, typed safe errors) only when repeated across real routes.
+3. Add route-specific request/response models and validation fixtures.
+4. Add journal/event models and read-compatibility tests separately from public SSE models.
+5. Replace one route's ad hoc validation at a time, preserving response serialization and error behavior.
+
+### 13.4 Phase C — private OpenAPI and schema validation
+
+- Generate OpenAPI from the actual configured FastAPI app in a build/test process; do not enable `/docs`, `/redoc` or `/openapi.json` in the deployed app.
+- Export only the intended public Gateway surface. Internal, debug, administrative, secret-bearing and owner-only routes must not leak into the artifact.
+- Declare the OpenAPI version and JSON Schema dialect explicitly; initial target is OAS 3.1.2 + JSON Schema 2020-12. Test a minimal OAS 3.2.1 fixture separately before considering an upgrade.
+- Validate the artifact with the existing `jsonschema` dependency in Draft 2020-12 mode. A schema generated by Pydantic is not self-validating evidence.
+- Test validation and serialization schemas separately where Pydantic emits different shapes. Cover aliases, discriminators, optional vs nullable, strict values, date-time, arrays/maps, bytes/media refs and custom validators.
+- Export twice in clean environments and compare canonicalized output hashes. Remove nondeterministic ordering/timestamps rather than normalizing away semantic differences.
+
+Output: private generated schema artifact + deterministic export script/test + independent schema validation test. The schema is a build artifact, not a public website asset.
+
+### 13.5 Phase D — TypeScript generator bake-off
+
+Use a minimal synthetic fixture that exercises the actual contract features before choosing a generator. Compare `@hey-api/openapi-ts` with OpenAPI Generator TypeScript Fetch using the same fixture and pinned tool versions.
+
+Fixture coverage must include:
+- strict object with required/optional/nullable properties and `additionalProperties` behavior;
+- string/numeric enums, bounded values and opaque IDs;
+- discriminated unions and nested event metadata;
+- date-time, aliases, arrays/maps and structured errors;
+- binary/media references as metadata only; streaming/SSE as a separate hand-written transport contract, not a JSON body model;
+- `AbortSignal`, custom headers, auth injection, `Idempotency-Key`, safe error decoding and browser Fetch compatibility.
+
+Compare correctness against the validated OpenAPI schema, deterministic output, generated diff size, readability, tree-shaking/bundle footprint, maintenance activity, license/NOTICE, Node version and offline build behavior. Select one generator; do not install both in the production dependency graph.
+
+Build-time code generation may require pinned Node/npm in CI. The deployed Gateway and static browser runtime must not need Node, npm, registry access or remote SDK code.
+
+### 13.6 Phase E — thin browser client integration
+
+- Generate only the Gateway boundary. Do not convert the monolithic `index.md` UI or introduce a wholesale frontend bundler migration as part of MIR-02.
+- Keep the existing browser entry points and UX; route them through a small typed transport adapter only after the generated contract is stable.
+- Reuse the current auth/credential boundary; never embed keys in generated source or generated fixtures.
+- Keep SSE parsing, reconnection, replay cursors and cancellation in the existing stream/recovery owner. Generated JSON methods must not create a second streaming or retry implementation.
+- Preserve `AbortSignal`, idempotency headers, trace correlation, no-store/cache behavior and typed error mapping.
+- Do not introduce automatic retries, candidate selection or provider fallback in the generated client.
+
+### 13.7 Phase F — compatibility, regression and release gate
+
+Required local acceptance:
+1. Route coverage report matches the actual app route inventory; every included route has request, success and error schema coverage.
+2. Python and TypeScript validate the same shared fixtures: valid, invalid, boundary, unknown-field, optional/null, Unicode/RU/EN and oversized payload cases.
+3. OpenAPI validates under Draft 2020-12; generated TypeScript matches the selected generator's pinned output and is clean after a second run.
+4. Existing clients and current wire behavior remain compatible; old durable event rows and replay cursors remain readable.
+5. SSE regression covers UTF-8 boundary splitting, multiple events per chunk, comments/heartbeats, multiline data, terminal/error/cancel frames, truncated final frame and reconnect cursor.
+6. Security regression covers body size/depth, strict unknown fields, malformed IDs, unauthorized object scopes, unsafe media types, remote `$ref` rejection and secret-free validation errors.
+7. Idempotency regression proves same key + same fingerprint replays, changed fingerprint conflicts, concurrent duplicate creates one durable turn, and expiry behavior matches the documented policy.
+8. Run the repository-required Python 3.12/3.13/3.14 Gateway matrix, Security/Integrity sentinels, relevant UI/E2E tests and real Chromium on the exact head.
+9. No live provider request, owner credential, private prompt/file/voice/memory data or production account is needed for MIR-02.
+
+Do not mark MIR-02 VERIFIED while any required check is running, skipped, cancelled or attached to an ancestor SHA. Update the existing P2/P3/P7 acceptance references and `NOW.md`; do not create a new P0–P8 registry.
+
+### 13.8 Explicit non-goals for MIR-02
+
+- No public OpenAPI/docs endpoint and no schema upload to a hosted generator or validator.
+- No route renaming, response-shape cleanup, error-message redesign or breaking event rename.
+- No replacement of SQLite, AgentRun journal, Direct Chat persistence, Web Locks or current replay protocol.
+- No provider adapter rollout, live provider probe, account entitlement check or credential migration.
+- No second Gateway, API gateway, broker, orchestrator, retry engine or provider registry.
+- No broad TypeScript rewrite, frontend framework migration or production Node dependency.
+- No change to Pages, DNS/Tunnel, host infrastructure, secrets, permissions, billing or deployment.
+
+## 14. Current-head revalidation and document maintenance
+
+Research and code snapshots in Sections 1–11 are historical evidence, not a guarantee that current `main` still has the same implementation. At the latest revalidation on 2026-12-05, the repository's newest observed commit was `9cc6d86ab1df16e9a7208840fadb14ba7b6d7548`; the owning document and root engineering contract were re-read from `main`.
+
+Exact-head checks observed for `9cc6d86ab1df16e9a7208840fadb14ba7b6d7548`: Server Release Pack run `47413650675` SUCCESS; Graphify run `47413650881` SUCCESS; Independent Quality Sentinels run `47413650629` IN_PROGRESS; combined commit statuses returned no entries. This is not full MIR verification and does not close the earlier MIR-01 failure.
+
+Open repository queue observed in the same revalidation: PR #199 remains open and unmerged; issues #111, #197 and #198 remain open. PR #199 is a Direct Chat recovery regression PR; it is not MIR acceptance and must not be merged until its own exact-head checks/reviews and project merge gates pass.
+
+Maintenance rules:
+- Re-read only affected sections when implementation changes the contract; do not rewrite this document for every code commit.
+- When current code differs from the document, classify the difference as intentional accepted behavior, regression, or stale documentation before changing either side.
+- Keep `docs/ALANDI_MASTER_PLAN_RU.md` as the only P0–P8 acceptance registry. This document is an engineering handoff, not a second roadmap.
+- Update the external-source section and `INTEL.md` only when a source/version/license/security finding materially changes a decision.
+- Keep research dates and immutable SHAs explicit. Replace stale status statements only after fetching current evidence.
+- Keep implementation status separate from verification status; no blanket claim that MIR is complete.
