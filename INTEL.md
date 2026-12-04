@@ -2934,3 +2934,10 @@ This is an internal source/provenance record only. No third-party model, voice, 
 - New workspace_history_imported marker records source project ID and imported event count. The event history remains capped at 500 and is trimmed transactionally.
 - E2E extends the scope/handle test: export project A metadata, import into fresh project C, verify no rootLabel/handle crosses, event log is re-sequenced, existing project A/B handles remain scoped, and private prompt attempts are still rejected.
 - The owner still must select/authorize a destination folder on each device; this is metadata continuity, not file or runtime portability.
+
+## 2026-12-04 — owner-supplied primary model download procedure
+
+- Canonical model artifact: `HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive` at immutable revision `c09cdbcdb1fefad6d335809d445621b5f5ba0c6e`, file `Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf`, 2,707,513,696 bytes, SHA-256 `79e28ecacf84e75b6056cf4059636d435aa9eb67795780f7b7dbc7d32a962741`.
+- Added `scripts/download_primary_model.sh`: uses the official Hugging Face CLI `hf download` pinned to the exact revision, verifies exact size/SHA, refuses overwrite of a mismatching existing file, and refuses a destination inside the Git checkout. It is owner-run and is not invoked by the Server Release Pack installer.
+- Official CLI source: https://huggingface.co/docs/huggingface_hub/guides/cli — `hf download` supports explicit filenames, immutable `--revision` and `--local-dir`. Verdict: suitable for the owner-only model acquisition step; keep the Gateway's uv.lock environment untouched by using a dedicated temporary download venv.
+- The model is a community fine-tune. Its chat template and stop-token behavior must be reviewed against the official Qwen3.5 template before creating an Ollama tag or changing `ALANDI_ALLOWED_MODELS`.

@@ -320,3 +320,20 @@ class ServerPackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_primary_model_downloader_is_pinned_to_the_canonical_manifest():
+    import json
+
+    manifest = json.loads((ROOT / "models/artifacts.manifest.json").read_text(encoding="utf-8"))
+    primary = next(item for item in manifest["packages"] if item["id"] == "qwen35_uncensored_main")
+    file_entry = primary["files"][0]
+    script = (ROOT / "scripts/download_primary_model.sh").read_text(encoding="utf-8")
+    assert primary["download"] is False
+    assert primary["owner_supplied"] is True
+    assert primary["repo_id"] in script
+    assert primary["revision"] in script
+    assert file_entry["path"] in script
+    assert str(file_entry["size_bytes"]) in script
+    assert file_entry["sha256"] in script
+    assert "refusing to overwrite" in script
+    assert "outside the Git checkout" in script
