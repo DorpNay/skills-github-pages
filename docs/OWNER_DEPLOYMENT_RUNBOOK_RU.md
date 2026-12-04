@@ -9,8 +9,8 @@
 
 ## 0. Три разных поставки
 
-1. **Server Release Pack** — статический UI, Gateway, systemd unit, пример Caddy, runtime/model manifests, `pyproject.toml`, `uv.lock` и установочные скрипты. В нём нет главной модели, Ollama, Python interpreter/cache, секретов, SQLite и пользовательских данных.
-2. **Offline support-assets** — три временных Actions-архива с вспомогательными runtime/speech/helper/server компонентами. Это не Offline Core и не полный installer.
+1. **Server Release Pack** — только версия приложения: статический UI, Gateway, systemd unit, пример Caddy, восемь Coder Skills, текстовые manifests, `pyproject.toml`, `uv.lock` и установочные скрипты. В нём **намеренно нет ни одной модели/весов**, Ollama runtime, Python interpreter/cache, секретов, SQLite и пользовательских данных. Файлы в `models/` внутри этого архива — только manifests/README/runtime instructions, не веса.
+2. **Offline support-assets** — три отдельных временных Actions-архива с уже приобретёнными вспомогательными моделями, runtime/speech payload и Python cache. Именно здесь находятся малые модели и дополнительные веса. Это staging-набор, не Offline Core и не полный installer.
 3. **Offline Core mini-edition** — отдельный компактный продукт. Manifest/validator существуют, но единый installable archive, полная dependency closure, network-denied acceptance и reversible installer пока не готовы.
 
 Крупнейшую основную модель владелец скачивает/переносит самостоятельно.
@@ -62,6 +62,8 @@ tar -tzf alandi-server-release.tar.gz | head -40
 
 Не выбирать артефакт только по номеру run: сверять `headSha`. Не использовать архив для старого SHA, если позже менялись код, manifests или установочные скрипты. Внутри должны быть `SOURCE.json`, `PACK_README_RU.md`, `SHA256SUMS` и `alandi-server-release.tar.gz`; `source_commit` и `built_site_revision` должны совпадать с `$SHA`.
 
+**Контрольный пример фактически скачанного пакета:** run [47409488033](https://github.com/DorpNay/skills-github-pages/actions/runs/47409488033), source SHA `2c895d5922fa7467caa2de3f14a0cefe1710c61d`, artifact ID `15880966995`, ZIP 638 211 B. В этой сессии ZIP был скачан, внутренний `SHA256SUMS` прошёл, `SOURCE.json` совпал с точным SHA, TAR содержит source/runtime manifests и восемь Skills; проверка списка файлов не обнаружила модельных весов. Это ожидаемое поведение Server Release Pack, не потеря моделей. После изменения этого runbook workflow собирает новый артефакт; используй SHA и run из свежего успешного прогона, а не этот исторический пример.
+
 ## 3. Скачать вспомогательные support-assets
 
 Из корня клона репозитория (не из `dist`):
@@ -70,17 +72,24 @@ tar -tzf alandi-server-release.tar.gz | head -40
 bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 ```
 
-Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний измеренный успешный run [47238118020](https://github.com/DorpNay/skills-github-pages/actions/runs/47238118020), source SHA `fd95d2f0fff3d0d4d4e8edb50ab69eae61cd22d1`, дал такие GitHub Artifact ZIP:
+Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый внутренний `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний проверенный успешный run [47267643032](https://github.com/DorpNay/skills-github-pages/actions/runs/47267643032), source SHA `8a9446b79f7ae68ed2c581046ca9b44abeee2108`, содержит:
 
-| Артефакт | Размер ZIP | SHA-256 ZIP |
-|---|---:|---|
-| `00-bootstrap` | 106 697 B | `36f36fa91adf7cd6178110ff31ab76105cba3367271c35e2aad80d12b0e91a9f` |
-| `01-runtime-and-speech` | 8 593 172 421 B | `a16946bc6aafb293a68ce7da254a49beaf1cd793fbdaf24c301ed98033fce856` |
-| `02-helpers-and-server-runtime` | 5 157 349 529 B | `4f7a9cf59d0abe80a3b1fa18061d9c3327335988975c2129ad39f68863b1071f` |
+| Артефакт | GitHub Artifact ID | Размер ZIP | Истекает |
+|---|---:|---:|---|
+| `00-bootstrap` | `15809739848` | 110 764 B | 2027-03-04 04:35:09 UTC |
+| `01-runtime-and-speech` | `15809989449` | 8 593 172 393 B | 2027-03-04 04:35:09 UTC |
+| `02-helpers-and-server-runtime` | `15810315587` | 5 157 352 728 B | 2027-03-04 04:35:09 UTC |
 
-Суммарно ZIP — 13 750 628 647 B (≈13,75 GB / 12,81 GiB); оценка исходного payload в manifest — ≈14,18 GB. Это ориентир последнего завершённого run, а не постоянный размер. Все три артефакта на тот момент истекали `2027-03-04T00:42:44Z`; downloader автоматически выбирает более свежий успешный run. GitHub Actions — временная доставка, не backup.
+Суммарно ZIP — 13 750 635 885 B (≈13,75 GB / 12,81 GiB); оценка исходного payload в manifest — ≈14,18 GB. ZIP SHA-256 для этого run не зафиксирован в Actions metadata: доверяй внутренним `SHA256SUMS`, которые downloader проверяет после извлечения каждого артефакта. Не подменяй это проверкой ZIP-хэша. GitHub Actions — временная доставка, не backup.
 
 Архив `02-helpers-and-server-runtime` уже содержит Python offline caches для CPython 3.12/3.13/3.14 под Ubuntu 24.04 x86_64. Для Gateway на целевом сервере выбери CPython 3.12 и используй cache из `02/python-runtime/`. Если нужен только Python cache без остальных 5+ GB helper assets, его можно отдельно скачать по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md` из `python-runtime-cache.yml`; в обоих случаях сверяй `SHA256SUMS` и не смешивай кэши разных Python minor/OS/архитектур.
+
+**Что именно находится в support-assets (и где):**
+- `01-runtime-and-speech`: Ollama Linux AMD64 runtime; Whisper large-v3-turbo Q5_0; Qwen3-ASR 0.6B; Qwen3-Reranker 0.6B; Qwen3.5 vision projector; Silero VAD; Piper 1.8.0 + RU/EN voices и соответствующие notices/source; Tesseract RU/EN/TH; Qwen3-TTS 0.6B — только кандидат оценки клонирования голоса.
+- `02-helpers-and-server-runtime`: Qwen3.5-2B Q4_K_M helper; Qwen3 Embedding 0.6B Q8_0; GLM-OCR Q8_0; Python offline caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64; OpenShell v0.1.11 и Bonsai PTQ1_0 — только кандидаты.
+- **Не входят:** owner-supplied основной Qwen3.5-4B checkpoint и Qwen3.5-4B base comparator (~3.3 GB). Thai F5-TTS также не скачивается из-за неразрешённой non-commercial лицензии upstream base. Полный HF embedding checkpoint заменён выбранным Ollama Q8_0 вариантом.
+
+Это не означает, что все перечисленные модели активированы или нужны в обычном чате. Reranker, ASR/TTS, vision projector и OCR подключаются только для соответствующих сценариев после проверки лицензии, digest, качества и аппаратных ресурсов. Не загружай все модели одновременно в RAM/VRAM.
 
 ## 4. Проверить целевой сервер
 
