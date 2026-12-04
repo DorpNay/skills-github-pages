@@ -119,11 +119,10 @@ const suites = {
       assert.equal(source.includes('serverMemoryDetails'), false, 'The retired experimental server-memory UI must be fully removed.');
       assert.equal(source.includes('getServerProjectMemories'), false, 'The retired server graph-memory feature must not remain callable.');
       assert.equal(source.includes('serverProjectMemoryEnabled'), false, 'The retired server-memory opt-in state must not remain in chat contracts.');
-      includes("const containsPrivateMemory=Array.isArray(body.messages)", 'Private-memory requests must be detected before provider fallback.');
-      includes("if(containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi')", 'Private-memory requests must never fall back to a third-party provider.');
-      includes("if(containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi')", 'Requests carrying personal memory must never fall back to a third-party provider.');
+      includes('function getRequestDataScope(body, chat = null)', 'Private-memory requests must be classified before provider fallback.');
+      includes("const containsPrivateMemory = chat?.privateMemoryUsed === true || serialized.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>') || serialized.includes('<ALANDI_PRIVATE_MEMORY_END>');", 'Private-memory classification must include chat-level provenance and explicit payload markers.');
+      includes("if(requestScope.containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi');", 'Private-memory requests must never fall back to a third-party provider.');
       includes("let candidates=getApiCandidates(preferredModel)", 'Provider candidate routing must be filterable before a request is sent.');
-      includes("if(containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi')", 'A request carrying private memory must never fall back to a third-party provider.');
       includes("activeChatForPrivacy?.privateMemoryUsed && selectedProvider!=='alandi'", 'Chats that consumed private memory must not later upload their history to a third-party provider.');
       includes("[Команда сохранения в личную память; содержимое не дублируется в истории чата.]", 'Private remember commands must not leave the private fact in provider-bound chat history.');
       includes("[Команда сохранения факта в общую память; значение не дублируется в истории чата.]", 'Shared-memory command values must only enter later prompts through the explicit shared-memory opt-in.');
