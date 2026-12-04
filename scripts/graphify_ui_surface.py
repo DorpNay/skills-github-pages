@@ -419,15 +419,74 @@ def enrich_graph(root: Path, graph_path: Path) -> dict:
     }
 
 
+def validate_ui_surface_graph(graph_path: Path, report_path: Path | None = None) -> dict:
+    """Validate the deterministic extension without asking Graphify to rebuild it."""
+    graph = json.loads(graph_path.read_text(encoding="utf-8"))
+    nodes = graph.get("nodes", [])
+    links = graph.get("links", [])
+    by_id = {node.get("id"): node for node in nodes if node.get("id")}
+    ui_nodes = [node for node in nodes if node.get("_origin") == "ui-surface"]
+    if not ui_nodes:
+        raise SystemExit("Deterministic UI Surface bridge produced no nodes")
+    missing_community = [
+        node.get("id") for node in ui_nodes
+        if node.get("community_name") != "UI Surface"
+    ]
+    if missing_community:
+        raise SystemExit(
+            f"UI Surface nodes lack their explicit community: {missing_community[:10]}"
+        )
+    missing_provenance = [
+        node.get("id") for node in ui_nodes
+        if not node.get("source_file") or not node.get("source_location")
+    ]
+    if missing_provenance:
+        raise SystemExit(
+            f"UI Surface nodes lack source provenance: {missing_provenance[:10]}"
+        )
+    dangling = [
+        edge for edge in links
+        if edge.get("source") not in by_id or edge.get("target") not in by_id
+    ]
+    if dangling:
+        raise SystemExit(f"UI Surface bridge left {len(dangling)} dangling graph edge(s)")
+    result = {
+        "ui_surface_nodes": len(ui_nodes),
+        "total_graph_nodes": len(nodes),
+        "total_graph_edges": len(links),
+        "dangling_edges": 0,
+        "cluster_policy": "source graph clustered before deterministic UI extension",
+    }
+    if report_path is not None:
+        summary = (
+            "\n\n## Deterministic UI Surface extension\n\n"
+            f"- UI Surface nodes: {result['ui_surface_nodes']}\n"
+            f"- Total graph nodes after extension: {result['total_graph_nodes']}\n"
+            f"- Total graph edges after extension: {result['total_graph_edges']}\n"
+            "- Source graph communities were computed before the extension; UI Surface "
+            "nodes carry an explicit deterministic community. No lossy re-cluster was run.\n"
+        )
+        report_path.write_text(
+            report_path.read_text(encoding="utf-8") + summary, encoding="utf-8"
+        )
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--graph", type=Path, default=Path("graphify-out/graph.json"))
+    parser.add_argument("--validate-only", action="store_true")
     args = parser.parse_args()
     root = args.root.resolve()
     graph_path = args.graph if args.graph.is_absolute() else root / args.graph
     if not graph_path.is_file():
         raise SystemExit(f"Graphify graph not found: {graph_path}")
+    if args.validate_only:
+        report_path = graph_path.parent / "GRAPH_REPORT.md"
+        result = validate_ui_surface_graph(graph_path, report_path)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     result = enrich_graph(root, graph_path)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if not result["css_selector_nodes"] or not result["dom_selector_nodes"]:
