@@ -21,6 +21,8 @@ from typing import Iterable
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PACK_ROOT_NAME = "alandi-server-release"
+OWNER_RUNBOOK_SOURCE = "docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md"
+OWNER_RUNBOOK_NAME = "OWNER_DEPLOYMENT_RUNBOOK_RU.md"
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 FORBIDDEN_SUFFIXES = {
     ".gguf", ".ggml", ".safetensors", ".onnx", ".zim", ".sqlite", ".sqlite3",
@@ -161,7 +163,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "gateway/.env.example", "gateway/alandi-gateway.service",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "infra/deploy/Caddyfile.example",
+        "scripts/server_pack.py", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
@@ -318,6 +320,7 @@ def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
     for name in SCRIPT_FILES:
         _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
     _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.example", stage / "infra/deploy/Caddyfile.example")
+    _copy_file(REPO_ROOT / OWNER_RUNBOOK_SOURCE, stage / OWNER_RUNBOOK_NAME)
     _copy_file(REPO_ROOT / "pyproject.toml", stage / "pyproject.toml")
     _copy_file(REPO_ROOT / "uv.lock", stage / "uv.lock")
     for name in ("LICENSE", "README.md"):
@@ -344,6 +347,8 @@ systemd unit, пример Caddy, runtime manifests и установочные 
 - DNS, домен, Cloudflare Tunnel и настройки firewall.
 
 Это переносимый source release, но не полностью автономный offline installer.
+Подробная последовательная инструкция владельцу находится в
+`OWNER_DEPLOYMENT_RUNBOOK_RU.md` внутри этого пакета.
 Основную модель и секреты предоставляет и настраивает владелец. Вспомогательные
 runtime assets поставляются отдельным проверяемым support-assets pack.
 
