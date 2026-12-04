@@ -166,39 +166,40 @@ jobs:
             # deterministic extension; Graphify's shrink guard correctly refuses that
             # lossy write. Preserve both the clustered base graph and the extension.
             python - <<'PY'
-            import json
-            from pathlib import Path
+import json
+from pathlib import Path
 
-            graph = json.loads(Path("graphify-out/graph.json").read_text(encoding="utf-8"))
-            nodes = graph.get("nodes", [])
-            links = graph.get("links", [])
-            by_id = {node.get("id"): node for node in nodes if node.get("id")}
-            ui_nodes = [node for node in nodes if node.get("_origin") == "ui-surface"]
-            if not ui_nodes:
-                raise SystemExit("Deterministic UI Surface bridge produced no nodes")
-            missing_community = [
-                node.get("id") for node in ui_nodes
-                if node.get("community_name") != "UI Surface"
-            ]
-            if missing_community:
-                raise SystemExit(f"UI Surface nodes lack their explicit community: {missing_community[:10]}")
-            dangling = [
-                edge for edge in links
-                if edge.get("source") not in by_id or edge.get("target") not in by_id
-            ]
-            if dangling:
-                raise SystemExit(f"UI Surface bridge left {len(dangling)} dangling graph edge(s)")
-            summary = (
-                f"\n\n## Deterministic UI Surface extension\n\n"
-                f"- UI Surface nodes: {len(ui_nodes)}\n"
-                f"- Total graph nodes after extension: {len(nodes)}\n"
-                f"- Total graph edges after extension: {len(links)}\n"
-                "- Source graph communities were computed before the extension; UI Surface "
-                "nodes carry an explicit deterministic community. No lossy re-cluster was run.\n"
-            )
-            report = Path("graphify-out/GRAPH_REPORT.md")
-            report.write_text(report.read_text(encoding="utf-8") + summary, encoding="utf-8")
-            print(summary)
+graph = json.loads(Path("graphify-out/graph.json").read_text(encoding="utf-8"))
+nodes = graph.get("nodes", [])
+links = graph.get("links", [])
+by_id = {node.get("id"): node for node in nodes if node.get("id")}
+ui_nodes = [node for node in nodes if node.get("_origin") == "ui-surface"]
+if not ui_nodes:
+    raise SystemExit("Deterministic UI Surface bridge produced no nodes")
+missing_community = [
+    node.get("id") for node in ui_nodes
+    if node.get("community_name") != "UI Surface"
+]
+if missing_community:
+    raise SystemExit(f"UI Surface nodes lack their explicit community: {missing_community[:10]}")
+dangling = [
+    edge for edge in links
+    if edge.get("source") not in by_id or edge.get("target") not in by_id
+]
+if dangling:
+    raise SystemExit(f"UI Surface bridge left {len(dangling)} dangling graph edge(s)")
+summary = (
+    f"\n\n## Deterministic UI Surface extension\n\n"
+    f"- UI Surface nodes: {len(ui_nodes)}\n"
+    f"- Total graph nodes after extension: {len(nodes)}\n"
+    f"- Total graph edges after extension: {len(links)}\n"
+    "- Source graph communities were computed before the extension; UI Surface "
+    "nodes carry an explicit deterministic community. No lossy re-cluster was run.\n"
+)
+report = Path("graphify-out/GRAPH_REPORT.md")
+report.write_text(report.read_text(encoding="utf-8") + summary, encoding="utf-8")
+print(summary)
+PY
             PY
             echo
             echo "### HTML export"
