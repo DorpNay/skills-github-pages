@@ -47,7 +47,11 @@ def make_pack(root: Path, sha: str) -> Path:
         path.write_text(content, encoding="utf-8")
     source = {
         "schema_version": 1,
+        "package_kind": "alandi-self-hosted-server-release",
+        "source_repository": "local-checkout",
+        "source_branch": "local",
         "source_commit": sha,
+        "built_site_revision": sha,
         "primary_model_included": False,
         "model_weights_included": False,
         "secrets_included": False,
@@ -118,6 +122,25 @@ class ServerPackTests(unittest.TestCase):
             (root / "uv.lock").unlink()
             server_pack.write_checksums(root)
             with self.assertRaisesRegex(server_pack.PackError, "uv.lock"):
+                server_pack.verify_tree(root)
+
+    def test_manifest_must_match_the_release_payload_inventory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "2" * 40)
+            (root / "MANIFEST.txt").write_text("web/index.html\\n", encoding="utf-8")
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "MANIFEST.txt does not match"):
+                server_pack.verify_tree(root)
+
+    def test_source_metadata_must_bind_the_built_site_to_the_commit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "3" * 40)
+            source_path = root / "SOURCE.json"
+            source = json.loads(source_path.read_text(encoding="utf-8"))
+            source["built_site_revision"] = "4" * 40
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "built_site_revision"):
                 server_pack.verify_tree(root)
 
     def test_duplicate_checksum_paths_are_rejected(self):
