@@ -8780,7 +8780,20 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           selectedRequestProjectIds.clear();requestProjectIds.forEach(id=>selectedRequestProjectIds.add(id));
           pendingComposerAttachments=chosenAttachments.slice();saveRequestContextForActiveChat();renderDraftAttachments();renderRequestProjectChoices();
         }
-        if (error.name === 'AbortError') {
+        if (['consent-denied','consent-unavailable','local-only-data'].includes(error?.failureType)) {
+          if (!isRetry) {
+            const lastMessage=chat.messages[chat.messages.length-1];
+            if(lastMessage?.role==='user'&&lastMessage.content===userContent)chat.messages.pop();
+            chat.draft=text;
+            if(currentChatId===chat.id){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));}
+            updateState([...chats]);
+          }
+          const english=getUiLanguage()==='en';
+          const notice=error.failureType==='local-only-data'
+            ? (english?'This request contains personal memory or attachments that remain local-only. No cross-provider transfer was made.':'Запрос содержит личную память или вложения, которые остаются локальными. Межпровайдерная передача не выполнена.')
+            : (english?'No alternate transfer was made. Your draft and selected route were preserved.':'Передача не выполнена. Черновик и выбранный маршрут сохранены.');
+          showToast(notice,'warning');
+        } else if (error.name === 'AbortError') {
           hideStatus();
           if(!error.partialPreserved)announceChatUpdate('stopped');
         } else {
