@@ -7765,7 +7765,7 @@ let agentRuntimeRefreshPromise = null;
         blockedReasons
       };
     }
-        async function createRouteConsentBinding(serializedBody, candidate, dataScope) {    async function createRouteConsentBinding(serializedBody, candidate, dataScope) {
+    async function createRouteConsentBinding(serializedBody, candidate, dataScope) {
       try {
         if (!globalThis.crypto?.subtle?.digest || typeof TextEncoder !== 'function') return null;
         const endpoint = new URL(buildApiUrl(candidate.baseUrl), document.baseURI);
@@ -7812,7 +7812,7 @@ let agentRuntimeRefreshPromise = null;
       const message = english
         ? 'The selected route (' + previous + ') failed (' + reason + '). ' + transition + '\n\nDestination: ' + destination + '\nRequest data: ' + dataScope.summary + '.\nPrivacy: ' + privacy + '\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is used once and is never saved.'
         : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). ' + transition + '\n\nНазначение: ' + destination + '\nСостав запроса: ' + dataScope.summary + '.\nПриватность: ' + privacy + '\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; используется один раз и нигде не сохраняется.';
-      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
+      if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
       return Object.freeze({
         requestDigest:binding.requestDigest,
         destination:binding.destination,
@@ -7857,7 +7857,7 @@ let agentRuntimeRefreshPromise = null;
           let consentGrant=null;
           if(candidate.provider!==preferredProvider||candidate.model!==preferredModel){
             if(!lastFailedCandidate){
-              lastError=new Error('Cross-provider fallback cannot start without a recorded primary failure.');lastError.failureType='consent-unavailable';lastError.details='Primary route failure was not recorded.';break;
+              lastError=new Error('Alternate route cannot start without a recorded primary failure.');lastError.failureType='consent-unavailable';lastError.details='Primary route failure was not recorded.';break;
             }
             const binding=await createRouteConsentBinding(outgoingBody,candidate,requestScope);
             if(!binding){
