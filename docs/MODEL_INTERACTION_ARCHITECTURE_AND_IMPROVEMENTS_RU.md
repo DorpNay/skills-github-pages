@@ -1,6 +1,6 @@
 # aLandi — Model Interaction Runtime (MIR): аудит и реестр улучшений
 
-**Срез:** 2026-12-05 · **Live main SHA на момент подготовки handoff:** `d5d6f676d4894b8227c725396694a755766fd8fb`  
+**Срез:** 2026-12-05 · **Live main SHA на момент расширения исследования:** `f7bb4898a1bccda6b273db44654dbc33a378a47e`  
 **Статус:** исследование + implementation handoff для ИИ-кодера. Кодовые статусы и CI приведены отдельно; документ не утверждает live-проверку всех моделей или провайдеров.
 
 ## 0. Название и границы
@@ -96,28 +96,92 @@ Priorities below order risk closure; they do not replace P0–P8. Every item req
 **Current caveat:** the implementation uses browser-side classification and `window.confirm`; review its edge cases and accessibility, but do not replace it with a new consent framework unless existing acceptance/tests demonstrate a real gap. Persistent opt-in must remain absent. This slice is not VERIFIED merely because the commits exist.
 
 ### MIR-02 — Canonical versioned API/event contract
-**P0 / CONTRACT · PROPOSAL.**
+**P2/P3/P7 cross-cutting foundation · OWNER-SPECIFIED through P3.6 · SPECIFIED; implementation OPEN.**
 
-Pydantic v2 is the server source-of-truth → OpenAPI 3.1/JSON Schema → generated TypeScript SDK. Do not hand-maintain duplicate Python/TS payloads. Contract includes schema_version, stable IDs, route/API family, context packet, capabilities, idempotency, typed errors, migrations and privacy labels. Strict bounds and explicit unknown-field policy.
+**Repository fact:** current gateway/app.py constructs FastAPI with docs_url=None, redoc_url=None, openapi_url=None; key request paths manually read bounded bytes, call json.loads, validate dictionaries/allowlists and return JSONResponse. No canonical BaseModel request/response contract or checked-in generated browser SDK was found in the current Gateway surface. pyproject.toml pins FastAPI 0.165.0 but does not declare Pydantic as a direct dependency (it is transitively installed by FastAPI). Durable Direct Chat and AgentRun already have stable IDs, idempotency and event cursors; do not replace those foundations.
 
-```python
-class ModelRoute(BaseModel):
-    provider_id: str
-    model_id: str
-    api_family: Literal["openai_chat","openai_responses",
-                        "anthropic_messages","gemini_native","ollama_native"]
+**Target pipeline:**
 
-class ChatTurnRequest(BaseModel):
-    schema_version: Literal[1]
-    chat_id: UUID
-    turn_id: UUID
-    route: ModelRoute
-    messages: list[ChatMessage]
-    context: ContextPacket
-    capabilities: set[str]
-    idempotency_key: str
-```
-Typed event union: turn.started, message.delta, tool.call.proposed/approved, tool.result, usage.reported, turn.completed/cancelled/failed/interrupted. Monotonic sequence/replay; no prompt, file, secret, token or hidden reasoning in event metadata.
+\`\`\`text
+Pydantic v2 models + explicit validation rules
+        |
+        +-- runtime request/response validation
+        +-- FastAPI app.openapi() (private build-time export; docs route remains disabled)
+                     |
+                     v
+          OpenAPI 3.1.2 + JSON Schema 2020-12
+                     |
+          pinned, reproducible code generation
+                     v
+     typed TS Gateway client + generated declarations
+                     |
+          thin browser transport adapter
+                     v
+          existing Direct Chat / AgentRun UI
+\`\`\`
+
+OpenAPI 3.2.1 is the latest published OAS version at this research snapshot. It adds useful streaming/media and tag improvements, but the current FastAPI/Pydantic and candidate generator/validator toolchain must be proven compatible before selecting it. Use **OpenAPI 3.1.2 + JSON Schema 2020-12 as the initial interoperability target**, run a small 3.2.1 compatibility fixture, and do not advertise 3.2.1 support until the whole toolchain passes. The public docs/OpenAPI endpoint stays disabled; CI/build tooling may export the schema locally.
+
+**Contract ownership and modules (adapt exact paths after checking current tree):**
+- gateway/contracts/common.py: strict common types, opaque IDs, UTC timestamps, bounded strings/arrays, privacy/data-scope enums, typed errors and safe provider metadata.
+- gateway/contracts/chat_v1.py: legacy OpenAI-compatible completion contract, Direct Chat create/status/cancel responses and text-only constraints.
+- gateway/contracts/agent_run_v1.py: AgentRun submit/snapshot/task/profile contracts; tools and side effects remain disabled unless existing gates authorize them.
+- gateway/contracts/events_v1.py: durable journal event discriminated union and separate public SSE frame contracts.
+- gateway/contracts/provider_v1.py: route identity and normalized capability/usage/error contracts; provider-specific wire payloads remain inside adapters.
+- scripts/export_openapi.py (or existing build-script location): deterministic schema export from the actual configured app without enabling a public /openapi.json endpoint.
+- scripts/generate_gateway_client.*: pinned generator invocation; fail CI if generated output is stale.
+- Generated files live in one clearly marked directory and are never hand-edited. Do not create a second API registry.
+
+**Pydantic rules:**
+- Declare and pin Pydantic v2 explicitly in pyproject.toml; choose a version compatible with the pinned FastAPI, lock it in the existing uv lock and update only through the normal dependency/security process.
+- Use ConfigDict(extra="forbid", strict=True) for aLandi-owned request/event contracts. Use bounded Field(max_length=...), min_length, numeric bounds, explicit enums and discriminated unions. Do not silently coerce IDs, booleans, counters or timestamps.
+- Keep explicit provider-compatible passthrough models separate. Preserve the existing OpenAI-compatible allowlist/semantics; unknown vendor extensions must not leak through by accident. Add a named, reviewed extension field only when an adapter needs it.
+- Preserve read_limited_body before parsing. For endpoints with strict byte caps, parse bounded bytes through model_validate_json / TypeAdapter.validate_json; do not replace bounded streaming reads with an unbounded FastAPI body parse.
+- Use JSON Schema generation in the correct validation/serialization mode. Test aliases, nullable/optional fields, discriminators, unions, date-time, bytes/media references and custom validators against the generated artifact. Pydantic schema generation is not proof that every external consumer interprets every keyword identically.
+- Keep docs disabled in the deployed Gateway. Do not expose internal routes, admin schemas or server configuration in a public static site.
+
+**Canonical request/response shapes:**
+- ChatCompletionRequestV1: existing OpenAI-compatible fields accepted by validate_payload; preserve current model allowlist, roles, token/stream options, no unsupported tool payload on Direct Chat. Do not replace the existing public request with a new proprietary chat format.
+- DirectChatTurnCreateV1: exact body {chat_id, turn_id, request}; keep Idempotency-Key in the HTTP header, not duplicated in JSON. Keep existing stable ID patterns and reject malformed/oversized identifiers without forcing a UUID migration.
+- DirectChatTurnAcceptedV1: turn_id, chat_id, state, last_event_seq, status_url, events_url, stream_url.
+- DirectChatTurnSnapshotV1: turn_id, chat_id, typed terminal/current state, last_event_seq, UTC updated_at.
+- AgentRunCreateV1 / AgentRunSnapshotV1: match current profile/strategy/scope/context/idempotency behavior; no new tool permissions are implied by schema fields.
+- ModelRouteV1: provider_id, exact model_id, api_family, optional non-secret endpoint identity. Never serialize credentials, raw headers or bearer tokens.
+- ModelCapabilityV1: exact provider+model+API-family key, feature, state (native/compatible/partial/unsupported/unknown), evidence type, source/version and verified timestamp. Catalog presence must not be represented as entitlement or live inference.
+- UsageReportV1: nullable provider-reported input/output/cache/reasoning token counts and timings with provenance. Do not estimate cost or token counts as if provider-reported.
+- GatewayErrorV1: stable code, localized-safe message, retryable, optional safe provider_status and request_id. Map HTTP errors consistently. Evaluate RFC 9457 Problem Details for future additive responses; do not break existing detail/error consumers during the first contract migration.
+
+**Idempotency contract:**
+- Scope key uniqueness by authenticated owner/tenant + operation + chat/run scope; bind it to a canonical request fingerprint that excludes volatile trace headers but includes model, route, context references, schema version and all side-effect-relevant fields.
+- Same key + same fingerprint returns the same durable turn/run and replay-safe identity. Same key + changed fingerprint returns typed 409. Concurrent duplicates must not start two upstream model requests.
+- Document the retention window and behavior after expiry; never imply exactly-once remote execution. Gateway can deduplicate its own creation; a remote provider's charge/action is outside the Gateway transaction.
+- IETF Idempotency-Key draft-09 (November 2026) is still an Internet-Draft, not an RFC. It specifies an RFC 9651 Structured Field String. Current Gateway accepts its established bounded unquoted header form. Preserve existing clients for v1; if adopting quoted Structured Fields, do so as a separately tested compatibility migration, not an accidental parser change.
+
+**Event contract — keep two layers distinct:**
+1. **Durable journal envelope**: existing event_id, per-run monotonic event_seq, run_id, stable event_type, UTC timestamp and typed bounded metadata. Keep SQLite append-only/WAL semantics and legacy after_event_id compatibility. Add schema_version in a backward-compatible way; do not rewrite historic rows just to rename events.
+2. **Public stream frame**: existing Direct Chat SSE/OpenAI-compatible chunk contract, plus typed terminal/error frames. Document text/event-stream, frame IDs, after_event_seq, heartbeat, terminal semantics and the mapping from journal events to wire frames. AgentRun event JSON remains a separate API response.
+
+Use a Pydantic discriminated union over the actual existing event names (including run_created, run_started, assistant_delta, run_succeeded, run_failed, run_cancelled, run_needs_human, turn_interrupted, and task lifecycle names). Preserve unknown historic event names as an explicit legacy/unknown compatibility variant for reads only; new writes must be allowlisted. Each event's metadata has its own strict model. For Direct Chat, assistant_delta journal metadata remains counters/checkpoints only; actual prompt/output stays in the encrypted payload vault. Never place prompt, completion, attachment, API key, raw tool arguments/results, hidden reasoning or private source content in event metadata.
+
+**Generated TypeScript client:**
+- Evaluate @hey-api/openapi-ts first (MIT, TypeScript SDK/type/schema plugins; current docs require Node.js 22+), and OpenAPI Generator TypeScript Fetch (Apache-2.0) as the comparison fixture. Pin exact package versions and npm lockfile. Select one based on output stability, OAS 3.1.2 handling, readable types, browser Fetch support, bundle size, generated diff and maintenance burden.
+- Do not migrate the whole 180 KB index.md UI to TypeScript. Extract only the Gateway transport/typed request/response boundary into a small TS module, compile to browser ESM JS, and let the existing UI call it. If the actual static build cannot consume ESM cleanly, prefer generated type declarations + a thin reviewed JS adapter rather than introducing a large bundler.
+- Generated client must support AbortSignal/cancellation, authorization injection from the existing secure boundary (never hard-code keys), trace/idempotency headers, SSE streaming separately from ordinary JSON methods, no-store/cache policy and safe typed error decoding. The generated client must not create a second retry/fallback policy.
+- Build-time generation requires Node 22 only in CI/dev; the deployed/offline Gateway/browser runtime must not require Node, npm, registry access or codegen. Vendor no generator runtime or network-loaded SDK.
+
+**MIR-02 acceptance / regression:**
+1. Contract parity: every current public Gateway route has request, success and error schema or is explicitly excluded with a reason. No undocumented request keys; no accidentally exposed admin/secret/config route.
+2. Generate OpenAPI deterministically twice; output hash identical; generated TypeScript diff is clean on a second run.
+3. Python validation and TS client share fixtures for valid, invalid, boundary, unknown-field, optional/null, Unicode/RU/EN, large body and discriminated-union cases.
+4. Exercise OpenAPI/JSON Schema with an independent validator. Use existing jsonschema Draft 2020-12; add Schemathesis only as a dev dependency after a safe local fixture demonstrates value. Do not fuzz live providers or owner data.
+5. Test all direct chat/AgentRun request and response shapes, HTTP status, headers, error codes, idempotency, replay cursors and backward compatibility against current E2E fixtures.
+6. Test SSE chunk splitting across UTF-8 boundaries, multiple events per chunk, comments/heartbeats, terminal/cancel/error and reconnect cursor. SSE wire frames must not be validated as one giant JSON document.
+7. Contract migration: current clients and persisted journal rows remain readable; old event IDs/cursors remain supported through the accepted migration window; schema version mismatch fails safely with a typed error.
+8. Security: reject oversized/deep JSON, duplicate/unknown fields, invalid IDs, untrusted remote schema refs, unexpected media types and unauthorized object scopes. Do not reflect secrets or raw validation input in error messages.
+9. Run Python 3.12/3.13/3.14 Gateway matrix, contract tests, security/integrity sentinels, exact-head Chromium and RU/EN UI tests. No live provider request is needed for MIR-02.
+10. Record exact SHA, environment, generator versions, OpenAPI version, JSON Schema dialect, test commands and results. Mark VERIFIED only after all required gates pass.
+
+**MIR-02 must not do:** rename the existing Direct Chat API; move inference into Pages; expose OpenAPI/docs publicly; replace SQLite or the current event journal; merge Direct Chat and AgentRun into one new runtime; add an API gateway/proxy/orchestrator; introduce provider fallback; turn catalog metadata into capability proof; or transfer private data to a cloud generator/test service.
 
 ### MIR-03 — Native adapters and exact capability matrix
 **P1 / INTEROPERABILITY · PROPOSAL.**
@@ -229,24 +293,69 @@ Primary sources:
 
 Important status notes: MCP 2026-07-28 is the FINAL version confirmed; tracker listed 2026-12-15 as NOT READY on Dec 4. A2A 1.0.0 is stable. AG-UI lifecycle distinguishes cancelled from failed/succeeded and transport truncation from cancellation. OpenTelemetry GenAI conventions are Development, not stable. Idempotency-Key draft-09 dated 2026-11-21 is an Internet-Draft, not RFC. OWASP 2025 categories: Prompt Injection; Sensitive Information Disclosure; Supply Chain; Data and Model Poisoning; Improper Output Handling; Excessive Agency; System Prompt Leakage; Vector and Embedding Weaknesses; Misinformation; Unbounded Consumption.
 
+
+**2026-12-05 standards corrections and additions:**
+- OpenAPI 3.2.1 was released 2026-09-10; OpenAPI 3.2.0 was released 2025-09-19 and adds streaming-media and tag improvements. The earlier 3.1-only snapshot was incomplete. Initial project target remains 3.1.2 pending generator/runtime compatibility tests.
+- JSON Schema 2020-12 is still current. Pydantic supports JSON Schema generation; FastAPI documents generating SDKs from response/request models.
+- MCP 2026-07-28 is stable/final and its security guide requires audience-bound tokens and forbids token passthrough. Tasks/MRTR are protocol capabilities, not aLandi approval policy.
+- A2A 1.0 shipped 2026-03-12; AG-UI 1.0 is frozen/stable since 2026-09-17 with a JSON Schema-backed contract. Neither requires adoption as a runtime replacement.
+- OTel GenAI semantic conventions moved to open-telemetry/semantic-conventions-genai; their Development status remains. Do not rely on the old registry page as the current spec.
+- OAuth 2.0 Security BCP is RFC 9700 (January 2025); use RFC 8707 resource indicators and RFC 9207 issuer identification where applicable.
+- Anthropic's token-count endpoint explicitly returns estimates and excludes some hosted tools/remote file URL inputs; use the exact target model and provider usage as source of truth.
+- LiteLLM's router owns retry/fallback loops and can route between model groups; useful reference for error classification, but its default fallback behavior conflicts with aLandi's consent-before-transfer policy.
+- Promptfoo and Inspect AI are MIT-licensed evaluation candidates; Promptfoo's documented offline switches are not a network firewall. DeepEval is Apache-2.0. Do not add an evaluation framework before a local bake-off.
+
+Additional primary references reviewed:
+- OpenAPI 3.2.1 history: https://spec.openapis.org/oas/v3.2
+- JSON Schema 2020-12: https://json-schema.org/specification
+- Pydantic JSON Schema: https://docs.pydantic.dev/latest/concepts/json_schema/
+- FastAPI SDK generation: https://fastapi.tiangolo.com/advanced/generate-clients/
+- IETF Idempotency-Key draft-09: https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header
+- MCP security considerations: https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/authorization/security-considerations.mdx
+- A2A 1.0: https://a2a-protocol.org/latest/announcing-1.0/
+- AG-UI 1.0: https://github.com/ag-ui-protocol/ag-ui/discussions/2792
+- OpenTelemetry GenAI: https://github.com/open-telemetry/semantic-conventions-genai
+- OWASP API Security Top 10: https://owasp.org/www-project-api-security/
+- OWASP browser storage: https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html
+- OpenAI function calling/streaming: https://developers.openai.com/api/docs/guides/function-calling and https://developers.openai.com/api/docs/guides/streaming-responses
+- Anthropic tool-use/token-count: https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works and https://platform.claude.com/docs/en/build-with-claude/token-counting
+- Gemini streaming/function calling: https://ai.google.dev/gemini-api/docs/streaming and https://ai.google.dev/gemini-api/docs/function-calling
+- Ollama OpenAPI schema: https://github.com/ollama/ollama/blob/main/docs/openapi.yaml
+- Hey API: https://heyapi.dev/docs/openapi/typescript/get-started
+- Schemathesis: https://github.com/schemathesis/schemathesis
+- Inspect AI: https://github.com/UKGovernmentBEIS/inspect_ai
+- Promptfoo: https://www.promptfoo.dev/docs/faq/
+- DeepEval: https://github.com/confident-ai/deepeval
+- LiteLLM reliability: https://docs.litellm.ai/docs/router/learn/reliability
+
+
 ## 5. Tool/reuse verdicts
 
-| Tool | Verdict |
-|---|---|
-| FastAPI + Pydantic + OpenAPI | ADOPT/current |
-| Hey API or OpenAPI Generator | ADAPT; select one after generated-client fixture |
-| Official MCP SDK | ADAPT; protocol only, not authority/sandbox |
-| A2A SDK | DEFER |
-| AG-UI | INSPIRE/ADAPT event mapping |
-| OpenTelemetry SDK | ADAPT; conventions Development |
-| Schemathesis + pytest/httpx | ADOPT for API contract tests |
-| Playwright + axe-core | ADOPT/current |
-| Ollama | KEEP |
-| LiteLLM Proxy | REJECT as wholesale replacement: default fallback semantics conflict with per-request consent/privacy; reference selectively |
-| LangGraph/Temporal/Restate/Hatchet | DEFER until measured need |
-| Browser BYOK/localStorage | LIMIT/DEPRECATE for stronger privacy posture |
+| Candidate | License / footprint evidence | Verdict for aLandi |
+|---|---|---|
+| FastAPI + Pydantic v2 + OpenAPI | Existing stack; FastAPI pinned 0.165.0; Pydantic currently transitive, not direct | ADOPT; direct pin and schema contract |
+| @hey-api/openapi-ts | MIT; Node.js 22+ codegen; TypeScript SDK, types and optional Zod plugins | PREFERRED MIR-02 generator candidate; adopt only after fixture, pin exact version/lockfile |
+| OpenAPI Generator TypeScript Fetch | Apache-2.0; broad generator ecosystem | ALTERNATE fixture; do not install alongside Hey API in runtime |
+| Schemathesis | MIT; property-based OpenAPI/GraphQL/gRPC testing; local CLI/pytest | ADAPT dev-only for safe local Gateway contract fuzzing |
+| Prism | Apache-2.0; OpenAPI 2/3 mock and validation proxy; Node runtime | DEFER; useful only if contract mocking is not covered by existing MockTransport |
+| JSON Schema validator | Existing jsonschema==4.26.0 | KEEP; use Draft 2020-12 in contract tests |
+| Official MCP SDK | SDK language-specific licenses and transitive closure must be pinned at selection | ADAPT only for concrete MCP tools/resources; protocol is not policy or sandbox |
+| A2A SDK | Stable protocol, but additional runtime/auth/lifecycle burden | DEFER until independent remote agent boundary exists |
+| AG-UI 1.0 | Stable JSON Schema-backed event contract and generated SDKs | ADAPT event mapping only if frontend interoperability warrants it |
+| OpenTelemetry SDK + GenAI conventions | SDK per-language license; GenAI conventions Development | ADAPT with pinned snapshot and redaction-first instrumentation |
+| Inspect AI | MIT; local eval framework, tool/multi-turn tasks, prebuilt evaluations | SHORTLIST for deeper security/model eval; not a runtime dependency |
+| Promptfoo | MIT; local CLI/eval/red-team; offline flags exist but are not an egress firewall; upstream now part of OpenAI | SHORTLIST only after telemetry/egress review; no hosted account or external data by default |
+| DeepEval | Apache-2.0; evaluation framework; hosted Confident AI integrations are optional | DEFER; overlapping metrics, no need to install beside Inspect before comparative bake-off |
+| Ollama | MIT server code; local model runtime and native API | KEEP current private runtime; pin exact runtime/model artifacts separately |
+| vLLM | Apache-2.0; GPU-oriented high-throughput serving stack | DEFER; not a fit for the 8-GB CPU-first host without benchmark proof |
+| llama.cpp | MIT; native CPU/GPU inference and OpenAI-compatible server | KEEP as alternate runtime candidate only; target hardware bake-off required |
+| LiteLLM Proxy | MIT core, separate enterprise subtree license; rich retries/fallback/cooldown routing | REJECT as wholesale replacement: fallback routing may cross providers and conflict with consent; study retry/error taxonomy selectively |
+| LangGraph / Temporal / Restate / Hatchet | Additional orchestration frameworks and state models | DEFER; current SQLite/Gateway lifecycle should be closed before another orchestrator |
+| Browser localStorage BYOK | Browser JavaScript same-origin access; OWASP says do not store session identifiers there | LIMIT/DEPRECATE; migrate to owner-controlled Gateway/OS secret boundary when approved |
 
-No dependency for fashion. Before reuse pin immutable tag/commit; review full license/NOTICE/transitives, advisories, runtime footprint, privacy/retention, offline closure, tests, migration and rollback.
+**Selection result:** no new runtime dependency is justified yet. MIR-02 should start with Pydantic v2 + current FastAPI + existing jsonschema + a minimal Hey API/OpenAPI Generator fixture. Schemathesis may be added as a dev-only tool after fixture. Inspect AI and Promptfoo are evaluation candidates, not requirements. No external hosted service is required for schema generation or contract tests.
+
+Before any reuse: pin immutable tag/commit and package version; inspect root/nested licenses, NOTICE, transitive packages, signatures/advisories, offline runtime, telemetry defaults, data retention, update/rollback and model/data licensing.
 
 ## 6. Verification matrix
 
@@ -331,7 +440,7 @@ Required invariants:
 | Order | Package | Concrete implementation outcome | Required regression / acceptance |
 |---|---|---|---|
 | 0 | MIR-01 verification closure | Audit current `index.md` route code; fix actual Security/Integrity sentinel failures; harden request-scope classification and one-use grant only where tests expose gaps | Network interception proves zero alternate POST before Yes; one exact POST after Yes; no POST after No/Cancel; mutated payload/destination/scope and expired grant rejected; private memory/files/media blocked; draft and attachment queue preserved; RU/EN |
-| 1 | MIR-02 API/event contract | Pydantic v2 models become source of truth; publish OpenAPI 3.1/JSON Schema; generate TS client from pinned generator fixture; remove hand-maintained duplicate request/event types only after parity is proven | Contract snapshots; Python↔TS round-trip fixtures; unknown/oversized fields rejected; schema version compatibility; generated diff reproducible; event union exhaustiveness |
+| 1 | MIR-02 API/event contract | Audit current Gateway routes and payload consumers; add strict Pydantic v2 v1-contract models; export private OpenAPI 3.1.2/JSON Schema 2020-12; compare 3.2.1 and Hey API vs OpenAPI Generator fixtures; generate only a thin typed browser Gateway client; preserve bounded body reads and current routes | Route inventory; Python↔TS fixtures; Draft 2020-12 validator; idempotency and event compatibility; safe local Schemathesis fuzz; deterministic schema/client hashes; exact-head Python matrix + Chromium; no live provider calls |
 | 2 | MIR-05 stream/recovery closure | Preserve durable turn API/journal; reconcile uncertain POST by idempotency key before any resubmit; reconnect only by `turn_id + after_event_seq`; terminal state distinguishes completed/cancelled/failed/interrupted | Split UTF-8 and SSE frames, multiline data, heartbeat, malformed/final unterminated frame, empty stream, lost POST response, restart, duplicate tab, cancellation races, partial output preservation, sibling-history conflict |
 | 3 | MIR-04 Context Packet v2 | One deterministic packet builder shared by Direct Chat and AgentRun; typed source refs, revision/hash, scope, trust, inclusion reason, offsets and budget accounting; explicit stale invalidation | Cross-chat/project/private/shared scope isolation; exact-tokenizer fixtures where available; approximation + margin otherwise; image/audio/video budgets; compaction reproducibility; stale hash invalidates dependent cache |
 | 4 | MIR-03 adapter/capability matrix | Keep proven OpenAI-compatible adapter; add native adapter only for a demonstrated feature gap; capability keyed by exact provider + model + API family and evidence state | Contract fixtures per adapter; stream/error/cancel parity; native/compatible/partial/unsupported/unknown states; no provider-wide capability inference; no live probe without owner-approved credentials/request |
@@ -389,10 +498,86 @@ For every changed behavior:
 
 ### 10.5 First coding task
 
-Start with **MIR-01 verification closure**, not a fresh rewrite:
+Start with **MIR-01 verification closure**, not a fresh rewrite. Once the failed Security/Integrity sentinels and Chromium gate are green, execute MIR-02 as the next cross-cutting contract slice; do not skip to adapters or install an orchestrator:
 - Inspect the complete current route-attempt loop in `index.md`, including how the grant is consumed and how retries advance candidates.
 - Inspect `tests/e2e/alandi-provider.spec.mjs`, `scripts/quality-agents.mjs` and the exact failed Security/Integrity jobs on the current head.
 - Reproduce each failed assertion; fix the underlying implementation/test contract, not the sentinel by weakening or deleting it.
 - Add explicit tests for grant replay, request mutation, endpoint/model mutation, expiry, missing WebCrypto, attachment false negatives, and repeated/overlapping send.
-- Run focused provider E2E and all required Quality Sentinels including real Chromium; only then proceed to MIR-02.
+- Run focused provider E2E and all required Quality Sentinels including real Chromium.
+- Then execute MIR-02: inspect all gateway/app.py request/response surfaces and frontend consumers; add Pydantic models without changing wire semantics; generate and validate OpenAPI locally while keeping docs routes disabled; select a pinned TypeScript generator via fixture; add schema drift + Python/TS contract tests; do not call live providers.
+
+
+## 11. External-source coverage and engineering synthesis
+
+This sweep is intentionally broad but curated: official standards and provider API docs are treated as normative for wire behavior; canonical repositories/releases for implementation/license status; security bodies for threat controls; model/eval papers for measurement limits; practitioner material only as a lead. Search snippets were not treated as final proof. No claim is made that every internet page or every provider account has been exhaustively verified.
+
+### 11.1 Provider/API family map
+
+| Provider family | Primary wire surface | Interaction facts relevant to adapter design | aLandi decision |
+|---|---|---|---|
+| OpenAI | Responses API; Chat Completions remains a separate compatibility surface | Responses emits typed lifecycle events over SSE; tool calls are structured output requiring application execution; tool search and server-side tools are distinct capabilities | ADAPT native Responses adapter only when the exact model/API needs it; do not migrate the current Ollama-compatible route blindly |
+| Anthropic | Messages API | Message content is block-oriented; tool use is a structured handoff to application or Anthropic-hosted server tools; token-count endpoint supports messages/tools/images/PDFs but has documented exclusions and estimates | ADAPT native Messages adapter; keep client tools under aLandi policy; do not enable provider-hosted tools for private context |
+| Google Gemini | Gemini API (GenerateContent) and newer Interactions API | Streaming function calls arrive as typed steps/deltas and arguments must be accumulated; API offers token counting, but exact model and modality support still vary | ADAPT native adapter per API family; never infer Interactions support from GenerateContent compatibility |
+| Ollama | Native /api/chat, /api/show, model metadata and OpenAI-compatible endpoints | Native API exposes local-runtime details; OpenAI compatibility is a subset, not proof of identical tools/vision/streaming behavior; model digest/template/options matter | KEEP private default; capture exact digest and metadata; native adapter only where compatibility is insufficient |
+| OpenAI-compatible hosted providers | Provider-specific OpenAI-compatible endpoints (current roster includes Gemini-compatible, Groq, xAI, OpenRouter, NVIDIA NIM, Hugging Face, Cloudflare Workers AI, Pollinations and custom endpoints) | Shared endpoint shape does not imply shared model entitlement, schema support, tool semantics, token accounting, rate limits, privacy or price | Keep one adapter for proven common subset; capability and error evidence per exact model+provider+API family |
+| Future/other native APIs | Provider-specific APIs discovered by P7 roster decision | A new provider requires contract fixture, license/terms, retention/privacy, auth, rate limits, data residency, model lifecycle and live evidence | Do not add providers from popularity lists; owner provider decision remains separate |
+
+**Important distinction:** the API provider, model publisher, inference host, gateway/proxy and tool host may be five different entities. Consent and privacy labels must name the actual recipient(s) that receive request content, not just the model brand. Server-side tools can create additional recipients and data flows.
+
+### 11.2 Context, tokens and multimodal input
+
+- Tokenizers are model-specific and can change between model generations. Anthropic's official token-count endpoint explicitly reports estimates and excludes certain hosted tools/remote file URL forms; count using the exact target model. Gemini and OpenAI also expose provider-specific token accounting, not a universal cross-provider tokenizer.
+- Context budget must include system/developer instructions, chat history, selected project/source blocks, tool schemas, provider-injected wrappers, image/audio/video/PDF expansion, reserved output and safety margin. A character heuristic is not a token guarantee.
+- Store both estimated and provider-reported usage with provenance. Do not sum or compare provider token counts without recording the provider's semantics (input/output/cached/reasoning tokens).
+- Multimodal capability is a typed matrix: input modality, accepted MIME/container, size/duration/page/frame limits, resolution/sample rate, real-time vs batch, tool interaction, output modality, tokenizer/budget method and exact model/API revision.
+- Media source refs must carry scope, hash, MIME sniff result, dimensions/duration/pages/frame sampling and retention. No external provider transfer of private files/audio/video under current owner policy.
+
+### 11.3 Security and privacy controls mapped to the interaction path
+
+| Threat family | External guidance | Required aLandi control |
+|---|---|---|
+| Prompt injection / untrusted retrieval | OWASP LLM01; MCP trust boundaries | Treat prompt, retrieved pages, files and tool output as data; policy and authorization live outside model text |
+| Sensitive information disclosure | OWASP LLM02; NIST AI RMF | Scope before retrieval and routing; private-memory first-party barrier; no sensitive telemetry |
+| Supply chain / poisoned models and data | OWASP LLM03/04; model cards and signed artifacts | Pin code, SDK, model digest, quantization, tokenizer, template and dataset license; verify artifact hash |
+| Unsafe output / tool injection | OWASP output handling; API security | Validate structured outputs, HTML/code, paths, SQL/URLs and tool args; never execute raw model output |
+| Excessive agency | OWASP LLM06; MCP approval semantics | Model proposal ≠ permission; server-side authorization + action-bound approval + sandbox |
+| Prompt/system instruction leakage | OWASP prompt disclosure | Never serialize hidden policy into UI, events, telemetry or export |
+| Vector/retrieval weaknesses | OWASP vector/embedding | Tenant/project/chat ACL before retrieval; stable source lineage; stale hash invalidation; embedding model/version tracking |
+| Unbounded consumption | OWASP LLM10 / API4 | Body/token/output/time/concurrency/rate/cost budgets; cancellation; bounded retries; per-provider quota |
+| BOLA/BOPLA / function authorization | OWASP API1/3/5 | Authorize every chat/run/source/attachment by owner and scope; reject client-supplied cross-scope IDs |
+| SSRF / unsafe upstream consumption | OWASP API7/10 | Fixed provider base URL allowlist, DNS/IP revalidation, scheme/port/redirect policy, egress controls; never accept arbitrary server-side URL from model/tool |
+| OAuth confused deputy/token theft | RFC 9700, RFC 8707, RFC 9207, MCP security guide | PKCE where applicable; validate issuer, audience and resource; no token passthrough; separate upstream OAuth tokens |
+| Browser credential theft | OWASP HTML5 Security | localStorage is readable by same-origin JS; do not claim vault security; minimize BYOK lifetime and plan Gateway/OS credential store |
+| Trace/log leakage | OTel GenAI conventions + OWASP | allowlist attributes; redact by construction; no prompt/completion/files/memory/raw tool args/headers/keys/hidden reasoning |
+
+### 11.4 Model quality and reliability evaluation
+
+A model leaderboard is not a runtime acceptance test. Build an operational evaluation record for exact provider + model ID/revision + API family + adapter version + prompt/context schema + task slice + runtime hardware. Include:
+- RU and EN first; Thai only after reviewed native-language gold data exists.
+- direct factual answer, long context, source grounding/citation correctness, JSON schema adherence, tool-call selection/arguments, prompt injection, privacy scope, refusal, multimodal extraction, cancellation and recovery.
+- ground-truth task success and error taxonomy; separate capability, safety, reliability, latency and cost rather than one blended score.
+- TTFT, total latency, input/output/cached tokens as reported, throughput, retries, cancellation latency, peak RAM/VRAM, cold/warm load and rate-limit behavior (p50/p95, sample count and workload profile).
+- multiple trials for nondeterministic outputs; record judge rubric/version and human adjudication for high-impact or ambiguous outcomes. A judge model is not ground truth.
+- offline fixture tests must be separable from live-provider tests. Live tests use synthetic, non-private prompts and explicit owner authorization; no secret is pasted into chat.
+- pin datasets/prompts/eval harness versions and preserve only approved, redacted artifacts. No raw production chat automatically becomes an eval dataset.
+
+**Shortlist:** Inspect AI for reproducible local evaluations and security tasks; Promptfoo for prompt/agent evaluation and red-team cases with telemetry/egress disabled and network-denied validation; DeepEval for metric comparison only. Run a small benchmark against the existing test harness before adopting one. Do not install multiple evaluation frameworks in production.
+
+### 11.5 What not to copy from the ecosystem
+
+- Do not copy automatic cross-provider fallbacks, global routing pools, dynamic model aliasing or budget-driven provider hops as defaults. They violate explicit route consent unless every hop is separately authorized.
+- Do not adopt a general agent framework merely to obtain tool calls, chat streaming or event names. Existing FastAPI + SQLite journal + Direct Chat are already the system of record.
+- Do not use provider-hosted browser/search/code tools with private prompts/files by default; each server-side tool may be a separate data recipient.
+- Do not treat MCP, AG-UI or A2A as security boundaries. Protocol schemas do not replace aLandi's policy, approval, isolation or audit.
+- Do not store raw prompts, completions, tool inputs, retrieved document text, API keys or bearer tokens in OTel spans or journal metadata, even if an upstream convention defines optional content attributes.
+- Do not add a hosted observability/eval dashboard that transmits private traces without a separate owner decision.
+- Do not download or enable new model weights merely because an adapter supports the protocol. Model license, acceptable use, runtime artifact, target hardware and evaluation are separate gates.
+
+### 11.6 Research limits / follow-up evidence
+
+- Provider docs describe API-level support, not the user's account entitlement, regional availability, quota or live quality. Exact account-level verification remains BLOCKED until owner-authorized synthetic smoke tests and credentials are available.
+- Provider catalog entries can be stale; model aliases may move; hosted providers may change terms and retention. Recheck at provider-selection and before each live acceptance.
+- OpenAPI generators and schemas can disagree on advanced JSON Schema features; use fixture-first selection and independent validation.
+- OTel GenAI conventions and the Idempotency-Key Internet-Draft may change; pin reviewed snapshots and revisit before dependency upgrades.
+- No source review authorizes private-data transfer, deployment, infrastructure, credentials, billing, Pages settings or owner-host changes.
 
