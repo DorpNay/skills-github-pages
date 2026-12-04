@@ -17,7 +17,7 @@ function outputText(value) {
 }
 
 function createOutputCollector() {
-  const chunks = [];
+  let body = '';
   let length = 0;
   let truncated = false;
   return {
@@ -30,7 +30,7 @@ function createOutputCollector() {
         return;
       }
       const chunk = text.slice(0, remaining);
-      chunks.push(chunk);
+      body += chunk;
       length += chunk.length;
       if (chunk.length < text.length) truncated = true;
     },
@@ -39,7 +39,6 @@ function createOutputCollector() {
       this.append(value);
     },
     text() {
-      const body = chunks.join('');
       return truncated ? body + OUTPUT_TRUNCATION_NOTICE : body;
     }
   };
