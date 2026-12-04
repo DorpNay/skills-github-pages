@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from graphify_ui_surface import enrich_graph
+from graphify_ui_surface import enrich_graph, validate_ui_surface_graph
 
 
 class GraphifyUiSurfaceTests(unittest.TestCase):
@@ -158,6 +158,62 @@ class GraphifyUiSurfaceTests(unittest.TestCase):
             self.assertTrue(inferred)
             self.assertTrue(all(edge["confidence_score"] == 0.25 for edge in inferred))
 
+
+    def test_validation_reports_ui_extension_and_appends_architecture_note(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            graph_path = root / "graph.json"
+            report_path = root / "GRAPH_REPORT.md"
+            graph_path.write_text(json.dumps({
+                "nodes": [
+                    {
+                        "id": "source_index",
+                        "label": "index.md",
+                        "source_file": "index.md",
+                        "source_location": "L1",
+                    },
+                    {
+                        "id": "ui_selector",
+                        "label": "#chatPane",
+                        "_origin": "ui-surface",
+                        "community_name": "UI Surface",
+                        "source_file": "index.md",
+                        "source_location": "L12",
+                    },
+                ],
+                "links": [
+                    {"source": "source_index", "target": "ui_selector", "relation": "contains"}
+                ],
+            }), encoding="utf-8")
+            report_path.write_text("# Graphify report\\n", encoding="utf-8")
+
+            result = validate_ui_surface_graph(graph_path, report_path)
+
+            self.assertEqual(result["ui_surface_nodes"], 1)
+            self.assertEqual(result["total_graph_nodes"], 2)
+            self.assertEqual(result["total_graph_edges"], 1)
+            self.assertEqual(result["dangling_edges"], 0)
+            self.assertIn("No lossy re-cluster was run", report_path.read_text(encoding="utf-8"))
+
+    def test_validation_rejects_dangling_ui_extension_edges(self):
+        with tempfile.TemporaryDirectory() as temp:
+            graph_path = Path(temp) / "graph.json"
+            graph_path.write_text(json.dumps({
+                "nodes": [{
+                    "id": "ui_selector",
+                    "label": "#chatPane",
+                    "_origin": "ui-surface",
+                    "community_name": "UI Surface",
+                    "source_file": "index.md",
+                    "source_location": "L12",
+                }],
+                "links": [
+                    {"source": "ui_selector", "target": "missing-node", "relation": "may_style"}
+                ],
+            }), encoding="utf-8")
+
+            with self.assertRaisesRegex(SystemExit, "dangling graph edge"):
+                validate_ui_surface_graph(graph_path)
 
 if __name__ == "__main__":
     unittest.main()
