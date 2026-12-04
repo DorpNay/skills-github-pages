@@ -90,7 +90,7 @@ Qwen3-TTS 0.6B Base включён в runtime/speech артефакт тольк
 
 ## Candidate inventory checkpoint — 2026-12-04
 
-`models/offline-core-mini.manifest.json` records a 13-component candidate inventory for the provisional Ubuntu 24.04 x86_64 CPU-first profile. The known source payload is 5,145,172,768 bytes (about 5.15 GB), excluding the unbuilt whisper-cli binary, FFmpeg/ffprobe, the Tesseract runtime and archive/installer overhead. The reference profile carries 8 GB RAM and 30 GB recommended free disk, but no target-host resource measurement has been performed.
+`models/offline-core-mini.manifest.json` records a 13-component candidate inventory for the provisional Ubuntu 24.04 x86_64 CPU-first profile. The known source payload is 5,145,162,768 bytes (about 5.15 GB), excluding the unbuilt whisper-cli binary, FFmpeg/ffprobe, the Tesseract runtime and archive/installer overhead. The reference profile carries 8 GB RAM and 30 GB recommended free disk, but no target-host resource measurement has been performed.
 
 The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not an accepted product model. The inventory also tracks the 0.6B embedding model, Whisper large-v3-turbo Q5_0, Piper 1.8.0 plus RU/EN voices, Silero VAD, Tesseract fast RU/EN/TH data, the Python 3.12 runtime cache and optional OpenShell. Missing SHA-256 values and unbuilt/unacquired runtime binaries are explicitly blocked.
 

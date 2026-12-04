@@ -19,7 +19,7 @@
     "resource_measurement": "No target host has been benchmarked; RAM peak, VRAM, latency and concurrent-model behavior remain unknown."
   },
   "size_budget": {
-    "known_candidate_payload_bytes": 5145172768,
+    "known_candidate_payload_bytes": 5145162768,
     "known_component_count": 13,
     "estimated_archive_bytes": null,
     "unmeasured_or_unacquired": [
