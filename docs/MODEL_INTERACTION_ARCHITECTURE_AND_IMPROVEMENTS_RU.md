@@ -501,13 +501,14 @@ For every changed behavior:
 
 ### 10.5 First coding task
 
-Start with **MIR-01 verification closure**, not a fresh rewrite. Once the failed Security/Integrity sentinels and Chromium gate are green, execute MIR-02 as the next cross-cutting contract slice; do not skip to adapters or install an orchestrator:
-- Inspect the complete current route-attempt loop in `index.md`, including how the grant is consumed and how retries advance candidates.
-- Inspect `tests/e2e/alandi-provider.spec.mjs`, `scripts/quality-agents.mjs` and the exact failed Security/Integrity jobs on the current head.
-- Reproduce each failed assertion; fix the underlying implementation/test contract, not the sentinel by weakening or deleting it.
-- Add explicit tests for grant replay, request mutation, endpoint/model mutation, expiry, missing WebCrypto, attachment false negatives, and repeated/overlapping send.
-- Run focused provider E2E and all required Quality Sentinels including real Chromium.
-- Then execute MIR-02: inspect all gateway/app.py request/response surfaces and frontend consumers; add Pydantic models without changing wire semantics; generate and validate OpenAPI locally while keeping docs routes disabled; select a pinned TypeScript generator via fixture; add schema drift + Python/TS contract tests; do not call live providers.
+Follow the current checkpoint, not the historical failure narrative. The latest relevant run inspected for this handoff (`47413650629` on UI SHA `9cc6d86ab1df16e9a7208840fadb14ba7b6d7548`) has Security and Integrity SUCCESS, but the Real Chromium job was CANCELLED; therefore MIR-01/P0.20 browser verification remains open.
+
+1. Re-read current `NOW.md`, current `main`, and the exact P0.20/MIR-01 acceptance before acting.
+2. Inspect the cancelled Chromium job and its workflow conditions/logs. Complete the required browser run through the existing approved workflow path; do not change workflow triggers/settings or treat a cancelled job as a pass.
+3. Re-read the current same-provider model-change and cross-provider deny/approve regression in `tests/e2e/alandi-provider.spec.mjs`, plus the route implementation in `index.md`.
+4. Run focused regression for one-use grant, body/destination/model/endpoint/scope mutation, expiry, missing WebCrypto, private memory/file/media scope, No/Cancel draft restoration and overlapping sends. Add tests only for uncovered behavior; do not recreate settled coverage or weaken sentinels.
+5. Once P0.20 and the applicable MIR-01 browser acceptance pass on one exact SHA, update the existing acceptance and NOW. Do not label Security/Integrity success alone as MIR-01 VERIFIED.
+6. Continue with MIR-02: inventory actual `gateway/app.py` routes and frontend consumers; add Pydantic models without wire changes; export/validate private OpenAPI; select one pinned TypeScript generator using the fixture; add Python/TS shared contract and schema-drift tests. No live provider calls or private-data transfer are needed.
 
 
 ## 11. External-source coverage and engineering synthesis
