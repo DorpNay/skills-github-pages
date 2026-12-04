@@ -1,5 +1,7 @@
 name: aLandi Server Release Pack
 
+# Builds and verifies a source-only artifact; this workflow never deploys to a host or Pages.
+
 on:
   workflow_dispatch:
   push:
