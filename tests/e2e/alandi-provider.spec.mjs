@@ -761,6 +761,12 @@ for (const language of ['ru', 'en']) {
     await chooseSearchMode(page, 'offline');
 
     const originalChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatSection [data-action="new-chat"]').click();
+    const otherChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    expect(otherChatId).toBeTruthy();
+    expect(otherChatId).not.toBe(originalChatId);
+
     await page.evaluate((chatId) => {
       const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
       const original = chats.find(chat => chat.id === chatId);
@@ -774,12 +780,6 @@ for (const language of ['ru', 'en']) {
         lastEventSeq: 0
       }));
     }, originalChatId);
-
-    await page.locator('#appSidebarToggle').click();
-    await page.locator('#chatSection [data-action="new-chat"]').click();
-    const otherChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
-    expect(otherChatId).toBeTruthy();
-    expect(otherChatId).not.toBe(originalChatId);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(350);
