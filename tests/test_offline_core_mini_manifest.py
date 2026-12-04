@@ -76,3 +76,27 @@ def test_component_feature_references_must_be_declared():
     changed = copy.deepcopy(manifest)
     changed["components"][0]["required_for_features"].append("unknown_feature")
     assert any("required_for_features references an unknown feature" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_artifact_manifest_file_hash_is_bound_to_candidate_inventory():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(artifacts)
+    package = next(item for item in changed["packages"] if item["id"] == "piper_runtime_linux_x86_64_v180")
+    package["files"][0]["sha256"] = "0" * 64
+    assert any("file SHA-256 differs from artifacts.manifest.json" in item for item in validate_manifest(manifest, runtime_lock, changed))
+
+
+def test_embedding_candidate_is_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "qwen3_embedding_06b_q8_0")
+    candidate["model_digest_prefix"] = "000000000000"
+    assert any("Qwen3 embedding tag/digest differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_tesseract_language_data_git_blobs_are_bound_to_artifact_manifest():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "tesseract_fast_ru_en_th")
+    candidate["git_blob_sha1s"][0] = "0" * 40
+    assert any("Git blob SHA-1 values differ" in item for item in validate_manifest(changed, runtime_lock, artifacts))

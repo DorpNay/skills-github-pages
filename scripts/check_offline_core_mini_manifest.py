@@ -135,8 +135,8 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     elif helper_artifact.get("artifact_sha256") != chat.get("provenance", {}).get("archive_sha256"):
         errors.append("Qwen3.5-2B staged archive SHA-256 differs from runtime-stack.lock.json")
 
-    artifacts_by_id = {item.get("id") for item in artifacts_manifest.get("packages", [])}
-    for component_id in (
+    artifacts_by_id = {item.get("id"): item for item in artifacts_manifest.get("packages", [])}
+    package_component_ids = (
         "ollama_runtime_linux_amd64_v04016",
         "whisper_large_v3_turbo_q5_0",
         "piper_runtime_linux_x86_64_v180",
@@ -144,10 +144,70 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         "piper_en_joe_medium",
         "silero_vad_16k_op15",
         "tesseract_fast_ru_en_th",
-    ):
-        if component_id not in by_id or component_id not in artifacts_by_id:
+    )
+    for component_id in package_component_ids:
+        component = by_id.get(component_id, {})
+        package = artifacts_by_id.get(component_id)
+        if not package:
             errors.append(f"{component_id}: artifact-manifest provenance reference is missing")
+            continue
+        if component.get("source", {}).get("revision") != package.get("revision"):
+            errors.append(f"{component_id}: source revision differs from artifacts.manifest.json")
+        if component.get("license") != package.get("license"):
+            errors.append(f"{component_id}: license differs from artifacts.manifest.json")
+        files = package.get("files", [])
+        if component_id == "tesseract_fast_ru_en_th":
+            if sum(item.get("size_bytes", 0) for item in files) != component.get("size_bytes"):
+                errors.append("tesseract_fast_ru_en_th: total language-data size differs from artifacts.manifest.json")
+            blobs = sorted(item.get("git_blob_sha1") for item in files)
+            if blobs != sorted(component.get("git_blob_sha1s", [])):
+                errors.append("tesseract_fast_ru_en_th: Git blob SHA-1 values differ from artifacts.manifest.json")
+        elif component_id == "silero_vad_16k_op15":
+            source_file = files[0] if len(files) == 1 else {}
+            if component.get("size_bytes") != source_file.get("size_bytes") or component.get("git_blob_sha1") != source_file.get("git_blob_sha1"):
+                errors.append("silero_vad_16k_op15: size/Git blob SHA-1 differs from artifacts.manifest.json")
+        else:
+            source_file = files[0] if len(files) == 1 else {}
+            if component.get("size_bytes") != source_file.get("size_bytes"):
+                errors.append(f"{component_id}: file size differs from artifacts.manifest.json")
+            if component.get("sha256") != source_file.get("sha256"):
+                errors.append(f"{component_id}: file SHA-256 differs from artifacts.manifest.json")
 
+    # Bind the embedding, Python cache and OpenShell artifacts to the runtime lock.
+    embedding_lock = runtime_lock.get("runtimes", {}).get("ollama", {}).get("model_tags", {}).get("rag_embedding", {})
+    embedding = by_id.get("qwen3_embedding_06b_q8_0", {})
+    if embedding.get("version") != embedding_lock.get("tag") or embedding.get("model_digest_prefix") != embedding_lock.get("digest_prefix"):
+        errors.append("Qwen3 embedding tag/digest differs from runtime-stack.lock.json")
+    embedding_artifact = next((item for item in registry_artifacts if item.get("id") == embedding.get("provenance", {}).get("artifact_id")), None)
+    if not embedding_artifact or embedding_artifact.get("artifact_sha256") != embedding.get("provenance", {}).get("archive_sha256"):
+        errors.append("Qwen3 embedding staged archive SHA-256 differs from runtime-stack.lock.json")
+
+    python_lock = runtime_lock.get("acquisition", {}).get("python_runtime_cache", {})
+    python_component = by_id.get("python_runtime_cache_py312", {})
+    python_artifact = next((item for item in python_lock.get("artifacts", []) if item.get("id") == python_component.get("provenance", {}).get("artifact_id")), None)
+    if not python_artifact or python_artifact.get("artifact_sha256") != python_component.get("archive_sha256"):
+        errors.append("Python runtime cache archive SHA-256 differs from runtime-stack.lock.json")
+    elif python_artifact.get("size_bytes") != python_component.get("size_bytes"):
+        errors.append("Python runtime cache size differs from runtime-stack.lock.json")
+    if python_lock.get("workflow_run") != python_component.get("provenance", {}).get("artifact_run_id") or python_lock.get("uv_version") != python_component.get("source", {}).get("revision"):
+        errors.append("Python runtime cache run/uv version differs from runtime-stack.lock.json")
+
+    openshell_lock = runtime_lock.get("acquisition", {}).get("openshell_runtime", {})
+    if openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("archive_sha256") != openshell.get("archive_sha256"):
+        errors.append("OpenShell artifact id/SHA-256 differs from runtime-stack.lock.json")
+    if openshell_lock.get("tag_commit") != openshell.get("source", {}).get("revision"):
+        errors.append("OpenShell source commit differs from runtime-stack.lock.json")
+
+    ollama_lock = runtime_lock.get("runtimes", {}).get("ollama", {})
+    ollama_component = by_id.get("ollama_runtime_linux_amd64_v04016", {})
+    if ollama_component.get("version") != ollama_lock.get("version") or ollama_component.get("sha256") != ollama_lock.get("linux_amd64_archive_sha256"):
+        errors.append("Ollama runtime version/SHA-256 differs from runtime-stack.lock.json")
+    piper_lock = runtime_lock.get("runtimes", {}).get("piper", {})
+    piper_component = by_id.get("piper_runtime_linux_x86_64_v180", {})
+    if piper_component.get("version") != piper_lock.get("version") or piper_component.get("sha256") != piper_lock.get("linux_x86_64_wheel_sha256"):
+        errors.append("Piper runtime version/SHA-256 differs from runtime-stack.lock.json")
+
+    for component_id in (
     whisper_lock = runtime_lock.get("runtimes", {}).get("whisper_cpp", {})
     whisper_runtime = by_id.get("whisper_cpp_runtime_1_9_5", {})
     if whisper_runtime.get("version") != whisper_lock.get("version") or whisper_runtime.get("source", {}).get("revision") != whisper_lock.get("commit"):

@@ -540,7 +540,8 @@
       "provenance": {
         "artifact_id": 14705647626,
         "archive_bytes": 26725581,
-        "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a"
+        "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a",
+        "expires_on": "2026-12-21T11:39:56Z"
       },
       "dependencies": [
         "uv.lock",
@@ -580,7 +581,8 @@
         "artifact_id": 15730610292,
         "artifact_run_id": 47120279695,
         "archive_bytes": 242778222,
-        "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0"
+        "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
+        "expires_on": "2026-12-17T13:52:33Z"
       },
       "blocking_reason": "Staged candidate only. Kernel, namespaces, cgroups v2, KVM and escape acceptance are not verified on the owner host.",
       "dependencies": [
