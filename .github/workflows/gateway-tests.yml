@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "gateway/**"
+      - "skills/coder/**"
       - "models/offline-core-mini.manifest.json"
       - "models/runtime-stack.lock.json"
       - "models/artifacts.manifest.json"
