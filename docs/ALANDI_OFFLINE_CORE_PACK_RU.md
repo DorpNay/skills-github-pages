@@ -86,3 +86,12 @@ aLandi может подготовить DOC/DOCX/ODT/RTF, XLS/XLSX/ODS и PPT/P
 ## Личный голос и клонирование
 
 Qwen3-TTS 0.6B Base включён в runtime/speech артефакт только как кандидат оценки. Для клонирования использовать исключительно собственную запись владельца или запись человека с явным согласием. Voice samples, transcripts и профили не загружаются в GitHub Actions, Pages или внешние провайдеры. Модель пока не подключена к чату/голосовому UI. Русский присутствует в официальном списке; тайский — нет. Перед активацией нужно измерить реальное качество RU/EN/TH, RAM/VRAM, first-audio latency, RTF, отмену/остановку и offline поведение на целевом сервере. LFM3-Omni — отдельный кандидат разговорного speech runtime, не замена voice-clone модели.
+
+
+## Candidate inventory checkpoint — 2026-12-04
+
+`models/offline-core-mini.manifest.json` records a 13-component candidate inventory for the provisional Ubuntu 24.04 x86_64 CPU-first profile. The known source payload is 5,145,172,768 bytes (about 5.15 GB), excluding the unbuilt whisper-cli binary, FFmpeg/ffprobe, the Tesseract runtime and archive/installer overhead. The reference profile carries 8 GB RAM and 30 GB recommended free disk, but no target-host resource measurement has been performed.
+
+The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not an accepted product model. The inventory also tracks the 0.6B embedding model, Whisper large-v3-turbo Q5_0, Piper 1.8.0 plus RU/EN voices, Silero VAD, Tesseract fast RU/EN/TH data, the Python 3.12 runtime cache and optional OpenShell. Missing SHA-256 values and unbuilt/unacquired runtime binaries are explicitly blocked.
+
+**This is not an Offline Core release or installer.** No model was downloaded or installed in this checkpoint. The mini-edition still needs target-host evaluation, license/notice closure, a single archive, network-denied first-run, reversible install/removal and rollback tests.

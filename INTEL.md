@@ -2874,3 +2874,12 @@ This is an internal source/provenance record only. No third-party model, voice, 
 3. Use a minimal FTS5/SQLite first-stage knowledge index; add embeddings/reranking only after a measurable multilingual retrieval evaluation. Do not add a second database/service for the mini edition.
 4. The mini edition is **not yet implemented or accepted**: no language pack archive, Settings lifecycle, OPFS/IndexedDB persistence, user-selected external folder reattachment, network-denied startup, RU/EN/TH retrieval/audio golden set or migration test is claimed. Keep P5.16 PARTIAL until these exact acceptance gates pass.
 
+
+
+## 2026-12-04 — Offline Core mini chat-model candidate recheck
+
+- Primary source: [Qwen3.5-2B model card](https://huggingface.co/Qwen/Qwen3.5-2B). The model is Apache-2.0. The model card explicitly frames the 2B scale for prototyping, task-specific fine-tuning and research/development; this is not evidence of production-grade local coding or agent quality.
+- Runtime distribution source: [Ollama qwen3.5:2b-q4_K_M](https://ollama.com/library/qwen3.5:2b-q4_K_M) lists a 1.9 GB Q4_K_M variant, registry digest prefix `1e2d21a4f03a` and Apache-2.0 licensing.
+- Existing staged provenance: Ollama acquisition run #44900155025, artifact #14705687482, archive size 1,945,791,476 bytes, SHA-256 `2ad17fdc30cc372159f369cf3bc63f5ec39a7649492b56cc27ac45bb45b14637`. No new download was started.
+- Verdict: **CANDIDATE, NOT APPROVED** for the Ubuntu 24.04 x86_64 CPU-first reference profile. It is the smallest currently staged chat-model candidate in the locked Ollama path, but RU/EN/TH quality, coding/tool-use, latency, RAM and thermal acceptance on the owner host remain unverified. Keep the owner-supplied 4B primary model separate.
+- The component inventory is recorded in `models/offline-core-mini.manifest.json`. It deliberately remains non-shippable: whisper-cli/FFmpeg and Tesseract runtime closure are missing; VAD/Tesseract SHA-256 values are not committed; Piper distribution review and OpenShell host acceptance remain open; no single archive or reversible mini-edition installer exists.

@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Validate the candidate-only Offline Core mini-edition inventory."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST_PATH = ROOT / "models" / "offline-core-mini.manifest.json"
+RUNTIME_LOCK_PATH = ROOT / "models" / "runtime-stack.lock.json"
+ARTIFACTS_PATH = ROOT / "models" / "artifacts.manifest.json"
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], artifacts_manifest: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if manifest.get("schema_version") != 1:
+        errors.append("schema_version must be 1")
+    if manifest.get("manifest_id") != "alandi-offline-core-mini-candidate":
+        errors.append("manifest_id is not the Offline Core mini candidate")
+    if manifest.get("status") != "CANDIDATE_NOT_SHIPPABLE":
+        errors.append("candidate manifest must remain CANDIDATE_NOT_SHIPPABLE")
+    for key in ("is_complete_offline_core", "is_full_alandi_installer", "single_archive_ready"):
+        if manifest.get(key) is not False:
+            errors.append(f"{key} must remain false until acceptance is complete")
+    profile = manifest.get("target_profile") or {}
+    locked_profile = runtime_lock.get("target_profile", {})
+    if profile.get("status") != "PROVISIONAL_NOT_VERIFIED":
+        errors.append("target profile must remain provisional until owner-host verification")
+    if profile.get("architecture") != locked_profile.get("architecture"):
+        errors.append("target architecture differs from runtime-stack.lock.json")
+    if profile.get("ram_gb_reference") != locked_profile.get("ram_gb"):
+        errors.append("reference RAM differs from runtime-stack.lock.json")
+    if profile.get("disk_free_recommended_gb") != locked_profile.get("disk_free_recommended_gb"):
+        errors.append("recommended disk differs from runtime-stack.lock.json")
+    if manifest.get("install_layout", {}).get("status") != "NOT_IMPLEMENTED":
+        errors.append("mini-edition install/rollback layout must not be marked implemented")
+    if not manifest.get("non_shippable_reasons"):
+        errors.append("non_shippable_reasons must explain every open gate")
+    if not manifest.get("owner_gates"):
+        errors.append("owner_gates must remain explicit")
+
+    components = manifest.get("components")
+    if not isinstance(components, list) or not components:
+        return errors + ["components must be a non-empty list"]
+    ids = [item.get("id") for item in components if isinstance(item, dict)]
+    if len(ids) != len(components) or len(set(ids)) != len(ids):
+        errors.append("component ids must be present and unique")
+
+    known_bytes = 0
+    for component in components:
+        component_id = component.get("id", "<missing>")
+        size_bytes = component.get("size_bytes")
+        if size_bytes is not None:
+            if not isinstance(size_bytes, int) or size_bytes < 0:
+                errors.append(f"{component_id}: size_bytes must be a non-negative integer or null")
+            else:
+                known_bytes += size_bytes
+        if not component.get("role") or not component.get("version"):
+            errors.append(f"{component_id}: role and version are required")
+        if not component.get("license"):
+            errors.append(f"{component_id}: license/provenance status is required")
+        if not component.get("source", {}).get("url"):
+            errors.append(f"{component_id}: source URL is required")
+        if not isinstance(component.get("required_for_features"), list):
+            errors.append(f"{component_id}: required_for_features must be a list")
+        state = component.get("state")
+        if state in {"READY", "INSTALLED", "SHIPPABLE"}:
+            errors.append(f"{component_id}: candidate inventory cannot mark a component ready or installed")
+        if state == "DOWNLOADED_VERIFIED_NOT_INSTALLED" and not (
+            component.get("sha256") or component.get("archive_sha256")
+            or component.get("provenance", {}).get("archive_sha256")
+        ):
+            errors.append(f"{component_id}: downloaded component requires a committed SHA-256")
+        if state == "BLOCKED_SHA256_MISSING" and not component.get("blocking_reason"):
+            errors.append(f"{component_id}: missing-SHA blocker must be documented")
+        resource = component.get("resource_estimate", {})
+        if resource.get("status") != "NOT_MEASURED_ON_TARGET_HOST":
+            errors.append(f"{component_id}: resource estimate must remain explicitly unmeasured")
+        rollback = component.get("removal_rollback", {})
+        if rollback.get("status") != "NOT_IMPLEMENTED" or not rollback.get("rollback"):
+            errors.append(f"{component_id}: rollback must remain explicit and not falsely implemented")
+
+    budget = manifest.get("size_budget", {})
+    if budget.get("known_candidate_payload_bytes") != known_bytes:
+        errors.append(
+            "known_candidate_payload_bytes mismatch: "
+            f"manifest={budget.get('known_candidate_payload_bytes')} computed={known_bytes}"
+        )
+    if budget.get("known_component_count") != len(components):
+        errors.append("known_component_count mismatch")
+    if budget.get("estimated_archive_bytes") is not None:
+        errors.append("estimated_archive_bytes must remain null until single-archive build exists")
+    if any(item.get("status") == "READY" for item in manifest.get("feature_matrix", [])):
+        errors.append("feature matrix cannot mark any feature READY before target-host acceptance")
+
+    by_id = {item.get("id"): item for item in components}
+    helper = runtime_lock.get("runtimes", {}).get("ollama", {}).get("model_tags", {}).get("helper", {})
+    chat = by_id.get("qwen35_2b_q4_k_m", {})
+    if chat.get("version") != helper.get("tag"):
+        errors.append("Qwen3.5-2B candidate tag differs from runtime-stack.lock.json")
+    if chat.get("model_digest_prefix") != helper.get("digest_prefix"):
+        errors.append("Qwen3.5-2B candidate digest differs from runtime-stack.lock.json")
+    if chat.get("size_bytes") != helper.get("size_estimate_bytes"):
+        errors.append("Qwen3.5-2B candidate size differs from runtime-stack.lock.json")
+    registry_artifacts = runtime_lock.get("acquisition", {}).get("ollama_registry", {}).get("artifacts", [])
+    helper_artifact = next((item for item in registry_artifacts if item.get("id") == chat.get("provenance", {}).get("artifact_id")), None)
+    if not helper_artifact:
+        errors.append("Qwen3.5-2B staged artifact id is absent from runtime-stack.lock.json")
+    elif helper_artifact.get("artifact_sha256") != chat.get("provenance", {}).get("archive_sha256"):
+        errors.append("Qwen3.5-2B staged archive SHA-256 differs from runtime-stack.lock.json")
+
+    artifacts_by_id = {item.get("id") for item in artifacts_manifest.get("packages", [])}
+    for component_id in (
+        "ollama_runtime_linux_amd64_v04016",
+        "whisper_large_v3_turbo_q5_0",
+        "piper_runtime_linux_x86_64_v180",
+        "piper_ru_dmitri_medium",
+        "piper_en_joe_medium",
+        "silero_vad_16k_op15",
+        "tesseract_fast_ru_en_th",
+    ):
+        if component_id not in by_id or component_id not in artifacts_by_id:
+            errors.append(f"{component_id}: artifact-manifest provenance reference is missing")
+
+    whisper_lock = runtime_lock.get("runtimes", {}).get("whisper_cpp", {})
+    whisper_runtime = by_id.get("whisper_cpp_runtime_1_9_5", {})
+    if whisper_runtime.get("version") != whisper_lock.get("version") or whisper_runtime.get("source", {}).get("revision") != whisper_lock.get("commit"):
+        errors.append("whisper.cpp runtime version/commit differs from runtime-stack.lock.json")
+    tesseract_lock = runtime_lock.get("runtimes", {}).get("tesseract", {})
+    tesseract_runtime = by_id.get("tesseract_5_5_4_runtime", {})
+    if tesseract_runtime.get("version") != tesseract_lock.get("version") or tesseract_runtime.get("source", {}).get("revision") != tesseract_lock.get("commit"):
+        errors.append("Tesseract runtime version/commit differs from runtime-stack.lock.json")
+    return errors
+
+
+def main() -> int:
+    manifest = load_json(MANIFEST_PATH)
+    runtime_lock = load_json(RUNTIME_LOCK_PATH)
+    artifacts_manifest = load_json(ARTIFACTS_PATH)
+    errors = validate_manifest(manifest, runtime_lock, artifacts_manifest)
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}")
+        return 1
+    print(
+        "Offline Core mini candidate inventory valid: "
+        f"{len(manifest['components'])} components, "
+        f"{manifest['size_budget']['known_candidate_payload_bytes']:,} known payload bytes; "
+        "NOT SHIPPABLE."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

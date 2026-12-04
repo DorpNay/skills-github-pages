@@ -4,6 +4,12 @@ on:
   push:
     paths:
       - "gateway/**"
+      - "models/offline-core-mini.manifest.json"
+      - "models/runtime-stack.lock.json"
+      - "models/artifacts.manifest.json"
+      - "scripts/check_offline_core_mini_manifest.py"
+      - "tests/test_offline_core_mini_manifest.py"
+      - "INTEL.md"
       - "gateway/requirements*.txt"
       - "pyproject.toml"
       - "uv.lock"
@@ -57,6 +63,8 @@ jobs:
           uv sync --locked --all-groups --no-install-project
       - name: Compile Python source
         run: uv run --locked python -m compileall -q gateway
+      - name: Validate Offline Core mini candidate inventory
+        run: uv run --locked python scripts/check_offline_core_mini_manifest.py
       - name: Validate V-016 state fingerprint and INTEL triad
         run: |
           uv run --locked python scripts/manifest_state.py

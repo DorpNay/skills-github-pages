@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+from scripts.check_offline_core_mini_manifest import validate_manifest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_inputs():
+    manifest = json.loads((ROOT / "models/offline-core-mini.manifest.json").read_text(encoding="utf-8"))
+    runtime_lock = json.loads((ROOT / "models/runtime-stack.lock.json").read_text(encoding="utf-8"))
+    artifacts = json.loads((ROOT / "models/artifacts.manifest.json").read_text(encoding="utf-8"))
+    return manifest, runtime_lock, artifacts
+
+
+def test_candidate_inventory_is_valid_but_explicitly_not_shippable():
+    manifest, runtime_lock, artifacts = load_inputs()
+    assert validate_manifest(manifest, runtime_lock, artifacts) == []
+    assert manifest["status"] == "CANDIDATE_NOT_SHIPPABLE"
+    assert manifest["is_complete_offline_core"] is False
+    assert manifest["single_archive_ready"] is False
+
+
+def test_known_payload_budget_matches_component_sizes():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][0]["size_bytes"] += 1
+    assert any("known_candidate_payload_bytes mismatch" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_duplicate_component_ids_are_rejected():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][1]["id"] = changed["components"][0]["id"]
+    assert any("component ids must be present and unique" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_downloaded_component_cannot_drop_its_sha256():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][0]["sha256"] = None
+    changed["components"][0]["archive_sha256"] = None
+    changed["components"][0]["provenance"]["archive_sha256"] = None
+    assert any("downloaded component requires a committed SHA-256" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_candidate_cannot_be_promoted_to_ready_without_owner_acceptance():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    changed["components"][0]["state"] = "READY"
+    changed["status"] = "READY"
+    assert any("candidate manifest must remain CANDIDATE_NOT_SHIPPABLE" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+    assert any("cannot mark a component ready" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_qwen_compact_model_is_bound_to_the_locked_registry_tag_and_archive():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "qwen35_2b_q4_k_m")
+    candidate["model_digest_prefix"] = "000000000000"
+    assert any("candidate digest differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))

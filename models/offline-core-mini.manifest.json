@@ -1,0 +1,655 @@
+{
+  "schema_version": 1,
+  "manifest_id": "alandi-offline-core-mini-candidate",
+  "edition": "aLandi Offline Core Mini",
+  "updated_on": "2026-12-04",
+  "status": "CANDIDATE_NOT_SHIPPABLE",
+  "is_complete_offline_core": false,
+  "is_full_alandi_installer": false,
+  "single_archive_ready": false,
+  "target_profile": {
+    "id": "ubuntu-24.04-x86_64-cpu-reference",
+    "os": "Ubuntu 24.04",
+    "architecture": "x86_64",
+    "cpu_profile": "CPU-first candidate; GPU optional and not specified",
+    "ram_gb_reference": 8,
+    "disk_free_recommended_gb": 30,
+    "status": "PROVISIONAL_NOT_VERIFIED",
+    "source_manifest_ref": "models/runtime-stack.lock.json#/target_profile",
+    "resource_measurement": "No target host has been benchmarked; RAM peak, VRAM, latency and concurrent-model behavior remain unknown."
+  },
+  "size_budget": {
+    "known_candidate_payload_bytes": 5145172768,
+    "known_component_count": 13,
+    "estimated_archive_bytes": null,
+    "unmeasured_or_unacquired": [
+      "whisper-cli binary and its runtime dependencies",
+      "FFmpeg/ffprobe and C++/CMake toolchain",
+      "Tesseract 5.5.4 runtime binary and shared libraries",
+      "single-archive compression and installer overhead"
+    ],
+    "disk_free_recommended_gb": 30,
+    "note": "Known source payload sizes only. This is not a package-size promise and does not imply that the components are already assembled into one archive."
+  },
+  "feature_matrix": [
+    {
+      "feature": "local_chat",
+      "status": "CANDIDATE_ONLY",
+      "components": [
+        "ollama_runtime_linux_amd64_v04016",
+        "qwen35_2b_q4_k_m"
+      ],
+      "acceptance": "RU/EN/TH quality, latency, context and memory evaluation on target host not run"
+    },
+    {
+      "feature": "local_retrieval",
+      "status": "CANDIDATE_ONLY",
+      "components": [
+        "qwen3_embedding_06b_q8_0"
+      ],
+      "acceptance": "RAG quality and memory/latency evaluation not run"
+    },
+    {
+      "feature": "local_research_agent",
+      "status": "NOT_IMPLEMENTED",
+      "components": [
+        "qwen35_2b_q4_k_m",
+        "qwen3_embedding_06b_q8_0"
+      ],
+      "acceptance": "Offline source ingestion, citation and tool-use acceptance not implemented"
+    },
+    {
+      "feature": "voice_input",
+      "status": "BLOCKED_RUNTIME_NOT_BUILT",
+      "components": [
+        "whisper_large_v3_turbo_q5_0",
+        "whisper_cpp_runtime_1_9_5",
+        "silero_vad_16k_op15"
+      ],
+      "acceptance": "whisper-cli/FFmpeg closure not packaged; VAD SHA-256 missing"
+    },
+    {
+      "feature": "voice_output",
+      "status": "CANDIDATE_LICENSE_REVIEW",
+      "components": [
+        "piper_runtime_linux_x86_64_v180",
+        "piper_ru_dmitri_medium",
+        "piper_en_joe_medium"
+      ],
+      "acceptance": "Piper GPL distribution review and target-host execution not accepted"
+    },
+    {
+      "feature": "local_ocr",
+      "status": "BLOCKED_RUNTIME_NOT_ACQUIRED",
+      "components": [
+        "tesseract_5_5_4_runtime",
+        "tesseract_fast_ru_en_th"
+      ],
+      "acceptance": "Tesseract binary absent; language-data SHA-256 values not recorded"
+    },
+    {
+      "feature": "safe_local_coding",
+      "status": "BLOCKED_HOST_COMPATIBILITY",
+      "components": [
+        "openshell_v0_1_11"
+      ],
+      "acceptance": "Kernel, namespaces, cgroups v2, KVM and escape tests not accepted"
+    },
+    {
+      "feature": "offline_shell",
+      "status": "PARTIAL_STATIC_ASSETS_ONLY",
+      "components": [],
+      "acceptance": "No complete network-denied first-run and recovery test"
+    }
+  ],
+  "components": [
+    {
+      "id": "ollama_runtime_linux_amd64_v04016",
+      "role": "local_model_runtime",
+      "version": "0.40.16",
+      "platform": "linux-x86_64",
+      "size_bytes": 1545767640,
+      "sha256": "87bfafb2acbc89b2e6a1be0a9043de6aa75fb450696f86bc426e65fc448f788d",
+      "license": "MIT",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "local_chat",
+        "local_retrieval"
+      ],
+      "source": {
+        "url": "https://github.com/ollama/ollama/releases/tag/v0.40.16",
+        "revision": "d63b702609c4300a2ca07be2bdb0adb9834725e5",
+        "manifest_ref": "models/artifacts.manifest.json#ollama_runtime_linux_amd64_v04016"
+      },
+      "provenance": {
+        "runtime_lock_ref": "models/runtime-stack.lock.json#/runtimes/ollama",
+        "archive_sha256": "87bfafb2acbc89b2e6a1be0a9043de6aa75fb450696f86bc426e65fc448f788d"
+      },
+      "dependencies": [],
+      "resource_estimate": {
+        "disk_bytes": 1545767640,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/ollama",
+        "rollback": "Restore previous offline-core/current pointer; retain prior version until smoke tests pass."
+      }
+    },
+    {
+      "id": "qwen35_2b_q4_k_m",
+      "role": "compact_chat_model_candidate",
+      "version": "qwen3.5:2b-q4_K_M",
+      "platform": "ollama-linux-x86_64",
+      "size_bytes": 1945781358,
+      "sha256": null,
+      "model_digest_prefix": "1e2d21a4f03a",
+      "license": "Apache-2.0",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "local_chat"
+      ],
+      "source": {
+        "url": "https://ollama.com/library/qwen3.5:2b-q4_K_M",
+        "model_card_url": "https://huggingface.co/Qwen/Qwen3.5-2B",
+        "revision": "1e2d21a4f03a"
+      },
+      "provenance": {
+        "artifact_id": 14705687482,
+        "artifact_run_id": 44900155025,
+        "archive_bytes": 1945791476,
+        "archive_sha256": "2ad17fdc30cc372159f369cf3bc63f5ec39a7649492b56cc27ac45bb45b14637",
+        "runtime_lock_ref": "models/runtime-stack.lock.json#/runtimes/ollama/model_tags/helper"
+      },
+      "dependencies": [
+        "ollama_runtime_linux_amd64_v04016"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 1945781358,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/qwen35-2b",
+        "rollback": "Remove only the inactive versioned model reference after restoring the prior release pointer."
+      },
+      "notes": "Compact baseline candidate only. The official model card frames intended use as prototyping, task-specific fine-tuning and research/development; local RU/EN/TH chat, coding and tool-use quality have not been accepted."
+    },
+    {
+      "id": "qwen3_embedding_06b_q8_0",
+      "role": "local_retrieval_embedding_model",
+      "version": "qwen3-embedding:0.6b-q8_0",
+      "platform": "ollama-linux-x86_64",
+      "size_bytes": 639156333,
+      "sha256": null,
+      "model_digest_prefix": "ac6da0dfba84",
+      "license": "Apache-2.0",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "local_retrieval"
+      ],
+      "source": {
+        "url": "https://ollama.com/library/qwen3-embedding",
+        "revision": "ac6da0dfba84",
+        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/ollama/model_tags/rag_embedding"
+      },
+      "provenance": {
+        "artifact_id": 14706026419,
+        "artifact_run_id": 44900155025,
+        "archive_bytes": 639156333,
+        "archive_sha256": "59b6c700fd354fb9044c6163e65910d8f9d471d3b5ed84387e5361a8f703006e"
+      },
+      "dependencies": [
+        "ollama_runtime_linux_amd64_v04016"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 639156333,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/qwen3-embedding",
+        "rollback": "Restore previous release pointer; remove only after index backup and retrieval smoke tests."
+      }
+    },
+    {
+      "id": "whisper_large_v3_turbo_q5_0",
+      "role": "speech_to_text_model",
+      "version": "large-v3-turbo-q5_0",
+      "platform": "linux-x86_64",
+      "size_bytes": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "license": "MIT (whisper.cpp conversion); upstream OpenAI Whisper model terms also apply",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "voice_input"
+      ],
+      "source": {
+        "url": "https://huggingface.co/ggerganov/whisper.cpp",
+        "revision": "98aa99a0a9db05ae2342309f5096248665f7cba3"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#whisper_large_v3_turbo_q5_0"
+      },
+      "dependencies": [
+        "whisper_cpp_runtime_1_9_5",
+        "ffmpeg",
+        "ffprobe"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 574041195,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/whisper-model",
+        "rollback": "Restore prior release pointer and retain previous model cache until voice smoke tests pass."
+      }
+    },
+    {
+      "id": "whisper_cpp_runtime_1_9_5",
+      "role": "speech_to_text_runtime",
+      "version": "1.9.5",
+      "platform": "linux-x86_64",
+      "size_bytes": null,
+      "sha256": null,
+      "license": "MIT",
+      "state": "SOURCE_PINNED_NOT_BUILT",
+      "optional": false,
+      "required_for_features": [
+        "voice_input"
+      ],
+      "source": {
+        "url": "https://github.com/ggml-org/whisper.cpp",
+        "revision": "d1be6fde11ac6e0407606b4e42fe72d34add8037"
+      },
+      "provenance": {
+        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/whisper_cpp"
+      },
+      "dependencies": [
+        "CMake",
+        "C/C++ toolchain",
+        "FFmpeg",
+        "ffprobe"
+      ],
+      "resource_estimate": {
+        "disk_bytes": null,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/whisper-cli",
+        "rollback": "No binary installer exists yet; future activation must use a versioned binary and reversible current pointer."
+      }
+    },
+    {
+      "id": "piper_runtime_linux_x86_64_v180",
+      "role": "text_to_speech_runtime",
+      "version": "1.8.0",
+      "platform": "linux-x86_64-cp39-abi3",
+      "size_bytes": 34131442,
+      "sha256": "25b4d3f31ff70c8fa7151908e00aaa5650cbdf16bca8fcf21299f3941b89a7d3",
+      "license": "GPL-3.0-or-later",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "voice_output"
+      ],
+      "source": {
+        "url": "https://github.com/OHF-Voice/piper1-gpl/releases/tag/v1.8.0",
+        "revision": "639388b6317fc4731e91d53da42aea68fd4166ff"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#piper_runtime_linux_x86_64_v180"
+      },
+      "dependencies": [
+        "python_runtime_cache_py312"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 34131442,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/piper-runtime",
+        "rollback": "Restore previous release pointer and preserve old Python environment until TTS smoke tests pass."
+      }
+    },
+    {
+      "id": "piper_ru_dmitri_medium",
+      "role": "russian_tts_voice",
+      "version": "rhasspy/piper-voices@2f358b6a560e3a913ebf509b2f3344f20b367f94",
+      "size_bytes": 63221984,
+      "sha256": "9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a",
+      "license": "Voice dataset CC0; retrained from hifi_tts_92 base (CC-BY-4.0 attribution chain); Piper engine GPL-3.0-or-later",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "voice_output_ru"
+      ],
+      "source": {
+        "url": "https://huggingface.co/rhasspy/piper-voices",
+        "revision": "2f358b6a560e3a913ebf509b2f3344f20b367f94"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#piper_ru_dmitri_medium"
+      },
+      "dependencies": [
+        "piper_runtime_linux_x86_64_v180"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 63221984,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/piper-ru",
+        "rollback": "Restore prior release pointer and retain previous voice package until TTS smoke tests pass."
+      }
+    },
+    {
+      "id": "piper_en_joe_medium",
+      "role": "english_tts_voice",
+      "version": "rhasspy/piper-voices@2f358b6a560e3a913ebf509b2f3344f20b367f94",
+      "size_bytes": 63221984,
+      "sha256": "abf4b998e34045cbd00eaf050de2de620f81ded6eb8b85a24b022a1c2b3f08d2",
+      "license": "Voice dataset CC0; rdh base CC0; Piper engine GPL-3.0-or-later",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "voice_output_en"
+      ],
+      "source": {
+        "url": "https://huggingface.co/rhasspy/piper-voices",
+        "revision": "2f358b6a560e3a913ebf509b2f3344f20b367f94"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#piper_en_joe_medium"
+      },
+      "dependencies": [
+        "piper_runtime_linux_x86_64_v180"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 63221984,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/piper-en",
+        "rollback": "Restore prior release pointer and retain previous voice package until TTS smoke tests pass."
+      }
+    },
+    {
+      "id": "silero_vad_16k_op15",
+      "role": "voice_activity_detection",
+      "version": "silero-vad@066409f3d9db45a30d21dfcbf9147826ffdd7052",
+      "size_bytes": 1289603,
+      "sha256": null,
+      "git_blob_sha1": "625ad8909b1abdba2292f3a9a10db6864fd5d561",
+      "license": "MIT",
+      "state": "BLOCKED_SHA256_MISSING",
+      "optional": false,
+      "required_for_features": [
+        "voice_input"
+      ],
+      "source": {
+        "url": "https://github.com/snakers4/silero-vad",
+        "revision": "066409f3d9db45a30d21dfcbf9147826ffdd7052"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#silero_vad_16k_op15"
+      },
+      "blocking_reason": "Upstream Git blob SHA-1 and size are pinned, but the local SHA-256 recorded by the acquisition downloader is not present in the committed manifest.",
+      "dependencies": [
+        "onnxruntime"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 1289603,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/silero-vad",
+        "rollback": "Restore prior release pointer; remove only after voice pipeline smoke tests."
+      }
+    },
+    {
+      "id": "tesseract_5_5_4_runtime",
+      "role": "local_ocr_runtime",
+      "version": "5.5.4",
+      "platform": "ubuntu-24.04-x86_64",
+      "size_bytes": null,
+      "sha256": null,
+      "license": "Apache-2.0",
+      "state": "NOT_ACQUIRED",
+      "optional": false,
+      "required_for_features": [
+        "local_ocr"
+      ],
+      "source": {
+        "url": "https://github.com/tesseract-ocr/tesseract",
+        "revision": "7e548e6eff172f38f97664afe7f7ce40db36c8d6"
+      },
+      "provenance": {
+        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/tesseract"
+      },
+      "blocking_reason": "Runtime binary and shared-library closure are not included in the staged support assets or this candidate inventory.",
+      "dependencies": [
+        "leptonica",
+        "system shared libraries"
+      ],
+      "resource_estimate": {
+        "disk_bytes": null,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/tesseract",
+        "rollback": "Restore prior release pointer and retain old binary until OCR smoke tests pass."
+      }
+    },
+    {
+      "id": "tesseract_fast_ru_en_th",
+      "role": "ocr_language_data",
+      "version": "tessdata_fast@87416418657359cb625c412a48b6e1d6d41c29bd",
+      "size_bytes": 9047426,
+      "sha256": null,
+      "git_blob_sha1s": [
+        "bbef4675053b5b468cdb477053e28b1c698ba08e",
+        "b146cb2263acbc6383f8e92ea0ce759537687bb8",
+        "ea28de3985668cac00d261c5b91f023ea66e19cd"
+      ],
+      "license": "Apache-2.0",
+      "state": "BLOCKED_SHA256_MISSING",
+      "optional": false,
+      "required_for_features": [
+        "local_ocr"
+      ],
+      "source": {
+        "url": "https://github.com/tesseract-ocr/tessdata_fast",
+        "revision": "87416418657359cb625c412a48b6e1d6d41c29bd"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#tesseract_fast_ru_en_th"
+      },
+      "blocking_reason": "The exact upstream Git blob SHA-1 values and byte sizes are pinned, but per-file SHA-256 values are not committed.",
+      "dependencies": [
+        "tesseract_5_5_4_runtime"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 9047426,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/tessdata",
+        "rollback": "Restore prior release pointer; retain previous language-data set until OCR smoke tests pass."
+      }
+    },
+    {
+      "id": "python_runtime_cache_py312",
+      "role": "gateway_python_runtime_cache",
+      "version": "CPython 3.12 offline cache",
+      "size_bytes": 26725581,
+      "sha256": null,
+      "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a",
+      "license": "Transitive package licenses; full SBOM/notice aggregation remains pending",
+      "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
+      "optional": false,
+      "required_for_features": [
+        "gateway_runtime",
+        "voice_runtime"
+      ],
+      "source": {
+        "url": "https://github.com/astral-sh/uv",
+        "revision": "0.13.6"
+      },
+      "provenance": {
+        "artifact_id": 14705647626,
+        "artifact_run_id": 44900155000,
+        "archive_bytes": 26725581,
+        "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a"
+      },
+      "dependencies": [
+        "uv.lock",
+        "pyproject.toml"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 26725581,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/python",
+        "rollback": "Keep previous versioned virtual environment; restore previous current pointer if health checks fail."
+      }
+    },
+    {
+      "id": "openshell_v0_1_11",
+      "role": "optional_safe_coding_sandbox",
+      "version": "0.1.11",
+      "platform": "linux-x86_64",
+      "size_bytes": 242778222,
+      "sha256": null,
+      "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
+      "license": "Apache-2.0",
+      "state": "CANDIDATE_HOST_GATE",
+      "optional": true,
+      "required_for_features": [
+        "safe_local_coding"
+      ],
+      "source": {
+        "url": "https://github.com/NVIDIA/OpenShell",
+        "revision": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2"
+      },
+      "provenance": {
+        "artifact_id": 15730610292,
+        "artifact_run_id": 47120279695,
+        "archive_bytes": 242778222,
+        "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0"
+      },
+      "blocking_reason": "Staged candidate only. Kernel, namespaces, cgroups v2, KVM and escape acceptance are not verified on the owner host.",
+      "dependencies": [
+        "Linux namespaces",
+        "cgroups v2",
+        "host security preflight"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 242778222,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/openshell",
+        "rollback": "Do not activate before host acceptance; rollback by disabling the sandbox integration and restoring prior release pointer."
+      }
+    }
+  ],
+  "excluded_candidates": [
+    {
+      "id": "qwen35_4b_owner_supplied_primary",
+      "reason": "Primary model remains owner-supplied; excluded from compact archive and not downloaded by this workflow."
+    },
+    {
+      "id": "qwen35_4b_base_reference",
+      "reason": "Larger reference model increases disk/RAM cost; retain as comparator, not mini-edition default."
+    },
+    {
+      "id": "qwen3_asr_06b",
+      "reason": "Larger ASR candidate; Whisper.cpp already has a Gateway adapter and smaller staged model."
+    },
+    {
+      "id": "glm_ocr",
+      "reason": "Larger OCR model; keep as optional accuracy challenger after Tesseract CPU fallback."
+    },
+    {
+      "id": "qwen3_tts_06b",
+      "reason": "Multi-GB voice model; CPU footprint and latency not accepted for the compact baseline."
+    },
+    {
+      "id": "f5_tts_thai",
+      "reason": "Upstream base license/distribution restrictions unresolved; do not ship."
+    },
+    {
+      "id": "bonsai_qwen25_2b",
+      "reason": "Requires a separate non-Ollama runtime path; not part of the first compact profile."
+    },
+    {
+      "id": "qwen3_reranker_06b",
+      "reason": "Optional retrieval quality component; exclude until measured benefit justifies the added footprint."
+    }
+  ],
+  "install_layout": {
+    "status": "NOT_IMPLEMENTED",
+    "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<manifest-version>",
+    "activation_pointer": "${ALANDI_HOME}/offline-core/current",
+    "rollback": "Future installer must activate versioned components atomically, restore the previous current pointer on failed health checks, and retain the previous release until owner-confirmed cleanup."
+  },
+  "non_shippable_reasons": [
+    "No owner target host, OS/architecture or storage profile has been confirmed.",
+    "No target-host RAM, VRAM, CPU latency, thermal or concurrent-model benchmark exists.",
+    "Qwen3.5-2B is a compact candidate, not an approved product model; RU/EN/TH quality and coding/tool-use acceptance are missing.",
+    "Whisper CLI binary, FFmpeg/ffprobe and build dependencies are not packaged.",
+    "Tesseract runtime binary and shared-library closure are not packaged.",
+    "VAD and Tesseract language data lack committed SHA-256 values.",
+    "Piper GPL distribution review and full voice attribution/notice bundle remain open.",
+    "OpenShell host compatibility and sandbox escape acceptance are blocked.",
+    "Single-archive assembly, offline first-run, installation, removal and rollback are not implemented or tested."
+  ],
+  "owner_gates": [
+    "Confirm target host OS, architecture, RAM, storage and CPU/GPU capabilities.",
+    "Approve the candidate model only after RU/EN/TH and coding/research/tool-use evaluations on that host.",
+    "Authorize any new model/runtime downloads separately; this inventory did not download or install anything.",
+    "Run network-denied first-run and recovery acceptance after the archive/installer exists."
+  ]
+}
