@@ -334,54 +334,120 @@ def _write_readme(path: Path, source_sha: str) -> None:
 Source commit: {source_sha}
 
 Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
-его systemd unit, конфигурационный пример Caddy, runtime manifests и установочные
-скрипты. Пакет не выполняет установку и не меняет сервер при распаковке.
+systemd unit, пример Caddy, runtime manifests и установочные скрипты. Распаковка
+и проверка пакета не изменяют сервер.
 
-## Что намеренно не включено
+## Что не включено
 
-- основной checkpoint и любые другие веса моделей;
-- Ollama runtime, Python interpreter и wheel/cache bundle;
+- основная модель и любые веса моделей;
+- Ollama runtime, Python interpreter и Python wheel/cache bundle;
 - ZIM/Kiwix архивы и большие офлайн-корпуса;
-- секреты, пользовательские данные, базы SQLite и runtime state;
+- секреты, пользовательские данные, SQLite и runtime state;
 - DNS, домен, Cloudflare Tunnel и настройки firewall.
 
-Основную модель владелец загружает отдельно на целевой сервер. Вспомогательные
-runtime assets поставляются отдельным проверяемым пакетом. Это source release,
-а не полностью автономный offline installer.
+Это переносимый source release, но не полностью автономный offline installer.
+Основную модель и секреты предоставляет и настраивает владелец. Вспомогательные
+runtime assets поставляются отдельным проверяемым support-assets pack.
 
-## Проверка и установка
+## 1. Проверить и распаковать
 
-1. Проверьте внешний SHA-256 командой sha256sum -c SHA256SUMS.
-2. Распакуйте alandi-server-release.tar.gz в отдельный staging-каталог.
-3. Проверьте пакет: python3 scripts/server_pack.py verify --pack-root alandi-server-release.
-4. Сначала выполните dry-run: python3 scripts/server_pack.py install --pack-root alandi-server-release.
-5. Подготовьте Python 3.12+ и установите зависимости строго из включённых pyproject.toml + uv.lock.
-   Для совместимого Ubuntu 24.04 x86_64 cache из support-assets pack проверьте SHA256SUMS,
-   установите uv==0.13.6 из uv-bootstrap wheel и распакуйте uv-cache.tar.gz в /opt/alandi.
-   Затем выполните:
-   UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv \
-     /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages \
-     --locked --no-dev --no-install-project --offline
-   Для другой ОС/архитектуры не используйте этот cache: создайте отдельный платформенный cache
-   или выполните locked sync с доступом к PyPI после проверки целевой платформы.
-6. Только после проверки ОС, архитектуры, диска, Python/Ollama и резервной копии
-   применяйте установку: sudo python3 scripts/server_pack.py install --pack-root alandi-server-release --apply.
+Запускайте команды из каталога, куда скачан Actions artifact ZIP:
 
-Установка создаёт версионный каталог и атомарную ссылку /opt/alandi/skills-github-pages,
-сохраняет предыдущий release для rollback, создаёт env-файл из примера только если
-его ещё нет и устанавливает systemd unit только если его ещё нет. Она не включает
-и не запускает сервисы, не перезаписывает существующие секреты и не настраивает Caddy.
+```bash
+sha256sum -c SHA256SUMS
+STAGING="$PWD/alandi-release-staging"
+mkdir -p "$STAGING"
+tar -xzf alandi-server-release.tar.gz -C "$STAGING"
+cd "$STAGING/alandi-server-release"
+python3 scripts/server_pack.py verify --pack-root . --expected-sha "{source_sha}"
+python3 scripts/server_pack.py install --pack-root .  # dry-run; ничего не меняет
+```
 
-## Переносимость
+До применения проверьте ОС, архитектуру, свободное место и резервную копию.
+Если на сервере уже есть aLandi, сохраните /etc/alandi-gateway.env и всё
+/var/lib/alandi-gateway, включая SQLite/WAL и ключ шифрования, вне каталога релиза.
 
-Пакет не зависит от GitHub Pages во время работы. Для self-hosted UI используйте
-infra/deploy/Caddyfile.example: Caddy слушает только 127.0.0.1:8080 и проксирует
-Gateway на 127.0.0.1:8000. Для переноса исходного проекта на другой Git host
-клонируйте репозиторий, смените origin и перенесите host state отдельной резервной
-копией; не копируйте секреты в Git.
+## 2. Подготовить Python runtime
+
+Python 3.12+ и зависимости фиксируются включёнными pyproject.toml + uv.lock.
+Для support-assets cache используйте только совпадающие Ubuntu 24.04 x86_64,
+CPython ABI и lock hashes. После проверки SHA256SUMS задайте PYTHON_CACHE
+на каталог совместимого cache и выполните:
+
+```bash
+sudo python3.12 -m venv /opt/alandi/uv-bootstrap
+sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$PYTHON_CACHE/uv-bootstrap" uv==0.13.6
+sudo tar -xzf "$PYTHON_CACHE/uv-cache.tar.gz" -C /opt/alandi
+sudo env UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project --offline
+```
+
+Не используйте этот cache на другой ОС, архитектуре или Python ABI. Соберите
+совместимый cache либо выполните locked sync с сетью после проверки платформы.
+
+## 3. Установить версионный release
+
+Только после backup и успешного dry-run примените:
+
+```bash
+sudo python3 scripts/server_pack.py install --pack-root . --apply
+```
+
+Установщик создаёт /opt/alandi/releases/<source SHA> и атомарно переключает
+/opt/alandi/skills-github-pages, сохраняя предыдущий release для rollback.
+Он создаёт env-файл из примера только если файла ещё нет, не перезаписывает
+секреты и не включает/не запускает сервисы. Несовпадающий systemd unit
+сохраняется; новый вариант помещается рядом как .alandi-new.
+
+## 4. Настроить и проверить локальный Gateway
+
+Отредактируйте секретный env-файл через защищённый shell:
+
+```bash
+sudoedit /etc/alandi-gateway.env
+openssl rand -hex 32
+```
+
+Задайте новый ALANDI_API_KEY, точный Ollama model tag и
+OLLAMA_BASE_URL=http://127.0.0.1:11434. Не публикуйте ключи и не открывайте
+порты 8000/11434 наружу. Установите Ollama и основную модель отдельно,
+после проверки hardware, digest и лицензии.
+
+После проверки runtime и конфигурации владелец вручную включает сервисы:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now ollama
+sudo systemctl enable --now alandi-gateway
+curl -fsS http://127.0.0.1:8000/livez
+curl -fsS http://127.0.0.1:8000/readyz
+```
+
+Если Ollama уже настроен, не переустанавливайте его и не включайте повторно.
+Перед публичным ingress проверьте отказ без Bearer key и один authenticated
+completion с реальной моделью.
+
+## 5. Front door, перенос и rollback
+
+Для self-hosted UI используйте infra/deploy/Caddyfile.example: Caddy слушает
+только 127.0.0.1:8080 и проксирует Gateway на 127.0.0.1:8000. Сначала выполните
+caddy validate. Домен, DNS, Cloudflare Tunnel/Access, TLS и firewall — отдельные
+owner-only действия; Tunnel должен вести только на Caddy, не на Ollama.
+
+Для переноса на другой Git host, компьютер или сервер копируйте исходный
+репозиторий и owner-controlled state отдельно. Переносите базы, ключи,
+конфигурацию и модели через защищённый backup/restore; не коммитьте их в Git.
+
+Rollback переключает current на предыдущий проверенный release:
+
+```bash
+sudo python3 /opt/alandi/skills-github-pages/scripts/server_pack.py rollback --apply
+sudo systemctl restart alandi-gateway
+```
+
+После rollback повторите health/auth smoke. Не удаляйте предыдущий release и
+backup, пока новая версия не принята.
 """
     path.write_text(text, encoding="utf-8")
-
 
 def resolve_source_identity(repository: str | None = None, branch: str | None = None) -> tuple[str, str]:
     source_repository = repository or os.environ.get("GITHUB_REPOSITORY") or "local-checkout"
