@@ -563,7 +563,17 @@ permalink: /
     .composer-stop:not(.hidden):hover { background:var(--ui-tiffany-soft)!important;border-color:var(--ui-tiffany)!important;color:var(--ui-tiffany)!important; }
     #modeToolbar [role="group"] > button,#modeToolbar .toolbar-menu > summary { min-height:38px;padding-block:.35rem; }
     @media (max-width:768px) { #modeToolbar [role="group"] > button,#modeToolbar .toolbar-menu > summary { min-height:44px; } }
-    @media (max-width:420px) { .header-preferences { gap:3px; } .header-language-select { min-width:44px;min-height:44px;padding:0 3px; } .brand-wordmark { font-size:16px; } .clock-face { width:50px;height:50px; } }
+    .header-chat-title { flex:1 1 0%;min-width:0;max-width:none; }
+    .clock-shell { flex:0 0 auto; }
+    #agentWorkSummary { display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:44px;min-height:44px; }
+    @media (max-width:420px) {
+      .header-preferences { gap:3px; }
+      .header-language-select { min-width:44px;min-height:44px;padding:0 3px; }
+      .brand-wordmark { font-size:16px; }
+      .clock-face { width:50px;height:50px; }
+      #agentWorkLabel,#agentWorkState { display:none!important; }
+      #agentWorkSummary { min-width:44px;min-height:44px;padding-inline:6px; }
+    }
 
 
     /* UI §8.14: prevent long-press selection on controls without disabling copyable content. */

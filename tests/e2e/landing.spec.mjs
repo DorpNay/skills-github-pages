@@ -89,3 +89,48 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(expanded.viewport);
   }
 });
+
+test('header clock and brand stay fixed when project/chat titles become very long', async ({ page }) => {
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.querySelector('#aLandiClock') && document.querySelector('#activeChatTitle'));
+    const before = await page.evaluate(() => ({
+      clock: document.querySelector('#aLandiClock').getBoundingClientRect().left,
+      brand: document.querySelector('#brandWordmark').getBoundingClientRect().left,
+      preferences: document.querySelector('.header-preferences').getBoundingClientRect().left
+    }));
+    await page.evaluate(() => {
+      const project = document.querySelector('#activeProjectTitle');
+      project.textContent = 'A very long project title intended to stress the responsive header geometry and clock alignment';
+      project.dataset.context = 'project';
+      const chat = document.querySelector('#activeChatTitle');
+      chat.textContent = 'A very long conversation title that must truncate without moving the clock, brand or controls';
+    });
+    const after = await page.evaluate(() => {
+      const header = document.querySelector('.app-header');
+      const title = document.querySelector('.header-chat-title').getBoundingClientRect();
+      const clock = document.querySelector('#aLandiClock').getBoundingClientRect();
+      const brand = document.querySelector('#brandWordmark').getBoundingClientRect();
+      const preferences = document.querySelector('.header-preferences').getBoundingClientRect();
+      const agent = document.querySelector('#agentWorkSummary').getBoundingClientRect();
+      return {
+        headerWidth: header.clientWidth, headerScrollWidth: header.scrollWidth,
+        titleRight: title.right, clockLeft: clock.left, clockRight: clock.right,
+        brandLeft: brand.left, brandRight: brand.right,
+        preferencesLeft: preferences.left, preferencesRight: preferences.right,
+        agentWidth: agent.width, agentHeight: agent.height
+      };
+    });
+    expect(Math.abs(after.clockLeft - before.clock)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.brandLeft - before.brand)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.preferencesLeft - before.preferences)).toBeLessThanOrEqual(1);
+    expect(after.titleRight).toBeLessThanOrEqual(after.clockLeft + 1);
+    expect(after.clockRight).toBeLessThanOrEqual(after.brandLeft + 1);
+    expect(after.brandRight).toBeLessThanOrEqual(after.preferencesLeft + 1);
+    expect(after.preferencesRight).toBeLessThanOrEqual(after.headerWidth + 1);
+    expect(after.headerScrollWidth).toBeLessThanOrEqual(after.headerWidth + 1);
+    expect(after.agentWidth).toBeGreaterThanOrEqual(44);
+    expect(after.agentHeight).toBeGreaterThanOrEqual(44);
+  }
+});
