@@ -1865,7 +1865,8 @@ test('multi-agent preference skips a greeting and shows the actual route', async
   await page.locator('#userInput').fill('Привет!');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Привет! Рад помочь.');
-  await expect(page.locator('#chatBox')).toContainText('Свой API · e2e-actual-model (запрошена e2e-model)');
+  await expect(page.locator('#chatBox')).toContainText('Свой API · e2e-actual-model');
+  await expect(page.locator('#chatBox')).toContainText('запрошено: Свой API · e2e-model');
   await expect.poll(() => calls).toBe(1);
 });
 
@@ -2209,7 +2210,7 @@ test('agent systems skill is routed on demand and its safety contract stays avai
 test('aServi status only turns green after a real model response, and core UX controls work', async ({ page }) => {
   const cloudRequests = [];
   await page.route('https://cloud.example.test/healthz', async route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
+    status: 200, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' }, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
   }));
   await page.route('https://cloud.example.test/v1/chat/completions', async route => {
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -3036,7 +3037,7 @@ test('active voice recording status localizes without stopping capture', async (
 
 test('aLandi cloud remains disconnected when the model answers but gateway health check fails', async ({ page }) => {
   await page.route('https://unhealthy-cloud.example.test/healthz', async route => route.fulfill({
-    status: 503, contentType: 'application/json', body: JSON.stringify({ status: 'unavailable' })
+    status: 503, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' }, contentType: 'application/json', body: JSON.stringify({ status: 'unavailable' })
   }));
   await page.route('https://unhealthy-cloud.example.test/v1/chat/completions', async route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -3098,7 +3099,7 @@ test('aLandi cloud probe cannot overwrite settings changed while its request is 
     });
   });
   await page.route('https://race-cloud.example.test/healthz', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
+    status: 200, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' }, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-action="toggle-settings"]').click();

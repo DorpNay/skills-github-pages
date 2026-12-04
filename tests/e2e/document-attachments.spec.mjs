@@ -11,7 +11,7 @@ async function configureAServi(page, model, key) {
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://api.example.test/healthz', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
+    status: 200, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' }, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
   }));
   await page.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
     status: 200, contentType: 'application/json',
