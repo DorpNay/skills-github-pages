@@ -1,4 +1,18 @@
-## Current sandbox candidate — v0.1.11 (2026-12-03, staged and verified)
+## Работа с локально переданными support-assets
+
+Если ты скачал три архива через `scripts/download_offline_core_pack.sh` и передал их на сервер, используй локальную структуру вместо старых acquisition artifact IDs:
+
+- `00-bootstrap/models/` — актуальные manifests, runtime lock и эта инструкция.
+- `01-runtime-and-speech/payload/` — pinned auxiliary model/runtime payload (ASR, Whisper model, Piper wheel + RU/EN voices, VAD, OCR language data, Ollama Linux AMD64 runtime и Qwen3-TTS evaluation candidate).
+- `02-helpers-and-server-runtime/ollama/` — helper/embedding/OCR registry packages и lock.
+- `02-helpers-and-server-runtime/python-runtime/` — offline uv caches для CPython 3.12/3.13/3.14 (Ubuntu 24.04 x86_64).
+- `02-helpers-and-server-runtime/openshell-candidate/` и `bonsai-candidate/` — staged candidates, не активные runtime.
+
+Пути выше относительны к корню каталога `alandi-offline-core-support-assets`. После SCP заново выполни `sha256sum -c SHA256SUMS` в корне каждого из трёх package directories. Для выбора файла сверяй `models/artifacts.manifest.json` из bootstrap; не используй исторические artifact IDs ниже, если они уже истекли. В runtime/speech pack лежат модели/данные и отдельные wheels/archives, но не все build dependencies: `whisper-cli`, FFmpeg/ffprobe и Tesseract executable нужно отдельно установить/собрать под целевую ОС. Qwen3-TTS — только evaluation candidate, а голосовые образцы владельца не входят в архив.
+
+Support-assets не имеют универсального install/activate скрипта. Они не устанавливают systemd, не открывают порты, не меняют firewall/DNS и не запускают модели. Установка остаётся выборочной и owner-controlled после host preflight; не выполняй все команды подряд без проверки OS/ABI/лицензий/ресурсов.
+
+# Current sandbox candidate — v0.1.11 (2026-12-03, staged and verified)
 
 The exact upstream tag commit `2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2` has GitHub signature verification `verified=true`. Acquisition run `47120279695` successfully verified all eight pinned asset byte counts and SHA-256 values, Debian package identity/version/architecture, and tar archive readability.
 

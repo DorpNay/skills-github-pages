@@ -119,6 +119,19 @@ scp -r dist/offline-core-support-assets "$HOST:~/alandi-install/"
 
 Если архив был собран раньше, используй исходный SHA из `SOURCE.json`; не вычисляй новый SHA по текущему `main` и не переименовывай старый каталог под новый SHA.
 
+После передачи support-assets на сервер проверь каждый пакет повторно (это проверка содержимого после SCP, не установка):
+
+```bash
+SUPPORT="$HOME/alandi-install/offline-core-support-assets"
+for pack in "$SUPPORT"/alandi-offline-core-*; do
+  [[ -f "$pack/SHA256SUMS" ]] || { echo "Missing SHA256SUMS: $pack" >&2; exit 1; }
+  (cd "$pack" && sha256sum -c SHA256SUMS)
+done
+```
+
+Структура: `00-bootstrap` содержит manifest/lock/runbook; `01-runtime-and-speech/payload/` — скачанные runtime/model assets ASR/TTS/OCR/VAD и голоса; `02-helpers-and-server-runtime/` — `ollama/`, `python-runtime/`, `openshell-candidate/`, `bonsai-candidate/`. Используй точные пути из manifest и локальные SHA256SUMS. Не распаковывай всё в Git checkout и не смешивай payload с каталогом релиза. Пакеты — staging: после host preflight выбирай и устанавливай только необходимые компоненты по `models/runtime-install.md`.
+
+
 На **сервере**, под обычным SSH-пользователем:
 
 ```bash
