@@ -10448,6 +10448,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             } catch (_) {}
             directTurnNotice("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.",
                 "The Gateway connection was interrupted. The unfinished turn is saved for recovery.");
+        }
     }
 
     let directTurnResumeAttempts = 0;
