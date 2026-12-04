@@ -35,7 +35,7 @@ function createOutputCollector() {
       if (chunk.length < text.length) truncated = true;
     },
     line(value) {
-      if (length > 0) this.append('\\n');
+      if (length > 0) this.append(String.fromCharCode(10));
       this.append(value);
     },
     text() {
@@ -128,18 +128,20 @@ async function execute(message) {
       }
     }
 
+    if (value && value !== 'None') captured.line(value);
     output = captured.text();
-    if (value && value !== 'None') {
-      if (output) output += '\\n';
-      output += value;
-    }
     if (!output) output = english ? 'Python finished without output.' : 'Код выполнен без вывода.';
     output = outputText(output);
   } catch (error) {
     const prefix = english ? 'Python error: ' : 'Ошибка Python: ';
+    const errorOutput = createOutputCollector();
+    errorOutput.append(prefix + String(error?.message || error));
     const printed = captured.text();
-    output = prefix + String(error?.message || error) + (printed ? '\\n' + printed : '');
-    output = outputText(output);
+    if (printed) {
+      errorOutput.append(String.fromCharCode(10));
+      errorOutput.append(printed);
+    }
+    output = errorOutput.text();
   } finally {
     result?.destroy?.();
     try { pyodide.setStdout?.(); pyodide.setStderr?.(); } catch (_) {}
