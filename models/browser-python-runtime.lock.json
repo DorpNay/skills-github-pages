@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "runtime_id": "browser-python-pyodide",
+  "state": "PINNED_LICENSE_REVIEW_PENDING_NOT_SHIPPED",
+  "version": "0.29.5",
+  "python_line": "3.13",
+  "upstream": {
+    "repository": "https://github.com/pyodide/pyodide",
+    "tag": "0.29.5",
+    "commit": "05804b32e55628ad2269655f3c5a097fb4a966ee",
+    "release_date": "2026-09-15",
+    "asset": "pyodide-core-0.29.5.tar.bz2",
+    "url": "https://github.com/pyodide/pyodide/releases/download/0.29.5/pyodide-core-0.29.5.tar.bz2",
+    "bytes": 5986891,
+    "sha256": "ab08aafc11a3c9a0fe73825eb2cec78bda9464348dd17414e7ec0132ef3451e8",
+    "verification": "official GitHub release asset metadata; local download not performed"
+  },
+  "local_runtime_directory": "assets/vendor/pyodide/0.29.5/",
+  "required_core_files": [
+    "pyodide.mjs",
+    "pyodide.asm.js",
+    "pyodide.asm.wasm",
+    "python_stdlib.zip",
+    "pyodide-lock.json"
+  ],
+  "optional_core_files": [
+    "pyodide.js",
+    "package.json",
+    "python",
+    "python_cli_entry.mjs"
+  ],
+  "offline_scope": {
+    "intended_baseline": "core runtime and bundled Python standard library only",
+    "additional_wheels_included": false,
+    "third_party_imports_guaranteed_offline": false,
+    "load_packages_from_imports_enabled": false
+  },
+  "host_requirements": {
+    "wasm_mime_type": "application/wasm",
+    "cors_headers": "must be correct for the hosting origin; verify actual host",
+    "worker_type": "module"
+  },
+  "license_review": {
+    "pyodide_root": "MPL-2.0",
+    "cpython_psf_notice": "not yet verified against exact bundled Python build",
+    "emscripten_libcxx_system_library_notices": "not yet closed",
+    "ship": false
+  },
+  "security": {
+    "ui_responsiveness_worker": true,
+    "security_sandbox": false,
+    "origin_network_storage_isolation": "not established"
+  },
+  "rationale": "Keep 0.29.5 pin already used by the UI until local runtime, license closure and target mobile browser compatibility are verified. Do not silently upgrade to the Python 3.14 version family."
+}

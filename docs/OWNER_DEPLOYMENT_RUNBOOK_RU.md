@@ -5,6 +5,8 @@
 
 Инструкция предназначена для действий владельца после подготовки репозитория. Сервер не проверен на реальном железе: ОС, архитектура, CPU/RAM/VRAM, диск, модель и сеть нужно подтвердить на целевой машине. Эта инструкция не означает, что все P0–P8 уже приняты.
 
+Текущий браузерный Python runner работает в отдельном Web Worker. Server Release Pack включает его скрипт, но пока не включает Pyodide core/WASM runtime: при доступной сети используется закреплённый CDN fallback, без сети функция честно сообщает о недоступности локальной среды. Не считать браузерный Python готовым к offline-first сценарию до появления проверенного runtime-пакета. Это отдельная подсистема от CPython/uv runtime Gateway.
+
 ## 0. Три разных поставки
 
 1. **Server Release Pack** — статический UI, Gateway, systemd unit, пример Caddy, runtime/model manifests, `pyproject.toml`, `uv.lock` и установочные скрипты. В нём нет главной модели, Ollama, Python interpreter/cache, секретов, SQLite и пользовательских данных.
@@ -177,7 +179,7 @@ sudo python3 scripts/server_pack.py install --pack-root . --expected-sha EXPECTE
 
 ## 8. Python runtime
 
-Требуются CPython 3.12+ и `uv==0.13.6`. На matching Ubuntu 24.04 x86_64 используй cache из раздела runtime-install.md. После скачивания/передачи соответствующего `uv-bootstrap/` и `uv-cache.tar.gz`:
+**Это серверный runtime Gateway, не Python внутри браузера.** Требуются CPython 3.12+ и `uv==0.13.6`. На matching Ubuntu 24.04 x86_64 используй cache из раздела runtime-install.md. После скачивания/передачи соответствующего `uv-bootstrap/` и `uv-cache.tar.gz`:
 
 ```bash
 sudo python3.12 -m venv /opt/alandi/uv-bootstrap
@@ -190,6 +192,8 @@ sudo /opt/alandi/venv/bin/python -m pip check
 ```
 
 Если cache не соответствует platform/ABI/lock или не содержит зависимость, offline sync обязан упасть. Исправить cache на workstation; не подменять версии молча.
+
+Браузерный Python — отдельный Pyodide 0.29.5 в Worker. В текущем Server Release Pack лежит `web/assets/js/python-worker.mjs`, но нет `web/assets/vendor/pyodide/0.29.5/` с WASM и stdlib. Поэтому Gateway Python после установки может работать локально из uv cache, а браузерный Python без сети пока недоступен. Точный pin и SHA upstream core описаны в `models/browser-python-runtime.lock.json`; не скачивай произвольную версию и не объявляй браузерный код sandbox. Локальный Pyodide core нельзя добавлять в релиз до закрытия лицензий/NOTICE и real-browser offline acceptance.
 
 ## 9. Ollama и основная модель
 

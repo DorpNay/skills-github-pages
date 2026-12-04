@@ -279,16 +279,16 @@ No files, workflows, settings, branches or repository names were deleted or chan
 - **Repository governance evidence:** `GET /repos/DorpNay/skills-github-pages/rulesets?includes_parents=true` returned an empty list (`[]`). The `GET /branches/main/protection` endpoint returned HTTP 403 `Resource not accessible by integration`; therefore classic branch protection is **UNVERIFIED**, not absent.
 - **Conclusion:** direct repository pinning is VERIFIED (62/62), but the transitive reusable-workflow dependency chain, least-privilege review and repository governance are OPEN under issue #111. Do not mark the supply-chain gate complete. A bounded follow-up should replace or fork the exercise workflows with locally reviewed equivalents or otherwise pin their nested dependencies and reduce permissions; preserve behavior and test triggers before changing them.
 
-## 15. Browser asset supply-chain review — 2026-11-08
+## 15. Browser asset supply-chain review — refreshed 2026-12-04
 
-**Scope:** current `index.md` script references on the PR #174 work branch. This is a source inventory, not a runtime network capture.
+**Scope:** current `main` source inventory. This is not a runtime packet capture; dynamic provider and knowledge fetches remain explicit feature actions.
 
-| Asset | Current reference | Finding | Safe disposition |
-|---|---|---|---|
-| Tailwind Play CDN | `https://cdn.tailwindcss.com` | Mutable/unversioned browser-executed code; no SRI. Official Tailwind v3 documentation explicitly says Play CDN is for development and is not intended for production. | Replace with a reproducible build-time Tailwind CLI/PostCSS step and committed/generated static CSS. Do not guess a versioned Play CDN URL or fabricate an integrity hash. |
-| marked | `https://cdn.jsdelivr.net/npm/marked@18.0.14/marked.min.js` | Package version is explicit, but no SRI and runtime still trusts jsDelivr delivery. | Prefer a reviewed local artifact or add SRI only after hashing the exact served bytes and pinning the expected file. |
-| DOMPurify | `https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.16/purify.min.js` | Package version is explicit, but no SRI and runtime still trusts cdnjs delivery. | Prefer a reviewed local artifact or add SRI only after hashing the exact served bytes and pinning the expected file. |
+| Asset | Current disposition | Evidence / remaining gate |
+|---|---|---|
+| Tailwind CSS | The mutable Tailwind Play CDN is removed from the app shell. Tailwind 3.4.17 is built by the pinned CLI into `assets/css/tailwind.generated.css` and included in the Server Release Pack. | Build and output sentinel run in CI; full visual parity on mobile/native devices remains separate. |
+| marked 18.0.14 | Self-hosted from `assets/js/vendor/marked-18.0.14.min.js`. | Versioned local bytes and third-party notices are included in the server pack. |
+| DOMPurify 3.4.16 | Self-hosted from `assets/js/vendor/purify-3.4.16.min.js`. | Versioned local bytes and third-party notices are included in the server pack. |
+| Pyodide 0.29.5 | UI now uses a lazy same-origin module Worker. The Worker prefers `assets/vendor/pyodide/0.29.5/`; pinned jsDelivr fallback is allowed only while online. | The Server Release Pack does **not** contain Pyodide core/WASM; offline browser Python is not available yet. The pinned core archive is 5,986,891 bytes with SHA-256 `ab08aafc11a3c9a0fe73825eb2cec78bda9464348dd17414e7ec0132ef3451e8`. Legal notice closure for Pyodide/CPython/Emscripten/libc++ is incomplete; do not redistribute until reviewed. The minimal core includes stdlib/runtime files, not arbitrary third-party Python wheels. |
+| Provider, knowledge and model endpoints | Remain explicit online capabilities invoked by user-selected actions; they are not required to render the static application shell. | Offline Core must expose a clear local-only capability set and must not silently fall back to external providers. |
 
-Primary reference: Tailwind CSS v3.4.17 Play CDN documentation, https://v3.tailwindcss.com/docs/installation/play-cdn — explicitly classifies Play CDN as development-only. This makes static Tailwind compilation the preferred production fix, not merely changing the unversioned CDN URL.
-
-**Status:** inventory and production-boundary decision are **VERIFIED** from repository source + official documentation. No CDN URL, dependency, build workflow or generated CSS was changed in this review. Exact SRI hashes have not been obtained; do not add guessed hashes. Remaining work: establish a reproducible static CSS build, compare generated CSS against current rendered pages and all responsive states, then self-host/version marked and DOMPurify or verify exact-byte SRI with Chromium regression coverage.
+**Status:** static Tailwind build and local marked/DOMPurify supply are implemented and present in the portable server package. Pyodide's page-thread execution has been moved into a Worker, but the local runtime archive is not yet packaged. This improves UI responsiveness; it is not a sandbox. Remaining work is the Pyodide license/NOTICE chain, local core acquisition/packaging, real-runtime offline browser acceptance, and complete shell/dependency network-denied proof. Do not fabricate SRI values or upgrade the runtime pin without a device compatibility matrix.
