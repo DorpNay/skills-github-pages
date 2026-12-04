@@ -19,6 +19,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "jsonschema" },
+    { name = "pydantic" },
     { name = "pypdf" },
     { name = "uvicorn" },
 ]
@@ -38,6 +39,7 @@ requires-dist = [
     { name = "fastapi", specifier = "==0.165.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "jsonschema", specifier = "==4.26.0" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pypdf", specifier = "==7.1.0" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]

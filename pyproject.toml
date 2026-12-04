@@ -9,6 +9,7 @@ dependencies = [
   "uvicorn==0.54.0",
   "cryptography==50.0.2",
   "jsonschema==4.26.0",
+  "pydantic==2.14.1",
   "pypdf==7.1.0",
 ]
 
