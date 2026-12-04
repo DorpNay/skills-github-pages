@@ -32,6 +32,22 @@
 
 Бинарные файлы не хранятся в Git и не попадают в GitHub Pages.
 
+## Проверка готовности mini-edition — 2026-12-05
+
+Текущий `models/offline-core-mini.manifest.json` имеет статус **CANDIDATE_NOT_SHIPPABLE**: 13 компонентов, 5,145,162,768 B известного candidate payload. Это не размер готового архива и не подтверждение установки.
+
+**Не хватает обязательных runtime/build частей:**
+- собранного `whisper-cli` и его runtime dependencies (Whisper.cpp пока только source-pinned);
+- FFmpeg/ffprobe и C++/CMake toolchain;
+- Tesseract 5.5.4 runtime binary и shared libraries;
+- измеренного overhead единого архива и установщика.
+
+**Manifest integrity ещё не закрыта:** SHA-256 отсутствует у Qwen3.5-2B helper, Qwen3 Embedding Q8_0, Silero VAD, Tesseract RU/EN/TH language data и Python runtime cache. Support-assets ZIP содержит собственный `SHA256SUMS`, проверяемый downloader-ом, но это не заменяет точные per-component SHA-256 в mini-edition manifest. Пока поля не заполнены из фактически скачанных и проверенных файлов, эти компоненты нельзя считать VERIFIED для автономной установки. Ollama runtime, Whisper model и Piper runtime/voices имеют отдельные digest в manifest.
+
+OpenShell остаётся optional host-gated candidate; Bonsai — экспериментальный candidate. Их staging не означает, что sandbox/код-исполнение готово или разрешено. Piper engine — GPL-3.0-or-later; voice/model notices и attribution цепочки обязательны.
+
+**Вывод:** вспомогательные assets полезны для будущего переноса, но Offline Core пока не содержит полной замкнутой цепочки установки. Не загружай этот staging-набор на сервер как готовый offline runtime и не обещай автономный запуск до закрытия перечисленных пунктов и network-denied acceptance.
+
 ## Скачать существующий вспомогательный набор assets
 
 Это owner-side архив уже приобретённых вспомогательных компонентов, а не загрузка Offline Core mini-edition. На компьютере с GitHub CLI и авторизацией на GitHub:
