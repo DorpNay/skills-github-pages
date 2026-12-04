@@ -8411,6 +8411,51 @@ test('cross-provider POST requires fresh per-request consent before data transfe
 });
 
 
+
+test('cross-provider fallback fails closed when WebCrypto request binding is unavailable', async ({ page }) => {
+  let primaryPosts = 0;
+  const alternatePosts = [];
+  const prompts = [];
+  await page.addInitScript(() => {
+    try {
+      Object.defineProperty(Object.getPrototypeOf(window.crypto), 'subtle', {
+        configurable: true,
+        get() { return undefined; }
+      });
+    } catch (_) {
+      Object.defineProperty(window.crypto, 'subtle', { configurable: true, value: undefined });
+    }
+  });
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    primaryPosts += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'temporarily unavailable' } }) });
+  });
+  await page.route('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', async route => {
+    alternatePosts.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Must never be sent.' } }] }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('e2e-primary-groq-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.evaluate(() => localStorage.setItem('ai_api_key_gemini', 'e2e-alternate-gemini-key'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  page.once('dialog', async dialog => { prompts.push(dialog.message()); await dialog.accept(); });
+  await page.locator('#userInput').fill('do not transfer without cryptographic binding');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => primaryPosts).toBe(1);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  await expect(page.locator('#userInput')).toHaveValue('do not transfer without cryptographic binding');
+  expect(alternatePosts).toHaveLength(0);
+  expect(prompts).toHaveLength(0);
+});
+
 test('same-provider model fallback requires a fresh one-request approval', async ({ page }) => {
   let primaryModelPosts = 0;
   const alternateModelPosts = [];
