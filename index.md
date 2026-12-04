@@ -7810,8 +7810,8 @@ let agentRuntimeRefreshPromise = null;
         ? 'Cost: UNKNOWN. The destination may consume its free quota, paid quota or account credits.'
         : 'Стоимость: НЕИЗВЕСТНА. Назначение может расходовать бесплатную квоту, платный лимит или средства аккаунта.';
       const message = english
-        ? 'The selected route (' + previous + ') failed (' + reason + '). ' + transition + '\n\nDestination: ' + destination + '\nRequest data: ' + dataScope.summary + '.\nPrivacy: ' + privacy + '\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is used once and is never saved.'
-        : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). ' + transition + '\n\nНазначение: ' + destination + '\nСостав запроса: ' + dataScope.summary + '.\nПриватность: ' + privacy + '\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; используется один раз и нигде не сохраняется.';
+        ? 'The selected route (' + previous + ') failed (' + reason + '). ' + transition + '\n\nDestination: ' + destination + '\nRequest data: ' + dataScope.summary + '.\nPrivacy: ' + privacy + '\n' + cost + '\n\nApproval is bound to this exact request digest, destination and data scope; it is valid for one request only and is never saved.'
+        : 'Выбранный маршрут (' + previous + ') завершился ошибкой (' + reason + '). ' + transition + '\n\nНазначение: ' + destination + '\nСостав запроса: ' + dataScope.summary + '.\nПриватность: ' + privacy + '\n' + cost + '\n\nРазрешение привязано к хэшу этого запроса, назначению и составу данных; оно действует только для одной отправки и нигде не сохраняется.';
       if (typeof window.confirm !== 'function' || !window.confirm(message)) return null;
       return Object.freeze({
         requestDigest:binding.requestDigest,
