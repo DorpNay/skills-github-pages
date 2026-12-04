@@ -854,6 +854,16 @@ permalink: /
               <p data-i18n="personalMemoryHint" class="memory-group-hint">IndexedDB этого браузера · только через aLandi gateway; при использовании блокирует внешних провайдеров для всего чата.</p>
               <div class="flex gap-1 mt-1"><input id="memoryInput" type="text" maxlength="500" data-i18n-placeholder="personalMemoryPlaceholder" placeholder="Личный факт для локальной модели" class="min-w-0 flex-1 bg-gray-900 border border-gray-700 rounded p-2 text-xs"><button type="button" data-action="save-memory" data-i18n-aria-label="savePersonalMemoryAria" class="bg-blue-700 hover:bg-blue-600 px-2 rounded text-xs" aria-label="Сохранить в личную память">＋</button></div>
               <div id="memoryBox" class="mt-2 bg-gray-900 p-2 rounded text-xs text-gray-300 max-h-36 overflow-y-auto border border-gray-800" aria-live="polite">Нет личных заметок.</div>
+              <section class="mt-3 rounded-lg border border-gray-700 p-2 space-y-2" aria-labelledby="memoryPortableTitle">
+                <h4 id="memoryPortableTitle" class="text-[11px] font-semibold" data-i18n="memoryPortablePreview">Переносимая резервная копия</h4>
+                <p class="text-[10px] leading-relaxed text-gray-400" data-i18n="memoryPortableHint">Резервная копия переносит личные и общие факты. Ключи, настройки и кэш не включаются. Файл не зашифрован — храни его безопасно.</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-action="export-memory-bundle" class="rounded-lg border border-gray-700 bg-gray-800 px-2 py-2 text-[11px]" data-i18n="memoryPortableExport">Экспорт памяти</button>
+                  <button type="button" data-action="import-memory-bundle" class="rounded-lg border border-gray-700 bg-gray-800 px-2 py-2 text-[11px]" data-i18n="memoryPortableImport">Проверить и импортировать</button>
+                </div>
+                <input id="portableMemoryFile" type="file" class="hidden" accept="application/json,.json">
+                <p id="memoryPortableStatus" class="text-[10px] text-gray-400" role="status" aria-live="polite"></p>
+              </section>
             </div>
           </details>
         </div>
@@ -2318,6 +2328,241 @@ permalink: /
       }
     };
 
+    const MEMORY_PORTABLE_MAX_BYTES = 8 * 1024 * 1024;
+    const MEMORY_PORTABLE_MAX_RECORDS = 10000;
+    const MEMORY_PORTABLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+    const memoryPortableCanonical = value => {
+      if (value === null || typeof value !== 'object') {
+        const encoded = JSON.stringify(value);
+        if (encoded === undefined) throw new Error('Memory backup contains a non-JSON value.');
+        return encoded;
+      }
+      if (Array.isArray(value)) return '[' + value.map(memoryPortableCanonical).join(',') + ']';
+      return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + memoryPortableCanonical(value[key])).join(',') + '}';
+    };
+    async function memoryPortableDigest(value) {
+      const bytes = new TextEncoder().encode(memoryPortableCanonical(value));
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest), part => part.toString(16).padStart(2, '0')).join('');
+    }
+    function memoryPortableTimestamp(value) {
+      if (!Number.isSafeInteger(value) || value < 0) throw new Error('Memory record has an invalid timestamp.');
+      return new Date(value).toISOString();
+    }
+    function memoryPortablePayload(item, scope) {
+      const id = String(item?.id ?? '');
+      const fact = item?.fact;
+      const time = Number(item?.time);
+      if (!MEMORY_PORTABLE_ID.test(id) || id.length > 110) throw new Error('Memory record has an unsupported ID.');
+      if (typeof fact !== 'string' || !fact.trim() || fact.length > 500) throw new Error('Memory record text is invalid or too long.');
+      if (!Number.isSafeInteger(time) || time < 0) throw new Error('Memory record timestamp is invalid.');
+      const payload = { id, fact, time_ms: time };
+      if (scope === 'shared' && typeof item.promotedFromPrivateId === 'string' && item.promotedFromPrivateId) {
+        if (!MEMORY_PORTABLE_ID.test(item.promotedFromPrivateId)) throw new Error('Memory provenance ID is invalid.');
+        payload.promoted_from_private_id = item.promotedFromPrivateId.slice(0, 128);
+      }
+      return payload;
+    }
+    async function memoryPortableRecord(item, scope) {
+      const payload = memoryPortablePayload(item, scope);
+      const scopeId = scope === 'private' ? 'private-memory' : 'shared-memory';
+      const payloadSha = await memoryPortableDigest(payload);
+      return {
+        record_type: 'memory',
+        record_id: (scope === 'private' ? 'private:' : 'shared:') + payload.id,
+        scope_type: 'personal',
+        scope_id: scopeId,
+        revision: 1,
+        base_revision: 0,
+        updated_at: memoryPortableTimestamp(payload.time_ms),
+        tombstone: false,
+        payload,
+        payload_sha256: payloadSha
+      };
+    }
+    async function validateMemoryPortableBundle(bundle) {
+      const exactKeys = (value, expected) => value && typeof value === 'object' && !Array.isArray(value)
+        && Object.keys(value).sort().join('|') === [...expected].sort().join('|');
+      if (!exactKeys(bundle, ['schema_version','bundle_id','created_at','records','bundle_sha256'])
+          || bundle.schema_version !== 1 || typeof bundle.bundle_id !== 'string'
+          || !MEMORY_PORTABLE_ID.test(bundle.bundle_id)
+          || typeof bundle.created_at !== 'string' || !bundle.created_at.endsWith('Z')
+          || !Array.isArray(bundle.records) || bundle.records.length > MEMORY_PORTABLE_MAX_RECORDS
+          || typeof bundle.bundle_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(bundle.bundle_sha256)) {
+        throw new Error('Unsupported or malformed aLandi memory backup.');
+      }
+      const bytes = new TextEncoder().encode(JSON.stringify(bundle)).byteLength;
+      if (bytes > MEMORY_PORTABLE_MAX_BYTES) throw new Error('Memory backup exceeds the 8 MiB limit.');
+      const seen = new Set();
+      const records = [];
+      for (const record of bundle.records) {
+        if (!exactKeys(record, ['record_type','record_id','scope_type','scope_id','revision','base_revision','updated_at','tombstone','payload','payload_sha256'])
+            || record.record_type !== 'memory' || record.scope_type !== 'personal'
+            || !['private-memory','shared-memory'].includes(record.scope_id)
+            || typeof record.record_id !== 'string' || !MEMORY_PORTABLE_ID.test(record.record_id)
+            || record.revision !== 1 || record.base_revision !== 0 || record.tombstone !== false
+            || typeof record.updated_at !== 'string' || !record.updated_at.endsWith('Z')
+            || typeof record.payload_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(record.payload_sha256)) {
+          throw new Error('Memory backup contains an unsupported record.');
+        }
+        const payloadKeys = record.scope_id === 'private-memory'
+          ? ['id','fact','time_ms']
+          : ['id','fact','time_ms','promoted_from_private_id'];
+        if (!exactKeys(record.payload, record.scope_id === 'shared-memory' && !Object.prototype.hasOwnProperty.call(record.payload || {}, 'promoted_from_private_id')
+          ? ['id','fact','time_ms'] : payloadKeys)) {
+          throw new Error('Memory backup payload shape is invalid.');
+        }
+        const payload = record.payload;
+        if (typeof payload.id !== 'string' || !MEMORY_PORTABLE_ID.test(payload.id) || payload.id.length > 110
+            || typeof payload.fact !== 'string' || !payload.fact.trim() || payload.fact.length > 500
+            || !Number.isSafeInteger(payload.time_ms) || payload.time_ms < 0
+            || (payload.promoted_from_private_id !== undefined
+              && (typeof payload.promoted_from_private_id !== 'string' || !MEMORY_PORTABLE_ID.test(payload.promoted_from_private_id)))) {
+          throw new Error('Memory backup contains invalid data.');
+        }
+        const expectedId = (record.scope_id === 'private-memory' ? 'private:' : 'shared:') + payload.id;
+        if (record.record_id !== expectedId || record.updated_at !== memoryPortableTimestamp(payload.time_ms)) {
+          throw new Error('Memory backup record identity or timestamp is inconsistent.');
+        }
+        const key = record.record_id;
+        if (seen.has(key)) throw new Error('Memory backup contains duplicate record IDs.');
+        seen.add(key);
+        const digest = await memoryPortableDigest(payload);
+        if (digest !== record.payload_sha256) throw new Error('Memory backup payload SHA-256 does not match.');
+        records.push(record);
+      }
+      const sorted = [...records].sort((a,b) => a.record_id.localeCompare(b.record_id));
+      if (records.some((record,index) => record.record_id !== sorted[index].record_id)) {
+        throw new Error('Memory backup records are not in canonical order.');
+      }
+      const body = { schema_version: 1, bundle_id: bundle.bundle_id, created_at: bundle.created_at, records };
+      if (await memoryPortableDigest(body) !== bundle.bundle_sha256) throw new Error('Memory backup bundle SHA-256 does not match.');
+      return { ...body, bundle_sha256: bundle.bundle_sha256 };
+    }
+    async function buildMemoryPortableBundle() {
+      if (!db) throw new Error('IndexedDB is unavailable; memory backup was not created.');
+      const [privateItems, sharedItems] = await Promise.all([
+        MemoryDB.getAll({ strict: true }),
+        SharedMemoryDB.getAll({ strict: true })
+      ]);
+      if (privateItems.length + sharedItems.length > MEMORY_PORTABLE_MAX_RECORDS) {
+        throw new Error('Memory backup exceeds the 10,000-record limit.');
+      }
+      const records = [];
+      for (const item of privateItems) records.push(await memoryPortableRecord(item, 'private'));
+      for (const item of sharedItems) records.push(await memoryPortableRecord(item, 'shared'));
+      records.sort((a,b) => a.record_id.localeCompare(b.record_id));
+      const body = {
+        schema_version: 1,
+        bundle_id: 'memory-' + Date.now() + '-' + (crypto.randomUUID?.() || Math.random().toString(36).slice(2)),
+        created_at: new Date().toISOString(),
+        records
+      };
+      const bundle = { ...body, bundle_sha256: await memoryPortableDigest(body) };
+      if (new TextEncoder().encode(JSON.stringify(bundle)).byteLength > MEMORY_PORTABLE_MAX_BYTES) {
+        throw new Error('Memory backup exceeds the 8 MiB limit.');
+      }
+      return bundle;
+    }
+    function memoryPortableExistingPayload(item, scope) {
+      const payload = { id: String(item.id), fact: item.fact, time_ms: Number(item.time) };
+      if (scope === 'shared' && typeof item.promotedFromPrivateId === 'string' && item.promotedFromPrivateId) {
+        payload.promoted_from_private_id = item.promotedFromPrivateId;
+      }
+      return payload;
+    }
+    async function previewMemoryPortableImport(bundle) {
+      const checked = await validateMemoryPortableBundle(bundle);
+      if (!db) throw new Error('IndexedDB is unavailable; memory import was not performed.');
+      const [privateItems, sharedItems] = await Promise.all([
+        MemoryDB.getAll({ strict: true }),
+        SharedMemoryDB.getAll({ strict: true })
+      ]);
+      const existing = new Map();
+      for (const item of privateItems) existing.set('private:' + String(item.id), memoryPortableExistingPayload(item, 'private'));
+      for (const item of sharedItems) existing.set('shared:' + String(item.id), memoryPortableExistingPayload(item, 'shared'));
+      let identical = 0;
+      const conflicts = [];
+      const additions = [];
+      for (const record of checked.records) {
+        const current = existing.get(record.record_id);
+        if (!current) additions.push(record);
+        else if (memoryPortableCanonical(current) === memoryPortableCanonical(record.payload)) identical++;
+        else conflicts.push({ record_id: record.record_id, scope_id: record.scope_id });
+      }
+      return { total: checked.records.length, toAdd: additions.length, identical, conflicts, bundle: checked };
+    }
+    async function importMemoryPortableBundle(bundle) {
+      const preview = await previewMemoryPortableImport(bundle);
+      if (preview.conflicts.length) throw new Error('Memory import stopped: one or more IDs already exist with different content. Nothing was written.');
+      if (!db) throw new Error('IndexedDB is unavailable; memory import was not performed.');
+      if (!preview.toAdd) return { added: 0, identical: preview.identical };
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(['memory','sharedMemory'], 'readwrite');
+        const privateRequest = tx.objectStore('memory').getAll();
+        const privateKeysRequest = tx.objectStore('memory').getAllKeys();
+        const sharedRequest = tx.objectStore('sharedMemory').getAll();
+        const sharedKeysRequest = tx.objectStore('sharedMemory').getAllKeys();
+        let privateItems, privateKeys, sharedItems, sharedKeys, ready = 4, transactionError = null;
+        const fail = error => {
+          transactionError = error instanceof Error ? error : new Error(String(error || 'Memory import failed.'));
+          try { tx.abort(); } catch (_) {}
+        };
+        const settleRead = () => {
+          ready--;
+          if (ready !== 0) return;
+          try {
+            const existing = new Map();
+            (privateItems || []).forEach((item,index) => {
+              const normalized = { ...item, id: String(item.id ?? privateKeys[index]) };
+              existing.set('private:' + normalized.id, memoryPortableExistingPayload(normalized, 'private'));
+            });
+            (sharedItems || []).forEach((item,index) => {
+              const normalized = { ...item, id: String(item.id ?? sharedKeys[index]) };
+              existing.set('shared:' + normalized.id, memoryPortableExistingPayload(normalized, 'shared'));
+            });
+            const recordsToWrite = [];
+            for (const record of preview.bundle.records) {
+              const current = existing.get(record.record_id);
+              if (current && memoryPortableCanonical(current) !== memoryPortableCanonical(record.payload)) {
+                throw new Error('Memory import stopped: a conflicting ID appeared during import. Nothing was written.');
+              }
+              if (!current) recordsToWrite.push(record);
+            }
+            for (const record of recordsToWrite) {
+              const payload = record.payload;
+              if (record.scope_id === 'private-memory') {
+                tx.objectStore('memory').add({ id: payload.id, fact: payload.fact, time: payload.time_ms, scope: 'private-local' }, payload.id);
+              } else {
+                tx.objectStore('sharedMemory').add({
+                  id: payload.id, fact: payload.fact, time: payload.time_ms, scope: 'shared',
+                  ...(payload.promoted_from_private_id ? { promotedFromPrivateId: payload.promoted_from_private_id } : {})
+                }, payload.id);
+              }
+            }
+            tx.__alandiImportAdded = recordsToWrite.length;
+          } catch (error) { fail(error); }
+        };
+        privateRequest.onsuccess = () => { privateItems = privateRequest.result; settleRead(); };
+        privateKeysRequest.onsuccess = () => { privateKeys = privateKeysRequest.result; settleRead(); };
+        sharedRequest.onsuccess = () => { sharedItems = sharedRequest.result; settleRead(); };
+        sharedKeysRequest.onsuccess = () => { sharedKeys = sharedKeysRequest.result; settleRead(); };
+        for (const request of [privateRequest,privateKeysRequest,sharedRequest,sharedKeysRequest]) {
+          request.onerror = () => fail(request.error || new Error('Could not read memory stores.'));
+        }
+        tx.oncomplete = () => resolve({ added: tx.__alandiImportAdded || 0, identical: preview.identical });
+        tx.onerror = () => reject(transactionError || tx.error || new Error('Memory import transaction failed.'));
+        tx.onabort = () => reject(transactionError || tx.error || new Error('Memory import transaction aborted.'));
+      });
+      await Promise.all([renderMemory(), renderSharedMemory()]);
+      return { added: preview.toAdd, identical: preview.identical };
+    }
+    window.AlandiMemoryPortability = Object.freeze({
+      buildBundle: buildMemoryPortableBundle,
+      previewImport: previewMemoryPortableImport,
+      importBundle: importMemoryPortableBundle,
+      validateBundle: validateMemoryPortableBundle
+    });
     let markedRendererConfigured = false;
     function configureMarkedRenderer() {
       if (markedRendererConfigured || !window.marked?.Renderer || typeof window.marked.use !== 'function') return;
@@ -2422,7 +2667,7 @@ permalink: /
     const UI_TEXT={
       ru:{
         settingsTitle:'⚙️ Настройки',sidebarTitle:'💬 Проекты и чаты',sidebarMenuOpenAria:'Открыть меню',sidebarMenuCloseAria:'Закрыть меню',chatsTitle:'Чаты',newChat:'＋ Новый чат',clearChat:'🗑 Очистить чат',newPersonalChat:'＋ Новый личный чат',
-        memoryLabel:'🧠 Долгосрочная память',memoryMenuTitle:'🧠 Память',globalMemoryTitle:'🌐 Общая память',personalMemoryTitle:'🔒 Личная память',memoryPlaceholder:'Факт, который нужно запомнить',exportChats:'Экспорт',importChats:'Импорт',
+        memoryLabel:'🧠 Долгосрочная память',memoryMenuTitle:'🧠 Память',globalMemoryTitle:'🌐 Общая память',personalMemoryTitle:'🔒 Личная память',memoryPlaceholder:'Факт, который нужно запомнить',memoryPortableHint:'Резервная копия переносит личные и общие факты. Ключи, настройки и кэш не включаются. Файл не зашифрован — храни его безопасно.',memoryPortableExport:'Экспорт памяти',memoryPortableImport:'Проверить и импортировать',memoryPortablePreview:'Предпросмотр',memoryPortableNoChanges:'Все факты уже есть; изменений нет.',exportChats:'Экспорт',importChats:'Импорт',
         appearanceTitle:'Внешний вид',traceTitle:'Журнал исследования',traceDescription:'План, черновик исследователя и критика перед итоговым ответом. Это журнал выполненных этапов, а не скрытая внутренняя цепочка мыслей модели.',traceCloseAria:'Закрыть журнал',traceDownloadMarkdown:'Скачать журнал .md',traceDownloadJson:'Скачать журнал .json',traceCopyLocalLink:'Копировать локальную ссылку',traceClose:'Закрыть',traceLocalLinkHelp:'Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.',skipToChat:'Перейти к содержимому чата',codingStudioOpenAria:'Открыть aCodingi',codingStudioLinkDescriptor:'Код',notebookOpenAria:'Открыть aNoteBooki Notebook',notebookLinkDescriptor:'Блокнот',chatMessagesAria:'Сообщения чата',agentRunChatRefreshAria:'Проверить статус AgentRun',agentRunChatRefreshTitle:'Проверить статус',agentRunChatCancelAria:'Отменить AgentRun',agentRunChatDismissAria:'Скрыть статус AgentRun',agentRunChatTasksAria:'Состояние задач AgentRun',agentRunChatEventsAria:'Последние события AgentRun',agentRunChatProgressTitle:'Ход выполнения задач',agentRuntimeTasksAria:'Задачи AgentRun',agentRuntimeEventsAria:'События AgentRun',languageRussian:'Русский',languageEnglish:'English',themeLabel:'Тема',motionLabel:'Анимации',motionAuto:'Авто',motionReduced:'Уменьшить',motionOff:'Выкл.',apiKeyLabel:'Ключ API',systemPromptPlaceholder:'Свои правила для всех запросов',editSystemPromptAria:'Редактировать системный промпт',crossProviderFallbackTitle:'Спрашивать перед резервом у другого провайдера',crossProviderFallbackWarning:'После ошибки выбранного маршрута появится отдельный вопрос Yes/No перед отправкой запроса, истории, вложений и контекста другому провайдеру. Разрешение действует только для одной отправки.',crossProviderFallbackStorageNotice:'Настройка разрешает только задать вопрос. Само согласие не сохраняется; без подтверждения резервный запрос не отправляется.',exportSettingsProfile:'Скачать профиль настроек',importSettingsProfile:'Импорт профиля',settingsProfilePrivacyNote:'Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.',downloadRecoveryBackup:'Скачать резервную копию истории',projectSettingsAction:'⚙ Настройки проекта',composerPositionLabel:'Положение поля ввода',composerBottom:'Снизу',composerTop:'Сверху, под панелью режимов',cloudCardTitle:'Мой сервер',cloudCardCopy:'',cloudBaseUrl:'URL моего сервера',cloudModel:'Модель моего сервера',cloudApiKey:'Ключ доступа к серверу',cloudConnect:'Проверить и подключить',providerLabel:'Сторонний API',providerSelectPlaceholder:'Выберите стороннего провайдера',customProviderOption:'Свой OpenAI-совместимый API',modelCatalogDefaultStatus:'Встроенный каталог моделей.',refreshAllCatalogs:'Обновить все',providerDocsLinkLabel:'Открыть страницу API-ключа',providerSetupLinkLabel:'Инструкция по подключению',cloudflareAccountLabel:'Cloudflare Account ID (32 шестнадцатеричных символа)',cloudflareAccountPlaceholder:'Account ID из Cloudflare Dashboard',cloudflareAccountHelp:'Адрес соберётся автоматически. Нужен Workers AI Read token; Account ID не секрет.',apiKeyPlaceholder:'Ключ API',pasteProviderKey:'Вставить ключ',pollinationsAuthHelp:'Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.',pollinationsConnect:'Подключить аккаунт Pollinations · PKCE',pollinationsDisconnect:'Завершить сессию Pollinations',testProviderConnection:'Проверить соединение и модель',clearProviderKey:'Удалить ключ',modelNamePlaceholder:'ID модели',
         modelSearchLabel:'Поиск по каталогу моделей',modelPresetLabel:'Быстрый выбор модели · список обновляется из API',
         baseUrlLabel:'Base URL (без /chat/completions)',modelNameLabel:'Модель',systemPromptLabel:'Системный промпт',
@@ -2446,7 +2691,7 @@ permalink: /
       },
       en:{
         settingsTitle:'⚙️ Settings',sidebarTitle:'💬 Projects & chats',sidebarMenuOpenAria:'Open navigation',sidebarMenuCloseAria:'Close navigation',chatsTitle:'Chats',newChat:'＋ New chat',clearChat:'🗑 Clear chat',newPersonalChat:'＋ New personal chat',
-        memoryLabel:'🧠 Long-term memory',memoryMenuTitle:'🧠 Memory',globalMemoryTitle:'🌐 Global Memory',personalMemoryTitle:'🔒 Personal Memory',memoryPlaceholder:'A fact to remember',exportChats:'Export',importChats:'Import',
+        memoryLabel:'🧠 Long-term memory',memoryMenuTitle:'🧠 Memory',globalMemoryTitle:'🌐 Global Memory',personalMemoryTitle:'🔒 Personal Memory',memoryPlaceholder:'A fact to remember',memoryPortableHint:'Backup includes personal and shared facts only. API keys, settings and cache are excluded. The file is not encrypted — store it safely.',memoryPortableExport:'Export memory',memoryPortableImport:'Validate and import',memoryPortablePreview:'Preview',memoryPortableNoChanges:'All facts already exist; nothing changed.',exportChats:'Export',importChats:'Import',
         appearanceTitle:'Appearance',traceTitle:'Research trace',traceDescription:'The plan, researcher draft and critique are shown before the final answer. This is a record of completed stages, not hidden model reasoning.',traceCloseAria:'Close research trace',traceDownloadMarkdown:'Download trace .md',traceDownloadJson:'Download trace .json',traceCopyLocalLink:'Copy local link',traceClose:'Close',traceLocalLinkHelp:'The local link works in this browser where the history is stored. Use the trace file to transfer it to another device.',skipToChat:'Skip to chat content',codingStudioOpenAria:'Open aCodingi',codingStudioLinkDescriptor:'Code',notebookOpenAria:'Open aNoteBooki Notebook',notebookLinkDescriptor:'Notebook',chatMessagesAria:'Chat messages',agentRunChatRefreshAria:'Check AgentRun status',agentRunChatRefreshTitle:'Check status',agentRunChatCancelAria:'Cancel AgentRun',agentRunChatDismissAria:'Hide AgentRun status',agentRunChatTasksAria:'AgentRun task status',agentRunChatEventsAria:'Latest AgentRun events',agentRunChatProgressTitle:'Task progress',agentRuntimeTasksAria:'AgentRun tasks',agentRuntimeEventsAria:'AgentRun events',languageRussian:'Russian',languageEnglish:'English',themeLabel:'Theme',motionLabel:'Motion',motionAuto:'Auto',motionReduced:'Reduce',motionOff:'Off',apiKeyLabel:'API key',systemPromptPlaceholder:'Your rules for all requests',editSystemPromptAria:'Edit system prompt',crossProviderFallbackTitle:'Ask before another-provider fallback',crossProviderFallbackWarning:'After the selected route fails, a separate Yes/No prompt appears before the request, history, attachments and project context are sent to another provider. Approval applies to one request only.',crossProviderFallbackStorageNotice:'This setting only enables the prompt. Approval is never saved; without confirmation the alternate request is not sent.',exportSettingsProfile:'Download settings profile',importSettingsProfile:'Import profile',settingsProfilePrivacyNote:'The profile transfers settings but intentionally excludes API keys and tokens. Import does not change secrets already stored.',downloadRecoveryBackup:'Download chat history backup',projectSettingsAction:'⚙ Project settings',composerPositionLabel:'Composer position',composerBottom:'Bottom',composerTop:'Top, below mode controls',cloudCardTitle:'My server',cloudCardCopy:'',cloudBaseUrl:'My server URL',cloudModel:'My server model',cloudApiKey:'Server access key',cloudConnect:'Check and connect',providerLabel:'Third-party API',providerSelectPlaceholder:'Choose a third-party provider',customProviderOption:'Custom OpenAI-compatible API',modelCatalogDefaultStatus:'Built-in model catalog.',refreshAllCatalogs:'Refresh all',providerDocsLinkLabel:'Open API key page',providerSetupLinkLabel:'Setup instructions',cloudflareAccountLabel:'Cloudflare Account ID (32 hexadecimal characters)',cloudflareAccountPlaceholder:'Account ID from Cloudflare Dashboard',cloudflareAccountHelp:'The endpoint is generated automatically. A Workers AI Read token is required. The Account ID is not a secret.',apiKeyPlaceholder:'API key',pasteProviderKey:'Paste key',pollinationsAuthHelp:'Use a Pollinations App Key (pk_) and OAuth PKCE. The temporary sk_ token is stored only in this tab’s sessionStorage.',pollinationsConnect:'Connect Pollinations account · PKCE',pollinationsDisconnect:'End Pollinations session',testProviderConnection:'Test connection and model',clearProviderKey:'Delete key',modelNamePlaceholder:'Model ID',
         modelSearchLabel:'Search model catalog',modelPresetLabel:'Quick model pick · list loads from API',
         baseUrlLabel:'Base URL (without /chat/completions)',modelNameLabel:'Model',systemPromptLabel:'System prompt',
@@ -5049,6 +5294,68 @@ permalink: /
       processingMode = chat.processingMode;
       updateModeUI();
       if ($('researchFunctionSettings') && !$('researchFunctionSettings').classList.contains('hidden')) renderResearchConfiguration();
+    }
+    async function exportPortableMemoryBundle() {
+      const status = $('memoryPortableStatus'), english = getUiLanguage() === 'en';
+      try {
+        const bundle = await window.AlandiMemoryPortability.buildBundle();
+        const body = JSON.stringify(bundle, null, 2);
+        const url = URL.createObjectURL(new Blob([body], { type: 'application/json;charset=utf-8' }));
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'alandi-memory-' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(anchor); anchor.click(); anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const personal = bundle.records.filter(item => item.scope_id === 'private-memory').length;
+        const shared = bundle.records.length - personal;
+        if (status) status.textContent = english
+          ? 'Exported ' + personal + ' personal and ' + shared + ' shared facts. This file is not encrypted.'
+          : 'Экспортировано личных фактов: ' + personal + ', общих: ' + shared + '. Файл не зашифрован.';
+        showToast(english ? 'Memory backup downloaded.' : 'Резервная копия памяти скачана.');
+      } catch (error) {
+        if (status) status.textContent = String(error?.message || error);
+        showToast(english ? 'Could not export memory backup.' : 'Не удалось экспортировать память.', 'error');
+      }
+    }
+    async function importPortableMemoryBundle(event) {
+      const file = event.target.files?.[0]; event.target.value = '';
+      if (!file) return;
+      const status = $('memoryPortableStatus'), english = getUiLanguage() === 'en';
+      const copy = english
+        ? { tooLarge:'Memory backup exceeds the 8 MiB limit.', invalid:'The selected file is not a valid aLandi memory backup.', conflict:'Import was stopped because one or more memory IDs already contain different content. Nothing was changed.', confirm:'Import ' }
+        : { tooLarge:'Резервная копия памяти превышает лимит 8 МиБ.', invalid:'Файл не является корректной резервной копией памяти aLandi.', conflict:'Импорт остановлен: один или несколько ID уже содержат другие данные. Ничего не изменено.', confirm:'Импортировать ' };
+      if (file.size > 8 * 1024 * 1024) { showToast(copy.tooLarge, 'error'); return; }
+      try {
+        let bundle;
+        try { bundle = JSON.parse(await file.text()); } catch (_) { throw new Error(copy.invalid); }
+        const preview = await window.AlandiMemoryPortability.previewImport(bundle);
+        if (preview.conflicts.length) {
+          const message = copy.conflict + ' ' + preview.conflicts.length;
+          if (status) status.textContent = message;
+          showToast(message, 'error');
+          return;
+        }
+        if (!preview.toAdd) {
+          const message = english
+            ? 'No new facts. Already present: ' + preview.identical + '.'
+            : 'Новых фактов нет. Уже присутствует: ' + preview.identical + '.';
+          if (status) status.textContent = message;
+          showToast(message);
+          return;
+        }
+        const prompt = copy.confirm + preview.toAdd + (english ? ' new facts? Existing facts will never be overwritten. File is not encrypted.' : ' новых фактов? Существующие записи не перезаписываются. Файл не зашифрован.');
+        if (!confirm(prompt)) return;
+        const result = await window.AlandiMemoryPortability.importBundle(bundle);
+        const message = english
+          ? 'Imported ' + result.added + ' facts; skipped identical: ' + result.identical + '.'
+          : 'Добавлено фактов: ' + result.added + '; пропущено идентичных: ' + result.identical + '.';
+        if (status) status.textContent = message;
+        showToast(message);
+      } catch (error) {
+        const message = String(error?.message || error);
+        if (status) status.textContent = message;
+        showToast(message, 'error');
+      }
     }
     function exportSettingsProfile() {
       const profile = {
@@ -9704,6 +10011,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'import-chats': control.closest('.chat-row-menu')?.removeAttribute('open');$('importFile').click();break;
           case 'export-settings-profile': exportSettingsProfile(); break;
           case 'import-settings-profile': $('settingsProfileFile').click(); break;
+          case 'export-memory-bundle': await exportPortableMemoryBundle(); break;
+          case 'import-memory-bundle': $('portableMemoryFile').click(); break;
           case 'save-memory': {
             const input = $('memoryInput'); const fact = input.value.trim();
             if (!fact) { input.focus(); break; }
@@ -9850,6 +10159,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     $('importFile').addEventListener('change', importChats);
     $('settingsProfileFile').addEventListener('change', importSettingsProfile);
     $('importProjectFile').addEventListener('change',importProjectBundle);
+    $('portableMemoryFile').addEventListener('change', importPortableMemoryBundle);
     $('projectSourceFileInput').addEventListener('change',event=>{const files=event.target.files;if(files?.length)void stageProjectSources(files);});
     $('projectSourcesDetails').addEventListener('toggle',()=>{if($('projectSourcesDetails').open)loadProjectSources();});
     $('currentProjectSelect').addEventListener('change',event=>moveCurrentChatToProject(event.target.value));
