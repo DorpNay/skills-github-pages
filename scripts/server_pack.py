@@ -165,6 +165,22 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
         raise PackError(f"Required release files are missing: {missing}")
+
+    manifest_entries = (root / "MANIFEST.txt").read_text(encoding="utf-8").splitlines()
+    if manifest_entries != sorted(set(manifest_entries)):
+        raise PackError("MANIFEST.txt entries must be unique and sorted")
+    for entry in manifest_entries:
+        relative = PurePosixPath(entry)
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts or relative.as_posix() != entry:
+            raise PackError(f"Unsafe manifest path: {entry}")
+    expected_manifest = {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file() and path.name not in {"MANIFEST.txt", "SHA256SUMS"}
+    }
+    if set(manifest_entries) != expected_manifest:
+        raise PackError("MANIFEST.txt does not match the release payload inventory")
+
     if any((root / name).exists() for name in ("INTEL.md", "NOW.md", "AGENTS.md", "ALANDI_MASTER_PLAN_RU.md")):
         raise PackError("Internal project working documents must not ship to the server")
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
@@ -179,6 +195,14 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     source_sha = source.get("source_commit", "")
     if not isinstance(source_sha, str) or not SHA_RE.fullmatch(source_sha):
         raise PackError("SOURCE.json has no valid 40-character source_commit")
+    if source.get("schema_version") != 1 or source.get("package_kind") != "alandi-self-hosted-server-release":
+        raise PackError("SOURCE.json has an unsupported package schema or kind")
+    if source.get("built_site_revision") != source_sha:
+        raise PackError("SOURCE.json built_site_revision does not match source_commit")
+    for field in ("source_repository", "source_branch"):
+        value = source.get(field)
+        if not isinstance(value, str) or not value.strip() or "\\n" in value or len(value) > 512:
+            raise PackError(f"SOURCE.json has invalid {field}")
     if expected_sha and source_sha != expected_sha:
         raise PackError(f"Source SHA mismatch: expected {expected_sha}, found {source_sha}")
     if source.get("primary_model_included") is not False or source.get("model_weights_included") is not False:
