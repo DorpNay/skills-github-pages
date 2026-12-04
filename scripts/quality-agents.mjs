@@ -206,7 +206,10 @@ const suites = {
       includes('function shouldUseMultiAgentResearch(value)', 'Multi-agent orchestration must be routed by task complexity.');
       includes('async function testProviderConnection()', 'Provider connections must have an actionable diagnostic.');
       includes('function parseRetryAfterMs(value)', 'HTTP Retry-After must be respected rather than using a fixed retry delay.');
-      includes('if(lastFailedCandidate&&(candidate.provider!==preferredProvider||candidate.model!==preferredModel))', 'Transient failures may only advance to another model/provider after a fresh per-request confirmation.');
+      includes('if(candidate.provider!==preferredProvider){', 'Cross-provider attempts must enter the explicit consent gate.');
+      includes("if(!lastFailedCandidate){", 'A fallback cannot run without a recorded primary-route failure.');
+      includes('const grant=confirmAlternateRoute(candidate,lastFailedCandidate,lastError,binding,requestScope);', 'A fallback must obtain fresh approval for the exact request and destination.');
+      includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'A fallback must revalidate approval immediately before sending.');
       includes('id="offlineToggle"', 'User must be able to explicitly disable online search tools.');
       includes('function getRunEstimateMs()', 'Response timing should learn a lightweight per-route estimate.');
       includes('data-state="connected"', 'A confirmed API connection must have a distinct UI state.');
