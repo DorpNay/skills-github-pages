@@ -16,6 +16,7 @@ on:
       - 'models/**'
       - 'scripts/server_pack.py'
       - 'tests/test_server_pack.py'
+      - 'NOW.md'
       - 'scripts/check_deploy_preflight.py'
       - 'scripts/check_model_runtime_lock.py'
       - 'scripts/check_offline_core_pack_manifest.py'
