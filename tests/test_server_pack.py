@@ -69,8 +69,8 @@ def make_pack(root: Path, sha: str) -> Path:
         skill_dir = root / "skills" / "coder" / skill_id
         skill_dir.mkdir(parents=True, exist_ok=True)
         skill_bytes = (
-            f"---\nname: {skill_id}\\ndescription: Bounded pack test skill.\\n---\\n\\n"
-            "Use explicit evidence.\\n"
+            f"---\nname: {skill_id}\ndescription: Bounded pack test skill.\n---\n\n"
+            "Use explicit evidence.\n"
         ).encode("utf-8")
         (skill_dir / "SKILL.md").write_bytes(skill_bytes)
         skill_entries.append({
@@ -96,7 +96,7 @@ def make_pack(root: Path, sha: str) -> Path:
         "runtime_capabilities": [],
         "tool_permissions": [],
         "skills": skill_entries,
-    }, indent=2) + "\\n", encoding="utf-8")
+    }, indent=2) + "\n", encoding="utf-8")
     manifest = sorted(
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
@@ -133,7 +133,7 @@ class ServerPackTests(unittest.TestCase):
             )
             server_pack.verify_tree(root)
             target = root / "skills/coder/accessibility-runtime/SKILL.md"
-            target.write_text(target.read_text(encoding="utf-8") + "Tampered.\\n", encoding="utf-8")
+            target.write_text(target.read_text(encoding="utf-8") + "Tampered.\n", encoding="utf-8")
             server_pack.write_checksums(root)
             with self.assertRaisesRegex(server_pack.PackError, "does not match its manifest"):
                 server_pack.verify_tree(root)
