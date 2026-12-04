@@ -76,21 +76,22 @@ Voice chain is browser capture → local ASR → selected chat route → local T
 
 Priorities below order risk closure; they do not replace P0–P8. Every item requires regression tests and exact-SHA evidence.
 
-### MIR-01 — Consent-before-transfer for cross-provider routing
-**P0 / SECURITY · IMPLEMENTED in browser route path; VERIFIED status OPEN.**
+### MIR-01 — Consent-before-route-change for model/provider recovery
+**P0 / SECURITY · IMPLEMENTED in browser route path; VERIFIED status OPEN.** Every change from the selected model/provider to an alternate model or provider requires fresh per-request consent.
 
 **Live implementation evidence (main):**
 - `cdb6b4a39201bab399d3228d659925d97c470eb2` — removed persistent cross-provider opt-in from candidate selection.
 - `61b46450089b0272b49dc7a0d0a3538ad6718631` — added request-scope classification, SHA-256 binding over serialized request + destination + data-scope ID, one-request grant with a 60-second age bound, explicit destination/privacy/cost disclosure, and fail-closed handling when WebCrypto binding cannot be created.
 - `d5d6f676d4894b8227c725396694a755766fd8fb` — restores the unsent user draft and selected route when consent is declined or unavailable.
-- Main implementation is in `index.md`; relevant regression surface includes `tests/e2e/alandi-provider.spec.mjs` and static contracts in `scripts/quality-agents.mjs`.
+- `dd11c39bfabc1350c8d477131b9078e1a8d7edab` — requires consent for same-provider model changes as well as provider changes, localizes the data-scope summary (including private memory and attachments), and distinguishes same-provider processing from a new provider recipient.
+- Main implementation is in `index.md`; regression surface includes `tests/e2e/app.spec.mjs`, `tests/e2e/alandi-provider.spec.mjs` and static contracts in `scripts/quality-agents.mjs`.
 
 **Do not reimplement this slice from scratch.** First inspect the current main code and tests, then close the verification gaps:
-1. Prove zero alternate-provider POSTs before explicit Yes, including a delayed/overlapping click and a cancelled dialog.
+1. Prove zero alternate-model/provider POSTs before explicit Yes, including a delayed/overlapping click and a cancelled dialog. Test same-provider model changes separately from cross-provider hops.
 2. Prove the grant is consumed once and is invalid after any request-body, destination, endpoint, model or data-scope mutation; expiry and unavailable WebCrypto must fail closed.
-3. Prove private memory and all file/image/audio/video attachments never leave the first-party route. Inspect classification for false negatives; do not treat heuristic string matching as a security boundary.
+3. Prove personal memory never leaves aServi; attachments cannot be forwarded to a different provider during fallback. A same-provider model change may retain the selected provider's data only after explicit approval. Inspect classification for false negatives; do not treat heuristic string matching as a security boundary.
 4. Prove the No/Cancel path preserves exact draft, attachment staging, selected provider/model and chat history; no duplicate user message and no alternate network request.
-5. Prove only eligible model-unavailable conditions permit same-provider model recovery; auth, permission, quota/rate-limit, network and server failures must not cause blind model/provider hopping.
+5. Prove only eligible model-unavailable conditions may propose same-provider model recovery; every model/provider change still requires explicit approval. Auth, permission, quota/rate-limit, network and server failures must not cause blind model/provider hopping.
 6. Preserve typed `provider_unavailable`, safe attempt metadata and RU/EN disclosure. No prompt, response, API key or raw Authorization data in telemetry.
 
 **Current caveat:** the implementation uses browser-side classification and `window.confirm`; review its edge cases and accessibility, but do not replace it with a new consent framework unless existing acceptance/tests demonstrate a real gap. Persistent opt-in must remain absent. This slice is not VERIFIED merely because the commits exist.
