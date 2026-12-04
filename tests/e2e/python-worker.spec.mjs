@@ -33,6 +33,10 @@ export async function loadPyodide({ indexURL }) {
         stdout?.('worker-local-ok');
         return undefined;
       }
+      if (code === 'print-large') {
+        for (let index = 0; index < 100; index += 1) stdout?.('x'.repeat(1000));
+        return undefined;
+      }
       return 42;
     }
   };
@@ -109,6 +113,23 @@ test('Python refuses remote runtime fallback when offline and no local runtime e
   await appendPythonBlock(page, 'print-worker-ok');
   await expect(page.locator('[data-code-output]').last()).toContainText('локальная среда не установлена', { timeout: 10000 });
   expect(cdnRequests).toHaveLength(0);
+  await context.close();
+});
+
+test('Python captures at most 32 KB of output even when a snippet prints repeatedly', async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await routeWorkerSource(page);
+  await page.route(PYODIDE_LOCAL_PATH, route => route.fulfill({
+    status: 200,
+    contentType: 'text/javascript',
+    body: runtimeStub()
+  }));
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await appendPythonBlock(page, 'print-large');
+  const output = page.locator('[data-code-output]').last();
+  await expect(output).toContainText('output truncated at 32000 characters', { timeout: 10000 });
+  expect((await output.textContent())?.length || 0).toBeLessThanOrEqual(32000);
   await context.close();
 });
 

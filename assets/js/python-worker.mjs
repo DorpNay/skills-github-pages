@@ -5,6 +5,8 @@ const CDN_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const LOCAL_BASE = new URL(`../vendor/pyodide/${PYODIDE_VERSION}/`, import.meta.url).href;
 const MAX_CODE_CHARS = 100000;
 const MAX_OUTPUT_CHARS = 32000;
+const OUTPUT_TRUNCATION_NOTICE = '… output truncated at 32000 characters …';
+const MAX_CAPTURE_CHARS = MAX_OUTPUT_CHARS - OUTPUT_TRUNCATION_NOTICE.length;
 
 let pyodide = null;
 let runtimeSource = '';
@@ -12,6 +14,35 @@ let runQueue = Promise.resolve();
 
 function outputText(value) {
   return String(value ?? '').slice(0, MAX_OUTPUT_CHARS);
+}
+
+function createOutputCollector() {
+  const chunks = [];
+  let length = 0;
+  let truncated = false;
+  return {
+    append(value) {
+      const text = String(value ?? '');
+      if (!text) return;
+      const remaining = MAX_CAPTURE_CHARS - length;
+      if (remaining <= 0) {
+        truncated = true;
+        return;
+      }
+      const chunk = text.slice(0, remaining);
+      chunks.push(chunk);
+      length += chunk.length;
+      if (chunk.length < text.length) truncated = true;
+    },
+    line(value) {
+      if (length > 0) this.append('\\n');
+      this.append(value);
+    },
+    text() {
+      const body = chunks.join('');
+      return truncated ? body + OUTPUT_TRUNCATION_NOTICE : body;
+    }
+  };
 }
 
 async function loadFromBase(base, source) {
@@ -77,14 +108,13 @@ async function execute(message) {
   await readyPromise;
   if (runtimeError) throw runtimeError;
   self.postMessage({ type: 'run-started', id });
-  const stdout = [];
-  const stderr = [];
+  const captured = createOutputCollector();
   let result;
   let output = '';
 
   try {
-    pyodide.setStdout?.({ batched: line => stdout.push(outputText(line)) });
-    pyodide.setStderr?.({ batched: line => stderr.push(outputText(line)) });
+    pyodide.setStdout?.({ batched: line => captured.line(line) });
+    pyodide.setStderr?.({ batched: line => captured.line(line) });
     result = await pyodide.runPythonAsync(message.code);
 
     let value = '';
@@ -98,23 +128,25 @@ async function execute(message) {
       }
     }
 
-    const printed = [...stdout, ...stderr].filter(Boolean).join('\n');
-    if (printed && value && value !== 'None') output = printed + '\n' + value;
-    else if (printed) output = printed;
-    else if (value && value !== 'None') output = value;
-    else output = english ? 'Python finished without output.' : 'Код выполнен без вывода.';
+    output = captured.text();
+    if (value && value !== 'None') {
+      if (output) output += '\\n';
+      output += value;
+    }
+    if (!output) output = english ? 'Python finished without output.' : 'Код выполнен без вывода.';
+    output = outputText(output);
   } catch (error) {
-    const printed = [...stdout, ...stderr].filter(Boolean).join('\n');
     const prefix = english ? 'Python error: ' : 'Ошибка Python: ';
-    output = prefix + String(error?.message || error) + (printed ? '\n' + printed : '');
+    const printed = captured.text();
+    output = prefix + String(error?.message || error) + (printed ? '\\n' + printed : '');
+    output = outputText(output);
   } finally {
     result?.destroy?.();
     try { pyodide.setStdout?.(); pyodide.setStderr?.(); } catch (_) {}
   }
 
-  self.postMessage({ type: 'run-result', id, output: outputText(output) });
+  self.postMessage({ type: 'run-result', id, output });
 }
-
 self.addEventListener('message', event => {
   const message = event.data;
   if (message?.type !== 'run') return;
