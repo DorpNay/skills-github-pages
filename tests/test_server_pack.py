@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import tarfile
 import tempfile
 import unittest
@@ -151,6 +152,13 @@ class ServerPackTests(unittest.TestCase):
             checksum.write_text(original + original.splitlines()[0] + "\n", encoding="utf-8")
             with self.assertRaisesRegex(server_pack.PackError, "Duplicate checksum path"):
                 server_pack.verify_checksums(root)
+
+    def test_rejects_special_files_in_release_tree(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "5" * 40)
+            os.mkfifo(root / "unexpected-pipe")
+            with self.assertRaisesRegex(server_pack.PackError, "Unsupported filesystem entry"):
+                server_pack.verify_tree(root)
 
     def test_archive_rejects_members_outside_release_root(self):
         with tempfile.TemporaryDirectory() as temporary:
