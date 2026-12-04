@@ -7,6 +7,7 @@ import json
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts/server_pack.py"
@@ -58,6 +59,15 @@ def make_pack(root: Path, sha: str) -> Path:
 
 
 class ServerPackTests(unittest.TestCase):
+    def test_source_identity_supports_local_and_alternate_git_hosts(self):
+        with patch.dict(server_pack.os.environ, {}, clear=True):
+            self.assertEqual(server_pack.resolve_source_identity(), ("local-checkout", "local"))
+        self.assertEqual(server_pack.resolve_source_identity("git.example/team/aLandi", "release/1"), ("git.example/team/aLandi", "release/1"))
+        with patch.dict(server_pack.os.environ, {"GITHUB_REPOSITORY": "DorpNay/skills-github-pages", "GITHUB_REF_NAME": "main"}):
+            self.assertEqual(server_pack.resolve_source_identity(), ("DorpNay/skills-github-pages", "main"))
+        with self.assertRaises(server_pack.PackError):
+            server_pack.resolve_source_identity("invalid\\nrepository", "main")
+
     def test_dry_run_does_not_mutate_install_root(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)

@@ -355,10 +355,22 @@ Gateway на 127.0.0.1:8000. Для переноса исходного прое
     path.write_text(text, encoding="utf-8")
 
 
-def build_pack(site_dir: Path, out_dir: Path, source_sha: str) -> Path:
+def resolve_source_identity(repository: str | None = None, branch: str | None = None) -> tuple[str, str]:
+    source_repository = repository or os.environ.get("GITHUB_REPOSITORY") or "local-checkout"
+    source_branch = branch or os.environ.get("GITHUB_REF_NAME") or "local"
+    if not isinstance(source_repository, str) or not source_repository.strip() or "\\n" in source_repository or len(source_repository) > 512:
+        raise PackError("Source repository metadata must be a non-empty single-line value of at most 512 characters")
+    if not isinstance(source_branch, str) or not source_branch.strip() or "\\n" in source_branch or len(source_branch) > 255:
+        raise PackError("Source branch metadata must be a non-empty single-line value of at most 255 characters")
+    return source_repository.strip(), source_branch.strip()
+
+
+def build_pack(site_dir: Path, out_dir: Path, source_sha: str,
+               source_repository: str | None = None, source_branch: str | None = None) -> Path:
     source_sha = source_sha.lower()
     if not SHA_RE.fullmatch(source_sha):
         raise PackError("--source-sha must be a full 40-character commit SHA")
+    source_repository, source_branch = resolve_source_identity(source_repository, source_branch)
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="alandi-server-release-") as temporary:
         stage = Path(temporary) / PACK_ROOT_NAME
@@ -367,8 +379,8 @@ def build_pack(site_dir: Path, out_dir: Path, source_sha: str) -> Path:
         source = {
             "schema_version": 1,
             "package_kind": "alandi-self-hosted-server-release",
-            "source_repository": "DorpNay/skills-github-pages",
-            "source_branch": "main",
+            "source_repository": source_repository,
+            "source_branch": source_branch,
             "source_commit": source_sha,
             "built_site_revision": source_sha,
             "primary_model_included": False,
@@ -515,6 +527,8 @@ def main() -> int:
     build.add_argument("--site-dir", type=Path, required=True)
     build.add_argument("--out-dir", type=Path, required=True)
     build.add_argument("--source-sha", required=True)
+    build.add_argument("--source-repository", default=os.environ.get("GITHUB_REPOSITORY") or "local-checkout")
+    build.add_argument("--source-branch", default=os.environ.get("GITHUB_REF_NAME") or "local")
     verify = sub.add_parser("verify")
     verify.add_argument("--archive", type=Path)
     verify.add_argument("--pack-root", type=Path)
@@ -529,7 +543,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "build":
-            archive = build_pack(args.site_dir, args.out_dir, args.source_sha)
+            archive = build_pack(args.site_dir, args.out_dir, args.source_sha, args.source_repository, args.source_branch)
             print(f"SERVER_PACK_READY={archive} SHA256={sha256_file(archive)}")
         elif args.command == "verify":
             if bool(args.archive) == bool(args.pack_root):
