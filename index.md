@@ -572,7 +572,8 @@ permalink: /
       .brand-wordmark { font-size:16px; }
       .clock-face { width:50px;height:50px; }
       #agentWorkLabel,#agentWorkState { display:none!important; }
-      #agentWorkSummary { min-width:44px;min-height:44px;padding-inline:6px; }
+      #agentWorkSummary { width:44px;min-width:44px;max-width:44px;min-height:44px;padding:0;gap:3px; }
+      #agentWorkChevron { display:none; }
     }
 
 

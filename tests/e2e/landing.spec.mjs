@@ -86,6 +86,7 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.preferences.right).toBeLessThanOrEqual(expanded.header.right + 1);
     expect(expanded.agentSummary.width).toBeGreaterThanOrEqual(44);
     expect(expanded.agentSummary.height).toBeGreaterThanOrEqual(44);
+    if (width <= 420) expect(expanded.agentSummary.width).toBeLessThanOrEqual(45);
     expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
     expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
     expect(expanded.chatStyle.textOverflow).toBe('ellipsis');
