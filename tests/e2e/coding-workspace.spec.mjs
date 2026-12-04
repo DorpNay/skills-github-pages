@@ -193,7 +193,7 @@ test('aCodingi UI creates a new nested file after explicit diff and recovery app
   await page.locator('#writeChanges').click();
   await expect(page.locator('#approvalDialog')).toBeVisible();
   await page.locator('#approveAction').click();
-  await expect(page.locator('#workspaceStatus')).toContainText('New files created: 1');
+  await expect(page.locator('#workspaceStatus')).toContainText('Создано новых: 1');
   const saved=await page.evaluate(async()=>window.__aLandiMockWorkspaceRoot.getDirectoryHandle('src').then(dir=>dir.getFileHandle('index.js')).then(file=>file.content));
   expect(saved).toBe(source);
   await page.locator('#editors textarea').fill(source+'\\n// second edit');
