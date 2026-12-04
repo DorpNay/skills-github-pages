@@ -162,3 +162,45 @@ test('aCodingi blocks secret-bearing env file creation and oversized files', asy
   });
   expect(result).toEqual({secret:true,large:true});
 });
+
+test('aCodingi UI creates a new nested file after explicit diff and recovery approval', async ({ page }) => {
+  await page.addInitScript(() => {
+    const makeFile=(name,parent,content)=>({kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,type:'text/plain',lastModified:0,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}});
+    const makeDir=(name,parent=null)=>({kind:'directory',name,parent,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDir(key,this));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,this,''));}return this.children.get(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;},
+      async removeEntry(key){if(!this.children.has(key)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(key);}
+    });
+    window.__aLandiMockWorkspaceRoot=makeDir('project');
+    window.showDirectoryPicker=async()=>window.__aLandiMockWorkspaceRoot;
+  });
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#chooseFolder').click();
+  await expect(page.locator('#workspaceStatus')).toContainText('выбрана');
+  await page.locator('#newFilePath').fill('src/index.js');
+  await page.locator('#addNewFile').click();
+  const source='export function greet(name) { return "Hello, " + name; }';
+  await page.locator('#editors textarea').fill(source);
+  await page.locator('#previewChanges').click();
+  await expect(page.locator('#diffPanel')).toBeVisible();
+  await expect(page.locator('#diffList')).toContainText('src/index.js');
+  await page.locator('#recoveryConsent').check();
+  await page.locator('#writeChanges').click();
+  await expect(page.locator('#approvalDialog')).toBeVisible();
+  await page.locator('#approveAction').click();
+  await expect(page.locator('#workspaceStatus')).toContainText('New files created: 1');
+  const saved=await page.evaluate(async()=>window.__aLandiMockWorkspaceRoot.getDirectoryHandle('src').then(dir=>dir.getFileHandle('index.js')).then(file=>file.content));
+  expect(saved).toBe(source);
+  await page.locator('#editors textarea').fill(source+'\\n// second edit');
+  await page.locator('#previewChanges').click();
+  await page.locator('#recoveryConsent').check();
+  await page.locator('#writeChanges').click();
+  await page.locator('#approveAction').click();
+  const updated=await page.evaluate(async()=>window.__aLandiMockWorkspaceRoot.getDirectoryHandle('src').then(dir=>dir.getFileHandle('index.js')).then(file=>file.content));
+  expect(updated).toBe(source+'\\n// second edit');
+});

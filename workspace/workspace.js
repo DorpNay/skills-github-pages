@@ -350,7 +350,7 @@
     updateControls();
   });
   $('discardChanges').addEventListener('click', () => {
-    editors = editors.map(item => Object.assign({}, item, { text: item.original }));
+    editors = editors.filter(item => !item.isNew).map(item => Object.assign({}, item, { text: item.original }));
     prepared = null;
     $('diffPanel').hidden = true;
     renderEditors();
@@ -369,7 +369,7 @@
           tr('Записать файлы','Write files')
         )
       });
-      editors = editors.map(item => Object.assign({}, item, { original: item.text }));
+      editors = editors.map(item => Object.assign({}, item, { original: item.text, isNew: false, handle: provider.fileHandles.get(item.path) || item.handle }));
       prepared = null;
       $('diffPanel').hidden = true;
       renderEditors();
