@@ -360,7 +360,7 @@ mkdir -p "$STAGING"
 tar -xzf alandi-server-release.tar.gz -C "$STAGING"
 cd "$STAGING/alandi-server-release"
 python3 scripts/server_pack.py verify --pack-root . --expected-sha "{source_sha}"
-python3 scripts/server_pack.py install --pack-root .  # dry-run; ничего не меняет
+python3 scripts/server_pack.py install --pack-root . --expected-sha "{source_sha}"  # dry-run; ничего не меняет
 ```
 
 До применения проверьте ОС, архитектуру, свободное место и резервную копию.
@@ -372,7 +372,7 @@ python3 scripts/server_pack.py install --pack-root .  # dry-run; ничего н
 Только после backup и успешного dry-run примените:
 
 ```bash
-sudo python3 scripts/server_pack.py install --pack-root . --apply
+sudo python3 scripts/server_pack.py install --pack-root . --expected-sha "{source_sha}" --apply
 ```
 
 Установщик создаёт /opt/alandi/releases/<source SHA> и атомарно переключает
@@ -533,8 +533,9 @@ def _ensure_service_account() -> None:
     os.chmod(state, 0o750)
 
 
-def install_pack(pack_root: Path, root_prefix: Path = Path("/"), apply: bool = False) -> dict:
-    source = verify_tree(pack_root)
+def install_pack(pack_root: Path, root_prefix: Path = Path("/"), apply: bool = False,
+                 expected_sha: str | None = None) -> dict:
+    source = verify_tree(pack_root, expected_sha)
     prefix = root_prefix.resolve()
     base = prefix / "opt/alandi"
     releases = base / "releases"
@@ -631,6 +632,7 @@ def main() -> int:
     install.add_argument("--pack-root", type=Path, default=Path("."))
     install.add_argument("--root-prefix", type=Path, default=Path("/"))
     install.add_argument("--apply", action="store_true")
+    install.add_argument("--expected-sha")
     rollback = sub.add_parser("rollback")
     rollback.add_argument("--root-prefix", type=Path, default=Path("/"))
     rollback.add_argument("--apply", action="store_true")
@@ -645,7 +647,7 @@ def main() -> int:
             source = verify_archive(args.archive, args.expected_sha) if args.archive else verify_tree(args.pack_root, args.expected_sha)
             print(json.dumps({"verified": True, "source": source}, ensure_ascii=False, indent=2))
         elif args.command == "install":
-            install_pack(args.pack_root.resolve(), args.root_prefix, args.apply)
+            install_pack(args.pack_root.resolve(), args.root_prefix, args.apply, args.expected_sha)
         elif args.command == "rollback":
             rollback_pack(args.root_prefix, args.apply)
     except (PackError, OSError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
