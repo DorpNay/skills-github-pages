@@ -127,7 +127,7 @@
   function updateControls() {
     const hasSelection = selectedPaths().length > 0;
     $('loadSelected').disabled = !hasSelection;
-    $('previewChanges').disabled = !editors.length;
+    $('previewChanges').disabled = !editors.length || !provider.rootHandle;
     $('discardChanges').disabled = !editors.length;
     $('writeChanges').disabled = !prepared || !$('recoveryConsent').checked;
   }
@@ -304,6 +304,21 @@
     boxes.forEach(box => { box.checked = shouldCheck; });
     updateControls();
   });
+  $('addNewFile').addEventListener('click',()=>{
+    try{
+      if(!provider.rootHandle)throw new Error(tr('Сначала выбери корневую папку workspace.','Choose the workspace root folder first.'));
+      const path=$('newFilePath').value.trim();
+      if(!path)throw new Error(tr('Укажи относительный путь нового файла.','Enter a workspace-relative file path.'));
+      const normalized=window.AlandiBrowserLocalProvider.normalizePath(path);
+      if(editors.some(item=>item.path===normalized)||availableFiles.some(item=>item.path===normalized))
+        throw new Error(tr('Файл с таким путём уже открыт или существует.','A file at this path is already open or exists.'));
+      editors.push({path:normalized,original:'',text:'',handle:null,isNew:true});
+      $('newFilePath').value='';
+      renderEditors();
+      status(tr('Новый файл добавлен в черновик: ','New file staged: ')+normalized,'success');
+    }catch(error){status(error.message,'error');}
+  });
+  $('newFilePath').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('addNewFile').click();}});
   $('loadSelected').addEventListener('click', async () => {
     try {
       const loaded = await provider.readFiles(selectedPaths());
@@ -317,7 +332,7 @@
   });
   $('previewChanges').addEventListener('click', async () => {
     try {
-      const changes = editors.map(item => ({ path: item.path, handle: item.handle, content: item.text }));
+      const changes = editors.map(item => ({ path: item.path, handle: item.handle, operation: item.isNew ? 'create' : 'edit', content: item.text }));
       prepared = await provider.prepareBatch(changes);
       renderDiff(prepared.files, $('diffList'));
       $('diffPanel').hidden = false;
@@ -357,7 +372,7 @@
       prepared = null;
       $('diffPanel').hidden = true;
       renderEditors();
-      status(tr('Записано файлов: ','Files written: ') + result.filesWritten + tr('. Recovery-снимок сохранён локально.','. Recovery snapshot saved locally.'), 'success');if(codingProjectId&&codingStore)await recordWorkspaceEvent('files_written',{count:result.filesWritten});
+      status(tr('Записано файлов: ','Files written: ') + result.filesWritten + tr('. Создано новых: ','. New files created: ') + result.createdFiles.length + tr('. Recovery-снимок сохранён локально.','. Recovery snapshot saved locally.'), 'success');if(provider.rootHandle)await refreshFolder();if(codingProjectId&&codingStore)await recordWorkspaceEvent('files_written',{count:result.filesWritten});
       await renderRecovery();
     } catch (error) {
       status(error.message, 'error');

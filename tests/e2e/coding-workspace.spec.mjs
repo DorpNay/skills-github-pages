@@ -1,0 +1,79 @@
+import { test, expect } from '@playwright/test';
+
+test('aCodingi stages and writes a new nested project file only after reviewed approval', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const files = new Map();
+    const makeDirectory = (name, parent = null) => ({
+      kind: 'directory', name, parent, children: new Map(),
+      async queryPermission(){ return 'granted'; },
+      async requestPermission(){ return 'granted'; },
+      async getDirectoryHandle(child, options = {}) {
+        if (!this.children.has(child)) {
+          if (!options.create) { const error = new Error('missing'); error.name = 'NotFoundError'; throw error; }
+          this.children.set(child, makeDirectory(child, this));
+        }
+        const value = this.children.get(child);
+        if (value.kind !== 'directory') { const error = new Error('not a directory'); error.name = 'TypeMismatchError'; throw error; }
+        return value;
+      },
+      async getFileHandle(child, options = {}) {
+        if (!this.children.has(child)) {
+          if (!options.create) { const error = new Error('missing'); error.name = 'NotFoundError'; throw error; }
+          const value = makeFile(child, this, '');
+          this.children.set(child, value);
+        }
+        const value = this.children.get(child);
+        if (value.kind !== 'file') { const error = new Error('not a file'); error.name = 'TypeMismatchError'; throw error; }
+        return value;
+      },
+      async removeEntry(child) {
+        if (!this.children.has(child)) { const error = new Error('missing'); error.name = 'NotFoundError'; throw error; }
+        this.children.delete(child);
+      },
+      async *entries(){ for (const item of this.children.entries()) yield item; }
+    });
+    const makeFile = (name, parent, content) => ({
+      kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},
+      async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,type:'text/plain',lastModified:0,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
+    });
+    const provider = new window.AlandiBrowserLocalProvider.BrowserLocalProvider();
+    provider.rootHandle = makeDirectory('project');
+    const prepared = await provider.prepareBatch([{path:'src/main.js',operation:'create',content:'export const answer = 42;'}]);
+    const beforeApproval = await provider.rootHandle.getDirectoryHandle('src').catch(error => null);
+    const approval = await provider.commitBatch(prepared.id,{
+      createRecoverySnapshot:true,
+      confirm:async preview => preview.files.length===1&&preview.files[0].operation==='create'&&preview.files[0].path==='src/main.js'
+    });
+    const created = await provider.rootHandle.getDirectoryHandle('src').then(dir=>dir.getFileHandle('main.js'));
+    return {beforeApproval:Boolean(beforeApproval),content:created.content,createdFiles:approval.createdFiles,filesWritten:approval.filesWritten};
+  });
+  expect(result.beforeApproval).toBe(false);
+  expect(result.content).toBe('export const answer = 42;');
+  expect(result.createdFiles).toEqual(['src/main.js']);
+  expect(result.filesWritten).toBe(1);
+});
+
+test('aCodingi refuses a pre-existing path and does not overwrite it', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const makeFile = (name, content) => ({
+      kind:'file',name,content,
+      async queryPermission(){return 'granted';},
+      async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:value.length,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};}
+    });
+    const root={kind:'directory',name:'project',children:new Map([['main.js',makeFile('main.js','keep me')]]),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFileHandle(name,options={}){if(!this.children.has(name)){if(!options.create){const error=new Error('missing');error.name='NotFoundError';throw error;}this.children.set(name,makeFile(name,''));}return this.children.get(name);},
+      async getDirectoryHandle(){const error=new Error('missing');error.name='NotFoundError';throw error;}};
+    const provider=new window.AlandiBrowserLocalProvider.BrowserLocalProvider();provider.rootHandle=root;
+    try{await provider.prepareBatch([{path:'main.js',operation:'create',content:'overwrite'}]);return {rejected:false,content:root.children.get('main.js').content};}
+    catch(error){return {rejected:true,content:root.children.get('main.js').content,message:error.message};}
+  });
+  expect(result.rejected).toBe(true);
+  expect(result.content).toBe('keep me');
+});

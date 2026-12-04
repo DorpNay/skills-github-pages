@@ -68,7 +68,7 @@ permalink: /workspace/
       <section class="panel">
         <h2 data-copy-ru="Редактор" data-copy-en="Editor">Editor</h2>
         <p data-copy-ru="Изменения пока находятся только в памяти этой вкладки. Сначала подготовьте diff." data-copy-en="Edits stay in this tab's memory. Prepare a diff before writing.">Edits stay in this tab's memory. Prepare a diff before writing.</p>
-        <div id="editors" class="editors"><div class="empty" data-copy-ru="Выберите файлы слева." data-copy-en="Select files on the left.">Select files on the left.</div></div>
+        <div class="toolbar" style="margin:.7rem 0"><input id="newFilePath" type="text" maxlength="512" placeholder="src/app.js" aria-label="Новый путь файла"><button id="addNewFile" type="button" data-copy-ru="Добавить новый файл" data-copy-en="Stage new file">Добавить новый файл</button></div><div id="editors" class="editors"><div class="empty" data-copy-ru="Выберите файлы слева." data-copy-en="Select files on the left.">Select files on the left.</div></div>
         <div class="toolbar" style="margin-top:.8rem">
           <button id="previewChanges" class="primary" disabled data-copy-ru="Подготовить diff" data-copy-en="Prepare diff">Prepare diff</button>
           <button id="discardChanges" disabled data-copy-ru="Отменить черновик" data-copy-en="Discard draft">Discard draft</button>
