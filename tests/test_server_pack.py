@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -263,6 +264,58 @@ class ServerPackTests(unittest.TestCase):
             self.assertIn(required, text)
         self.assertIn("Не используй `git push --mirror` вслепую", text)
         self.assertIn("не хранятся в Git", text)
+
+
+    def test_repo_portability_bundle_script_creates_verified_offline_clone(self):
+        repository = MODULE_PATH.parents[1]
+        script = repository / "scripts/create_repo_portability_bundle.sh"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            destination = root / "deliverables" / "alandi.bundle"
+            source.mkdir()
+            subprocess.run(["git", "init", "-b", "main", str(source)], check=True, capture_output=True, text=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.name", "aLandi Test"], check=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.email", "test@example.invalid"], check=True)
+            (source / "README.md").write_text("portable history\\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(source), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(source), "commit", "-m", "initial"], check=True, capture_output=True, text=True)
+            expected = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            result = subprocess.run(["bash", str(script), str(destination)], cwd=source, check=True, capture_output=True, text=True)
+            self.assertTrue(destination.is_file())
+            sidecar = destination.with_suffix(destination.suffix + ".sha256")
+            self.assertTrue(sidecar.is_file())
+            digest, filename = sidecar.read_text(encoding="utf-8").strip().split("  ", 1)
+            self.assertEqual(filename, destination.name)
+            self.assertEqual(hashlib.sha256(destination.read_bytes()).hexdigest(), digest)
+            clone = root / "offline-clone"
+            subprocess.run(["git", "clone", str(destination), str(clone)], check=True, capture_output=True, text=True)
+            actual = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            self.assertEqual(actual, expected)
+            self.assertIn("Bundle created:", result.stdout)
+
+    def test_repo_portability_bundle_refuses_dirty_or_in_repo_output(self):
+        repository = MODULE_PATH.parents[1]
+        script = repository / "scripts/create_repo_portability_bundle.sh"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            subprocess.run(["git", "init", "-b", "main", str(source)], check=True, capture_output=True, text=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.name", "aLandi Test"], check=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.email", "test@example.invalid"], check=True)
+            (source / "README.md").write_text("initial\\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(source), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(source), "commit", "-m", "initial"], check=True, capture_output=True, text=True)
+            (source / "UNCOMMITTED.txt").write_text("not in bundle\\n", encoding="utf-8")
+            dirty = subprocess.run(["bash", str(script), str(root / "dirty.bundle")], cwd=source, capture_output=True, text=True)
+            self.assertNotEqual(dirty.returncode, 0)
+            self.assertIn("working tree is not clean", dirty.stderr)
+            (source / "UNCOMMITTED.txt").unlink()
+            inside = subprocess.run(["bash", str(script), str(source / "inside.bundle")], cwd=source, capture_output=True, text=True)
+            self.assertNotEqual(inside.returncode, 0)
+            self.assertIn("outside the repository", inside.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

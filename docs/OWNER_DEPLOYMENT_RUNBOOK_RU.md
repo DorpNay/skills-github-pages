@@ -315,6 +315,17 @@ curl -fsS http://127.0.0.1:8000/readyz
 
 ### 13.1 Полная автономная копия Git-репозитория (ноутбук / без GitHub)
 
+Для повторяемой проверки вместо ручной последовательности используй скрипт из корня репозитория:
+
+```bash
+bash scripts/create_repo_portability_bundle.sh ../alandi-repository.bundle
+sha256sum -c ../alandi-repository.bundle.sha256
+```
+
+Скрипт откажется создавать неполную копию из shallow clone, dirty working tree, репозитория без local `main`, при обнаруженных LFS payloads и при попытке записать архив внутрь самого репозитория. Он проверяет bundle через `git fsck --full` и `git bundle verify`, не перезаписывает существующий output и пишет SHA-256 sidecar.
+
+
+
 Эта копия переносит Git-коммиты и refs, но **не** секреты GitHub Actions, Pages settings, домены, DNS, инфраструктуру, артефакты Actions, пользовательскую базу/секреты Gateway или файлы вне Git. Перед переносом закоммить либо отдельно сохрани нужные локальные изменения; Git bundle включает только committed Git history.
 
 На рабочем компьютере в корне клона:
