@@ -2996,3 +2996,66 @@ This is an internal source/provenance record only. No third-party model, voice, 
 - **REJECT — Copilot-only plugins:** `plugins/testing-automation/plugin.json` and `plugins/security-best-practices/plugin.json` depend on Copilot marketplace/extension tool contracts and are not compatible aLandi runtime packages. Their generic workflows are covered by local tests/quality gates; no MCP server, external dependency, model or secret was added.
 - **P8 package closure:** inspecting the first release artifact showed that `gateway/agent_runtime/skills.py` shipped without `skills/coder/`. The release pack builder/verifier now includes and validates all eight Skills by exact allowlist, per-file size and hash, with missing/tamper regressions. Exact artifact is run #47283579831 / artifact #15816751513 / source SHA `c446bc69f14b774d221e38c3701a6dd6fffe2c8d` / archive SHA-256 `1d3d0ddf3dc28a6abbc79099bf4748f84fa66e613e4ffff60c0b508d4fa81ee1`.
 - **Verdict:** one ADAPT, four INSPIRE, one DEFER, two REJECT/no-change. No upstream agent prompt, Copilot model/tool declaration, plugin package or executable script was installed. Provenance is engineering-only and must not appear in the aLandi product UI.
+
+
+## 2026-12-05 — Model Interaction Runtime: MIR-02 contract + external-source sweep
+
+**Repository baseline:** live main before this research update: `f7bb4898a1bccda6b273db44654dbc33a378a47e`. Research/implementation-handoff document expanded in commit `378316a02cb3567c4a390120a80633101fb2d8ed` and standards matrix refreshed in the following documentation commit. Current Gateway evidence: `gateway/app.py` uses FastAPI 0.165.0 with docs/OpenAPI routes disabled; Direct Chat and AgentRun handlers manually read bounded JSON and perform allowlist validation; `pyproject.toml` does not directly pin Pydantic v2; `jsonschema==4.26.0` is already installed. No canonical checked-in Pydantic request/response schema or generated TypeScript Gateway SDK was found in the current API surface.
+
+### Standards and protocol sources
+
+| Source / current version | Relevant finding | License / maturity | Verdict |
+|---|---|---|---|
+| [OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2) (2026-09-10), [3.2 announcement](https://openapis.org/blog/2025/09/23/announcing-openapi-v3-2/) | Latest OAS includes streaming/media and richer tags; 3.1.2 remains a more conservative target for existing FastAPI/Pydantic generator compatibility | Published standard; spec source, not a code dependency | ADOPT OAS 3.1.2 first; test 3.2.1 fixture |
+| [JSON Schema 2020-12](https://json-schema.org/specification) | Current dialect; use independent validation against generated schemas | Published standard | ADOPT |
+| [FastAPI SDK generation](https://fastapi.tiangolo.com/advanced/generate-clients/) + [Pydantic JSON Schema](https://docs.pydantic.dev/latest/concepts/json_schema/) | Model-based request/response schemas can generate OpenAPI and typed clients; validation and serialization schemas need separate tests | Existing stack | ADOPT; pin Pydantic directly, keep public docs disabled |
+| [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) | Standard Problem Details envelope for HTTP errors | Published RFC | ADAPT additively; preserve existing v1 error consumers |
+| [RFC 9651](https://www.rfc-editor.org/rfc/rfc9651) + [Idempotency-Key draft-09](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header) | Draft-09 uses Structured Field String syntax, request fingerprint binding and documented expiry; still an Internet-Draft, not an RFC | RFC + IETF draft | ADAPT design only; do not silently change existing unquoted header syntax |
+| [MCP 2026-07-28](https://blog.modelcontextprotocol.io/posts/2026-07-28/) + [authorization security considerations](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/authorization/security-considerations.mdx) | Stable stateless core/MRTR/Tasks; OAuth resource/audience binding; token passthrough forbidden | Final protocol revision | ADAPT concrete tool boundary only; no authority/sandbox implied |
+| [A2A 1.0](https://a2a-protocol.org/latest/announcing-1.0/) | Stable remote agent task/Agent Card protocol | Stable since 2026-03-12 | DEFER until independent remote-agent boundary |
+| [AG-UI 1.0](https://github.com/ag-ui-protocol/ag-ui/discussions/2792) | Frozen versioned event contract backed by JSON Schema and generated SDKs | Stable since 2026-09-17 | ADAPT event mapping only; keep current journal authoritative |
+| [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai) | Current convention source moved out of main semantic-conventions tree; status remains Development; optional content fields can be sensitive | Development, not stable | ADAPT pinned snapshot, explicit allowlist/redaction; no prompt/completion capture |
+| [OWASP LLM Top 10 2025](https://genai.owasp.org/llm-top-10/) | Prompt injection, disclosure, supply chain, poisoning, output handling, excessive agency, prompt leakage, vector weaknesses, misinformation and unbounded consumption | OWASP project guidance | ADOPT threat checklist |
+| [OWASP API Security Top 10 2023](https://owasp.org/www-project-api-security/) | BOLA/BOPLA, auth, resource exhaustion, SSRF, misconfiguration, inventory and unsafe API consumption | OWASP project guidance | ADOPT for Gateway route and provider endpoint tests |
+| [NIST AI 600-1](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence) | GenAI lifecycle risk-management profile; NIST publication page updated 2026-04-08 | Public guidance | ADOPT as governance/evaluation lens |
+| [RFC 9700](https://datatracker.ietf.org/doc/rfc9700/), [RFC 8707](https://datatracker.ietf.org/doc/rfc8707/), [RFC 9207](https://datatracker.ietf.org/doc/rfc9207/) | OAuth security BCP, resource indicators, issuer identification | Published RFCs | ADOPT where OAuth/MCP is used |
+
+### Provider API sources
+
+| Provider API source | Finding used in MIR | Verdict |
+|---|---|---|
+| [OpenAI Responses function calling](https://developers.openai.com/api/docs/guides/function-calling), [streaming](https://developers.openai.com/api/docs/guides/streaming-responses), [event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events) | Typed response lifecycle and tool-call events; application still executes client tools; provider-hosted tools are separate data recipients | ADAPT native adapter only for exact capability gap |
+| [Anthropic Messages](https://platform.claude.com/docs/en/api/messages), [tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works), [token count](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Block-based message/tool contract; token counter supports images/PDFs but has exclusions and reports estimates | ADAPT native Messages adapter; exact-model token counts only |
+| [Gemini streaming](https://ai.google.dev/gemini-api/docs/streaming), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), [token counting](https://ai.google.dev/gemini-api/docs/tokens) | Typed streaming steps and incremental function-argument deltas; token/capability support differs by model/API family | ADAPT native API family-specific adapter |
+| [Ollama API](https://github.com/ollama/ollama/blob/main/docs/api.md), [OpenAPI schema](https://github.com/ollama/ollama/blob/main/docs/openapi.yaml) | Native API and model metadata; OpenAI compatibility does not prove full native feature parity | KEEP; capture digest/template/options |
+| [LiteLLM router reliability](https://docs.litellm.ai/docs/router/learn/reliability) | Centralized retry loop, Retry-After, cooldown and model-group fallback semantics; cross-group fallback can switch providers | REJECT as wholesale router replacement; selectively INSPIRE error classification |
+
+### Generator, testing and evaluation candidates
+
+| Upstream | License / runtime / privacy review | Verdict |
+|---|---|---|
+| [Hey API](https://github.com/hey-api/hey-api) / [openapi-ts](https://heyapi.dev/docs/openapi/typescript/get-started) | MIT; Node.js 22+ codegen; TypeScript SDK/types/Zod plugins | PREFERRED MIR-02 fixture; pin exact release and npm lockfile |
+| [OpenAPI Generator](https://github.com/OpenAPITools/openapi-generator) | Apache-2.0; broad generator support | ALTERNATE fixture; choose one generator only |
+| [Schemathesis](https://github.com/schemathesis/schemathesis) | MIT; local property-based OpenAPI/GraphQL/gRPC API tests | ADAPT dev-only; fuzz local mock Gateway, never live provider endpoints |
+| [Prism](https://github.com/stoplightio/prism) | Apache-2.0; Node-based OpenAPI mock/validation proxy | DEFER; existing httpx MockTransport may already cover initial contract testing |
+| [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) | MIT; local eval framework, tool/multi-turn tasks and prebuilt evaluations | SHORTLIST; compare locally before adopting |
+| [Promptfoo](https://github.com/promptfoo/promptfoo) / [offline guidance](https://www.promptfoo.dev/docs/faq/) | MIT; local CLI/eval/red-team; docs say offline flags are not a network firewall; upstream states it is now part of OpenAI | SHORTLIST only after telemetry/egress review; no hosted account or external private traces |
+| [DeepEval](https://github.com/confident-ai/deepeval) | Apache-2.0; local evaluation framework with optional hosted platform integration | DEFER pending comparative bake-off |
+| [Ollama](https://github.com/ollama/ollama) | MIT server code; weights have separate licenses | KEEP |
+| [vLLM](https://github.com/vllm-project/vllm) | Apache-2.0; GPU-serving stack with material resource/runtime footprint | DEFER on current 8-GB CPU-first target |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | MIT; CPU/GPU inference alternative | KEEP as benchmark candidate, not a runtime migration |
+| [LiteLLM](https://github.com/BerriAI/litellm) | MIT core; separate enterprise subtree license | REJECT wholesale proxy; fallback behavior conflicts with consent |
+| [OWASP HTML5 Security](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html) | Browser localStorage is readable by same-origin JavaScript; not a secret vault | ADOPT privacy warning; Gateway/OS secret boundary remains future owner-controlled work |
+
+### Reuse / implementation conclusion
+
+- MIR-02 should use current FastAPI + explicit Pydantic v2 + existing jsonschema; generate a private OpenAPI 3.1.2 artifact and compare OpenAPI 3.2.1 compatibility.
+- Hey API is the preferred TypeScript generator candidate; OpenAPI Generator is the comparison fixture. No generator has yet been selected or installed.
+- Schemathesis is a dev-only candidate after a local safe fixture. No new dependency is added by this research update.
+- Inspect AI, Promptfoo and DeepEval remain evaluation candidates; no hosted eval/observability service is adopted.
+- Keep Direct Chat + AgentRun + SQLite journal; do not add LiteLLM Proxy, LangGraph, Temporal or a second event store.
+- Provider documentation proves API semantics, not account entitlement, quota, model access, retention or live quality.
+- No source code or model weights were copied; no provider API was called; no private prompt/file/voice/memory data was transferred.
+
+**Evidence level:** SPECIFIED/researched. This is not MIR-02 IMPLEMENTED or VERIFIED. The current Gateway route inventory and exact-head CI/browser gates still require implementation work.
+
