@@ -63,6 +63,40 @@ def make_pack(root: Path, sha: str) -> Path:
         "user_data_included": False,
     }
     (root / "SOURCE.json").write_text(json.dumps(source), encoding="utf-8")
+
+    skill_entries = []
+    for skill_id in server_pack.CODER_SKILL_IDS:
+        skill_dir = root / "skills" / "coder" / skill_id
+        skill_dir.mkdir(parents=True, exist_ok=True)
+        skill_bytes = (
+            f"---\\nname: {skill_id}\\ndescription: Bounded pack test skill.\\n---\\n\\n"
+            "Use explicit evidence.\\n"
+        ).encode("utf-8")
+        (skill_dir / "SKILL.md").write_bytes(skill_bytes)
+        skill_entries.append({
+            "id": skill_id,
+            "version": "1.0.0",
+            "path": f"{skill_id}/SKILL.md",
+            "bytes": len(skill_bytes),
+            "sha256": hashlib.sha256(skill_bytes).hexdigest(),
+        })
+    (root / "skills/coder/manifest.json").write_text(json.dumps({
+        "schema_version": 1,
+        "package_id": "alandi-coder",
+        "package_version": "1.1.0",
+        "profile_id": "coder",
+        "profile_version": "1.1.0",
+        "license": "MIT",
+        "source": {
+            "repository": "DorpNay/skills-github-pages",
+            "commit": "1" * 40,
+            "path": "skills/coder",
+        },
+        "provenance": "Test fixture only.",
+        "runtime_capabilities": [],
+        "tool_permissions": [],
+        "skills": skill_entries,
+    }, indent=2) + "\\n", encoding="utf-8")
     manifest = sorted(
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
@@ -88,6 +122,33 @@ class ServerPackTests(unittest.TestCase):
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_model_runtime_lock.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_offline_core_pack_manifest.py", server_pack.SCRIPT_FILES)
+
+
+    def test_coder_skill_manifest_matches_fixed_allowlist_and_all_hashes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "6" * 40)
+            self.assertEqual(
+                [item["id"] for item in json.loads((root / "skills/coder/manifest.json").read_text())["skills"]],
+                list(server_pack.CODER_SKILL_IDS),
+            )
+            server_pack.verify_tree(root)
+            target = root / "skills/coder/accessibility-runtime/SKILL.md"
+            target.write_text(target.read_text(encoding="utf-8") + "Tampered.\\n", encoding="utf-8")
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "does not match its manifest"):
+                server_pack.verify_tree(root)
+
+    def test_coder_skill_manifest_rejects_missing_skill(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "9" * 40)
+            manifest_path = root / "skills/coder/manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["skills"].pop()
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            server_pack.write_checksums(root)
+            with self.assertRaisesRegex(server_pack.PackError, "fixed eight-skill allowlist"):
+                server_pack.verify_tree(root)
+
 
     def test_release_pack_requires_owner_deployment_runbook(self):
         with tempfile.TemporaryDirectory() as temporary:

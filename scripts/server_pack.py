@@ -46,6 +46,19 @@ SCRIPT_FILES = (
     "server_pack.py",
 )
 
+CODER_SKILL_IDS = (
+    "repository-navigation",
+    "test-first-delivery",
+    "security-boundaries",
+    "performance-engineering",
+    "api-contract-design",
+    "database-engineering",
+    "debugging-observability",
+    "accessibility-runtime",
+)
+CODER_SKILL_MAX_BYTES = 6_000
+CODER_SKILL_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
 
 class PackError(RuntimeError):
     pass
@@ -146,6 +159,66 @@ def verify_checksums(root: Path) -> None:
             raise PackError(f"SHA-256 mismatch: {relative}")
 
 
+
+def verify_coder_skill_bundle(root: Path) -> None:
+    skill_root = root / "skills" / "coder"
+    manifest_path = skill_root / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise PackError("Trusted Coder Skills manifest is missing or unsafe")
+    try:
+        manifest_bytes = manifest_path.read_bytes()
+        if not manifest_bytes or len(manifest_bytes) > 16_000:
+            raise PackError("Trusted Coder Skills manifest is empty or oversized")
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise PackError("Trusted Coder Skills manifest is unreadable") from error
+    if not isinstance(manifest, dict):
+        raise PackError("Trusted Coder Skills manifest must be an object")
+    if (
+        type(manifest.get("schema_version")) is not int
+        or manifest.get("schema_version") != 1
+        or manifest.get("package_id") != "alandi-coder"
+        or manifest.get("profile_id") != "coder"
+        or manifest.get("license") != "MIT"
+    ):
+        raise PackError("Trusted Coder Skills package identity is invalid")
+    for field in ("package_version", "profile_version"):
+        if not isinstance(manifest.get(field), str) or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", manifest[field]):
+            raise PackError(f"Trusted Coder Skills {field} is invalid")
+    source = manifest.get("source")
+    if (
+        not isinstance(source, dict)
+        or not isinstance(source.get("repository"), str)
+        or not source["repository"].strip()
+        or source.get("path") != "skills/coder"
+        or not isinstance(source.get("commit"), str)
+        or not SHA_RE.fullmatch(source["commit"])
+    ):
+        raise PackError("Trusted Coder Skills provenance is invalid")
+    if manifest.get("runtime_capabilities") != [] or manifest.get("tool_permissions") != []:
+        raise PackError("Trusted Coder Skills must not grant runtime capabilities or tools")
+    entries = manifest.get("skills")
+    if not isinstance(entries, list) or [item.get("id") if isinstance(item, dict) else None for item in entries] != list(CODER_SKILL_IDS):
+        raise PackError("Trusted Coder Skills must match the fixed eight-skill allowlist")
+    for skill_id, entry in zip(CODER_SKILL_IDS, entries, strict=True):
+        expected_path = f"{skill_id}/SKILL.md"
+        if entry.get("path") != expected_path or not isinstance(entry.get("version"), str) or not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", entry["version"]):
+            raise PackError(f"Trusted Coder Skill {skill_id!r} has invalid metadata")
+        size = entry.get("bytes")
+        digest = entry.get("sha256")
+        if isinstance(size, bool) or not isinstance(size, int) or not 0 < size <= CODER_SKILL_MAX_BYTES:
+            raise PackError(f"Trusted Coder Skill {skill_id!r} has invalid size")
+        if not isinstance(digest, str) or not CODER_SKILL_SHA256_RE.fullmatch(digest):
+            raise PackError(f"Trusted Coder Skill {skill_id!r} has invalid SHA-256")
+        path = skill_root / skill_id / "SKILL.md"
+        if path.is_symlink() or not path.is_file():
+            raise PackError(f"Trusted Coder Skill {skill_id!r} is missing or unsafe")
+        raw = path.read_bytes()
+        if len(raw) != size or hashlib.sha256(raw).hexdigest() != digest:
+            raise PackError(f"Trusted Coder Skill {skill_id!r} does not match its manifest")
+
+
+
 def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     if root.is_symlink():
         raise PackError(f"Release root must not be a symlink: {root}")
@@ -162,6 +235,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "SOURCE.json", "PACK_README_RU.md", "MANIFEST.txt", "SHA256SUMS",
         "web/index.html", "gateway/app.py", "gateway/requirements.txt",
         "gateway/.env.example", "gateway/alandi-gateway.service",
+        "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
         "scripts/server_pack.py", "scripts/download_primary_model.sh", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
@@ -169,6 +243,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
         raise PackError(f"Required release files are missing: {missing}")
+    verify_coder_skill_bundle(root)
 
     manifest_entries = (root / "MANIFEST.txt").read_text(encoding="utf-8").splitlines()
     if manifest_entries != sorted(set(manifest_entries)):
@@ -317,6 +392,7 @@ def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
     _copy_tree(site_dir, stage / "web")
     _copy_tree(REPO_ROOT / "gateway", stage / "gateway",
                excluded_parts={".git", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", "tests"})
+    _copy_tree(REPO_ROOT / "skills" / "coder", stage / "skills" / "coder")
     _copy_tree(REPO_ROOT / "models", stage / "models", allowed_suffixes=MODEL_TEXT_SUFFIXES)
     for name in SCRIPT_FILES:
         _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
@@ -336,7 +412,8 @@ def _write_readme(path: Path, source_sha: str) -> None:
 Source commit: {source_sha}
 
 Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
-systemd unit, пример Caddy, runtime manifests и установочные скрипты. Распаковка
+проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, пример Caddy,
+runtime manifests и установочные скрипты. Распаковка
 и проверка пакета не изменяют сервер.
 
 ## Что не включено
