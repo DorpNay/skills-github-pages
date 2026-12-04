@@ -567,6 +567,7 @@ permalink: /
     .clock-shell { flex:0 0 auto; }
     #agentWorkSummary { display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-width:44px;min-height:44px; }
     @media (max-width:420px) {
+      .app-header { gap:4px!important;padding-inline:8px!important; }
       .header-preferences { gap:3px; }
       .header-language-select { min-width:44px;min-height:44px;padding:0 3px; }
       .brand-wordmark { font-size:16px; }
