@@ -159,6 +159,11 @@ jobs:
             echo "### Deterministic CSS / DOM / JavaScript surface bridge"
             python "$GITHUB_WORKSPACE/scripts/graphify_ui_surface.py" --root . --graph graphify-out/graph.json | tee "${{ runner.temp }}/graphify-ui-surface-summary.json"
             echo
+            echo "### Re-cluster after deterministic CSS / DOM bridge"
+            # The bridge mutates graph.json after the first clustering pass; refresh the
+            # analysis sidecar before export/query so community and cohesion data are current.
+            graphify cluster-only . --no-label
+            echo
             echo "### HTML export"
             graphify export html
             echo
@@ -222,6 +227,7 @@ jobs:
             ${{ runner.temp }}/alandirepo/graphify-out/GRAPH_REPORT.md
             ${{ runner.temp }}/alandirepo/graphify-out/graph.html
             ${{ runner.temp }}/alandirepo/graphify-out/manifest.json
+            ${{ runner.temp }}/alandirepo/graphify-out/.graphify_analysis.json
             ${{ runner.temp }}/graphify-pilot-summary.txt
             ${{ runner.temp }}/graphify-ui-surface-summary.json
           if-no-files-found: warn
