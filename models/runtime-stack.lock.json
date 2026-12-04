@@ -76,6 +76,24 @@
         "ru": "ru/ru_RU/dmitri/medium at rhasspy/piper-voices@2f358b6a560e3a913ebf509b2f3344f20b367f94",
         "en": "en/en_US/joe/medium at rhasspy/piper-voices@2f358b6a560e3a913ebf509b2f3344f20b367f94",
         "th": "NO_APPROVED_OFFICIAL_VOICE"
+      },
+      "source_archive": {
+        "file": "piper_tts-1.8.0.tar.gz",
+        "size_bytes": 24276117,
+        "sha256": "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904",
+        "license": "GPL-3.0-or-later",
+        "source_commit": "639388b6317fc4731e91d53da42aea68fd4166ff",
+        "acquisition_state": "PINNED_PENDING_SUPPORT_PACK_BUILD"
+      },
+      "voice_rights": {
+        "commercial_use_listed_by_upstream": true,
+        "required_files": [
+          "MODEL_CARD"
+        ],
+        "ru_attribution": "Hi-Fi TTS Reader 92 / Cori Samuel dataset, CC BY 4.0",
+        "en_attribution": "Dataset and rdh base CC0",
+        "legal_caveat": "Piper makes no blanket grant over voice weights; preserve exact revision and upstream model cards.",
+        "activation": "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE"
       }
     },
     "qwen_asr": {

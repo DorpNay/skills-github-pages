@@ -43,9 +43,13 @@
         "Piper RU/EN",
         "Silero VAD",
         "Tesseract RU/EN/TH",
-        "Qwen3-TTS voice-clone evaluation candidate"
+        "Qwen3-TTS voice-clone evaluation candidate",
+        "Piper 1.8.0 GPL corresponding source tarball and COPYING/license notices"
       ],
-      "install_state": "downloaded_and_hash_inventoried_not_installed"
+      "install_state": "downloaded_and_hash_inventoried_not_installed",
+      "notes": [
+        "Piper engine is GPL-3.0-or-later; corresponding source tarball and exact RU/EN MODEL_CARDs are included. Dmitri requires Hi-Fi TTS Reader 92 CC BY 4.0 attribution; Joe is based on CC0. Keep TTS disabled until P6 acceptance."
+      ]
     },
     {
       "id": "helpers_and_server_runtime",

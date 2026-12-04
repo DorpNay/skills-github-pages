@@ -37,6 +37,13 @@ case "$MODE" in
     [[ -n "$EXTERNAL_RUN_ID" ]] || { echo "EXTERNAL_RUN_ID is required" >&2; exit 2; }
     mkdir -p "$OUT/payload"
     gh run download "$EXTERNAL_RUN_ID" --repo "$REPO" --name "alandi-external-model-cache-$EXTERNAL_RUN_ID" --dir "$OUT/payload"
+    PIPER_SOURCE_DIR="$OUT/payload/third-party-source/piper-1.8.0"
+    mkdir -p "$PIPER_SOURCE_DIR"
+    curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 300 "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0.tar.gz" --output "$PIPER_SOURCE_DIR/piper_tts-1.8.0.tar.gz"
+    ( cd "$PIPER_SOURCE_DIR" && printf '%s  %s\\n' "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904" "piper_tts-1.8.0.tar.gz" | sha256sum --check - )
+    cat > "$PIPER_SOURCE_DIR/SOURCE.json" <<'EOF'
+{"name":"piper_tts-1.8.0.tar.gz","version":"1.8.0","source_commit":"639388b6317fc4731e91d53da42aea68fd4166ff","license":"GPL-3.0-or-later","sha256":"830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904"}
+EOF
     find "$OUT/payload" -type d -name qwen3_tts_voice_clone_06b -print -quit | grep -q . || {
       echo "Pinned Qwen3-TTS snapshot missing; refusing incomplete voice pack" >&2; exit 1;
     }
@@ -47,6 +54,7 @@ case "$MODE" in
 # aLandi Offline Core — optional runtime/speech support assets
 Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
 Включает ASR/TTS и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
 EOF
