@@ -160,7 +160,9 @@ const suites = {
       includes('output_modalities=text&sort=most-popular', 'OpenRouter catalog should request text output and popularity ordering.');
       includes('task=text-generation&hide_experimental=true', 'Cloudflare catalog should be scoped to text generation and non-experimental models.');
       includes('const maxRouterCandidates = 16;', 'Cross-provider fallback must have a global attempt bound.');
-      includes('function confirmAlternateRoute(next, failed)', 'Every alternate model/provider POST must require a fresh one-request confirmation.');
+      includes('function confirmAlternateRoute(next, failed, error, binding, dataScope)', 'Every alternate model/provider POST must require a fresh one-request confirmation.');
+      includes('async function createRouteConsentBinding(serializedBody, candidate, dataScope)', 'Fallback consent must be bound to the exact serialized payload, provider/model endpoint and data scope.');
+      includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback consent must be revalidated immediately before the alternate POST.');
       includes('const retryable = chatCompletionPost', 'Chat-completion POST retry must be restricted to explicit rate-limit responses.');
       includes("failure.code='provider_unavailable'", 'An exhausted or declined route must expose typed provider_unavailable.');
       includes('if ((stale || expired) && !allowStale) return null;', 'Expired or explicitly stale catalogs must not be used for automatic fallback.');
