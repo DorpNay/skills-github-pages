@@ -106,6 +106,7 @@
       const handle = await window.showDirectoryPicker({ id: 'alandi-workspace', mode: 'readwrite' });
       await this.ensurePermission(handle, 'readwrite', true);
       this.rootHandle = handle;
+      this.fileHandles.clear();
       return { name: handle.name, kind: handle.kind, permission: 'granted' };
     }
     async selectFiles() {
@@ -113,6 +114,8 @@
         'The File System Access file picker is not supported in this browser.');
       // Invoke directly from a user gesture; selected files are not copied into app storage.
       const handles = await window.showOpenFilePicker({ multiple: true });
+      this.rootHandle = null;
+      this.fileHandles.clear();
       const selected = [];
       const seenNames = new Set();
       for (const handle of handles) {
@@ -129,6 +132,7 @@
     async listFiles(rootHandle = this.rootHandle) {
       assert(rootHandle && rootHandle.kind === 'directory', 'Choose a folder first.');
       await this.ensurePermission(rootHandle, 'read');
+      this.fileHandles.clear();
       const files = [];
       let visitedEntries = 0;
       const visit = async (directory, prefix, depth) => {
@@ -183,6 +187,10 @@
       for (const change of changes) {
         const path = normalizePath(change.path);
         assert(path.length <= 512 && !/[\\u0000-\\u001f]/.test(path), 'Workspace path is too long or contains control characters.');
+        const segments = path.split('/');
+        assert(!segments.includes('.git') && !(segments[segments.length - 1] === '.env')
+          && !(segments[segments.length - 1].startsWith('.env.') && segments[segments.length - 1] !== '.env.example'),
+          'Protected repository metadata and secret-bearing .env files cannot be created by the browser workspace.');
         assert(!seen.has(path), 'Duplicate file in change set: ' + path);
         seen.add(path);
         const operation = change.operation === 'create' ? 'create' : 'edit';
@@ -216,7 +224,9 @@
           assert(file.size <= this.limits.maxFileBytes, 'File exceeds the size limit: ' + path);
           before = decodeText(new Uint8Array(await file.arrayBuffer()));
         }
-        totalBytes += new TextEncoder().encode(before).byteLength + new TextEncoder().encode(after).byteLength;
+        const afterBytes = new TextEncoder().encode(after).byteLength;
+        assert(afterBytes <= this.limits.maxFileBytes, 'New or edited file exceeds the per-file size limit: ' + path);
+        totalBytes += new TextEncoder().encode(before).byteLength + afterBytes;
         assert(totalBytes <= this.limits.maxBatchBytes, 'Change set exceeds the total byte limit.');
         files.push({
           path, operation, handle, before, after,
@@ -289,6 +299,10 @@
             let directory = this.rootHandle;
             for (const segment of parts.slice(0, -1))
               directory = await directory.getDirectoryHandle(segment, { create: true });
+            try {
+              await directory.getFileHandle(parts[parts.length - 1]);
+              throw new Error('A file appeared after diff preview; refusing to overwrite it: ' + item.path);
+            } catch (error) { if (error?.name !== 'NotFoundError') throw error; }
             item.handle = await directory.getFileHandle(parts[parts.length - 1], { create: true });
             this.fileHandles.set(item.path, item.handle);
           }
@@ -367,6 +381,7 @@
           'Recovery snapshot exceeds the configured size limits.');
         const path = normalizePath(item.path);
         const created = item.operation === 'create';
+        assert(!created || root, 'Re-select the original workspace folder before restoring a newly created file.');
         let handle, directory, name, current = '', currentHash = null, missing = false;
         if (root) {
           const parts = path.split('/');

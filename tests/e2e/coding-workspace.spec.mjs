@@ -128,3 +128,37 @@ test('aCodingi recovery removes newly created files and preserves the rest of th
   });
   expect(result).toEqual({missing:true,readme:'keep',removed:1});
 });
+
+test('aCodingi refuses to overwrite a file created after the diff preview', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const makeFile=(name,parent,content)=>({kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:value.length,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}});
+    const root={kind:'directory',name:'project',children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(name,options={}){if(!this.children.has(name)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(name,{kind:'directory',name,children:new Map(),async getFileHandle(file,opts={}){if(!this.children.has(file)){if(!opts.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(file,makeFile(file,this,''));}return this.children.get(file);},async getDirectoryHandle(){const e=new Error('missing');e.name='NotFoundError';throw e;}});}return this.children.get(name);},
+      async getFileHandle(name,options={}){if(!this.children.has(name)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(name,makeFile(name,this,''));}return this.children.get(name);}};
+    const provider=new window.AlandiBrowserLocalProvider.BrowserLocalProvider();provider.rootHandle=root;
+    const prepared=await provider.prepareBatch([{path:'src/main.js',operation:'create',content:'new'}]);
+    const directory=await root.getDirectoryHandle('src',{create:true});
+    const existing=makeFile('main.js',directory,'do not overwrite');directory.children.set('main.js',existing);
+    try{await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});return {rejected:false,content:existing.content};}
+    catch(error){return {rejected:true,content:existing.content,message:error.message};}
+  });
+  expect(result.rejected).toBe(true);
+  expect(result.content).toBe('do not overwrite');
+});
+
+test('aCodingi blocks secret-bearing env file creation and oversized files', async ({ page }) => {
+  await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
+  const result=await page.evaluate(async()=>{
+    const root={kind:'directory',name:'project',async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},async getDirectoryHandle(){const e=new Error('missing');e.name='NotFoundError';throw e;},async getFileHandle(){const e=new Error('missing');e.name='NotFoundError';throw e;}};
+    const provider=new window.AlandiBrowserLocalProvider.BrowserLocalProvider();provider.rootHandle=root;
+    const secret=await provider.prepareBatch([{path:'.env',operation:'create',content:'API_KEY=secret'}]).then(()=>false).catch(()=>true);
+    const large=await provider.prepareBatch([{path:'large.txt',operation:'create',content:'x'.repeat(2097153)}]).then(()=>false).catch(()=>true);
+    return {secret,large};
+  });
+  expect(result).toEqual({secret:true,large:true});
+});
