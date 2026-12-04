@@ -88,6 +88,15 @@ class ServerPackTests(unittest.TestCase):
             self.assertIn("current_link", plan)
             self.assertFalse((install_root / "opt/alandi").exists())
 
+    def test_install_binds_the_expected_source_sha_before_mutation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            pack = make_pack(base / "pack", "8" * 40)
+            install_root = base / "host"
+            with self.assertRaisesRegex(server_pack.PackError, "Source SHA mismatch"):
+                server_pack.install_pack(pack, install_root, apply=True, expected_sha="9" * 40)
+            self.assertFalse((install_root / "opt/alandi").exists())
+
     def test_install_update_and_rollback_use_atomic_release_links(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
