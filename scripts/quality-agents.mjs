@@ -234,7 +234,9 @@ const suites = {
       includes('Older builds wrote every provider\'s key into the legacy Gemini slot.', 'Legacy cross-provider key contamination must be migrated safely.');
       includes('Разрешение действует только для одной отправки', 'Cross-provider fallback must require a per-request approval before transfer.');
       includes('Ключ не сохранён для выбранного провайдера.', 'Settings must explain why the API key field is blank after switching providers.');
-      includes("const selectedProvider=safeGet(STORAGE.provider)||'alandi',allowCrossProvider=safeGet(STORAGE.crossProviderFallback)==='true'", 'Cross-provider fallback must be a user-controlled opt-in.');
+      includes("const selectedProvider=safeGet(STORAGE.provider)||'alandi';", 'The selected provider must remain the primary route.');
+      includes('crossProviderConsentRequired:true', 'Cross-provider fallback must use per-request consent, never a persistent opt-in.');
+      assert.doesNotMatch(source, /allowCrossProvider=safeGet\(STORAGE\.crossProviderFallback\)/, 'A persistent fallback preference must not authorize cross-provider data transfer.');
       includes('function isGenericModelRefusal(value)', 'Generic model refusals must not be accepted as successful research stages.');
       includes('Конвейер остановлен', 'A refused multi-agent stage must stop clearly rather than repeat the refusal as a final answer.');
       includes('if (!savedChats || !savedCurrent)', 'Chat persistence failures must be visible to the user.');
