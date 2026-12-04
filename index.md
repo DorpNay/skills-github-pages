@@ -8498,6 +8498,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         renderProjectNavigation();renderChatList();renderProjectUI({preserveDraft:true});
         return;
       }
+      // A pending server-owned turn may belong to a non-current chat after reload.
+      // Resume it when the owner returns to that chat, not only at app startup.
+      void resumeActiveDirectChatTurn(selectedChat);
       toggleSidebar(false);
     }
     function focusChatRowMenu(id) {
@@ -10281,13 +10284,17 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
     };
 
+    const directTurnRecoveryInFlight = new Set();
     async function resumeActiveDirectChatTurn(chat) {
         if (!chat || !chat.id) return;
+        const chatKey = String(chat.id);
+        if (directTurnRecoveryInFlight.has(chatKey)) return;
         const stored = readStoredDirectTurn(chat.id);
         if (!stored || directTurnStorageValue(/^provider$/i).toLowerCase() !== "alandi") return;
         if (!directTurnBaseMatches(stored.baseUrl)) return;
         const apiKey = directTurnAuthKey();
         if (!apiKey) return;
+        directTurnRecoveryInFlight.add(chatKey);
         const headers = new Headers({
             "Authorization": "Bearer " + apiKey,
             "Accept": "text/event-stream"
@@ -10375,6 +10382,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             } catch (_) {}
             directTurnNotice("Связь с Gateway прервалась. Незавершённый ход сохранён для повторного восстановления.",
                 "The Gateway connection was interrupted. The unfinished turn is saved for recovery.");
+        } finally {
+            directTurnRecoveryInFlight.delete(chatKey);
         }
     }
 
