@@ -64,7 +64,7 @@ def make_pack(root: Path, sha: str) -> Path:
         for path in root.rglob("*")
         if path.is_file() and path.relative_to(root).as_posix() not in {"MANIFEST.txt", "SHA256SUMS"}
     )
-    (root / "MANIFEST.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
+    (root / "MANIFEST.txt").write_text("\n".join(manifest) + "\n", encoding="utf-8")
     server_pack.write_checksums(root)
     return root
 
@@ -134,13 +134,13 @@ class ServerPackTests(unittest.TestCase):
     def test_manifest_must_match_the_release_payload_inventory(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_pack(Path(temporary) / "pack", "2" * 40)
-            (root / "MANIFEST.txt").write_text("web/index.html\\n", encoding="utf-8")
+            (root / "MANIFEST.txt").write_text("web/index.html\n", encoding="utf-8")
             server_pack.write_checksums(root)
             with self.assertRaisesRegex(server_pack.PackError, "MANIFEST.txt does not match"):
                 server_pack.verify_tree(root)
 
     def test_source_metadata_rejects_control_characters_and_long_branches(self):
-        for index, unsafe_branch in enumerate(("main\\rmalicious", " main ", "b" * 256), start=6):
+        for index, unsafe_branch in enumerate(("main\rmalicious", " main ", "b" * 256), start=6):
             with tempfile.TemporaryDirectory() as temporary:
                 root = make_pack(Path(temporary) / "pack", str(index) * 40)
                 source_path = root / "SOURCE.json"
@@ -155,13 +155,13 @@ class ServerPackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_pack(Path(temporary) / "pack", "7" * 40)
             nested = root / "web" / "SHA256SUMS"
-            nested.write_text("nested payload\\n", encoding="utf-8")
+            nested.write_text("nested payload\n", encoding="utf-8")
             manifest = sorted(
                 path.relative_to(root).as_posix()
                 for path in root.rglob("*")
                 if path.is_file() and path.relative_to(root).as_posix() not in {"MANIFEST.txt", "SHA256SUMS"}
             )
-            (root / "MANIFEST.txt").write_text("\\n".join(manifest) + "\\n", encoding="utf-8")
+            (root / "MANIFEST.txt").write_text("\n".join(manifest) + "\n", encoding="utf-8")
             server_pack.write_checksums(root)
             server_pack.verify_tree(root)
             checksum_paths = [line.split("  ", 1)[1] for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines()]
