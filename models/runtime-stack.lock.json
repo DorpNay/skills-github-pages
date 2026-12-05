@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-03",
+  "updated_on": "2026-12-05",
   "status": "ARTIFACTS_VERIFIED_NOT_INSTALLED",
   "target_profile": {
     "os": "Linux",
@@ -151,8 +151,8 @@
       "model": "silero_vad_16k_op15.onnx",
       "commit": "066409f3d9db45a30d21dfcbf9147826ffdd7052",
       "license": "MIT",
-      "runtime": "ONNX Runtime CPU; pin exact onnxruntime wheel after target architecture confirmation",
-      "install_state": "MODEL_DOWNLOADED_RUNTIME_NOT_INSTALLED",
+      "runtime": "ONNX Runtime CPU 1.32.0; pinned CPython 3.12 manylinux_2_28 x86_64 wheelhouse",
+      "install_state": "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD",
       "size_bytes": 1289603,
       "sha256": "7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49"
     },
@@ -164,6 +164,25 @@
       "runtime": "Ollama registry package downloaded",
       "install_state": "MODEL_PACKAGE_DOWNLOADED_NOT_INSTALLED",
       "layout_dependency": "PP-DocLayoutV3 not included; separate review required"
+    },
+    "onnxruntime_cpu": {
+      "version": "1.32.0",
+      "license": "MIT",
+      "python": "CPython 3.12",
+      "target": "Ubuntu 24.04 x86_64; manylinux_2_28+",
+      "wheel": "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "wheel_size_bytes": 27780211,
+      "wheel_sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
+      "wheel_url": "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "dependencies": [
+        "flatbuffers",
+        "numpy>=1.21.6",
+        "packaging",
+        "protobuf>=4.25.8"
+      ],
+      "dependency_resolution": "Resolved to a sealed wheelhouse during the support-pack build; exact versions and SHA-256 values are emitted in wheelhouse-manifest.json and requirements.lock.",
+      "install_state": "PINNED_PENDING_SUPPORT_PACK_BUILD",
+      "activation": "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE"
     }
   },
   "gateway_api": {
