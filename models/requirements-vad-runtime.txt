@@ -1,0 +1,3 @@
+# CPU-only Silero VAD runtime for the provisional Ubuntu 24.04 x86_64 / CPython 3.12 profile.
+# The support-pack build resolves and freezes the complete wheelhouse, then verifies an offline install.
+onnxruntime==1.32.0
