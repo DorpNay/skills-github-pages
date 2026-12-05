@@ -49,6 +49,11 @@ elif grep -R -n 'filter=lfs' --include='.gitattributes' . 2>/dev/null; then
   exit 4
 fi
 
+if [[ -f .gitmodules ]]; then
+  echo "ERROR: this repository uses Git submodules. A Git bundle preserves gitlinks, not the submodule object databases; create and verify a separate bundle for each submodule before migration." >&2
+  exit 4
+fi
+
 if [[ $# -eq 1 ]]; then
   output="$1"
 else
@@ -63,8 +68,9 @@ case "$output" in
     exit 2
     ;;
 esac
-if [[ -e "$output" || -e "$output.sha256" ]]; then
-  echo "ERROR: output or checksum already exists; refusing to overwrite." >&2
+manifest="$output.manifest.json"
+if [[ -e "$output" || -e "$output.sha256" || -e "$manifest" ]]; then
+  echo "ERROR: output, checksum or manifest already exists; refusing to overwrite." >&2
   exit 2
 fi
 
@@ -82,9 +88,41 @@ else
   exit 5
 fi
 printf '%s  %s\n' "$digest" "$(basename "$output")" > "$output.sha256"
+refs_json="$(git bundle list-heads "$output" | python3 -c 'import json,sys; print(json.dumps([line.split(maxsplit=1)[1] for line in sys.stdin if line.strip()]))')"
+ALANDI_BUNDLE_PATH="$output" \
+ALANDI_BUNDLE_SHA256="$digest" \
+ALANDI_BUNDLE_REFS_JSON="$refs_json" \
+ALANDI_BUNDLE_HEAD="$(git rev-parse HEAD)" \
+ALANDI_BUNDLE_MAIN="$(git rev-parse refs/heads/main)" \
+ALANDI_BUNDLE_BYTES="$(wc -c < "$output" | tr -d ' ')" \
+python3 - "$manifest" <<'PY'
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+manifest = {
+    "schema_version": 1,
+    "created_at": datetime.now(timezone.utc).isoformat(),
+    "head_commit": os.environ["ALANDI_BUNDLE_HEAD"],
+    "main_commit": os.environ["ALANDI_BUNDLE_MAIN"],
+    "bundle_file": Path(os.environ["ALANDI_BUNDLE_PATH"]).name,
+    "bundle_size_bytes": int(os.environ["ALANDI_BUNDLE_BYTES"]),
+    "bundle_sha256": os.environ["ALANDI_BUNDLE_SHA256"],
+    "refs": json.loads(os.environ["ALANDI_BUNDLE_REFS_JSON"]),
+    "git_lfs_objects_included": False,
+    "submodule_objects_included": False,
+    "working_tree_included": False,
+    "github_settings_and_secrets_included": False,
+    "application_data_and_runtime_state_included": False,
+}
+Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+PY
 
 echo "Bundle created: $output"
 echo "SHA-256: $digest"
+echo "Manifest: $manifest"
 echo "Included refs:"
 git bundle list-heads "$output"
 echo "Verify after transfer with: sha256sum -c $(basename "$output").sha256"
