@@ -172,12 +172,18 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             expected_hashes = {item.get("path"): item.get("sha256") for item in files}
             if component.get("file_sha256s") != expected_hashes:
                 errors.append("tesseract_fast_ru_en_th: per-file SHA-256 values differ from artifacts.manifest.json")
+            lock_hashes = runtime_lock.get("runtimes", {}).get("tesseract", {}).get("language_data_sha256s", {})
+            if component.get("file_sha256s") != lock_hashes:
+                errors.append("tesseract_fast_ru_en_th: per-file SHA-256 values differ from runtime-stack.lock.json")
         elif component_id == "silero_vad_16k_op15":
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes") or component.get("git_blob_sha1") != source_file.get("git_blob_sha1"):
                 errors.append("silero_vad_16k_op15: size/Git blob SHA-1 differs from artifacts.manifest.json")
             if component.get("sha256") != source_file.get("sha256"):
                 errors.append("silero_vad_16k_op15: file SHA-256 differs from artifacts.manifest.json")
+            vad_lock = runtime_lock.get("runtimes", {}).get("silero_vad", {})
+            if component.get("sha256") != vad_lock.get("sha256") or component.get("size_bytes") != vad_lock.get("size_bytes"):
+                errors.append("silero_vad_16k_op15: SHA-256/size differs from runtime-stack.lock.json")
         else:
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes"):

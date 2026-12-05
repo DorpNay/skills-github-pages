@@ -144,3 +144,17 @@ def test_tesseract_language_data_requires_all_file_hashes():
     candidate = next(item for item in changed["components"] if item["id"] == "tesseract_fast_ru_en_th")
     candidate["file_sha256s"].pop("tha.traineddata")
     assert any("per-file SHA-256 values differ" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_vad_sha256_is_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(runtime_lock)
+    changed["runtimes"]["silero_vad"]["sha256"] = "0" * 64
+    assert any("silero_vad_16k_op15: SHA-256/size differs from runtime-stack.lock.json" in item for item in validate_manifest(manifest, changed, artifacts))
+
+
+def test_tesseract_language_data_sha256s_are_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(runtime_lock)
+    changed["runtimes"]["tesseract"]["language_data_sha256s"]["tha.traineddata"] = "0" * 64
+    assert any("per-file SHA-256 values differ from runtime-stack.lock.json" in item for item in validate_manifest(manifest, changed, artifacts))
