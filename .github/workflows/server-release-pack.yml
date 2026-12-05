@@ -86,7 +86,7 @@ jobs:
           import json
           from pathlib import Path
           document = json.loads(Path("gateway/contracts/openapi.v1.json").read_text(encoding="utf-8"))
-          assert document["openapi"] == "3.1.0"
+          assert document["openapi"] == "3.1.2"
           assert "/v1/chat/turns" in document["paths"]
           assert "/v1/agent-runs" in document["paths"]
           PY

@@ -184,7 +184,7 @@ def build_openapi_v1() -> dict[str, object]:
         }},
     }
     return {
-        "openapi": "3.1.0",
+        "openapi": "3.1.2",
         "info": {
             "title": "aLandi Gateway API", "version": "1.0.0",
             "description": "Versioned authenticated contracts for durable Direct Chat and bounded AgentRun. Agent profiles describe prompt behavior and do not grant tools, filesystem, network or independent process capabilities.",

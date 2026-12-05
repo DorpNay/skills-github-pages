@@ -3070,3 +3070,13 @@ This is an internal source/provenance record only. No third-party model, voice, 
 
 **Evidence level:** SPECIFIED/researched. This is not MIR-02 IMPLEMENTED or VERIFIED. The current Gateway route inventory and exact-head CI/browser gates still require implementation work.
 
+### MIR-02 generator and OpenAPI patch-version freshness — 2026-12-05
+
+| Primary source | Current evidence | Verdict |
+|---|---|---|
+| [OpenAPI Specification 3.1.2](https://spec.openapis.org/oas/v3.1.2.html) and [version index](https://spec.openapis.org/oas/) | Official 3.1.2 patch release dated 2025-09-19; patch releases clarify/editorially correct the same 3.1 feature set. OAS 3.1 tooling is expected to work across 3.1.x. | **ADOPT 3.1.2** as the declared private OpenAPI document version; retain a separate 3.2.1 compatibility fixture. |
+| [@hey-api/openapi-ts 0.99.0](https://www.npmjs.com/package/@hey-api/openapi-ts) and [official TypeScript plugin docs](https://heyapi.dev/docs/openapi/typescript/plugins/typescript) | MIT; Node.js 22+; exact release pin required because project documents itself as initial development. TypeScript plugin emits request, response and component types in `types.gen.ts`; generated types have no runtime/bundle footprint. | **PREFERRED** for private schema-derived TypeScript types only; pin exact version, use types plugin without a generated SDK/runtime, and keep the custom same-origin Fetch/SSE transport. Verify generated diff determinism and compile output before adoption. |
+| [OpenAPI Generator 7.28.0](https://github.com/OpenAPITools/openapi-generator/releases) and [typescript-fetch feature matrix](https://openapi-generator.tech/docs/generators/typescript-fetch/) | Apache-2.0; latest stable 7.28.0 dated 2026-11-26. The typescript-fetch generator is marked stable, but its documented feature matrix does not support OAS 3.1 union/oneOf schemas; OpenAPI 3.1 support is still described as beta at project level. | **DEFER / REJECT for MIR-02 contract generation**: the current Gateway contract includes a oneOf SSE frame. Do not flatten the union or silently weaken the schema to satisfy the generator. |
+
+Selection is evidence-based and scoped: Hey API types-only generation is the preferred candidate; its initial-development status means exact pinning and generated-output/TypeScript compile gates are mandatory. The custom Fetch/SSE transport remains handwritten because stream parsing, cancellation and cursor recovery are application-specific. No generator is a production runtime dependency.
+

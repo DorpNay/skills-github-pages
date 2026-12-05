@@ -707,7 +707,7 @@ def test_gateway_openapi_contract_endpoint_requires_authentication():
         )
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
-    assert response.json()["openapi"] == "3.1.0"
+    assert response.json()["openapi"] == "3.1.2"
 
 
 def test_agent_run_api_is_off_by_default_and_requires_authentication():

@@ -449,7 +449,7 @@ def test_openapi_v1_is_deterministic_complete_and_reference_closed(tmp_path):
     from gateway.contracts.openapi_v1 import build_openapi_v1, write_openapi_v1
 
     document = build_openapi_v1()
-    assert document["openapi"] == "3.1.0"
+    assert document["openapi"] == "3.1.2"
     assert document["paths"]["/v1/chat/turns"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/DirectChatTurnCreateV1")
     assert document["paths"]["/v1/agent-runs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/AgentRunRequestV1")
     stream = document["paths"]["/v1/chat/turns/{turn_id}/stream"]["get"]["responses"]["200"]
