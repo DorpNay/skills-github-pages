@@ -32,8 +32,9 @@ gh auth login
 gh auth status
 git clone https://github.com/DorpNay/skills-github-pages.git
 cd skills-github-pages
-git fetch origin main
-SHA="$(git rev-parse origin/main)"
+git checkout main
+git pull --ff-only origin main
+SHA="$(git rev-parse HEAD)"
 printf '%s\n' "$SHA"
 ```
 
