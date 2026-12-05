@@ -1828,6 +1828,7 @@ permalink: /
         characters:Number.isSafeInteger(item.characters)?Math.max(0,Math.min(item.characters,5000000)):0,
         ...(Number.isSafeInteger(item.offsetStart)?{offsetStart:Math.max(0,item.offsetStart)}:{}),
         ...(Number.isSafeInteger(item.offsetEnd)?{offsetEnd:Math.max(0,item.offsetEnd)}:{}),
+        ...(Number.isSafeInteger(item.messageCount)?{messageCount:Math.max(0,Math.min(item.messageCount,100000))}:{}),
         truncated:item.truncated===true,
         ...(Number.isSafeInteger(item.bytesEstimate)?{bytesEstimate:Math.max(0,Math.min(item.bytesEstimate,50000000))}:{})
       }));
@@ -1840,6 +1841,10 @@ permalink: /
         usagePercent:Number.isFinite(value.usagePercent)?Math.max(0,Math.min(value.usagePercent,1000)):0,
         textCharacters:Number.isSafeInteger(value.textCharacters)?Math.max(0,Math.min(value.textCharacters,5000000)):0,
         attachmentCount:Number.isSafeInteger(value.attachmentCount)?Math.max(0,Math.min(value.attachmentCount,8)):0,
+        historyExcludedMessages:Number.isSafeInteger(value.historyExcludedMessages)?Math.max(0,Math.min(value.historyExcludedMessages,100000)):0,
+        historyExcludedTurns:Number.isSafeInteger(value.historyExcludedTurns)?Math.max(0,Math.min(value.historyExcludedTurns,100000)):0,
+        historyExcludedCharacters:Number.isSafeInteger(value.historyExcludedCharacters)?Math.max(0,Math.min(value.historyExcludedCharacters,5000000)):0,
+        contextBudgetExceededChars:Number.isSafeInteger(value.contextBudgetExceededChars)?Math.max(0,Math.min(value.contextBudgetExceededChars,5000000)):0,
         estimateMethod:'characters/1.25; provider tokenizer unavailable',sources};
     }
     function createChat(title = 'Новый чат', messages = [], projectId = null) {
@@ -7278,23 +7283,41 @@ let agentRuntimeRefreshPromise = null;
         if(message.role==='user')turns.push([entry]);
         else if(turns.length)turns[turns.length-1].push(entry);
       }
+      const messageCharacters=message=>{
+        const content=message?.content;
+        const contentChars=typeof content==='string'?content.length:Array.isArray(content)
+          ?content.reduce((total,part)=>total+(part?.type==='text'&&typeof part.text==='string'?part.text.length:part?.type==='image_url'?2000:0),0):0;
+        return contentChars+(Array.isArray(message?.tool_calls)?JSON.stringify(message.tool_calls).length:0);
+      };
       const selected=[],charBudget=getHistoryCharBudget(systemPromptChars,provider,model);
       let charCount=0;
       for(let i=turns.length-1;i>=0;i-=1){
-        const turn=turns[i];
-        const turnChars=turn.reduce((sum,entry)=>{
-          const message=entry.message;
-          const contentChars=typeof message.content==='string'?message.content.length:Array.isArray(message.content)
-            ?message.content.reduce((total,part)=>total+(part?.type==='text'&&typeof part.text==='string'?part.text.length:part?.type==='image_url'?2000:0),0):0;
-          return sum+contentChars+(Array.isArray(message.tool_calls)?JSON.stringify(message.tool_calls).length:0);
-        },0);
+        const turn=turns[i],turnChars=turn.reduce((sum,entry)=>sum+messageCharacters(entry.message),0);
         if (selected.length && charCount + turnChars > charBudget) break;
         selected.unshift(turn);charCount+=turnChars;
       }
       const selectedEntries=selected.flat();
       if(Array.isArray(contextTracker)){
         const latestUserIndex=messages.map(message=>message?.role).lastIndexOf('user');
+        const selectedIndexes=new Set(selectedEntries.map(entry=>entry.sourceIndex));
         for(const entry of selectedEntries)contextTracker.push({messageIndex:entry.sourceIndex,role:String(entry.message.role||''),inclusionReason:entry.sourceIndex===latestUserIndex?'current_user_turn':'recent_complete_turn'});
+        const excludedEntries=messages.map((message,messageIndex)=>({message,messageIndex})).filter(entry=>!selectedIndexes.has(entry.messageIndex));
+        const excludedCharacters=excludedEntries.reduce((sum,entry)=>sum+messageCharacters(entry.message),0);
+        const latestTurn=turns[turns.length-1]||[];
+        const latestTurnCharacters=latestTurn.reduce((sum,entry)=>sum+messageCharacters(entry.message),0);
+        const budgetExceededChars=Math.max(0,latestTurnCharacters-charBudget);
+        if(excludedEntries.length||budgetExceededChars>0){
+          contextTracker.unshift({
+            kind:'history_budget_exclusion',
+            inclusionReason:excludedEntries.length?'older_complete_turns_excluded_by_context_budget':'current_turn_exceeds_estimated_context_budget',
+            messageCount:excludedEntries.length,
+            turnCount:Math.max(0,turns.length-selected.length),
+            characters:excludedCharacters,
+            budgetExceededChars,
+            oldestMessageIndex:excludedEntries.length?excludedEntries[0].messageIndex:-1,
+            newestMessageIndex:excludedEntries.length?excludedEntries[excludedEntries.length-1].messageIndex:-1
+          });
+        }
       }
       return selectedEntries.map(({message})=>({role:message.role,content:normalizeHistoryContent(message.content),
         ...(message.tool_call_id?{tool_call_id:message.tool_call_id}:{}),...(message.tool_calls?{tool_calls:message.tool_calls}:{})}));
@@ -8213,7 +8236,15 @@ let agentRuntimeRefreshPromise = null;
           }
         }
         const contextCandidates=[...systemContextSources];
+        const historyExclusion=historySources.find(item=>item.kind==='history_budget_exclusion')||null;
+        if(historyExclusion){
+          contextCandidates.unshift({id:'chat:'+String(chat.id)+':history-budget',kind:'history_compaction',scope:'chat:'+String(chat.id),
+            inclusionReason:historyExclusion.inclusionReason,content:JSON.stringify({messageCount:historyExclusion.messageCount,turnCount:historyExclusion.turnCount,
+              excludedCharacters:historyExclusion.characters,budgetExceededChars:historyExclusion.budgetExceededChars}),
+            characters:historyExclusion.characters,offsetStart:0,offsetEnd:0,truncated:true,messageCount:historyExclusion.messageCount});
+        }
         for(const item of historySources){
+          if(item.kind==='history_budget_exclusion')continue;
           const message=chat.messages[item.messageIndex];if(!message)continue;
           const normalized=normalizeHistoryContent(message.content),digestContent=typeof normalized==='string'?normalized:JSON.stringify(normalized);
           const textChars=typeof message.content==='string'?message.content.length:Array.isArray(message.content)?message.content.reduce((total,part)=>total+(part?.type==='text'&&typeof part.text==='string'?part.text.length:0),0):0;
@@ -8236,10 +8267,13 @@ let agentRuntimeRefreshPromise = null;
           const characters=Number.isSafeInteger(source.characters)?source.characters:String(source.content||'').length;
           manifestSources.push({id:source.id,kind:source.kind,scope:source.scope,inclusionReason:source.inclusionReason,digest,characters,
             offsetStart:Number.isSafeInteger(source.offsetStart)?source.offsetStart:0,offsetEnd:Number.isSafeInteger(source.offsetEnd)?source.offsetEnd:characters,truncated:source.truncated===true,
+            ...(Number.isSafeInteger(source.messageCount)?{messageCount:source.messageCount}:{}),
             ...(Number.isSafeInteger(source.bytesEstimate)?{bytesEstimate:source.bytesEstimate}:{})});
         }
         const contextManifest=normalizeLastContextManifest({version:1,createdAt:Date.now(),chatId:String(chat.id),provider:selectedProvider,model,contextWindowTokens,outputReserveTokens,
-          estimatedInputTokens,inputBudgetTokens,usagePercent:inputBudgetTokens>0?Math.round(estimatedInputTokens/inputBudgetTokens*100):0,textCharacters,attachmentCount:requestImages.length,sources:manifestSources});
+          estimatedInputTokens,inputBudgetTokens,usagePercent:inputBudgetTokens>0?Math.round(estimatedInputTokens/inputBudgetTokens*100):0,textCharacters,attachmentCount:requestImages.length,
+          historyExcludedMessages:historyExclusion?.messageCount||0,historyExcludedTurns:historyExclusion?.turnCount||0,historyExcludedCharacters:historyExclusion?.characters||0,
+          contextBudgetExceededChars:historyExclusion?.budgetExceededChars||0,sources:manifestSources});
         if(contextManifest){chat.lastContextManifest=contextManifest;persistChats();}
         const localDeterministic = safeGet(STORAGE.provider)==='alandi' && !useSearch && !useMultiAgent && !tools;
         const streamDirect = !tools && !useSearch && !useMultiAgent && requestImages.length === 0;
