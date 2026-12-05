@@ -104,3 +104,54 @@ def test_locked_candidate_rejects_malformed_version_before_manifest_lookup(tmp_p
     selected["version"] = r"0.1.11\\"
     with pytest.raises(ValueError, match="OpenShell version invalid"):
         CHECKER.validate_openshell_runtime(selected, root)
+
+def offline_runtime_fixture():
+    return {
+        "tesseract": {
+            "version": "5.5.5",
+            "commit": "4292f6890aa86ef64eba32090358f40f69dd6d28",
+            "license": "Apache-2.0",
+            "binary_downloaded": False,
+            "install_state": "LANGUAGE_DATA_DOWNLOADED_ENGINE_AND_LEPTONICA_NOT_ACQUIRED",
+        },
+        "onnxruntime_cpu": {
+            "version": "1.32.0",
+            "license": "MIT",
+            "python": "CPython 3.12",
+            "target": "Ubuntu 24.04 x86_64; manylinux_2_28+",
+            "wheel": "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+            "wheel_size_bytes": 27780211,
+            "wheel_sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
+            "wheel_url": "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+            "install_state": "PINNED_PENDING_SUPPORT_PACK_BUILD",
+            "activation": "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE",
+        },
+        "silero_vad": {
+            "runtime": "ONNX Runtime CPU 1.32.0; pinned CPython 3.12 manylinux_2_28 x86_64 wheelhouse",
+            "install_state": "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD",
+        },
+    }
+
+
+def test_offline_vad_and_ocr_runtime_pins_are_valid():
+    CHECKER.validate_offline_runtime_pins(offline_runtime_fixture(), "onnxruntime==1.32.0\n")
+
+
+def test_onnxruntime_cpu_digest_drift_is_rejected():
+    runtimes = offline_runtime_fixture()
+    runtimes["onnxruntime_cpu"]["wheel_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="wheel digest mismatch"):
+        CHECKER.validate_offline_runtime_pins(runtimes, "onnxruntime==1.32.0\n")
+
+
+def test_tesseract_security_pin_drift_is_rejected():
+    runtimes = offline_runtime_fixture()
+    runtimes["tesseract"]["commit"] = "0" * 40
+    with pytest.raises(ValueError, match="source commit mismatch"):
+        CHECKER.validate_offline_runtime_pins(runtimes, "onnxruntime==1.32.0\n")
+
+
+def test_vad_requirements_cannot_silently_change_onnxruntime_version():
+    with pytest.raises(ValueError, match="requirements pin differs"):
+        CHECKER.validate_offline_runtime_pins(offline_runtime_fixture(), "onnxruntime==1.31.0\n")
+
