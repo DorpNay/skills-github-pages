@@ -40,6 +40,7 @@ SCRIPT_FILES = (
     "check_deploy_preflight.py",
     "diagnose_model_runtime.sh",
     "download_offline_core_pack.sh",
+    "download_server_transfer_set.py",
     "download_primary_model.sh",
     "install_ollama_registry_model.py",
     "seal_offline_core_artifact.sh",
@@ -238,7 +239,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "scripts/download_primary_model.sh", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
