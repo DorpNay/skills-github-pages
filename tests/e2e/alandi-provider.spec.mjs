@@ -1205,15 +1205,15 @@ for (const language of ['ru', 'en']) {
         streamUrls.push(request.url());
         const turnId = url.pathname.split('/')[4];
         const frames = [
-          'id: 1\\ndata: ' + JSON.stringify({
+          'id: 1\ndata: ' + JSON.stringify({
             id: turnId, model: 'qwen3.5:4b',
             choices: [{ index: 0, delta: { content: 'Recovered after an ambiguous create response.' }, finish_reason: null }]
-          }) + '\\n\\n',
-          'id: 2\\ndata: ' + JSON.stringify({
+          }) + '\n\n',
+          'id: 2\ndata: ' + JSON.stringify({
             id: turnId, model: 'qwen3.5:4b',
             choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
-          }) + '\\n\\n',
-          'data: [DONE]\\n\\n'
+          }) + '\n\n',
+          'data: [DONE]\n\n'
         ].join('');
         return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
       }
