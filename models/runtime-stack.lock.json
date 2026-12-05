@@ -63,7 +63,7 @@
         "ffprobe"
       ],
       "model_artifact": "whisper_large_v3_turbo_q5_0",
-      "install_state": "BUILD_PENDING_NOT_INSTALLED",
+      "install_state": "BUILT_CI_STAGED_NOT_INSTALLED",
       "output_path": "whisper-cpp-runtime/bin/whisper-cli",
       "source_archive": "whisper-cpp-runtime/source/whisper.cpp-1.9.5-source.tar.gz",
       "build_manifest": "whisper-cpp-runtime/build-manifest.json",
@@ -135,17 +135,29 @@
     "tesseract": {
       "version": "5.5.5",
       "commit": "4292f6890aa86ef64eba32090358f40f69dd6d28",
+      "tag_object": "9a4ea5129422277b3bf316e2c29bd57544981aae",
+      "tag_signature": "GITHUB_VERIFIED_VALID",
       "license": "Apache-2.0",
+      "leptonica": {
+        "version": "1.87.0",
+        "commit": "13275a278eb55b5746e33f95fbf5a2c8f604b3ab",
+        "license": "BSD-2-Clause",
+        "release_archive_sha256": "c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7"
+      },
+      "build": "CMake Release; BUILD_SHARED_LIBS=OFF; BUILD_TRAINING_TOOLS=OFF; BUILD_TESTS=OFF; OPENMP_BUILD=OFF; ENABLE_NATIVE=OFF; CPU-only generic x86_64",
       "language_data_repo": "tesseract-ocr/tessdata_fast@87416418657359cb625c412a48b6e1d6d41c29bd",
-      "languages": [
-        "eng",
-        "rus",
-        "tha"
-      ],
+      "languages": ["eng", "rus", "tha"],
       "mode": "LSTM OEM 1",
-      "install_state": "LANGUAGE_DATA_DOWNLOADED_ENGINE_AND_LEPTONICA_NOT_ACQUIRED",
-      "note": "Pin signed upstream release 5.5.5 (tag verification: valid); release fixes nine security advisories plus crafted-input crashes, endless loops and timeouts. The engine binary and Leptonica/shared-library closure are still absent; OCR remains disabled until packaged and hostile-input tested.",
-      "binary_downloaded": false,
+      "install_state": "BUILD_PENDING_NOT_INSTALLED",
+      "output_path": "tesseract-runtime/bin/tesseract",
+      "binary_path": "tesseract-runtime/libexec/tesseract",
+      "source_archives": [
+        "tesseract-runtime/source/tesseract-5.5.5-source.tar.gz",
+        "tesseract-runtime/source/leptonica-1.87.0.tar.gz"
+      ],
+      "build_manifest": "tesseract-runtime/build-manifest.json",
+      "runtime_closure": "Bundled non-glibc shared codec dependencies plus package copyright notices; target Ubuntu 24.04 supplies glibc",
+      "note": "Support-pack build compiles pinned Tesseract/Leptonica and runs RU/EN/TH language-list, synthetic OCR and malformed-input timeout/crash smoke. This limited smoke is not fuzzing or a full hostile-document corpus. OCR remains disabled until the package build passes, scanned-PDF/hostile-input tests pass, and Gateway activation is separately accepted.",
       "language_data_sha256s": {
         "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
         "rus.traineddata": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
