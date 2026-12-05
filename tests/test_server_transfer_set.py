@@ -98,16 +98,28 @@ class ServerTransferSetTests(unittest.TestCase):
             with self.assertRaisesRegex(TRANSFER.TransferSetError, "not clean"):
                 TRANSFER.verify_local_checkout(expected)
 
-    def test_transfer_set_refuses_mixed_source_revisions_before_download(self):
+    def test_latest_common_successful_runs_selects_newest_matching_main_sha(self):
+        server_runs = [
+            {"id": 100, "head_sha": "a" * 40, "head_branch": "main", "conclusion": "success"},
+            {"id": 90, "head_sha": "b" * 40, "head_branch": "main", "conclusion": "success"},
+        ]
+        support_runs = [
+            {"id": 200, "head_sha": "c" * 40, "head_branch": "main", "conclusion": "success"},
+            {"id": 190, "head_sha": "b" * 40, "head_branch": "main", "conclusion": "success"},
+        ]
+        with patch.object(TRANSFER, "successful_main_runs", side_effect=[server_runs, support_runs]):
+            server_run, support_run = TRANSFER.latest_common_successful_runs("owner/repo")
+        self.assertEqual(server_run["head_sha"], "b" * 40)
+        self.assertEqual(support_run["head_sha"], "b" * 40)
+
+    def test_transfer_set_refuses_when_no_common_successful_sha_exists(self):
         with tempfile.TemporaryDirectory() as temporary:
-            runs = iter([
-                {"id": 100, "head_sha": "a" * 40, "head_branch": "main", "conclusion": "success"},
-                {"id": 200, "head_sha": "b" * 40, "head_branch": "main", "conclusion": "success"},
-            ])
-            with patch.object(TRANSFER, "latest_successful_run", side_effect=lambda *_: next(runs)), patch.object(
-                TRANSFER, "download_run_artifact", side_effect=AssertionError("download must not start for mixed SHAs")
+            server_runs = [{"id": 100, "head_sha": "a" * 40, "head_branch": "main", "conclusion": "success"}]
+            support_runs = [{"id": 200, "head_sha": "b" * 40, "head_branch": "main", "conclusion": "success"}]
+            with patch.object(TRANSFER, "successful_main_runs", side_effect=[server_runs, support_runs]), patch.object(
+                TRANSFER, "download_run_artifact", side_effect=AssertionError("download must not start without a common SHA")
             ):
-                with self.assertRaisesRegex(TRANSFER.TransferSetError, "different main commits"):
+                with self.assertRaisesRegex(TRANSFER.TransferSetError, "No common successful main SHA"):
                     TRANSFER.create_transfer_set("owner/repo", Path(temporary) / "transfer")
             self.assertFalse((Path(temporary) / "transfer").exists())
 
