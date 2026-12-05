@@ -330,7 +330,7 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 
 **Source intake policy:** the 2026-11-25 owner source sweep in `INTEL.md` already contains most named candidates. Extend those rows in place; do not create duplicate source records. Names without a unique canonical URL remain unresolved rather than guessed. For each active slice, refresh exact upstream tag/commit, code + weights/data/voice licenses, security, runtime/hardware, privacy, offline fit, tests and rollback, then record one COPY / ADAPT / INSPIRE / DEFER / REJECT verdict.
 
-**Immediate documentation cleanup:** `README.md` must describe direct chat as default and structured multi-stage analysis as optional; the old N₂O four-stage process is not a universal workflow. `AGENTS.md` v4.0 is authoritative (not the stale v2.0 reference in §0.5). GitHub About description currently says “Exercise: Create a site or blog…”; update is an owner UI action because no repository metadata write tool is exposed in this session. Pages workflow/settings remain untouched.
+**Immediate documentation cleanup:** `README.md` must describe direct chat as default and structured multi-stage analysis as optional; the old N₂O four-stage process is not a universal workflow. Root `AGENTS.md` v6.0 is the binding live contract; the uploaded v4.0 mirror and the stale v2.0 reference in §0.5 are not authoritative. README now points to v6.0. GitHub About description currently says “Exercise: Create a site or blog…”; update is an owner UI action because no repository metadata write tool is exposed in this session. Pages workflow/settings remain untouched.
 
 ### Incident record — root app controls unavailable (2026-11-21)
 
