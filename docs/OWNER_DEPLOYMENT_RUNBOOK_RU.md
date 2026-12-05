@@ -72,15 +72,15 @@ tar -tzf alandi-server-release.tar.gz | head -40
 bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 ```
 
-Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый внутренний `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний проверенный успешный run [47267643032](https://github.com/DorpNay/skills-github-pages/actions/runs/47267643032), source SHA `8a9446b79f7ae68ed2c581046ca9b44abeee2108`, содержит:
+Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый внутренний `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний проверенный успешный run [47415925134](https://github.com/DorpNay/skills-github-pages/actions/runs/47415925134), source SHA `7318842077625474a3c7a2d08f0aadda035809e1`, содержит:
 
 | Артефакт | GitHub Artifact ID | Размер ZIP | Истекает |
 |---|---:|---:|---|
-| `00-bootstrap` | `15809739848` | 110 764 B | 2027-03-04 04:35:09 UTC |
-| `01-runtime-and-speech` | `15809989449` | 8 593 172 393 B | 2027-03-04 04:35:09 UTC |
-| `02-helpers-and-server-runtime` | `15810315587` | 5 157 352 728 B | 2027-03-04 04:35:09 UTC |
+| `00-bootstrap` | `15883991413` | 113 094 B | 2027-03-04 20:10:51 UTC |
+| `01-runtime-and-speech` | `15885022699` | 8 593 172 421 B | 2027-03-04 20:10:51 UTC |
+| `02-helpers-and-server-runtime` | `15884013389` | 5 157 352 728 B | 2027-03-04 20:10:51 UTC |
 
-Суммарно ZIP — 13 750 635 885 B (≈13,75 GB / 12,81 GiB); оценка исходного payload в manifest — ≈14,18 GB. ZIP SHA-256 для этого run не зафиксирован в Actions metadata: доверяй внутренним `SHA256SUMS`, которые downloader проверяет после извлечения каждого артефакта. Не подменяй это проверкой ZIP-хэша. GitHub Actions — временная доставка, не backup.
+Суммарно ZIP — 13 750 638 243 B (≈13,75 GB / 12,81 GiB). GitHub Actions artifact API возвращает следующие SHA-256 digest metadata: bootstrap `84038f35c12f5ea8f73755a5034479695bc91a6fcc13e4669dbb10444b12a8ab`; runtime/speech `8d40fd7f2d6c3418eafef9b0b07e2d05c5ac4912da1d685dc75d7fe29f8dd033`; helpers/server-runtime `ba545cb1137ccc63f93a55542e8c394120b3bbc8b7029ff0d1b7d5b38fb66c4f`. Это digest из GitHub API, не независимая локальная перепроверка ZIP. Downloader проверяет внутренние `SHA256SUMS` после извлечения каждого артефакта; повтори эту проверку после SCP на сервере. GitHub Actions — временная доставка, не backup.
 
 Архив `02-helpers-and-server-runtime` уже содержит Python offline caches для CPython 3.12/3.13/3.14 под Ubuntu 24.04 x86_64. Для Gateway на целевом сервере выбери CPython 3.12 и используй cache из `02/python-runtime/`. Если нужен только Python cache без остальных 5+ GB helper assets, его можно отдельно скачать по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md` из `python-runtime-cache.yml`; в обоих случаях сверяй `SHA256SUMS` и не смешивай кэши разных Python minor/OS/архитектур.
 
