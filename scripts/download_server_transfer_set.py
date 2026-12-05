@@ -108,6 +108,14 @@ def verify_checksum_tree(root: Path) -> dict[str, Any]:
     }
 
 
+def write_transfer_checksums(root: Path) -> None:
+    lines = []
+    for path in sorted(item for item in root.rglob("*") if item.is_file() and item != root / "SHA256SUMS"):
+        relative = path.relative_to(root).as_posix()
+        lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
+    (root / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def server_pack_source(archive_path: Path) -> dict[str, Any]:
     try:
         with tarfile.open(archive_path, "r:gz") as archive:
@@ -236,11 +244,7 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             "Это transfer set, а не installer. Никаких серверных изменений этот скрипт не выполняет.\n",
             encoding="utf-8",
         )
-        top_lines = []
-        for path in sorted(item for item in temporary.rglob("*") if item.is_file()):
-            relative = path.relative_to(temporary).as_posix()
-            top_lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
-        (temporary / "SHA256SUMS").write_text("\n".join(top_lines) + "\n", encoding="utf-8")
+        write_transfer_checksums(temporary)
         temporary.rename(destination)
         return manifest
     except Exception:
