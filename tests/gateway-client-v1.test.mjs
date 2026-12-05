@@ -29,15 +29,16 @@ test("Direct Chat creation sends the stable idempotency header and bearer auth",
 });
 
 test("stream parser handles split UTF-8/SSE frames, heartbeats and [DONE]", async () => {
-  const frames = [
-    'id: 1\r\ndata: {"id":"' + TURN_ID + '","choices":[{"index":0,',
-    '"delta":{"content":"hello"},"finish_reason":null}]}\r\n\r\n: heartbeat\r\n\r\n',
-    'id: 2\ndata: [DONE]\n\n'
-  ];
   const encoder = new TextEncoder();
+  const bytes = encoder.encode(
+    'id: 1\r\ndata: {"id":"' + TURN_ID + '","choices":[{"index":0,"delta":{"content":"Привет"},"finish_reason":null}]}\r\n\r\n: heartbeat\r\n\r\nid: 2\ndata: [DONE]\n\n'
+  );
+  const splitAt = bytes.indexOf(0xd0) + 1;
+  assert.ok(splitAt > 0, "test payload must contain a multi-byte UTF-8 character");
   const body = new ReadableStream({
     start(controller) {
-      for (const frame of frames) controller.enqueue(encoder.encode(frame));
+      controller.enqueue(bytes.slice(0, splitAt));
+      controller.enqueue(bytes.slice(splitAt));
       controller.close();
     }
   });
@@ -56,9 +57,32 @@ test("stream parser handles split UTF-8/SSE frames, heartbeats and [DONE]", asyn
 
   assert.equal(events.length, 1);
   assert.equal(events[0].id, "1");
-  assert.equal(events[0].data.choices[0].delta.content, "hello");
+  assert.equal(events[0].data.choices[0].delta.content, "Привет");
   assert.deepEqual(done, [{ lastEventId: "2" }]);
   assert.deepEqual(result, { completed: true, lastEventId: "2" });
+});
+
+
+test("an unterminated final SSE frame is delivered without claiming stream completion", async () => {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(
+        'id: 3\ndata: {"id":"' + TURN_ID + '","choices":[{"index":0,"delta":{"content":"tail"},"finish_reason":null}]}'
+      ));
+      controller.close();
+    }
+  });
+  const client = createGatewayClient({
+    apiKey: "local-test-key",
+    fetchImpl: async () => new Response(body, {
+      status: 200, headers: { "Content-Type": "text/event-stream" }
+    })
+  });
+  const events = [];
+  const result = await client.streamChatTurn(TURN_ID, { onEvent: (event) => events.push(event) });
+  assert.equal(events.length, 1);
+  assert.equal(events[0].data.choices[0].delta.content, "tail");
+  assert.deepEqual(result, { completed: false, lastEventId: "3" });
 });
 
 test("HTTP errors are typed without exposing raw response payloads", async () => {

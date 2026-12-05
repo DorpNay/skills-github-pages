@@ -81,6 +81,7 @@ export interface GatewayHttpErrorOptions {
 }
 
 export class GatewayHttpError extends Error {
+  constructor(message: string, options?: GatewayHttpErrorOptions);
   readonly status: number;
   readonly code: string;
   readonly requestId: string | null;
