@@ -419,9 +419,10 @@ curl -fsS http://127.0.0.1:8000/readyz
 ```bash
 bash scripts/create_repo_portability_bundle.sh ../alandi-repository.bundle
 sha256sum -c ../alandi-repository.bundle.sha256
+python3 -m json.tool ../alandi-repository.bundle.manifest.json >/dev/null
 ```
 
-Скрипт откажется создавать неполную копию из shallow clone, dirty working tree, репозитория без local `main`, при обнаруженных LFS payloads и при попытке записать архив внутрь самого репозитория. Он проверяет bundle через `git fsck --full` и `git bundle verify`, не перезаписывает существующий output и пишет SHA-256 sidecar.
+Скрипт откажется создавать неполную копию из shallow clone, dirty working tree, репозитория без local `main`, при обнаруженных LFS payloads, наличии `.gitmodules` (submodule object databases требуют отдельных bundle) и при попытке записать архив внутрь самого репозитория. Он проверяет bundle через `git fsck --full` и `git bundle verify`, не перезаписывает существующий output и пишет два sidecar-файла: SHA-256 и JSON manifest с HEAD/main commits, refs, размером и явными exclusions. После создания проверь оба:
 
 
 
