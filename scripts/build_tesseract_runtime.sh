@@ -183,7 +183,7 @@ manifest={
 "source":{"repository":"https://github.com/tesseract-ocr/tesseract","tag":tv,"tag_object":to,"commit":tc,"tag_signature_verified_by_github":True,"archive":f"source/{ts.name}","archive_size_bytes":ts.stat().st_size,"archive_sha256":sha(ts)},
 "leptonica":{"repository":"https://github.com/DanBloomberg/leptonica","version":lv,"commit":lc,"license":"BSD-2-Clause","archive":f"source/{ls.name}","archive_size_bytes":ls.stat().st_size,"archive_sha256":sha(ls),"release_asset_sha256":lh},
 "target":{"os":"Ubuntu 24.04","machine":platform.machine(),"cpu_only":True,"generic_x86_64_baseline":True},
-"build":{"cmake":first(["cmake","--version"]),"compiler":first(["g++","--version"]),"flags":["BUILD_SHARED_LIBS=OFF","BUILD_TRAINING_TOOLS=OFF","BUILD_TESTS=OFF","OPENMP_BUILD=OFF","GRAPHICS_DISABLED=ON","DISABLED_LEGACY_ENGINE=OFF","ENABLE_NATIVE=OFF","DISABLE_ARCHIVE=ON","DISABLE_CURL=ON","Leptonica BUILD_SHARED_LIBS=OFF","Leptonica ENABLE_GIF=OFF","Leptonica ENABLE_WEBP=OFF","Leptonica ENABLE_OPENJPEG=OFF"],"target":"tesseract"},
+"build":{"cmake":first(["cmake","--version"]),"compiler":first(["g++","--version"]),"leptonica_build_log":"leptonica-build.log","tesseract_build_log":"tesseract-build.log","compiler_warning_count":sum(1 for line in (out/"tesseract-build.log").read_text(errors="replace").splitlines() if "warning:" in line),"compiler_warning_note":"Upstream GCC stringop-overflow diagnostics in serialis.cpp are retained, not suppressed.","flags":["BUILD_SHARED_LIBS=OFF","BUILD_TRAINING_TOOLS=OFF","BUILD_TESTS=OFF","OPENMP_BUILD=OFF","GRAPHICS_DISABLED=ON","DISABLED_LEGACY_ENGINE=OFF","ENABLE_NATIVE=OFF","DISABLE_ARCHIVE=ON","DISABLE_CURL=ON","Leptonica BUILD_SHARED_LIBS=OFF","Leptonica ENABLE_GIF=OFF","Leptonica ENABLE_WEBP=OFF","Leptonica ENABLE_OPENJPEG=OFF"],"target":"tesseract"},
 "binary":{"path":"libexec/tesseract","size_bytes":binary.stat().st_size,"sha256":sha(binary),"bundled_shared_libraries":deps["bundled_shared_libraries"],"glibc_provided_by_target_os":deps["glibc_provided_by_target_os"]},
 "traineddata":{lang:{"file":f"tessdata/{lang}.traineddata","size_bytes":(out/"tessdata"/f"{lang}.traineddata").stat().st_size,"sha256":sha(out/"tessdata"/f"{lang}.traineddata")} for lang in ("eng","rus","tha")},
 "smoke":{"fixture":"smoke/ocr-fixture.png","fixture_renderer":"Pillow "+(out/"smoke/pillow-version.txt").read_text().strip()+" with DejaVuSans-Bold","recognized_markers":["ALANDI","OCR"],"language_list":["eng","rus","tha"],"malformed_input_rejected_without_timeout_or_crash":True,"ocr_result_sha256":sha(out/"smoke/ocr-result.txt")},
@@ -198,7 +198,7 @@ cat > "$OUT/README_RU.md" <<'EOF'
 - Leptonica 1.87.0 собрана из release asset с закреплённым SHA-256; BSD-2-Clause notice приложен.
 - Профиль: Ubuntu 24.04 x86_64, generic CPU baseline, Tesseract и Leptonica static; нужные shared codec libraries лежат в lib/.
 - Wrapper настраивает собственные lib/ и tessdata/; glibc предоставляет целевая ОС.
-- ENG/RUS/THA traineddata проверяются по artifacts.manifest.json. Smoke распознаёт свой текстовый PGM fixture и проверяет отказ на повреждённом входе.
+- ENG/RUS/THA traineddata проверяются по artifacts.manifest.json. Smoke распознаёт high-resolution PNG fixture, отрисованный Pillow/DejaVuSans, проверяет ENG/RUS/THA language list и отказ на повреждённом входе. GCC warnings из upstream serialis.cpp сохраняются в build log и не подавляются.
 - CI-built staging runtime, не установка на VPS и не разрешение включить OCR в Gateway.
 EOF
 printf 'TESSERACT_RUNTIME_SUMMARY='
