@@ -124,3 +124,5 @@ The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not a
 
 **Acceptance consequence:** the 13-component mini manifest remains `CANDIDATE_NOT_SHIPPABLE`. The 13.75 GB support-assets pack is a transfer/staging bundle, not a self-contained Offline Core. No claim of offline first-run, full dependency closure, model activation, OCR, ASR/TTS or sandbox readiness is permitted until target-platform installation and network-denied acceptance pass.
 
+**Owner transfer artifact checkpoint — 2026-12-05:** the runbook now references verified full non-Ollama model-cache artifact #15933392213 from run #47521475596 (8,568,886,108 B; SHA-256 `e9db467be7f1bac5f6d5d2c5b7c7a729838622be37a055764d0fe5136c8e0b9e`; expires 2027-01-04). That archive includes the Qwen3.5-4B base comparator and all enabled non-Ollama assets; the deployable 13.75-GB support-assets bundle remains a separate helper subset and intentionally excludes the comparator. The bootstrap pack is rebuilt after this manifest/runbook checkpoint so the owner receives consistent instructions.
+
