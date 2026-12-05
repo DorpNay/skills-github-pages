@@ -42,3 +42,6 @@ Thumbs.db
 *.sqlite3-wal
 *.sqlite3-shm
 *.db
+
+# Deterministic OpenAPI document generated as part of the portable Server Release Pack
+gateway/contracts/openapi.v1.json
