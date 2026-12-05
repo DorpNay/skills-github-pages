@@ -6783,7 +6783,8 @@ let agentRuntimeRefreshPromise = null;
             return;
           }
           const catalog=await agentRuntimeFetch(config,'/agent-runs/profiles',{signal:controller.signal});
-          if(!Array.isArray(catalog.profiles)||!catalog.profiles.length
+          if(catalog.schema_version!=='1.0'
+              ||!Array.isArray(catalog.profiles)||!catalog.profiles.length
               ||!Array.isArray(catalog.strategies)||!Array.isArray(catalog.models)||!catalog.models.length
               ||catalog.worker_concurrency!==1||catalog.tools_enabled!==false
               ||catalog.filesystem_enabled!==false||catalog.network_enabled!==false
@@ -6881,7 +6882,7 @@ let agentRuntimeRefreshPromise = null;
       if(!modelId||![...$('agentRuntimeModel').options].some(option=>option.value===modelId))return fail(getUiLanguage()==='en'?'The selected model is not allowlisted.':'Выбранная модель отсутствует в разрешённом списке.');
       if(!profileId||![...$('agentRuntimeProfile').options].some(option=>option.value===profileId))return fail(getUiLanguage()==='en'?'The selected role profile is unavailable.':'Выбранный профиль роли недоступен.');
       const submission={
-        prompt,scope_kind:'conversation',scope_id:chat.id,
+        schema_version:'1.0',prompt,scope_kind:'conversation',scope_id:chat.id,
         profile_id:profileId,model_id:modelId,strategy_id:strategyId,
         ...(options.contextPacket?{context_packet:options.contextPacket}:{})
       };

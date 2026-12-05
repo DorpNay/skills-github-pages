@@ -1,5 +1,12 @@
 """Versioned, model-neutral Gateway contracts."""
 
+from .agent_runtime_v1 import (
+    AgentRunCapabilityCatalogV1,
+    AgentRunProfileV1,
+    AgentRunRequestV1,
+    AgentRunScopeKindV1,
+    AgentRunStrategyV1,
+)
 from .common import ContractModel, DataScopeV1, GatewayErrorCode, GatewayErrorV1
 from .provider_v1 import (
     CapabilityEvidenceV1,
@@ -11,6 +18,11 @@ from .provider_v1 import (
 )
 
 __all__ = [
+    "AgentRunCapabilityCatalogV1",
+    "AgentRunProfileV1",
+    "AgentRunRequestV1",
+    "AgentRunScopeKindV1",
+    "AgentRunStrategyV1",
     "CapabilityEvidenceV1",
     "CapabilityStateV1",
     "ContractModel",

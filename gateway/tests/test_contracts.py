@@ -7,6 +7,8 @@ from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 
 from gateway.contracts import (
+    AgentRunCapabilityCatalogV1,
+    AgentRunRequestV1,
     CapabilityEvidenceV1,
     CapabilityStateV1,
     DataScopeV1,
@@ -104,8 +106,112 @@ def test_gateway_error_is_bounded_and_rejects_untyped_fields():
             "code": "rate_limited", "message": "Wait", "retryable": "true",
         }))
 
+
 @pytest.mark.parametrize("model", [ModelRouteV1, ModelCapabilityV1, UsageReportV1, GatewayErrorV1])
 def test_generated_json_schema_is_2020_12_valid_and_deterministic(model):
+    first = model.model_json_schema(mode="validation")
+    second = model.model_json_schema(mode="validation")
+    assert json.dumps(first, sort_keys=True, separators=(",", ":")) == json.dumps(
+        second, sort_keys=True, separators=(",", ":")
+    )
+    Draft202012Validator.check_schema(first)
+
+
+def _agent_run_catalog():
+    return {
+        "schema_version": "1.0",
+        "profiles": [
+            {"id": profile_id, "label": profile_id, "status": "configured",
+             "tools": [], "filesystem": False, "network": False, "independent_process": False}
+            for profile_id in ("general", "coder", "reviewer", "researcher")
+        ],
+        "strategies": [
+            {"id": "single", "label": "One specialist", "status": "available", "task_count": 1,
+             "execution_mode": "single", "model_concurrency": 1, "parallel_inference": False,
+             "tools": [], "filesystem": False, "network": False},
+            {"id": "team_review", "label": "Analyst + reviewer + coordinator", "status": "available",
+             "task_count": 3, "roles": ["researcher", "reviewer", "general"],
+             "execution_mode": "fan_out_fan_in", "context_isolation": "per_task",
+             "model_concurrency": 1, "parallel_inference": False, "tools": [],
+             "filesystem": False, "network": False},
+            {"id": "coder_review", "label": "Coder draft + review (no execution)", "status": "available",
+             "task_count": 3, "roles": ["coder", "reviewer", "general"],
+             "execution_mode": "sequential_review", "context_isolation": "per_task",
+             "model_concurrency": 1, "parallel_inference": False, "tools": [],
+             "filesystem": False, "network": False},
+        ],
+        "models": ["qwen3.5:4b"],
+        "worker_concurrency": 1,
+        "max_pending_runs": 4,
+        "tools_enabled": False,
+        "filesystem_enabled": False,
+        "network_enabled": False,
+    }
+
+
+def test_agent_run_request_v1_is_strict_and_preserves_legacy_default_version():
+    payload = {
+        "prompt": "Review the supplied code only.",
+        "scope_kind": "conversation",
+        "scope_id": "chat_123",
+    }
+    request = AgentRunRequestV1.model_validate_json(json.dumps(payload))
+    assert request.schema_version == "1.0"
+    assert request.profile_id == "general"
+    assert request.strategy_id == "single"
+    assert request.model_dump(mode="json", exclude_none=True)["scope_kind"] == "conversation"
+
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "schema_version": "2.0"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "api_key": "must-not-enter-task-contract"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "prompt": "   "})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "profile_id": "shell"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "strategy_id": "parallel"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "scope_id": "../outside"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "scope_kind": "global"})
+    with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "scope_kind": "global", "scope_id": "project-1"})
+
+
+def test_agent_run_catalog_v1_reports_only_current_bounded_runtime():
+    catalog = AgentRunCapabilityCatalogV1.model_validate(_agent_run_catalog())
+    assert catalog.worker_concurrency == 1
+    assert catalog.tools_enabled is False
+    assert catalog.filesystem_enabled is False
+    assert catalog.network_enabled is False
+    assert {profile.id for profile in catalog.profiles} == {"general", "coder", "reviewer", "researcher"}
+    assert {strategy.id for strategy in catalog.strategies} == {"single", "team_review", "coder_review"}
+
+    unsafe = _agent_run_catalog()
+    unsafe["strategies"][0]["tools"] = ["shell"]
+    with pytest.raises(ValidationError):
+        AgentRunCapabilityCatalogV1.model_validate(unsafe)
+    unsafe = _agent_run_catalog()
+    unsafe["strategies"][0]["filesystem"] = True
+    with pytest.raises(ValidationError):
+        AgentRunCapabilityCatalogV1.model_validate(unsafe)
+    unsafe = _agent_run_catalog()
+    unsafe["strategies"][0]["parallel_inference"] = True
+    with pytest.raises(ValidationError):
+        AgentRunCapabilityCatalogV1.model_validate(unsafe)
+    unsafe = _agent_run_catalog()
+    unsafe["models"].append("qwen3.5:4b")
+    with pytest.raises(ValidationError):
+        AgentRunCapabilityCatalogV1.model_validate(unsafe)
+    unsafe = _agent_run_catalog()
+    unsafe["strategies"][0]["id"] = "unregistered"
+    with pytest.raises(ValidationError):
+        AgentRunCapabilityCatalogV1.model_validate(unsafe)
+
+
+@pytest.mark.parametrize("model", [AgentRunRequestV1, AgentRunCapabilityCatalogV1])
+def test_agent_run_contract_json_schemas_are_draft_2020_12_valid_and_deterministic(model):
     first = model.model_json_schema(mode="validation")
     second = model.model_json_schema(mode="validation")
     assert json.dumps(first, sort_keys=True, separators=(",", ":")) == json.dumps(

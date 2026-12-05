@@ -3749,6 +3749,35 @@ test('Agents panel reports the disabled AgentRun capability without offering a r
 });
 
 
+test('Agents panel fails closed when the AgentRun capability catalogue uses an unknown schema version', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_model_name', 'qwen3.5:4b');
+  });
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/capabilities') return route.fulfill({ json: {
+      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
+    } });
+    if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '2.0',
+      profiles: [], strategies: [], models: [],
+      worker_concurrency: 1, max_pending_runs: 4,
+      tools_enabled: false, filesystem_enabled: false, network_enabled: false
+    } });
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-function="agents"]').click();
+  await expect(page.locator('#agentRuntimeStatus')).toContainText('некорректный контракт AgentRun');
+  await expect(page.locator('#agentRuntimeStart')).toBeDisabled();
+});
+
 test('AgentRun submits only the explicit prompt and safely renders real events and output', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
@@ -3767,6 +3796,7 @@ test('AgentRun submits only the explicit prompt and safely renders real events a
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: ['general','coder','reviewer','researcher'].map(id => ({ id, label: id, status: 'configured', tools: [], filesystem: false, network: false, independent_process: false })),
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -3834,6 +3864,7 @@ test('AgentRun submits only the explicit prompt and safely renders real events a
   await expect(page.locator('#agentRuntimeOutput')).toContainText('Safe text answer');
   await expect(page.locator('#agentRuntimeOutput img')).toHaveCount(0);
   expect(submitted).toEqual({
+    schema_version: '1.0',
     prompt: 'Review only this explicitly supplied task.',
     scope_kind: 'conversation',
     scope_id: scope.chatId,
@@ -3860,6 +3891,7 @@ test('AgentRun Check replaces the observer without detaching the active run', as
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -3944,6 +3976,7 @@ test('AgentRun treats budget_exhausted as a terminal state', async ({ page }) =>
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -3990,6 +4023,7 @@ test('AgentRun cancellation is server-confirmed and keeps the explicit prompt', 
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -4040,6 +4074,7 @@ test('AgentRun reuses the idempotency key after an ambiguous network failure', a
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -4094,6 +4129,7 @@ test('AgentRun submission errors are bounded and do not erase the task prompt', 
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -5963,6 +5999,7 @@ test('AgentRun persists the selected safe strategy and submits it without escala
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: { agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false } } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [
         { id: 'coder', label: 'Coder', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false },
         { id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }
@@ -6101,6 +6138,7 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
       agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
     } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
@@ -6146,6 +6184,7 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('AgentRun answer returned to the active chat.');
   expect(submitted).toMatchObject({
+    schema_version: '1.0',
     prompt: 'Continue the agreed work.',
     scope_kind: 'conversation',
     scope_id: chatId,
@@ -6194,6 +6233,7 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
       agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
     } });
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
       models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,

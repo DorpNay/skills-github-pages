@@ -46,6 +46,12 @@ from pypdf.errors import LimitReachedError
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
+from pydantic import ValidationError
+
+try:
+    from .contracts import AgentRunCapabilityCatalogV1, AgentRunRequestV1
+except ImportError:  # supports "uvicorn app:app" from the gateway directory
+    from contracts import AgentRunCapabilityCatalogV1, AgentRunRequestV1
 
 try:
     from .rag.evidence_ledger import EvidenceLedgerConflictError
@@ -1721,11 +1727,23 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         if worker is None:
             raise HTTPException(503, "AgentRun is disabled")
         available_models = await installed_allowed_models(request)
+        try:
+            catalog = AgentRunCapabilityCatalogV1.model_validate({
+                "schema_version": "1.0",
+                "profiles": worker.profiles(),
+                "strategies": worker.strategies(),
+                "models": available_models,
+                "worker_concurrency": 1,
+                "max_pending_runs": config.agent_runs_max_pending_runs,
+                "tools_enabled": False,
+                "filesystem_enabled": False,
+                "network_enabled": False,
+            })
+        except ValidationError:
+            logger.error("AgentRun runtime catalog violates its versioned contract")
+            raise HTTPException(503, "AgentRun capability catalog is unavailable") from None
         return JSONResponse(
-            {"profiles": worker.profiles(), "strategies": worker.strategies(),
-             "models": available_models, "worker_concurrency": 1,
-             "max_pending_runs": config.agent_runs_max_pending_runs,
-             "tools_enabled": False, "filesystem_enabled": False, "network_enabled": False},
+            catalog.model_dump(mode="json", exclude_none=True),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -1739,24 +1757,20 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body_limit = min(config.max_body_bytes, config.agent_runs_max_prompt_chars * 8 + 8192)
         body = await read_limited_body(request, body_limit)
         try:
-            payload = json.loads(body)
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise HTTPException(400, "Request body must be valid JSON") from None
-        if not isinstance(payload, dict):
-            raise HTTPException(400, "Request body must be a JSON object")
-        allowed_fields = {"prompt", "scope_kind", "scope_id", "profile_id", "model_id", "strategy_id", "context_packet", "idempotency_key"}
-        if set(payload) - allowed_fields:
-            raise HTTPException(400, "Request body contains unsupported fields")
+            validated = AgentRunRequestV1.model_validate_json(body)
+        except ValidationError:
+            raise HTTPException(400, "Request body does not match the AgentRun v1 contract") from None
+        payload = validated.model_dump(mode="python", exclude={"schema_version"}, exclude_none=True)
         idempotency_key = request.headers.get("Idempotency-Key") or payload.get("idempotency_key")
         try:
             run = worker.submit(
-                prompt=payload.get("prompt"),
+                prompt=payload["prompt"],
                 idempotency_key=idempotency_key,
-                scope_kind=payload.get("scope_kind"),
-                scope_id=payload.get("scope_id"),
-                profile_id=payload.get("profile_id", "general"),
+                scope_kind=payload["scope_kind"],
+                scope_id=payload["scope_id"],
+                profile_id=payload["profile_id"],
                 model_id=payload.get("model_id"),
-                strategy_id=payload.get("strategy_id", "single"),
+                strategy_id=payload["strategy_id"],
                 context_packet=payload.get("context_packet"),
             )
         except AgentRunBusy as exc:

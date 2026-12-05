@@ -736,6 +736,7 @@ def test_agent_run_profiles_expose_only_installed_allowlisted_models(tmp_path):
             headers={"Authorization": f"Bearer {API_KEY}"},
         )
     assert response.status_code == 200
+    assert response.json()["schema_version"] == "1.0"
     assert response.json()["models"] == [MODEL]
     assert helper_model not in response.json()["models"]
 
@@ -1074,7 +1075,7 @@ def test_agent_run_api_accepts_bounded_context_and_rejects_unknown_fields(tmp_pa
         "sources": [{"id": "attachment-1", "kind": "attachment_text", "scope": "chat",
             "inclusion_reason": "attached_by_user", "content": "Selected file evidence."}]}
     with client_for(config, handler) as client:
-        body = {"prompt": "Review context.", "scope_kind": "conversation",
+        body = {"schema_version": "1.0", "prompt": "Review context.", "scope_kind": "conversation",
             "scope_id": "chat-context-api", "context_packet": packet}
         created = client.post("/v1/agent-runs", headers=headers, json=body)
         assert created.status_code == 202, created.text
@@ -1097,6 +1098,12 @@ def test_agent_run_api_accepts_bounded_context_and_rejects_unknown_fields(tmp_pa
         invalid = client.post("/v1/agent-runs", headers={**headers, "Idempotency-Key": "api-context-extra-1"},
             json={**body, "unexpected": "must not be ignored"})
         assert invalid.status_code == 400
+        unsupported_version = client.post(
+            "/v1/agent-runs",
+            headers={**headers, "Idempotency-Key": "api-context-version-1"},
+            json={**body, "schema_version": "2.0"},
+        )
+        assert unsupported_version.status_code == 400
     raw_db = (tmp_path / "agent-runs.sqlite3").read_bytes()
     assert b"Selected file evidence." not in raw_db
     assert b"Keep this context." not in raw_db
