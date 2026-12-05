@@ -1,5 +1,5 @@
 /**
- * Same-origin transport for the versioned aLandi Direct Chat Gateway API.
+ * Configured-Gateway transport for the versioned aLandi Direct Chat Gateway API.
  * The module is deliberately framework-free and does not persist credentials.
  */
 
@@ -29,7 +29,7 @@ function normalizeBaseUrl(value) {
   if (url.username || url.password || url.search || url.hash) {
     throw new TypeError("Gateway baseUrl must not contain credentials, query or fragment");
   }
-  const path = url.pathname.replace(/\\/+$/, "");
+  const path = url.pathname.replace(/\/+$/, "");
   if (!path.endsWith("/v1")) {
     throw new TypeError("Gateway baseUrl must end in /v1");
   }
