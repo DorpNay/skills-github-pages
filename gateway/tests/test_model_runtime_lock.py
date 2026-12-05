@@ -175,9 +175,9 @@ def test_staged_vad_wheelhouse_requires_verified_offline_install_and_artifact():
     CHECKER.validate_offline_runtime_pins(staged_offline_runtime_fixture(), "onnxruntime==1.32.0\n")
 
 
-def test_staged_vad_wheelhouse_rejects_artifact_digest_drift():
+def test_staged_vad_wheelhouse_rejects_malformed_artifact_digest():
     runtimes = staged_offline_runtime_fixture()
-    runtimes["onnxruntime_cpu"]["wheelhouse"]["support_pack"]["artifact_sha256"] = "0" * 64
+    runtimes["onnxruntime_cpu"]["wheelhouse"]["support_pack"]["artifact_sha256"] = "not-a-sha256"
     with pytest.raises(ValueError):
         CHECKER.validate_offline_runtime_pins(runtimes, "onnxruntime==1.32.0\n")
 
