@@ -132,8 +132,8 @@ while queue:
   if soname in core or soname in copied: continue
   source_path=Path(source).resolve(strict=True)
   destination=libdir/soname
-  if source_path != destination.resolve() if destination.exists() else True:
-   shutil.copy2(source_path,destination)
+  same_file=destination.exists() and source_path==destination.resolve()
+  if not same_file: shutil.copy2(source_path,destination)
   copied[soname]=str(source_path)
   queue.append(destination)
 for soname,source in copied.items():
