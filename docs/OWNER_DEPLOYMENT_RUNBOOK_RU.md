@@ -94,15 +94,17 @@ tar -tzf alandi-server-release.tar.gz | head -40
 bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 ```
 
-Это отдельный fallback, если нужно скачать только support-assets. Для полного переноса предпочитай согласованный набор из предыдущего раздела: он связывает оба workflow с одним SHA и добавляет проверку server release archive. Последний проверенный успешный run [47415925134](https://github.com/DorpNay/skills-github-pages/actions/runs/47415925134), source SHA `7318842077625474a3c7a2d08f0aadda035809e1`, содержит:
+Это отдельный fallback, если нужно скачать только support-assets. Для полного переноса предпочитай согласованный набор из предыдущего раздела: он связывает оба workflow с одним SHA и добавляет проверку server release archive. Последний успешный CI-прогон с проверенным VAD wheelhouse: run [47523461297](https://github.com/DorpNay/skills-github-pages/actions/runs/47523461297), source SHA `518e931f81ed57ed62e7bcbff7b1d7aef8c0cad4`. Он завершился SUCCESS; runtime/speech job выполнил офлайн-установку пяти wheel-файлов и создал Silero ONNX session с CPUExecutionProvider.
 
-| Артефакт | GitHub Artifact ID | Размер ZIP | Истекает |
-|---|---:|---:|---|
-| `00-bootstrap` | `15883991413` | 113 094 B | 2027-03-04 20:10:51 UTC |
-| `01-runtime-and-speech` | `15885022699` | 8 593 172 421 B | 2027-03-04 20:10:51 UTC |
-| `02-helpers-and-server-runtime` | `15884013389` | 5 157 352 728 B | 2027-03-04 20:10:51 UTC |
+| Артефакт | GitHub Artifact ID | Размер ZIP | SHA-256 digest | Истекает |
+|---|---:|---:|---|---|
+| `00-bootstrap` | `15934360892` | 124 889 B | `32de35437a2e20f6cd21a9b855cfb4f0129694c4ec7003c58da7aeaa60b3a5c0` | 2027-03-05 13:09:30 UTC |
+| `01-runtime-and-speech` | `15934945325` | 8 637 191 481 B | `04125f455ce7fd2473eec5c3328a8677d8decfc62146959ed241d45749d87621` | 2027-03-05 13:09:30 UTC |
+| `02-helpers-and-server-runtime` | `15934121803` | 5 157 355 824 B | `14ac3a657b755af956490d42dd076d8942495ae4f5f9e3529bd5ae01c4dff652` | 2027-03-05 13:09:30 UTC |
 
-Суммарно ZIP — 13 750 638 243 B (≈13,75 GB / 12,81 GiB). GitHub Actions artifact API возвращает следующие SHA-256 digest metadata: bootstrap `84038f35c12f5ea8f73755a5034479695bc91a6fcc13e4669dbb10444b12a8ab`; runtime/speech `8d40fd7f2d6c3418eafef9b0b07e2d05c5ac4912da1d685dc75d7fe29f8dd033`; helpers/server-runtime `ba545cb1137ccc63f93a55542e8c394120b3bbc8b7029ff0d1b7d5b38fb66c4f`. Это digest из GitHub API, не независимая локальная перепроверка ZIP. Downloader проверяет внутренние `SHA256SUMS` после извлечения каждого артефакта; повтори эту проверку после SCP на сервере. GitHub Actions — временная доставка, не backup.
+Суммарно ZIP — 13 794 672 194 B (≈13,79 GB / 12,85 GiB). Это успешный CI staging artifact, а не подтверждение установки на VPS. GitHub Actions artifact API digest — внешний digest ZIP; внутри каждого распакованного каталога downloader проверяет собственный `SHA256SUMS`. После SCP повтори checksum-проверку на сервере. GitHub Actions — временная доставка, не backup.
+
+**Важно:** этот run доказывает сборку/офлайн-установку VAD CPU wheelhouse на Ubuntu 24.04 x86_64 / CPython 3.12, но не закрывает Whisper CLI/FFmpeg, Tesseract engine/Leptonica, target-host fit или полноценный Offline Core. Для финального переноса используй `download_server_transfer_set.py`: он дождётся успешных server/support workflow на одном SHA и запишет актуальные artifact IDs/digests в `TRANSFER_SET.json`.
 
 Архив `02-helpers-and-server-runtime` уже содержит Python offline caches для CPython 3.12/3.13/3.14 под Ubuntu 24.04 x86_64. Для Gateway на целевом сервере выбери CPython 3.12 и используй cache из `02/python-runtime/`. Если нужен только Python cache без остальных 5+ GB helper assets, его можно отдельно скачать по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md` из `python-runtime-cache.yml`; в обоих случаях сверяй `SHA256SUMS` и не смешивай кэши разных Python minor/OS/архитектур.
 
