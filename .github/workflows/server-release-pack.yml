@@ -17,8 +17,10 @@ on:
       - 'scripts/server_pack.py'
       - 'scripts/download_primary_model.sh'
       - 'scripts/download_server_transfer_set.py'
+      - 'scripts/create_repo_portability_bundle.sh'
       - 'tests/test_server_pack.py'
       - 'tests/test_server_transfer_set.py'
+      - 'tests/test_repo_portability_bundle.py'
       - 'NOW.md'
       - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'
       - 'scripts/check_deploy_preflight.py'
@@ -97,6 +99,8 @@ jobs:
         run: python tests/test_server_pack.py
       - name: Test revision-matched transfer set and checksum safety
         run: python tests/test_server_transfer_set.py
+      - name: Test repository portability bundle and exclusions
+        run: python tests/test_repo_portability_bundle.py
       - name: Build and seal release archive
         run: python scripts/server_pack.py build --site-dir ./_site --out-dir ./dist --source-sha "$GITHUB_SHA"
       - name: Verify archive and external checksums
