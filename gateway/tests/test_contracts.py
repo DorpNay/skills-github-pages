@@ -14,6 +14,8 @@ from gateway.contracts import (
     DirectChatTurnCancelV1,
     DirectChatTurnCreateV1,
     DirectChatTurnSnapshotV1,
+    DirectChatEventPageV1,
+    DirectChatSSEFrameV1,
     CapabilityStateV1,
     DataScopeV1,
     GatewayErrorV1,
@@ -162,6 +164,118 @@ def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn
         DirectChatTurnCancelV1.model_validate({"turn_id": payload["turn_id"], "state": "failed"})
 
 
+
+
+def _journal_event(turn_id, event_seq, event_type, metadata, from_state, to_state):
+    return {
+        "event_id": event_seq,
+        "run_id": turn_id,
+        "event_seq": event_seq,
+        "task_id": None,
+        "event_type": event_type,
+        "from_state": from_state,
+        "to_state": to_state,
+        "metadata": metadata,
+        "occurred_at": 1_798_560_000.0 + event_seq,
+    }
+
+
+def test_direct_chat_event_page_types_known_events_and_preserves_unknown_legacy_events():
+    turn_id = "a" * 32
+    page = DirectChatEventPageV1.model_validate({
+        "turn_id": turn_id,
+        "state": "succeeded",
+        "events": [
+            _journal_event(turn_id, 1, "run_created", {}, None, "queued"),
+            _journal_event(turn_id, 2, "run_started", {}, "queued", "running"),
+            _journal_event(turn_id, 3, "assistant_delta",
+                           {"output_chars": 5, "output_bytes": 5, "chunk_index": 1},
+                           "running", "running"),
+            _journal_event(turn_id, 4, "run_verifying",
+                           {"model_id": "qwen3.5:4b", "output_chars": 5,
+                            "output_bytes": 5, "chunk_index": 1},
+                           "running", "verifying"),
+            _journal_event(turn_id, 5, "run_succeeded",
+                           {"model_id": "qwen3.5:4b", "output_chars": 5,
+                            "output_bytes": 5, "chunk_index": 1},
+                           "verifying", "succeeded"),
+            _journal_event(turn_id, 6, "future_event_v2", {"opaque": {"kept": True}},
+                           "succeeded", "succeeded"),
+        ],
+        "last_event_seq": 6,
+        "next_after_event_seq": 6,
+    })
+    assert page.schema_version == "1.0"
+    assert page.events[2].event_type == "assistant_delta"
+    assert page.events[2].metadata.output_chars == 5
+    assert page.events[-1].event_type == "future_event_v2"
+    assert page.events[-1].metadata == {"opaque": {"kept": True}}
+
+    with pytest.raises(ValidationError):
+        DirectChatEventPageV1.model_validate({
+            **page.model_dump(), "events": [
+                page.events[0].model_dump(),
+                page.events[0].model_dump(),
+            ],
+        })
+    with pytest.raises(ValidationError):
+        DirectChatEventPageV1.model_validate({
+            **page.model_dump(), "events": [
+                {**page.events[0].model_dump(), "run_id": "b" * 32},
+            ],
+        })
+    with pytest.raises(ValidationError):
+        DirectChatEventPageV1.model_validate({
+            **page.model_dump(), "events": [
+                {**page.events[2].model_dump(),
+                 "metadata": {"output_chars": -1, "output_bytes": 5, "chunk_index": 1}},
+            ],
+        })
+    with pytest.raises(ValidationError):
+        DirectChatEventPageV1.model_validate({
+            **page.model_dump(), "events": [
+                {**page.events[2].model_dump(),
+                 "metadata": {"output_chars": 5, "output_bytes": 5, "chunk_index": 1,
+                              "raw_prompt": "must-not-downgrade-to-legacy"}},
+            ],
+        })
+
+
+@pytest.mark.parametrize("payload", [
+    {
+        "id": "a" * 32,
+        "choices": [{"index": 0, "delta": {"content": "hello"}, "finish_reason": None}],
+    },
+    {
+        "id": "a" * 32,
+        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+    },
+    {
+        "error": {"message": "turn_interrupted", "code": "turn_interrupted",
+                  "type": "turn_error", "terminal": True},
+    },
+    {
+        "error": {"message": "turn_stream_wait_timeout",
+                  "type": "timeout_error", "terminal": False},
+    },
+])
+def test_direct_chat_sse_v1_accepts_compatible_chunk_and_error_frames(payload):
+    assert DirectChatSSEFrameV1.model_validate(payload)
+
+
+def test_direct_chat_sse_v1_rejects_malformed_or_secret_bearing_frames():
+    with pytest.raises(ValidationError):
+        DirectChatSSEFrameV1.model_validate({
+            "id": "a" * 32,
+            "choices": [{"index": 1, "delta": {"content": "hello"}, "finish_reason": None}],
+        })
+    with pytest.raises(ValidationError):
+        DirectChatSSEFrameV1.model_validate({
+            "error": {"message": "failure", "type": "turn_error", "terminal": True,
+                      "raw_prompt": "must-not-be-serialized"},
+        })
+
+
 @pytest.mark.parametrize(
     "model",
     [
@@ -169,6 +283,8 @@ def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn
         DirectChatTurnAcceptedV1,
         DirectChatTurnSnapshotV1,
         DirectChatTurnCancelV1,
+        DirectChatEventPageV1,
+        DirectChatEventPageV1,
         ModelRouteV1,
         ModelCapabilityV1,
         UsageReportV1,

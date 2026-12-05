@@ -1,5 +1,9 @@
 """Versioned, model-neutral Gateway contracts."""
 
+from .direct_chat_events_v1 import (
+    DirectChatEventPageV1,
+    DirectChatSSEFrameV1,
+)
 from .direct_chat_v1 import (
     DirectChatTurnAcceptedV1,
     DirectChatTurnCancelV1,
@@ -24,6 +28,8 @@ from .provider_v1 import (
 )
 
 __all__ = [
+    "DirectChatEventPageV1",
+    "DirectChatSSEFrameV1",
     "DirectChatTurnAcceptedV1",
     "DirectChatTurnCancelV1",
     "DirectChatTurnCreateV1",

@@ -51,12 +51,14 @@ from pydantic import ValidationError
 try:
     from .contracts import (
         AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        DirectChatEventPageV1, DirectChatSSEFrameV1,
         DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
         DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
     )
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from contracts import (
         AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        DirectChatEventPageV1, DirectChatSSEFrameV1,
         DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
         DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
     )
@@ -1628,7 +1630,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                        allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
-                       expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID"], max_age=600)
+                       expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID", "X-aLandi-Stream-Contract"], max_age=600)
 
     @app.get("/livez")
     async def livez() -> JSONResponse:
@@ -2951,10 +2953,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         return run
 
     def direct_chat_event_frame(event_seq: int, payload: dict[str, Any]) -> str:
-        return (
-            f"id: {event_seq}\n"
-            f"data: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+        if isinstance(event_seq, bool) or not isinstance(event_seq, int) or event_seq < 0:
+            raise ValueError("Direct Chat SSE event sequence must be a non-negative integer")
+        frame = DirectChatSSEFrameV1.model_validate(payload)
+        serialized = json.dumps(
+            frame.model_dump(mode="json", exclude_unset=True),
+            ensure_ascii=False, separators=(",", ":"),
         )
+        return f"id: {event_seq}\ndata: {serialized}\n\n"
 
     @app.post("/v1/chat/turns")
     async def create_direct_chat_turn(
@@ -3135,10 +3141,20 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             events = store.list_events(run_id=turn_id, after_event_seq=after_event_seq, limit=limit)
         except AgentRunError:
             raise HTTPException(400, "Direct Chat event cursor is invalid") from None
+        try:
+            page = DirectChatEventPageV1.model_validate({
+                "schema_version": "1.0",
+                "turn_id": turn_id,
+                "state": run["state"],
+                "events": events,
+                "last_event_seq": run.get("last_event_seq", 0),
+                "next_after_event_seq": events[-1]["event_seq"] if events else after_event_seq,
+            })
+        except ValidationError:
+            logger.error("Direct Chat event page violates its versioned contract")
+            raise HTTPException(503, "Direct Chat events are unavailable") from None
         return JSONResponse(
-            {"turn_id": turn_id, "state": run["state"], "events": events,
-             "last_event_seq": run.get("last_event_seq", 0),
-             "next_after_event_seq": events[-1]["event_seq"] if events else after_event_seq},
+            page.model_dump(mode="json", exclude_unset=True),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -3251,7 +3267,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
         return StreamingResponse(
             event_stream(), media_type="text/event-stream",
-            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Content-Type-Options": "nosniff"},
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Content-Type-Options": "nosniff", "X-aLandi-Stream-Contract": "1.0"},
         )
 
     @app.delete("/v1/chat/turns/{turn_id}")

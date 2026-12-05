@@ -166,21 +166,40 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
 
         stream = client.get(
             f"/v1/chat/turns/{turn_id}/stream?after_event_seq=0",
-            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream"},
+            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream", "Origin": "https://dorpnay.github.io"},
         )
         assert stream.status_code == 200
         assert answer in stream.text
         assert "data: [DONE]" in stream.text
         assert stream.headers["cache-control"] == "no-store"
+        assert stream.headers["x-alandi-stream-contract"] == "1.0"
+        assert "x-alandi-stream-contract" in stream.headers["access-control-expose-headers"].lower()
+        stream_frames = [
+            json.loads(frame.split("data: ", 1)[1])
+            for frame in stream.text.split("\n\n")
+            if "data: " in frame and "[DONE]" not in frame
+        ]
+        assert stream_frames[0]["choices"][0]["delta"]["content"]
+        assert stream_frames[-1]["choices"][0]["finish_reason"] == "stop"
 
         replay = client.get(
             f"/v1/chat/turns/{turn_id}/events?after_event_seq=0",
             headers={"Authorization": f"Bearer {API_KEY}"},
         )
         assert replay.status_code == 200
-        event_seqs = [item["event_seq"] for item in replay.json()["events"]]
+        replay_body = replay.json()
+        assert replay_body["schema_version"] == "1.0"
+        assert replay_body["turn_id"] == turn_id
+        event_seqs = [item["event_seq"] for item in replay_body["events"]]
         assert event_seqs == sorted(set(event_seqs))
-        assert replay.json()["state"] == "succeeded"
+        assert replay_body["next_after_event_seq"] == event_seqs[-1]
+        assert replay_body["last_event_seq"] == event_seqs[-1]
+        assert [item["event_type"] for item in replay_body["events"]] == [
+            "run_created", "run_started", "assistant_delta",
+            "run_verifying", "run_succeeded",
+        ]
+        assert replay_body["events"][2]["metadata"]["output_chars"] == len(answer)
+        assert replay_body["state"] == "succeeded"
 
         cursor = replay.json()["events"][1]["event_seq"]
         resumed = client.get(
