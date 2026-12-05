@@ -81,6 +81,18 @@ class ServerTransferSetTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(payload))
             self.assertEqual(TRANSFER.server_pack_source(archive_path), source)
 
+    def test_transfer_download_requires_clean_exact_main_checkout(self):
+        expected = "a" * 40
+        with patch.object(TRANSFER, "REPO_ROOT", Path("/tmp/repo")), patch.object(
+            TRANSFER, "run_command", side_effect=["/tmp/repo", "main", expected, ""]
+        ):
+            TRANSFER.verify_local_checkout(expected)
+        with patch.object(TRANSFER, "REPO_ROOT", Path("/tmp/repo")), patch.object(
+            TRANSFER, "run_command", side_effect=["/tmp/repo", "feature", expected, ""]
+        ):
+            with self.assertRaisesRegex(TRANSFER.TransferSetError, "clean main"):
+                TRANSFER.verify_local_checkout(expected)
+
     def test_transfer_set_refuses_mixed_source_revisions_before_download(self):
         with tempfile.TemporaryDirectory() as temporary:
             runs = iter([
