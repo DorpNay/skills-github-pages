@@ -146,7 +146,11 @@
       },
       "build": "CMake Release; BUILD_SHARED_LIBS=OFF; BUILD_TRAINING_TOOLS=OFF; BUILD_TESTS=OFF; OPENMP_BUILD=OFF; ENABLE_NATIVE=OFF; CPU-only generic x86_64",
       "language_data_repo": "tesseract-ocr/tessdata_fast@87416418657359cb625c412a48b6e1d6d41c29bd",
-      "languages": ["eng", "rus", "tha"],
+      "languages": [
+        "eng",
+        "rus",
+        "tha"
+      ],
       "mode": "LSTM OEM 1",
       "install_state": "BUILD_PENDING_NOT_INSTALLED",
       "output_path": "tesseract-runtime/bin/tesseract",
@@ -242,6 +246,45 @@
           "expires_at": "2027-03-05T13:09:30Z"
         }
       }
+    },
+    "ffmpeg_audio": {
+      "version": "9.1",
+      "tag": "n9.1",
+      "tag_object": "9d106a4c5a139fac2a62c349817017191217a9d8",
+      "tag_signature": "GITHUB_VERIFIED_VALID",
+      "commit": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+      "license": "LGPL-2.1-or-later",
+      "libopus": {
+        "version": "1.6.1",
+        "license": "BSD-3-Clause",
+        "source_archive_sha256": "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1",
+        "linkage": "STATIC",
+        "build_flags": "--disable-shared --enable-static --disable-extra-programs --disable-asm --disable-rtcd --disable-intrinsics"
+      },
+      "build_flags": "--enable-shared --disable-static --disable-everything; FFmpeg/ffprobe only; avcodec/avformat/avutil/swresample; WebM/Matroska, Ogg, WAV, MP3, MOV, FLAC; Opus/Vorbis/MP3/AAC/PCM/FLAC decoders; libopus and PCM encoder; file protocol only; no network/devices/avfilter/swscale/postproc/GPL/nonfree; no x86 assembly; generic x86_64",
+      "input_formats": [
+        "WebM/Matroska",
+        "Ogg/Opus",
+        "WAV",
+        "MP3",
+        "MOV/MP4/M4A",
+        "FLAC"
+      ],
+      "output_format": "16 kHz mono PCM S16LE WAV",
+      "network_protocols": [
+        "file"
+      ],
+      "source_archives": [
+        "ffmpeg-audio-runtime/source/ffmpeg-9.1-source.tar.gz",
+        "ffmpeg-audio-runtime/source/opus-1.6.1.tar.gz"
+      ],
+      "output_paths": [
+        "ffmpeg-audio-runtime/bin/ffmpeg",
+        "ffmpeg-audio-runtime/bin/ffprobe"
+      ],
+      "build_manifest": "ffmpeg-audio-runtime/build-manifest.json",
+      "install_state": "BUILD_PENDING_NOT_INSTALLED",
+      "note": "The support-pack builder statically links pinned BSD-3-Clause libopus into dynamically linked FFmpeg LGPL libraries. It must prove WebM/Opus -> 16 kHz mono WAV, ffprobe metadata, malformed-input rejection and Whisper transcription of the pinned JFK sample. Source, exact configure flags, changes.diff and library notices are packaged. Runtime remains disabled until CI, source/license and Gateway acceptance pass."
     }
   },
   "gateway_api": {
