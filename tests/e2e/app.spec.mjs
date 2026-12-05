@@ -8424,7 +8424,7 @@ test('Direct Chat IndexedDB fallback prevents duplicate active turns when Web Lo
       'data: {"id":"indexeddb-cross-tab-lock","model":"lock-test-model","choices":[{"delta":{"role":"assistant"}}]}','',
       'data: {"choices":[{"delta":{"content":"The IndexedDB fallback owns this turn."}}]}','',
       'data: [DONE]','',''
-    ].join('\\n')});
+    ].join('\n')});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await configureCustomProvider(page,'lock-test-model');
@@ -8443,6 +8443,26 @@ test('Direct Chat IndexedDB fallback prevents duplicate active turns when Web Lo
   await expect(page.locator('#chatBox')).toContainText('The IndexedDB fallback owns this turn.');
   await expect(page.locator('#sendBtn')).toBeEnabled();
   expect(calls).toBe(1);
+});
+
+test('Direct Chat fails closed when neither Web Locks nor IndexedDB is available', async ({ page, context }) => {
+  let calls=0;
+  await context.addInitScript(() => {
+    try { Object.defineProperty(Navigator.prototype,'locks',{configurable:true,value:undefined}); }
+    catch (_) { Object.defineProperty(navigator,'locks',{configurable:true,value:undefined}); }
+    Object.defineProperty(window,'indexedDB',{configurable:true,value:undefined});
+  });
+  await context.route('https://api.example.test/v1/chat/completions',async route=>{
+    calls+=1;
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({choices:[{message:{role:'assistant',content:'should not be sent'}}]})});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await configureCustomProvider(page,'lock-test-model');
+  await page.locator('#userInput').fill('must not be sent without a cross-tab lock');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#toast')).toContainText('IndexedDB locking failed; no request was sent');
+  expect(calls).toBe(0);
+  await expect(page.locator('#userInput')).toHaveValue('must not be sent without a cross-tab lock');
 });
 
 test('chat completion retries once on explicit 429 Retry-After at the same selected route only', async ({ page }) => {
