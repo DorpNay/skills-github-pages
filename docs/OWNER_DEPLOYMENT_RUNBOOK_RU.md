@@ -98,15 +98,15 @@ bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 
 Freshness review 2026-12-05: upstream уже выпустил Ollama 0.40.21, whisper.cpp 1.9.6, Tesseract 5.5.5 и OHF-Voice Piper 1.9.0. Мы сохраняем текущие pins до target-host smoke и качества; **Tesseract 5.5.5 обязателен к рассмотрению до включения OCR**, поскольку релиз исправляет девять security advisories и ряд crash/loop/timeout проблем на crafted inputs. См. источники и вердикты в `INTEL.md`.
 
-**Отдельно сохранённый evaluation comparator:** официальный `qwen3.5:4b` base reference не входит в deployable support-assets. Его прежний acquisition artifact находится в run [44900155025](https://github.com/DorpNay/skills-github-pages/actions/runs/44900155025): artifact ID `14705752335`, `3,324,184,144 B`, API ZIP digest `d65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58`, expiry **2026-12-21 11:41:03 UTC**. Это только comparator для последовательной оценки против owner-supplied checkpoint; он не нужен для обычного запуска aLandi и не должен загружаться одновременно с основной моделью на reference 8-GB host. Если он нужен для сравнительного теста, сохрани его до истечения срока; позднее можно повторно получить pinned tag из Ollama и сверить digest prefix `d8b0f5e9760c` после host preflight.
+**Полный внешний model-cache и evaluation comparator:** acquisition run [47521475596](https://github.com/DorpNay/skills-github-pages/actions/runs/47521475596) завершился успешно: artifact `alandi-external-model-cache-47521475596`, ID `15933392213`, `8,568,886,108 B`, API ZIP digest `e9db467be7f1bac5f6d5d2c5b7c7a729838622be37a055764d0fe5136c8e0b9e`, expiry **2027-01-04 12:48:35 UTC**. Workflow скачал и сверил все включённые non-Ollama model/runtime artifacts с pinned manifest; архив содержит и официальный `qwen3.5:4b` base reference comparator, и helper assets. Он отдельный от 13.75-GB support-assets pack: последний исключает comparator из deployable helper bundle. Comparator нужен только для последовательного сравнения с owner-supplied checkpoint, не для обычного запуска; не загружай его одновременно с основной моделью на reference 8-GB host.
 
-Для сохранения до expiry скачай отдельный artifact из GitHub Actions run #44900155025 (не через общий support-assets downloader). После получения ZIP проверь внешний digest:
+Если нужно сохранить полный проверенный cache, скачай ZIP и проверь внешний digest:
 ```bash
 gh auth status
-gh api repos/DorpNay/skills-github-pages/actions/artifacts/14705752335/zip > ./dist/qwen35-base-reference.zip
-echo 'd65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58  ./dist/qwen35-base-reference.zip' | sha256sum -c -
+gh api repos/DorpNay/skills-github-pages/actions/artifacts/15933392213/zip > ./dist/alandi-external-model-cache-47521475596.zip
+echo 'e9db467be7f1bac5f6d5d2c5b7c7a729838622be37a055764d0fe5136c8e0b9e  ./dist/alandi-external-model-cache-47521475596.zip' | sha256sum -c -
 ```
-Не распаковывай/не устанавливай comparator до проверки целевого хоста; если он не нужен для сравнения качества, пропусти его.
+Старый отдельный comparator artifact #14705752335 (run #44900155025, expires 2026-12-21) теперь является резервной копией; новый full cache продлевает срок хранения и содержит все enabled non-Ollama assets. Не распаковывай/не устанавливай comparator до проверки целевого хоста; если сравнение не нужно, пропусти его.
 
 Это не означает, что все перечисленные модели активированы или нужны в обычном чате. Reranker, ASR/TTS, vision projector и OCR подключаются только для соответствующих сценариев после проверки лицензии, digest, качества и аппаратных ресурсов. Не загружай все модели одновременно в RAM/VRAM.
 
