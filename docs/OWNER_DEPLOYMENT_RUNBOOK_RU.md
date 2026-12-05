@@ -89,6 +89,15 @@ bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 - `02-helpers-and-server-runtime`: Qwen3.5-2B Q4_K_M helper; Qwen3 Embedding 0.6B Q8_0; GLM-OCR Q8_0; Python offline caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64; OpenShell v0.1.11 и Bonsai PTQ1_0 — только кандидаты.
 - **Не входят:** owner-supplied основной Qwen3.5-4B checkpoint и Qwen3.5-4B base comparator (~3.3 GB). Thai F5-TTS также не скачивается из-за неразрешённой non-commercial лицензии upstream base. Полный HF embedding checkpoint заменён выбранным Ollama Q8_0 вариантом.
 
+**Важно: staged asset ≠ готовый runtime.** Текущие статусы из `models/runtime-stack.lock.json`:
+- Ollama 0.40.16 Linux AMD64 archive скачан, но не установлен.
+- Whisper large-v3-turbo Q5_0 weights скачаны; whisper.cpp 1.9.5 source pinned, но `whisper-cli` ещё не собран и не установлен.
+- Tesseract 5.5.4 traineddata ENG/RUS/THA скачаны; engine binary и Leptonica/runtime libraries отсутствуют. OCR пока не является автономной offline-функцией.
+- Qwen3-ASR, VAD, reranker, vision projector и Qwen3-TTS assets не означают готовые интегрированные workers; Qwen3-TTS остаётся candidate, Piper 1.8.0 + RU/EN voices optional/disabled, Thai voice не утверждён.
+- OpenShell v0.1.11 и Bonsai PTQ1_0 — downloaded candidates, не принятый sandbox/runtime.
+
+Freshness review 2026-12-05: upstream уже выпустил Ollama 0.40.21, whisper.cpp 1.9.6, Tesseract 5.5.5 и OHF-Voice Piper 1.9.0. Мы сохраняем текущие pins до target-host smoke и качества; **Tesseract 5.5.5 обязателен к рассмотрению до включения OCR**, поскольку релиз исправляет девять security advisories и ряд crash/loop/timeout проблем на crafted inputs. См. источники и вердикты в `INTEL.md`.
+
 **Отдельно сохранённый evaluation comparator:** официальный `qwen3.5:4b` base reference не входит в deployable support-assets. Его прежний acquisition artifact находится в run [44900155025](https://github.com/DorpNay/skills-github-pages/actions/runs/44900155025): artifact ID `14705752335`, `3,324,184,144 B`, API ZIP digest `d65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58`, expiry **2026-12-21 11:41:03 UTC**. Это только comparator для последовательной оценки против owner-supplied checkpoint; он не нужен для обычного запуска aLandi и не должен загружаться одновременно с основной моделью на reference 8-GB host. Если он нужен для сравнительного теста, сохрани его до истечения срока; позднее можно повторно получить pinned tag из Ollama и сверить digest prefix `d8b0f5e9760c` после host preflight.
 
 Для сохранения до expiry скачай отдельный artifact из GitHub Actions run #44900155025 (не через общий support-assets downloader). После получения ZIP проверь внешний digest:
