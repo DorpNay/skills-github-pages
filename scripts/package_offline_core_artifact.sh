@@ -62,7 +62,7 @@ if sys.version_info[:2] != (3, 12):
 PY
     python3 -m pip download --disable-pip-version-check --only-binary=:all: \
       --dest "$VAD_WHEELHOUSE" -r "$SCRIPT_DIR/../models/requirements-vad-runtime.txt"
-    printf '%s  %s\\n' \
+    printf '%s  %s\n' \
       "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8" \
       "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl" \
       | ( cd "$VAD_WHEELHOUSE" && sha256sum --check - )
@@ -112,7 +112,7 @@ for wheel in sorted((out / "wheelhouse").glob("*.whl")):
 if not any(item["name"].lower().replace("_", "-") == "onnxruntime" and item["version"] == "1.32.0" for item in wheels):
     raise SystemExit("Pinned onnxruntime 1.32.0 wheel missing")
 (out / "requirements.lock").write_text(
-    "\\n".join(sorted(f"{item['name']}=={item['version']}" for item in wheels)) + "\\n",
+    "\n".join(sorted(f"{item['name']}=={item['version']}" for item in wheels)) + "\n",
     encoding="utf-8",
 )
 (out / "wheelhouse-manifest.json").write_text(json.dumps({
@@ -132,7 +132,7 @@ if not any(item["name"].lower().replace("_", "-") == "onnxruntime" and item["ver
         "output_names": [item.name for item in session.get_outputs()],
     },
     "wheels": wheels,
-}, indent=2) + "\\n", encoding="utf-8")
+}, indent=2) + "\n", encoding="utf-8")
 PY
     rm -rf "$VAD_SMOKE_ENV"
 
