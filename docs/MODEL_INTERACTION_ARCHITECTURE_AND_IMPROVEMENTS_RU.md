@@ -115,7 +115,8 @@ Priorities below order risk closure; they do not replace P0–P8. Every item req
 Pydantic v2 models + explicit validation rules
         |
         +-- runtime request/response validation
-        +-- FastAPI app.openapi() (private build-time export; docs route remains disabled)
+        +-- authenticated GET /v1/contracts/openapi.json (OpenAPI 3.1 export)
+        +-- deterministic gateway/contracts/openapi.v1.json generated into Server Release Pack
                      |
                      v
           OpenAPI 3.1.2 + JSON Schema 2020-12

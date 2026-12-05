@@ -12,6 +12,11 @@ from .direct_chat_v1 import (
 )
 from .agent_runtime_v1 import (
     AgentRunCapabilityCatalogV1,
+    AgentRunAcceptedV1,
+    AgentRunCancelV1,
+    AgentRunEventPageV1,
+    AgentRunJournalEventV1,
+    AgentRunSnapshotV1,
     AgentRunProfileV1,
     AgentRunRequestV1,
     AgentRunScopeKindV1,
@@ -35,6 +40,11 @@ __all__ = [
     "DirectChatTurnCreateV1",
     "DirectChatTurnSnapshotV1",
     "AgentRunCapabilityCatalogV1",
+    "AgentRunAcceptedV1",
+    "AgentRunCancelV1",
+    "AgentRunEventPageV1",
+    "AgentRunJournalEventV1",
+    "AgentRunSnapshotV1",
     "AgentRunProfileV1",
     "AgentRunRequestV1",
     "AgentRunScopeKindV1",

@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, model_validator
 
 from .common import ContractModel
+from .direct_chat_v1 import RunStateV1
 
 
 class AgentRunScopeKindV1(StrEnum):
@@ -120,4 +121,106 @@ class AgentRunCapabilityCatalogV1(ContractModel):
             raise ValueError("AgentRun strategy catalogue must match the fixed strategy allowlist")
         if len(set(self.models)) != len(self.models):
             raise ValueError("AgentRun model catalogue must not contain duplicates")
+        return self
+
+
+class AgentRunAcceptedV1(ContractModel):
+    """Stable admission envelope for the existing durable AgentRun worker."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    run: dict[str, Any]
+    status_url: Annotated[str, Field(min_length=1, max_length=256)]
+    events_url: Annotated[str, Field(min_length=1, max_length=256)]
+
+    @model_validator(mode="after")
+    def bind_resource_paths_to_run(self) -> "AgentRunAcceptedV1":
+        run_id = self.run.get("run_id")
+        if not isinstance(run_id, str):
+            raise ValueError("accepted AgentRun must include its run_id")
+        if self.status_url != f"/v1/agent-runs/{run_id}" or self.events_url != f"/v1/agent-runs/{run_id}/events":
+            raise ValueError("AgentRun response paths must be bound to the accepted run")
+        return self
+
+
+class AgentRunJournalEventV1(ContractModel):
+    """Bounded, payload-free event row from the durable AgentRun journal."""
+
+    event_id: Annotated[int, Field(ge=1)]
+    run_id: AgentRunIdentifier
+    event_seq: Annotated[int, Field(ge=1)]
+    task_id: str | None
+    event_type: Annotated[str, Field(min_length=1, max_length=64)]
+    from_state: Annotated[str, Field(min_length=1, max_length=32)] | None
+    to_state: Annotated[str, Field(min_length=1, max_length=32)] | None
+    metadata: dict[str, Any]
+    occurred_at: Annotated[float, Field(ge=0)]
+
+
+class AgentRunEventPageV1(ContractModel):
+    """Versioned event page supporting both legacy event-ID and monotonic sequence cursors."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    run_id: AgentRunIdentifier
+    events: Annotated[list[AgentRunJournalEventV1], Field(max_length=500)]
+    last_event_seq: Annotated[int, Field(ge=0)]
+    next_after_event_seq: Annotated[int, Field(ge=0)]
+    next_after_event_id: Annotated[int, Field(ge=0)]
+    state: RunStateV1
+
+    @model_validator(mode="after")
+    def bind_events_and_cursors(self) -> "AgentRunEventPageV1":
+        previous = 0
+        for event in self.events:
+            if event.run_id != self.run_id:
+                raise ValueError("AgentRun event belongs to another run")
+            if event.event_seq <= previous or event.event_seq > self.last_event_seq:
+                raise ValueError("AgentRun event sequence is outside the page snapshot")
+            previous = event.event_seq
+        if self.events and (
+            self.next_after_event_seq != self.events[-1].event_seq
+            or self.next_after_event_id != self.events[-1].event_id
+        ):
+            raise ValueError("AgentRun event cursors must identify the final returned event")
+        return self
+
+
+class AgentRunSnapshotV1(ContractModel):
+    """Versioned durable worker snapshot; opaque run/task records retain their established shape."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    run: dict[str, Any]
+    tasks: list[dict[str, Any]]
+    events: list[AgentRunJournalEventV1]
+    last_event_seq: Annotated[int, Field(ge=0)]
+    output: str | None
+    output_metadata: dict[str, Any] | None
+    output_available: bool
+    output_expired: bool
+    queue_depth: Annotated[int, Field(ge=0)]
+    active_runs: Annotated[int, Field(ge=0)]
+    retention_seconds: Annotated[int, Field(ge=0)]
+
+    @model_validator(mode="after")
+    def bind_snapshot_events_to_run(self) -> "AgentRunSnapshotV1":
+        run_id = self.run.get("run_id")
+        if not isinstance(run_id, str):
+            raise ValueError("AgentRun snapshot must include its run_id")
+        previous = 0
+        for event in self.events:
+            if event.run_id != run_id or event.event_seq <= previous or event.event_seq > self.last_event_seq:
+                raise ValueError("AgentRun snapshot event is outside its run sequence")
+            previous = event.event_seq
+        return self
+
+
+class AgentRunCancelV1(ContractModel):
+    """Versioned cancellation response for the existing AgentRun worker."""
+
+    schema_version: Literal["1.0"] = "1.0"
+    run: dict[str, Any]
+
+    @model_validator(mode="after")
+    def require_run_identity(self) -> "AgentRunCancelV1":
+        if not isinstance(self.run.get("run_id"), str):
+            raise ValueError("AgentRun cancellation response must include its run_id")
         return self

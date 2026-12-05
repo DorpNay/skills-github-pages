@@ -696,6 +696,20 @@ def test_health_probes_never_expose_configured_secrets():
 
 
 
+
+
+def test_gateway_openapi_contract_endpoint_requires_authentication():
+    with client_for(settings()) as client:
+        assert client.get("/v1/contracts/openapi.json").status_code == 401
+        response = client.get(
+            "/v1/contracts/openapi.json",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["openapi"] == "3.1.0"
+
+
 def test_agent_run_api_is_off_by_default_and_requires_authentication():
     with client_for(settings()) as client:
         assert client.get("/v1/agent-runs/profiles").status_code == 401
@@ -812,17 +826,21 @@ def test_agent_run_api_executes_durable_model_worker_and_returns_status(tmp_path
             },
         )
         assert created.status_code == 202, created.text
+        assert created.json()["schema_version"] == "1.0"
         run_id = created.json()["run"]["run_id"]
         for _ in range(200):
             snapshot = client.get(f"/v1/agent-runs/{run_id}", headers=headers).json()
             if snapshot["run"]["state"] in {"succeeded", "failed"}:
                 break
             time.sleep(0.01)
+        assert snapshot["schema_version"] == "1.0"
         assert snapshot["run"]["state"] == "succeeded"
         assert snapshot["output"] == "Persistent answer."
         assert snapshot["output_available"] is True
         events = client.get(f"/v1/agent-runs/{run_id}/events", headers=headers)
         assert events.status_code == 200
+        assert events.json()["schema_version"] == "1.0"
+        assert all("metadata_json" not in event for event in events.json()["events"])
         assert events.json()["state"] == "succeeded"
         event_rows = events.json()["events"]
         assert [event["event_seq"] for event in event_rows] == sorted(event["event_seq"] for event in event_rows)

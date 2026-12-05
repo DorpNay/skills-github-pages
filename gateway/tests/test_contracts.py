@@ -8,6 +8,10 @@ from pydantic import ValidationError
 
 from gateway.contracts import (
     AgentRunCapabilityCatalogV1,
+    AgentRunAcceptedV1,
+    AgentRunCancelV1,
+    AgentRunEventPageV1,
+    AgentRunSnapshotV1,
     AgentRunRequestV1,
     CapabilityEvidenceV1,
     DirectChatTurnAcceptedV1,
@@ -401,3 +405,70 @@ def test_agent_run_contract_json_schemas_are_draft_2020_12_valid_and_determinist
         second, sort_keys=True, separators=(",", ":")
     )
     Draft202012Validator.check_schema(first)
+
+
+def test_agent_run_v1_response_contracts_bind_ids_snapshots_and_event_cursors():
+    run_id = "a" * 32
+    run = {"run_id": run_id, "state": "succeeded"}
+    accepted = AgentRunAcceptedV1.model_validate({
+        "run": run,
+        "status_url": f"/v1/agent-runs/{run_id}",
+        "events_url": f"/v1/agent-runs/{run_id}/events",
+    })
+    assert accepted.schema_version == "1.0"
+    with pytest.raises(ValidationError):
+        AgentRunAcceptedV1.model_validate({
+            "run": run, "status_url": "/v1/agent-runs/another",
+            "events_url": f"/v1/agent-runs/{run_id}/events",
+        })
+
+    event = {
+        "event_id": 1, "run_id": run_id, "event_seq": 1, "task_id": None,
+        "event_type": "run_created", "from_state": None, "to_state": "queued",
+        "metadata": {}, "occurred_at": 1_798_560_000.0,
+    }
+    page = AgentRunEventPageV1.model_validate({
+        "run_id": run_id, "events": [event], "last_event_seq": 1,
+        "next_after_event_seq": 1, "next_after_event_id": 1, "state": "queued",
+    })
+    assert page.schema_version == "1.0"
+    with pytest.raises(ValidationError):
+        AgentRunEventPageV1.model_validate({**page.model_dump(), "next_after_event_seq": 0})
+
+    snapshot = AgentRunSnapshotV1.model_validate({
+        "run": run, "tasks": [], "events": [event], "last_event_seq": 1,
+        "output": None, "output_metadata": None, "output_available": False,
+        "output_expired": False, "queue_depth": 0, "active_runs": 0,
+        "retention_seconds": 3600,
+    })
+    assert snapshot.schema_version == "1.0"
+    assert AgentRunCancelV1.model_validate({"run": run}).schema_version == "1.0"
+
+
+def test_openapi_v1_is_deterministic_complete_and_reference_closed(tmp_path):
+    from gateway.contracts.openapi_v1 import build_openapi_v1, write_openapi_v1
+
+    document = build_openapi_v1()
+    assert document["openapi"] == "3.1.0"
+    assert document["paths"]["/v1/chat/turns"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/DirectChatTurnCreateV1")
+    assert document["paths"]["/v1/agent-runs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/AgentRunRequestV1")
+    stream = document["paths"]["/v1/chat/turns/{turn_id}/stream"]["get"]["responses"]["200"]
+    assert stream["headers"]["X-aLandi-Stream-Contract"]["schema"]["const"] == "1.0"
+    assert stream["content"]["text/event-stream"]["schema"]["oneOf"]
+    assert document == build_openapi_v1()
+
+    def walk(value):
+        if isinstance(value, dict):
+            reference = value.get("$ref")
+            if isinstance(reference, str) and reference.startswith("#/components/schemas/"):
+                name = reference.rsplit("/", 1)[-1]
+                assert name in document["components"]["schemas"], name
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(document)
+    target = write_openapi_v1(tmp_path / "openapi.v1.json")
+    assert json.loads(target.read_text(encoding="utf-8")) == document

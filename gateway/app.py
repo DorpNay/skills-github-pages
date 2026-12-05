@@ -50,18 +50,25 @@ from pydantic import ValidationError
 
 try:
     from .contracts import (
-        AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        AgentRunAcceptedV1, AgentRunCapabilityCatalogV1, AgentRunCancelV1,
+        AgentRunEventPageV1, AgentRunRequestV1, AgentRunSnapshotV1,
         DirectChatEventPageV1, DirectChatSSEFrameV1,
         DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
         DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
     )
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from contracts import (
-        AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        AgentRunAcceptedV1, AgentRunCapabilityCatalogV1, AgentRunCancelV1,
+        AgentRunEventPageV1, AgentRunRequestV1, AgentRunSnapshotV1,
         DirectChatEventPageV1, DirectChatSSEFrameV1,
         DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
         DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
     )
+
+try:
+    from .contracts.openapi_v1 import build_openapi_v1
+except ImportError:  # supports "uvicorn app:app" from the gateway directory
+    from contracts.openapi_v1 import build_openapi_v1
 
 try:
     from .rag.evidence_ledger import EvidenceLedgerConflictError
@@ -1632,6 +1639,11 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                        allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
                        expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID", "X-aLandi-Stream-Contract"], max_age=600)
 
+    @app.get("/v1/contracts/openapi.json")
+    async def gateway_openapi_v1(authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        return JSONResponse(build_openapi_v1(), headers={"Cache-Control": "no-store"})
+
     @app.get("/livez")
     async def livez() -> JSONResponse:
         """Cheap process liveness probe; deliberately does not contact Ollama."""
@@ -1791,9 +1803,14 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             raise HTTPException(409, "Idempotency-Key was already used for a different request") from None
         except AgentRunError as exc:
             raise HTTPException(400, str(exc)) from None
+        accepted = AgentRunAcceptedV1.model_validate({
+            "schema_version": "1.0",
+            "run": run,
+            "status_url": f"/v1/agent-runs/{run['run_id']}",
+            "events_url": f"/v1/agent-runs/{run['run_id']}/events",
+        })
         return JSONResponse(
-            {"run": run, "status_url": f"/v1/agent-runs/{run['run_id']}",
-             "events_url": f"/v1/agent-runs/{run['run_id']}/events"},
+            accepted.model_dump(mode="json", exclude_none=True),
             status_code=202, headers={"Cache-Control": "no-store"},
         )
 
@@ -1805,7 +1822,19 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         if worker is None:
             raise HTTPException(503, "AgentRun is disabled")
         try:
-            return JSONResponse(worker.snapshot(run_id), headers={"Cache-Control": "no-store"})
+            snapshot_data = worker.snapshot(run_id)
+            snapshot_data["events"] = [
+                {key: value for key, value in item.items() if key != "metadata_json"}
+                for item in snapshot_data["events"]
+            ]
+            snapshot = AgentRunSnapshotV1.model_validate({"schema_version": "1.0", **snapshot_data})
+            return JSONResponse(
+                snapshot.model_dump(mode="json", exclude_none=True),
+                headers={"Cache-Control": "no-store"},
+            )
+        except ValidationError:
+            logger.error("AgentRun snapshot violates its versioned contract")
+            raise HTTPException(503, "AgentRun snapshot is unavailable") from None
         except AgentRunError:
             raise HTTPException(404, "AgentRun was not found") from None
 
@@ -1826,12 +1855,25 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                                        after_event_seq=after_event_seq, limit=limit)
         except AgentRunError:
             raise HTTPException(404, "AgentRun was not found") from None
-        events = snapshot["events"]
+        events = [
+            {key: value for key, value in item.items() if key != "metadata_json"}
+            for item in snapshot["events"]
+        ]
+        try:
+            page = AgentRunEventPageV1.model_validate({
+                "schema_version": "1.0",
+                "run_id": run_id,
+                "events": events,
+                "last_event_seq": snapshot["last_event_seq"],
+                "next_after_event_seq": events[-1]["event_seq"] if events else (after_event_seq or 0),
+                "next_after_event_id": events[-1]["event_id"] if events else (after_event_id or 0),
+                "state": snapshot["run"]["state"],
+            })
+        except ValidationError:
+            logger.error("AgentRun event page violates its versioned contract")
+            raise HTTPException(503, "AgentRun events are unavailable") from None
         return JSONResponse(
-            {"run_id": run_id, "events": events, "last_event_seq": snapshot["last_event_seq"],
-             "next_after_event_seq": events[-1]["event_seq"] if events else (after_event_seq or 0),
-             "next_after_event_id": events[-1]["event_id"] if events else (after_event_id or 0),
-             "state": snapshot["run"]["state"]},
+            page.model_dump(mode="json", exclude_none=True),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -1846,7 +1888,11 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             run = worker.cancel(run_id)
         except AgentRunError:
             raise HTTPException(404, "AgentRun was not found") from None
-        return JSONResponse({"run": run}, headers={"Cache-Control": "no-store"})
+        cancelled = AgentRunCancelV1.model_validate({"schema_version": "1.0", "run": run})
+        return JSONResponse(
+            cancelled.model_dump(mode="json", exclude_none=True),
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/admin/cache/stats")
     async def cache_stats(authorization: str | None = Header(default=None)) -> dict[str, int | bool]:
