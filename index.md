@@ -3488,6 +3488,16 @@ permalink: /
         view.setAttribute('aria-label', getUiLanguage() === 'en' ? 'Open readable message view' : 'Открыть полный текст сообщения');
         view.title = view.getAttribute('aria-label');
         actions.append(copy, view);
+        if (isUser && typeof message.content === 'string' && !message.streaming) {
+          const edit = document.createElement('button');
+          edit.type = 'button'; edit.dataset.action = 'edit-message';
+          edit.dataset.messageIndex = String(getCurrentChat().messages.indexOf(message));
+          edit.className = 'message-action-icon';
+          edit.textContent = '✎';
+          edit.setAttribute('aria-label', getUiLanguage() === 'en' ? 'Edit and regenerate from this message in a new branch' : 'Изменить и продолжить в новой ветке');
+          edit.title = edit.getAttribute('aria-label');
+          actions.appendChild(edit);
+        }
         if (!isUser) {
           const speak = document.createElement('button');
           speak.type = 'button'; speak.dataset.action = 'speak-message'; speak.dataset.messageText = messageActionText;
@@ -9151,15 +9161,47 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       renderProjectNavigation();renderChatList();renderProjectUI({preserveDraft:true});closeChatActionDialog();
       showToast(projectId?(english?'Chat moved to project.':'Чат перемещён в проект.'):(english?'Chat detached from project.':'Чат извлечён из проекта.'));
     }
-    function cloneChat(id) {
-      const source=chats.find(item=>item.id===id);if(!source)return;
-      const english=getUiLanguage()==='en';const copy=createChat((source.title||(english?'New chat':'Новый чат'))+(english?' — copy':' — копия'),JSON.parse(JSON.stringify(source.messages||[])),source.projectId||null);
-      copy.projectMemoryEnabled=false
-      const previousChats=chats,previousCurrentId=currentChatId;
-      if(!updateState([copy,...chats],copy.id)){chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;}
-      showToast(getUiLanguage()==='en'?'Chat cloned. Project memory is disabled in the copy.':'Чат клонирован. Память проекта отключена в копии.');
-    }
-    function exportChatById(id) {
+    async function editChatMessage(messageIndex) {
+       const source=getCurrentChat(),english=getUiLanguage()==='en';
+       if(!Number.isInteger(messageIndex)||messageIndex<0||messageIndex>=source.messages.length)return;
+       const original=source.messages[messageIndex];
+       if(original?.role!=='user'||typeof original.content!=='string'||original.streaming)return;
+       const edited=window.prompt(
+         english?'Edit this message. The original conversation will stay unchanged; the revised turn starts in a new branch.':'Измени сообщение. Исходный диалог останется без изменений; продолжение начнётся в новой ветке.',
+         original.content
+       );
+       if(edited===null)return;
+       if(!edited.trim()){showToast(english?'A message cannot be empty.':'Сообщение не может быть пустым.','error');return;}
+       if(edited.length>30000){showToast(english?'Messages are limited to 30,000 characters.':'Лимит сообщения — 30 000 символов.','error');return;}
+       if(edited===original.content)return;
+       const branchMessages=JSON.parse(JSON.stringify(source.messages.slice(0,messageIndex+1)));
+       branchMessages[branchMessages.length-1].content=edited;
+       branchMessages.forEach(message=>{if(message&&typeof message==='object')message.id=globalThis.crypto?.randomUUID?.()||projectIdNew();});
+       const suffix=english?' — edited branch':' — новая ветка';
+       const branch=createChat(((source.title||(english?'New chat':'Новый чат')).slice(0,100)+suffix).slice(0,120),branchMessages,source.projectId||null);
+       for(const key of ['processingMode','searchMode','deepResearchMethod','multiAgentEnabled','agentRuntimeStrategy','skillPreset','customSkillName','customSkillInstructions','skillGoal','skillOutputMode','agentTeamSize','agentTeamScenario','agentTeamCustomScenario','agentRolePreset','agentCustomRoles','executionMode']) {
+         if(source[key]!==undefined)branch[key]=source[key];
+       }
+       branch.projectMemoryEnabled=false;
+       branch.privateMemoryUsed=source.privateMemoryUsed===true;
+       branch.branchParentChatId=source.id;
+       branch.branchParentMessageIndex=messageIndex;
+       const previousChats=chats,previousCurrentId=currentChatId;
+       if(!updateState([branch,...chats],branch.id)){
+         chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;
+       }
+       showToast(english?'Edited branch created. Regenerating from the revised message…':'Создана новая ветка. Перегенерирую ответ с изменённого сообщения…');
+       await sendMessage(true);
+     }
+     function cloneChat(id) {
+       const source=chats.find(item=>item.id===id);if(!source)return;
+       const english=getUiLanguage()==='en';const copy=createChat((source.title||(english?'New chat':'Новый чат'))+(english?' — copy':' — копия'),JSON.parse(JSON.stringify(source.messages||[])),source.projectId||null);
+       copy.projectMemoryEnabled=false
+       const previousChats=chats,previousCurrentId=currentChatId;
+       if(!updateState([copy,...chats],copy.id)){chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;}
+       showToast(getUiLanguage()==='en'?'Chat cloned. Project memory is disabled in the copy.':'Чат клонирован. Память проекта отключена в копии.');
+     }
+     function exportChatById(id) {
       const chat=chats.find(item=>item.id===id);
       if(!chat){showToast(getUiLanguage()==='en'?'Chat not found.':'Чат не найден.','error');return;}
       const blob=new Blob([JSON.stringify([chat],null,2)],{type:'application/json;charset=utf-8'});
@@ -10229,6 +10271,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'voice-chat-preview': await startVoiceConversation(); break;
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
           case 'copy-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
+           case 'edit-message': await editChatMessage(Number(control.dataset.messageIndex)); break;
           case 'view-message': showMessageViewer(control.dataset.messageRole, control.dataset.messageText || ''); break;
           case 'copy-viewer-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
           case 'speak-viewer-message': await playAssistantMessage(control.dataset.messageText || ''); break;
