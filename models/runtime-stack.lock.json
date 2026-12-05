@@ -261,7 +261,7 @@
         "linkage": "STATIC",
         "build_flags": "--disable-shared --enable-static --disable-extra-programs --disable-asm --disable-rtcd --disable-intrinsics"
       },
-      "build_flags": "--enable-shared --disable-static --disable-everything; FFmpeg/ffprobe only; avcodec/avformat/avutil/swresample; WebM/Matroska, Ogg, WAV, MP3, MOV, FLAC; Opus/Vorbis/MP3/AAC/PCM/FLAC decoders; libopus and PCM encoder; file protocol only; aresample filter; no network/devices/swscale/postproc/GPL/nonfree; no x86 assembly; generic x86_64",
+      "build_flags": "--enable-shared --disable-static --disable-everything; FFmpeg/ffprobe only; avcodec/avformat/avutil/avfilter/swresample; WebM/Matroska, Ogg, WAV, MP3, MOV, FLAC; Opus/Vorbis/MP3/AAC/PCM/FLAC decoders; libopus and PCM encoder; file protocol only; aresample filter; no network/devices/swscale/postproc/GPL/nonfree; no x86 assembly; generic x86_64",
       "input_formats": [
         "WebM/Matroska",
         "Ogg/Opus",
