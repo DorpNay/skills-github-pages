@@ -46,10 +46,10 @@ def run_command(args: list[str]) -> str:
     return result.stdout
 
 
-def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
+def successful_main_runs(repository: str, workflow: str) -> list[dict[str, Any]]:
     raw = run_command([
         "gh", "api",
-        f"repos/{repository}/actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=50",
+        f"repos/{repository}/actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=100",
     ])
     try:
         payload = json.loads(raw)
@@ -58,7 +58,8 @@ def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
     runs = payload.get("workflow_runs")
     if not isinstance(runs, list):
         raise TransferSetError(f"GitHub returned no workflow_runs for {workflow}")
-    for run in runs:
+    return [
+        run for run in runs
         if (
             isinstance(run, dict)
             and run.get("head_branch") == "main"
@@ -66,10 +67,27 @@ def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
             and isinstance(run.get("id"), int)
             and isinstance(run.get("head_sha"), str)
             and SHA_RE.fullmatch(run["head_sha"])
-        ):
-            return run
-    raise TransferSetError(f"No successful main-branch run found for {workflow}")
+        )
+    ]
 
+
+def latest_common_successful_runs(repository: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    server_runs = successful_main_runs(repository, "server-release-pack.yml")
+    support_runs = successful_main_runs(repository, "offline-core-pack.yml")
+    support_by_sha: dict[str, dict[str, Any]] = {}
+    for run in support_runs:
+        support_by_sha.setdefault(run["head_sha"], run)
+    for server_run in server_runs:
+        support_run = support_by_sha.get(server_run["head_sha"])
+        if support_run is not None:
+            return server_run, support_run
+    latest_server = server_runs[0]["head_sha"] if server_runs else "none"
+    latest_support = support_runs[0]["head_sha"] if support_runs else "none"
+    raise TransferSetError(
+        "No common successful main SHA exists for Server Release Pack and Offline support-assets. "
+        f"Latest successful SHAs: server={latest_server}, support={latest_support}. "
+        "Wait for a matching pair or use --show-source-sha again after both complete."
+    )
 
 def verify_local_checkout(expected_sha: str) -> None:
     top = Path(run_command(["git", "rev-parse", "--show-toplevel"]).strip()).resolve()
@@ -169,16 +187,9 @@ def download_run_artifact(repository: str, run_id: int, artifact_name: str, dest
 
 
 def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
-    server_run = latest_successful_run(repository, "server-release-pack.yml")
-    support_run = latest_successful_run(repository, "offline-core-pack.yml")
+    server_run, support_run = latest_common_successful_runs(repository)
     server_sha = server_run["head_sha"]
     support_sha = support_run["head_sha"]
-    if server_sha != support_sha:
-        raise TransferSetError(
-            "Server source pack and support-assets were built from different main commits. "
-            f"server={server_sha} (run {server_run['id']}), support={support_sha} (run {support_run['id']}). "
-            "Wait for both workflows to succeed on the same main SHA, then retry."
-        )
     verify_local_checkout(server_sha)
 
     destination = destination.expanduser().resolve()
@@ -284,11 +295,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=os.environ.get("ALANDI_GITHUB_REPOSITORY", DEFAULT_REPOSITORY))
     parser.add_argument("--destination", default="../alandi-server-transfer-set")
+    parser.add_argument("--show-source-sha", action="store_true", help="print the latest common successful main SHA and exit")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):
         parser.error("--repo must be owner/name")
     try:
         run_command(["gh", "auth", "status"])
+        if args.show_source_sha:
+            server_run, _ = latest_common_successful_runs(args.repo)
+            print(server_run["head_sha"])
+            return 0
         manifest = create_transfer_set(args.repo, Path(args.destination))
     except TransferSetError as exc:
         print(f"TRANSFER SET FAILED: {exc}", file=sys.stderr)
