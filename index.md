@@ -8603,13 +8603,125 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       return accepted;
     }
 
+    let directChatLockDatabasePromise = null;
+    function openDirectChatLockDatabase() {
+      if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB is unavailable.'));
+      if (directChatLockDatabasePromise) return directChatLockDatabasePromise;
+      directChatLockDatabasePromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open('alandi-direct-chat-locks-v1', 1);
+        request.onupgradeneeded = () => {
+          const database = request.result;
+          if (!database.objectStoreNames.contains('leases')) database.createObjectStore('leases', { keyPath: 'key' });
+        };
+        request.onsuccess = () => {
+          const database = request.result;
+          database.onversionchange = () => database.close();
+          resolve(database);
+        };
+        request.onerror = () => reject(request.error || new Error('Could not open the cross-tab lock database.'));
+        request.onblocked = () => reject(new Error('The cross-tab lock database upgrade is blocked.'));
+      }).catch(error => {
+        directChatLockDatabasePromise = null;
+        throw error;
+      });
+      return directChatLockDatabasePromise;
+    }
+    function createDirectChatLockOwnerToken() {
+      if (!globalThis.crypto?.getRandomValues) throw new Error('Secure randomness is unavailable.');
+      const bytes = new Uint8Array(16);
+      globalThis.crypto.getRandomValues(bytes);
+      return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    }
+    async function updateDirectChatLockLease(key, owner, expiresAt, remove = false) {
+      const database = await openDirectChatLockDatabase();
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction('leases', 'readwrite');
+        const store = transaction.objectStore('leases');
+        let busy = false;
+        let result = false;
+        const request = store.get(key);
+        request.onsuccess = () => {
+          const current = request.result;
+          if (remove) {
+            if (current?.owner === owner) { store.delete(key); result = true; }
+            return;
+          }
+          if (current && current.expiresAt > Date.now() && current.owner !== owner) {
+            busy = true;
+            transaction.abort();
+            return;
+          }
+          store.put({ key, owner, expiresAt });
+          result = true;
+        };
+        request.onerror = () => { try { transaction.abort(); } catch (_) {} };
+        transaction.oncomplete = () => resolve(result);
+        transaction.onabort = () => busy ? resolve(false) : reject(transaction.error || request.error || new Error('Cross-tab lock transaction failed.'));
+        transaction.onerror = () => {};
+      });
+    }
+    async function withDirectChatFallbackLock(chatId, callback, waitForRelease = false) {
+      if (typeof chatId !== 'string' || !chatId || chatId.length > 128) throw new Error('Invalid chat lock key.');
+      const key = 'alandi:direct-turn:' + chatId;
+      const owner = createDirectChatLockOwnerToken();
+      const leaseMs = 120000;
+      const waitDeadline = Date.now() + (waitForRelease ? 130000 : 0);
+      let acquired = false;
+      do {
+        acquired = await updateDirectChatLockLease(key, owner, Date.now() + leaseMs);
+        if (acquired || !waitForRelease || Date.now() >= waitDeadline) break;
+        await new Promise(resolve => window.setTimeout(resolve, 250));
+      } while (!acquired);
+      if (!acquired) return false;
+      let renewalInFlight = false;
+      let leaseLost = false;
+      const renew = async () => {
+        if (renewalInFlight || leaseLost) return;
+        renewalInFlight = true;
+        try {
+          const renewed = await updateDirectChatLockLease(key, owner, Date.now() + leaseMs);
+          if (!renewed) leaseLost = true;
+        } catch (_) { leaseLost = true; }
+        finally { renewalInFlight = false; }
+      };
+      const heartbeat = window.setInterval(() => void renew(), 20000);
+      const onVisibilityChange = () => { if (!document.hidden) void renew(); };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      try {
+        await callback();
+        if (leaseLost) throw new Error('Cross-tab lock lease was lost while the turn was active.');
+        return true;
+      } finally {
+        window.clearInterval(heartbeat);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        await updateDirectChatLockLease(key, owner, 0, true).catch(() => {});
+      }
+    }
+
     async function sendMessage(isRetry = false, crossTabLockHeld = false) {
       if (isGenerating || isPreparingDocumentAttachments) return;
       const restoreChatId=currentChatId;
       await ensureComposerAttachmentsRestored(restoreChatId);
       if(currentChatId!==restoreChatId)return;
       const lockChat=getCurrentChat();
-      if(!crossTabLockHeld&&lockChat?.executionMode!=='agent'&&navigator.locks?.request&&typeof currentChatId==='string'&&currentChatId) {
+      if(!crossTabLockHeld&&lockChat?.executionMode!=='agent'&&typeof currentChatId==='string'&&currentChatId) {
+        if (!navigator.locks?.request) {
+          const lockChatId=currentChatId,english=getUiLanguage()==='en';
+          try {
+            const acquired=await withDirectChatFallbackLock(lockChatId,async()=> {
+              if(currentChatId!==lockChatId) {
+                showToast(english?'The active chat changed in another tab. Review the current conversation before sending.':'Активный чат изменился в другой вкладке. Проверь текущий диалог перед отправкой.','error');
+                return;
+              }
+              await sendMessage(isRetry,true);
+            });
+            if(!acquired)showToast(english?'This conversation already has an active Direct Chat turn in another tab. Wait for it to finish before sending again.':'В другой вкладке уже выполняется ход Direct Chat для этого диалога. Дождись его завершения перед новой отправкой.','error');
+            return acquired;
+          } catch(error) {
+            showToast(english?'Could not safely coordinate this conversation across tabs. IndexedDB locking failed; no request was sent.':'Не удалось безопасно согласовать вкладки. Блокировка IndexedDB недоступна; запрос не отправлен.','error');
+            return false;
+          }
+        }
         const lockChatId=currentChatId,english=getUiLanguage()==='en';
         let acquired=false,blocked=false;
         try {
@@ -10849,9 +10961,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                     async () => resumeActiveDirectChatTurnLocked(chat)
                 );
             } else {
-                // Older browsers keep the in-document coalescing guard and the
-                // Gateway's server-side single-active-turn/idempotency contract.
-                await resumeActiveDirectChatTurnLocked(chat);
+                const acquired = await withDirectChatFallbackLock(chatKey,
+                    async () => resumeActiveDirectChatTurnLocked(chat), true);
+                if (!acquired) throw new Error("Timed out waiting for the cross-tab recovery lock.");
             }
         } catch (_) {
             directTurnNotice("Не удалось согласовать восстановление диалога между вкладками. Повтори открытие чата.",
