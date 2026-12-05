@@ -10631,7 +10631,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function directTurnBaseMatches(baseUrl) {
         try {
             const gateway = getAlandiGatewayConfig();
-            return Boolean(gateway && gateway.baseUrl === baseUrl);
+            const url = new URL(baseUrl);
+            const hostname = url.hostname.toLowerCase();
+            const loopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1";
+            const secure = url.protocol === "https:" || (url.protocol === "http:" && loopback);
+            return Boolean(
+                secure && !url.username && !url.password && !url.search && !url.hash
+                && gateway && gateway.baseUrl === baseUrl
+            );
         } catch (_) {
             return false;
         }
@@ -10735,6 +10742,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 headers,
                 body: JSON.stringify({chat_id: chatId, turn_id: turnId, request: requestPayload}),
                 signal,
+                redirect: "error",
                 cache: "no-store"
             });
             if (!accepted.ok) {
@@ -10758,6 +10766,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                 method: "GET",
                 headers: streamHeaders,
                 signal,
+                redirect: "error",
                 cache: "no-store"
             });
             if (!streamed.ok) return streamed;
@@ -10769,6 +10778,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                         method: "DELETE",
                         headers,
                         keepalive: true,
+                        redirect: "error",
                         cache: "no-store"
                     });
                 } catch (_) {}
@@ -10824,7 +10834,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         try {
             const statusResponse = await alandiOriginalFetch(
                 stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
-                {headers, cache: "no-store", signal: controller.signal}
+                {headers, cache: "no-store", redirect: "error", signal: controller.signal}
             );
             if (statusResponse.status === 404) {
                 clearStoredDirectTurn(chat.id);
@@ -10853,7 +10863,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const streamResponse = await alandiOriginalFetch(
                 stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId)
                     + "/stream?after_event_seq=" + cursor,
-                {headers, cache: "no-store", signal: controller.signal}
+                {headers, cache: "no-store", redirect: "error", signal: controller.signal}
             );
             if (!streamResponse.ok) return;
             const trackedStream = trackDirectTurnStreamCursor(streamResponse, chat.id, stored.turnId);
@@ -10929,7 +10939,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             try {
                 const statusResponse = await alandiOriginalFetch(
                     stored.baseUrl + "/chat/turns/" + encodeURIComponent(stored.turnId),
-                    {headers, cache: "no-store"}
+                    {headers, cache: "no-store", redirect: "error"}
                 );
                 if (statusResponse.ok) {
                     const status = await statusResponse.json();
