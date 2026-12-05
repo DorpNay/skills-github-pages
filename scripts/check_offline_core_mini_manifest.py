@@ -202,6 +202,21 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             voice = next((item for item in manifest.get("feature_matrix", []) if item.get("feature") == "voice_input"), {})
             if component_id not in voice.get("components", []) or "silero_vad_16k_op15" not in voice.get("components", []):
                 errors.append("voice_input must include both the VAD model and its ONNX Runtime CPU dependency")
+            ci_evidence = component.get("ci_evidence", {})
+            wheelhouse = ort_lock.get("wheelhouse", {})
+            support_pack = wheelhouse.get("support_pack", {})
+            if component.get("state") != "STAGED_CI_VERIFIED_NOT_INSTALLED":
+                errors.append("onnxruntime CPU component must remain staged, CI-verified and not host-installed")
+            for field in ("run_id", "source_sha", "artifact_id", "artifact_size_bytes", "artifact_sha256"):
+                if ci_evidence.get(field) != support_pack.get(field):
+                    errors.append(f"onnxruntime CPU CI evidence {field} differs from runtime-stack.lock.json")
+            if (
+                ci_evidence.get("wheel_count") != wheelhouse.get("wheel_count")
+                or ci_evidence.get("offline_install_verified") is not True
+                or ci_evidence.get("silero_onnx_session_verified") is not True
+                or ci_evidence.get("execution_provider") != "CPUExecutionProvider"
+            ):
+                errors.append("onnxruntime CPU wheelhouse CI verification evidence is incomplete")
         else:
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes"):
