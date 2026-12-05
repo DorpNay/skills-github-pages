@@ -165,7 +165,7 @@
         "tha"
       ],
       "mode": "LSTM OEM 1",
-      "install_state": "BUILD_PENDING_NOT_INSTALLED",
+      "install_state": "LANGUAGE_DATA_DOWNLOADED_ENGINE_AND_LEPTONICA_NOT_ACQUIRED",
       "output_path": "tesseract-runtime/bin/tesseract",
       "binary_path": "tesseract-runtime/libexec/tesseract",
       "source_archives": [
@@ -174,12 +174,13 @@
       ],
       "build_manifest": "tesseract-runtime/build-manifest.json",
       "runtime_closure": "Bundled non-glibc shared codec dependencies plus package copyright notices; target Ubuntu 24.04 supplies glibc",
-      "note": "Support-pack build compiles pinned Tesseract/Leptonica and runs RU/EN/TH language-list, synthetic OCR and malformed-input timeout/crash smoke. This limited smoke is not fuzzing or a full hostile-document corpus. OCR remains disabled until the package build passes, scanned-PDF/hostile-input tests pass, and Gateway activation is separately accepted.",
+      "note": "The Tesseract/Leptonica CPU builder is implemented and the integrated support-pack CI is pending. The engine binary is compiled from pinned source during packaging; it is not a downloaded prebuilt binary. Keep binary_downloaded=false and retain this explicit blocker until CI produces a sealed runtime artifact. OCR remains disabled until the package build passes, scanned-PDF/hostile-input tests pass, and Gateway activation is separately accepted.",
       "language_data_sha256s": {
         "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
         "rus.traineddata": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
         "tha.traineddata": "294227cc2d1292b0acb28d61d4115c88252b96d466ca90b417cf4cf0c67bf07c"
-      }
+      },
+      "binary_downloaded": false
     },
     "silero_vad": {
       "model": "silero_vad_16k_op15.onnx",
