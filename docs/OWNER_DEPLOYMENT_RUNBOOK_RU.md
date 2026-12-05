@@ -91,6 +91,14 @@ bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 
 **Отдельно сохранённый evaluation comparator:** официальный `qwen3.5:4b` base reference не входит в deployable support-assets. Его прежний acquisition artifact находится в run [44900155025](https://github.com/DorpNay/skills-github-pages/actions/runs/44900155025): artifact ID `14705752335`, `3,324,184,144 B`, API ZIP digest `d65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58`, expiry **2026-12-21 11:41:03 UTC**. Это только comparator для последовательной оценки против owner-supplied checkpoint; он не нужен для обычного запуска aLandi и не должен загружаться одновременно с основной моделью на reference 8-GB host. Если он нужен для сравнительного теста, сохрани его до истечения срока; позднее можно повторно получить pinned tag из Ollama и сверить digest prefix `d8b0f5e9760c` после host preflight.
 
+Для сохранения до expiry скачай отдельный artifact из GitHub Actions run #44900155025 (не через общий support-assets downloader). После получения ZIP проверь внешний digest:
+```bash
+gh auth status
+gh api repos/DorpNay/skills-github-pages/actions/artifacts/14705752335/zip > ./dist/qwen35-base-reference.zip
+echo 'd65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58  ./dist/qwen35-base-reference.zip' | sha256sum -c -
+```
+Не распаковывай/не устанавливай comparator до проверки целевого хоста; если он не нужен для сравнения качества, пропусти его.
+
 Это не означает, что все перечисленные модели активированы или нужны в обычном чате. Reranker, ASR/TTS, vision projector и OCR подключаются только для соответствующих сценариев после проверки лицензии, digest, качества и аппаратных ресурсов. Не загружай все модели одновременно в RAM/VRAM.
 
 ## 4. Проверить целевой сервер
