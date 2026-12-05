@@ -3190,12 +3190,17 @@ permalink: /
       const title=$('lastContextSummaryTitle');if(title)title.textContent=english?'Last request · context contents':'Последний запрос · состав контекста';
       list.replaceChildren();
       if(!manifest){meter.textContent=english?'No model request context has been recorded yet.':'Контекст запроса к модели ещё не записан.';return;}
+      const historyNotice=manifest.historyExcludedMessages
+        ?(english?` · ${manifest.historyExcludedMessages} older messages omitted`:` · исключено старых сообщений: ${manifest.historyExcludedMessages}`):'';
+      const budgetNotice=manifest.contextBudgetExceededChars
+        ?(english?` · current turn exceeds estimated history budget by ${manifest.contextBudgetExceededChars.toLocaleString()} chars`:` · текущий запрос превышает оценочный бюджет истории на ${manifest.contextBudgetExceededChars.toLocaleString()} знаков`):'';
       meter.textContent=english
-        ?`Approx. ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} input tokens · ${manifest.sources.length} sources · ${manifest.attachmentCount} images not token-counted`
-        :`Приблизительно ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} входных токенов · источников: ${manifest.sources.length} · изображений без оценки: ${manifest.attachmentCount}`;
+        ?`Approx. ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} input tokens · ${manifest.sources.length} sources · ${manifest.attachmentCount} images not token-counted${historyNotice}${budgetNotice}`
+        :`Приблизительно ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} входных токенов · источников: ${manifest.sources.length} · изображений без оценки: ${manifest.attachmentCount}${historyNotice}${budgetNotice}`;
       for(const source of manifest.sources.slice(0,12)){
         const item=document.createElement('li');item.className='break-words rounded bg-gray-900/60 px-2 py-1';
-        item.textContent=`${source.id} · ${source.kind} · ${source.scope} · ${source.inclusionReason} · ${source.characters} chars · #${source.digest.slice(0,12)}${source.truncated?' · truncated':''}`;
+        const messageCount=Number.isSafeInteger(source.messageCount)&&source.messageCount>0?(english?` · ${source.messageCount} messages`:` · сообщений: ${source.messageCount}`):'';
+        item.textContent=`${source.id} · ${source.kind} · ${source.scope} · ${source.inclusionReason} · ${source.characters} chars${messageCount} · #${source.digest.slice(0,12)}${source.truncated?' · truncated':''}`;
         item.title=source.digest;list.appendChild(item);
       }
       if(manifest.sources.length>12){const more=document.createElement('li');more.textContent=english?`+${manifest.sources.length-12} more sources`:`Ещё источников: ${manifest.sources.length-12}`;list.appendChild(more);}
