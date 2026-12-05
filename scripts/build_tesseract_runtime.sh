@@ -15,14 +15,17 @@ LEPT_ARCHIVE_SHA="c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6
 [[ "$(uname -s)" == "Linux" && "$(uname -m)" == "x86_64" ]] || { echo "Pinned to Linux x86_64" >&2; exit 1; }
 grep -q '^VERSION_ID="24.04"$' /etc/os-release || { echo "Pinned to Ubuntu 24.04" >&2; exit 1; }
 for data in "$ENG" "$RUS" "$THA"; do [[ -s "$data" ]] || { echo "Missing traineddata: $data" >&2; exit 1; }; done
-read -r LOCK_VERSION LOCK_COMMIT LOCK_LICENSE < <(python3 - "$LOCK" <<'PY'
+read -r LOCK_VERSION LOCK_COMMIT LOCK_LICENSE LOCK_LEPT_VERSION LOCK_LEPT_COMMIT LOCK_LEPT_LICENSE LOCK_LEPT_SHA < <(python3 - "$LOCK" <<'PY'
 import json,sys
 from pathlib import Path
 r=json.loads(Path(sys.argv[1]).read_text())["runtimes"]["tesseract"]
-print(r["version"],r["commit"],r["license"])
+l=r["leptonica"]
+print(r["version"],r["commit"],r["license"],l["version"],l["commit"],l["license"],l["release_archive_sha256"])
 PY
 )
-[[ "$LOCK_VERSION" == "$TESS_VERSION" && "$LOCK_COMMIT" == "$TESS_COMMIT" && "$LOCK_LICENSE" == "Apache-2.0" ]] || { echo "Unexpected Tesseract lock pin" >&2; exit 1; }
+[[ "$LOCK_VERSION" == "$TESS_VERSION" && "$LOCK_COMMIT" == "$TESS_COMMIT" && "$LOCK_LICENSE" == "Apache-2.0"   && "$LOCK_LEPT_VERSION" == "$LEPT_VERSION" && "$LOCK_LEPT_COMMIT" == "$LEPT_COMMIT"   && "$LOCK_LEPT_LICENSE" == "BSD-2-Clause" && "$LOCK_LEPT_SHA" == "$LEPT_ARCHIVE_SHA" ]] || {
+  echo "Unexpected Tesseract/Leptonica lock pin" >&2; exit 1;
+}
 python3 - "$ARTIFACTS" "$ENG" "$RUS" "$THA" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
@@ -45,7 +48,10 @@ mkdir -p "$OUT/bin" "$OUT/libexec" "$OUT/lib" "$OUT/source" "$OUT/tessdata" "$OU
 
 GIT_TERMINAL_PROMPT=0 git clone --depth 1 --branch "$TESS_VERSION" --single-branch https://github.com/tesseract-ocr/tesseract.git "$TESS_SRC"
 ACTUAL_TESS_COMMIT="$(git -C "$TESS_SRC" rev-parse HEAD)"
-[[ "$ACTUAL_TESS_COMMIT" == "$TESS_COMMIT" ]] || { echo "Unexpected Tesseract commit: $ACTUAL_TESS_COMMIT" >&2; exit 1; }
+ACTUAL_TESS_TAG_OBJECT="$(git -C "$TESS_SRC" rev-parse "$TESS_VERSION^{tag}")"
+[[ "$ACTUAL_TESS_COMMIT" == "$TESS_COMMIT" && "$ACTUAL_TESS_TAG_OBJECT" == "$TESS_TAG_OBJECT" ]] || {
+  echo "Unexpected Tesseract tag object/commit: $ACTUAL_TESS_TAG_OBJECT / $ACTUAL_TESS_COMMIT" >&2; exit 1;
+}
 git -C "$TESS_SRC" archive --format=tar.gz --prefix="tesseract-$TESS_VERSION/" HEAD > "$OUT/source/tesseract-$TESS_VERSION-source.tar.gz"
 cp "$TESS_SRC/LICENSE" "$OUT/licenses/LICENSE-tesseract-Apache-2.0.txt"
 
@@ -157,7 +163,7 @@ set +e
 timeout 5s "$OUT/bin/tesseract" "$OUT/smoke/malformed-input.txt" "$OUT/smoke/malformed-output" -l eng > "$OUT/smoke/malformed-input.log" 2>&1
 MALFORMED_STATUS=$?
 set -e
-if [[ "$MALFORMED_STATUS" -eq 0 || "$MALFORMED_STATUS" -eq 124 || "$MALFORMED_STATUS" -eq 137 || "$MALFORMED_STATUS" -eq 139 ]]; then
+if [[ "$MALFORMED_STATUS" -eq 0 || "$MALFORMED_STATUS" -eq 124 || "$MALFORMED_STATUS" -eq 134 || "$MALFORMED_STATUS" -eq 135 || "$MALFORMED_STATUS" -eq 136 || "$MALFORMED_STATUS" -eq 137 || "$MALFORMED_STATUS" -eq 138 || "$MALFORMED_STATUS" -eq 139 || "$MALFORMED_STATUS" -eq 140 || "$MALFORMED_STATUS" -eq 141 || "$MALFORMED_STATUS" -eq 142 || "$MALFORMED_STATUS" -eq 143 ]]; then
  echo "Malformed input did not fail safely (exit $MALFORMED_STATUS)" >&2; cat "$OUT/smoke/malformed-input.log" >&2; exit 1
 fi
 file "$OUT/libexec/tesseract" > "$OUT/binary-file.txt"
