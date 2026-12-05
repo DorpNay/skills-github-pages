@@ -50,6 +50,17 @@ gpg --batch --homedir "$GNUPGHOME" --status-fd=1 --verify \
   > "$OUT/source/ffmpeg-pgp-verification.txt" 2>&1
 grep -q 'GOODSIG' "$OUT/source/ffmpeg-pgp-verification.txt" || { echo "FFmpeg release archive PGP signature did not verify" >&2; exit 1; }
 grep -q 'VALIDSIG' "$OUT/source/ffmpeg-pgp-verification.txt" || { echo "FFmpeg release archive has no valid PGP signature status" >&2; exit 1; }
+python3 - "$OUT/source/ffmpeg-pgp-verification.txt" "$FFMPEG_PGP_FINGERPRINT" <<'PY'
+import sys
+expected = sys.argv[2].upper()
+valid = []
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    if "[GNUPG:] VALIDSIG " in line:
+        fields = line.split()
+        valid.extend(item.upper() for item in (fields[2], fields[-1]) if len(item) >= 40)
+if expected not in valid:
+    raise SystemExit("FFmpeg tarball signature is valid but not from the pinned release key")
+PY
 FFMPEG_ARCHIVE_SHA="$(sha256sum "$OUT/source/ffmpeg-$FFMPEG_VERSION.tar.xz" | awk '{print $1}')"
 
 curl -fsSL "$OPUS_URL" -o "$OUT/source/opus-$OPUS_VERSION.tar.gz"
@@ -67,7 +78,7 @@ cp "$OPUS_SRC/COPYING" "$OUT/licenses/libopus-COPYING-BSD-3-Clause"
 OPUS_PREFIX="$WORK/opus-prefix"
 (
   cd "$OPUS_SRC"
-  ./configure --prefix="$OPUS_PREFIX" --disable-shared --enable-static \
+  CFLAGS="-O2 -fPIC" ./configure --prefix="$OPUS_PREFIX" --disable-shared --enable-static --with-pic \
     --disable-asm --disable-intrinsics --disable-rtcd --disable-doc --disable-extra-programs
   make -j2
   make install
@@ -137,6 +148,11 @@ export LD_LIBRARY_PATH="$ROOT/lib"
 exec "$ROOT/bin/ffprobe.real" "$@"
 EOF
 chmod 0755 "$OUT/bin/ffmpeg" "$OUT/bin/ffprobe" "$OUT/bin/ffmpeg.real" "$OUT/bin/ffprobe.real"
+LD_LIBRARY_PATH="$OUT/lib" ldd "$OUT/bin/ffmpeg.real" > "$OUT/runtime-dependencies-packaged-ffmpeg.txt" 2>&1
+LD_LIBRARY_PATH="$OUT/lib" ldd "$OUT/bin/ffprobe.real" > "$OUT/runtime-dependencies-packaged-ffprobe.txt" 2>&1
+if grep -q 'not found' "$OUT/runtime-dependencies-packaged-ffmpeg.txt" "$OUT/runtime-dependencies-packaged-ffprobe.txt"; then
+  echo "Packaged FFmpeg shared-library closure is incomplete" >&2; exit 1;
+fi
 
 "$OUT/bin/ffmpeg" -version > "$OUT/smoke/ffmpeg-version.txt" 2>&1
 "$OUT/bin/ffprobe" -version > "$OUT/smoke/ffprobe-version.txt" 2>&1
@@ -233,13 +249,15 @@ def sha(path):
 runtime_files = []
 for folder in ("bin", "lib"):
     for path in sorted((out / folder).rglob("*")):
-        if path.is_file():
-            runtime_files.append({"path": path.relative_to(out).as_posix(), "size_bytes": path.stat().st_size, "sha256": sha(path)})
+        if path.is_symlink():
+            runtime_files.append({"path": path.relative_to(out).as_posix(), "type": "symlink", "target": __import__("os").readlink(path), "size_bytes": 0, "sha256": None})
+        elif path.is_file():
+            runtime_files.append({"path": path.relative_to(out).as_posix(), "type": "file", "size_bytes": path.stat().st_size, "sha256": sha(path)})
 binary = {
     name: {"path": f"bin/{name}", "size_bytes": (out / "bin" / name).stat().st_size, "sha256": sha(out / "bin" / name)}
     for name in ("ffmpeg.real", "ffprobe.real")
 }
-shared = [item for item in runtime_files if item["path"].startswith("lib/")]
+shared = [item for item in runtime_files if item["path"].startswith("lib/") and item["type"] == "file"]
 format_lines = (out / "smoke/formats.tsv").read_text(encoding="utf-8").splitlines()
 manifest = {
     "schema_version": 1,
@@ -277,7 +295,7 @@ manifest = {
     "binaries": binary,
     "shared_libraries": shared,
     "runtime_files": runtime_files,
-    "runtime_payload_bytes": sum(item["size_bytes"] for item in runtime_files),
+    "runtime_payload_bytes": sum(item["size_bytes"] for item in runtime_files if item["type"] == "file"),
     "smoke": {
         "formats_tsv": "smoke/formats.tsv",
         "format_count": len(format_lines) - 1,
