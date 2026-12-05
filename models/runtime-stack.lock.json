@@ -152,9 +152,11 @@
       "commit": "066409f3d9db45a30d21dfcbf9147826ffdd7052",
       "license": "MIT",
       "runtime": "ONNX Runtime CPU 1.32.0; pinned CPython 3.12 manylinux_2_28 x86_64 wheelhouse",
-      "install_state": "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD",
+      "install_state": "MODEL_AND_CPU_RUNTIME_STAGED_CI_VERIFIED_NOT_INSTALLED",
       "size_bytes": 1289603,
-      "sha256": "7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49"
+      "sha256": "7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49",
+      "ci_verified_runtime": "onnxruntime_cpu",
+      "execution_provider": "CPUExecutionProvider"
     },
     "glm_ocr": {
       "model_tag": "glm-ocr:q8_0",
@@ -181,8 +183,48 @@
         "protobuf>=4.25.8"
       ],
       "dependency_resolution": "Resolved to a sealed wheelhouse during the support-pack build; exact versions and SHA-256 values are emitted in wheelhouse-manifest.json and requirements.lock.",
-      "install_state": "PINNED_PENDING_SUPPORT_PACK_BUILD",
-      "activation": "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE"
+      "install_state": "WHEELHOUSE_STAGED_CI_VERIFIED_NOT_INSTALLED",
+      "activation": "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE",
+      "wheelhouse": {
+        "python": "CPython 3.12",
+        "platform": "Ubuntu 24.04 x86_64",
+        "wheel_count": 5,
+        "packages": [
+          {
+            "name": "onnxruntime",
+            "version": "1.32.0"
+          },
+          {
+            "name": "flatbuffers",
+            "version": "25.12.19"
+          },
+          {
+            "name": "numpy",
+            "version": "2.5.5"
+          },
+          {
+            "name": "packaging",
+            "version": "26.4"
+          },
+          {
+            "name": "protobuf",
+            "version": "7.36.2"
+          }
+        ],
+        "offline_install_verified": true,
+        "silero_onnx_session_verified": true,
+        "execution_provider": "CPUExecutionProvider",
+        "support_pack": {
+          "workflow": "offline-core-pack.yml",
+          "run_id": 47523461297,
+          "source_sha": "518e931f81ed57ed62e7bcbff7b1d7aef8c0cad4",
+          "artifact_id": 15934945325,
+          "artifact_name": "alandi-offline-core-01-runtime-and-speech-v1",
+          "artifact_size_bytes": 8637191481,
+          "artifact_sha256": "04125f455ce7fd2473eec5c3328a8677d8decfc62146959ed241d45749d87621",
+          "expires_at": "2027-03-05T13:09:30Z"
+        }
+      }
     }
   },
   "gateway_api": {
