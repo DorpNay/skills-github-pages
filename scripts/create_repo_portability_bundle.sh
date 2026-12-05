@@ -117,7 +117,7 @@ manifest = {
     "github_settings_and_secrets_included": False,
     "application_data_and_runtime_state_included": False,
 }
-Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 PY
 
 echo "Bundle created: $output"
