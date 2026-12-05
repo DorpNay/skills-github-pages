@@ -23,6 +23,7 @@ on:
       - 'tests/test_repo_portability_bundle.py'
       - 'NOW.md'
       - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'
+      - 'docs/ALANDI_MASTER_PLAN_RU.md'
       - 'scripts/check_deploy_preflight.py'
       - 'infra/deploy/**'
       - '.github/workflows/server-release-pack.yml'
