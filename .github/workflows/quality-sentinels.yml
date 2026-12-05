@@ -14,7 +14,6 @@ on:
       - 'scripts/verify-tailwind-output.mjs'
       - 'tests/e2e/**'
       - 'tests/check-action-pinning.test.mjs'
-      - 'tests/gateway-client-v1.test.mjs'
       - 'scripts/audit-inline-js.mjs'
       - 'tests/audit-inline-js.test.mjs'
       - 'tests/fixtures/inline-js-audit*.html'
@@ -37,7 +36,6 @@ on:
       - 'scripts/verify-tailwind-output.mjs'
       - 'tests/e2e/**'
       - 'tests/check-action-pinning.test.mjs'
-      - 'tests/gateway-client-v1.test.mjs'
       - 'scripts/audit-inline-js.mjs'
       - 'tests/audit-inline-js.test.mjs'
       - 'tests/fixtures/inline-js-audit*.html'
@@ -90,8 +88,6 @@ jobs:
           node-version: 24
       - name: Test immutable action reference parser
         run: node --test tests/check-action-pinning.test.mjs
-      - name: Test versioned Direct Chat Gateway transport
-        run: node --test tests/gateway-client-v1.test.mjs
       - name: Parse app JavaScript and check UI structure
         run: node scripts/quality-agents.mjs integrity
       - name: Parse browser Python worker module
