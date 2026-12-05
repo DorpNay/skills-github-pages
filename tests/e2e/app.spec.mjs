@@ -7643,6 +7643,54 @@ test('chat recovery backup failure warning uses the active locale and preserves 
   }
 });
 
+test('context manifest records history omitted by budget and current-turn overflow', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(() => {
+    const messages = [];
+    for (let turn = 0; turn < 3; turn += 1) {
+      messages.push({ role: 'user', content: 'older user ' + turn + ' ' + 'u'.repeat(1200) });
+      messages.push({ role: 'assistant', content: 'older assistant ' + turn + ' ' + 'a'.repeat(1200) });
+    }
+    messages.push({ role: 'user', content: 'current request ' + 'c'.repeat(20000) });
+    const tracker = [];
+    const selected = buildHistory(messages, 0, 'alandi', '__e2e_context_budget__', tracker);
+    const summary = tracker.find(item => item.kind === 'history_budget_exclusion');
+    const manifest = normalizeLastContextManifest({
+      version: 1,
+      historyExcludedMessages: summary?.messageCount || 0,
+      historyExcludedTurns: summary?.turnCount || 0,
+      historyExcludedCharacters: summary?.characters || 0,
+      contextBudgetExceededChars: summary?.budgetExceededChars || 0,
+      sources: [{
+        id: 'chat:e2e:history-budget',
+        kind: 'history_compaction',
+        scope: 'chat:e2e',
+        inclusionReason: summary?.inclusionReason || '',
+        digest: 'a'.repeat(64),
+        characters: summary?.characters || 0,
+        truncated: true,
+        messageCount: summary?.messageCount || 0
+      }]
+    });
+    return {
+      selectedCount: selected.length,
+      latestUserIncluded: selected.at(-1)?.content?.startsWith('current request '),
+      summary,
+      manifest
+    };
+  });
+  expect(result.latestUserIncluded).toBe(true);
+  expect(result.selectedCount).toBe(1);
+  expect(result.summary.messageCount).toBe(6);
+  expect(result.summary.turnCount).toBe(3);
+  expect(result.summary.budgetExceededChars).toBeGreaterThan(0);
+  expect(result.manifest.historyExcludedMessages).toBe(6);
+  expect(result.manifest.historyExcludedTurns).toBe(3);
+  expect(result.manifest.contextBudgetExceededChars).toBeGreaterThan(0);
+  expect(result.manifest.sources[0].messageCount).toBe(6);
+  expect(result.manifest.sources[0].truncated).toBe(true);
+});
+
 test('RU → EN → RU language round-trip preserves the draft at 320/390/768/1440px', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const initialUrl = page.url();
