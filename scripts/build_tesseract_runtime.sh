@@ -39,6 +39,10 @@ if ! command -v cmake >/dev/null || ! pkg-config --exists libpng libjpeg libtiff
   sudo apt-get update
   sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config curl git file binutils zlib1g-dev libpng-dev libjpeg-dev libtiff-dev
 fi
+if ! /usr/bin/python3 -c 'from PIL import Image, ImageDraw, ImageFont' >/dev/null 2>&1 || [[ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]]; then
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core
+fi
 for c in git cmake g++ readelf ldd timeout curl file python3 dpkg-query; do command -v "$c" >/dev/null || { echo "Missing build tool: $c" >&2; exit 1; }; done
 
 WORK="$(mktemp -d /tmp/alandi-tesseract-build.XXXXXX)"
@@ -68,7 +72,7 @@ cmake -S "$LEPT_SRC" -B "$LEPT_BUILD" \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_PROG=OFF -DSTRICT_CONF=ON \
   -DENABLE_ZLIB=ON -DENABLE_PNG=ON -DENABLE_JPEG=ON -DENABLE_TIFF=ON \
   -DENABLE_GIF=OFF -DENABLE_WEBP=OFF -DENABLE_OPENJPEG=OFF
-cmake --build "$LEPT_BUILD" --config Release --parallel 2
+cmake --build "$LEPT_BUILD" --config Release --parallel 2 2>&1 | tee "$OUT/leptonica-build.log"
 cmake --install "$LEPT_BUILD"
 
 export CMAKE_PREFIX_PATH="$PREFIX"
@@ -78,7 +82,7 @@ cmake -S "$TESS_SRC" -B "$TESS_BUILD" \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_TRAINING_TOOLS=OFF -DBUILD_TESTS=OFF \
   -DOPENMP_BUILD=OFF -DGRAPHICS_DISABLED=ON -DDISABLED_LEGACY_ENGINE=OFF \
   -DENABLE_NATIVE=OFF -DDISABLE_ARCHIVE=ON -DDISABLE_CURL=ON -DDISABLE_TIFF=OFF -DINSTALL_CONFIGS=ON
-cmake --build "$TESS_BUILD" --config Release --target tesseract --parallel 2
+cmake --build "$TESS_BUILD" --config Release --target tesseract --parallel 2 2>&1 | tee "$OUT/tesseract-build.log"
 TESS_BIN="$TESS_BUILD/bin/tesseract"
 [[ -x "$TESS_BIN" ]] || { echo "Tesseract CLI was not built" >&2; exit 1; }
 "$TESS_BIN" --version > "$OUT/smoke/tesseract-version.txt" 2>&1
@@ -125,34 +129,23 @@ for soname,source in copied.items():
 (out/"runtime-dependencies.json").write_text(json.dumps({"bundled_shared_libraries":copied,"glibc_provided_by_target_os":sorted(core)},indent=2)+"\n")
 PY
 
-cat > "$OUT/smoke/generate_ocr_fixture.py" <<'PY'
-from pathlib import Path
-g={
-"A":["01110","10001","10001","11111","10001","10001","10001"],
-"L":["10000","10000","10000","10000","10000","10000","11111"],
-"N":["10001","11001","10101","10011","10001","10001","10001"],
-"D":["11110","10001","10001","10001","10001","10001","11110"],
-"I":["11111","00100","00100","00100","00100","00100","11111"],
-"O":["01110","10001","10001","10001","10001","10001","01110"],
-"C":["01111","10000","10000","10000","10000","10000","01111"],
-"R":["11110","10001","10001","11110","10100","10010","10001"],
-"1":["00100","01100","00100","00100","00100","00100","01110"],
-"2":["01110","10001","00001","00010","00100","01000","11111"],
-"3":["11110","00001","00001","01110","00001","00001","11110"],
-" ":["00000"]*7}
-text="ALANDI OCR 123"; scale=12; margin=24; width=margin*2+len(text)*6*scale; height=margin*2+7*scale
-pixels=bytearray([255])*(width*height)
-for i,ch in enumerate(text):
- for y,row in enumerate(g[ch]):
-  for x,bit in enumerate(row):
-   if bit=="1":
-    for dy in range(scale):
-     for dx in range(scale):
-      pixels[(margin+y*scale+dy)*width+margin+i*6*scale+x*scale+dx]=0
-Path(__file__).with_name("ocr-fixture.pgm").write_bytes(f"P5\n{width} {height}\n255\n".encode()+pixels)
+/usr/bin/python3 - "$OUT/smoke/ocr-fixture.png" <<'PY'
+from PIL import Image, ImageDraw, ImageFont
+import sys
+text="ALANDI OCR 123"
+font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+font=ImageFont.truetype(font_path,170)
+image=Image.new("RGB",(2000,420),"white")
+draw=ImageDraw.Draw(image)
+bbox=draw.textbbox((0,0),text,font=font)
+x=(image.width-(bbox[2]-bbox[0]))//2
+y=(image.height-(bbox[3]-bbox[1]))//2-bbox[1]
+draw.text((x,y),text,font=font,fill="black")
+image.save(sys.argv[1],format="PNG",optimize=True)
 PY
-python3 "$OUT/smoke/generate_ocr_fixture.py"
-"$OUT/bin/tesseract" "$OUT/smoke/ocr-fixture.pgm" "$OUT/smoke/ocr-result" -l eng --oem 1 --psm 6
+cp /usr/share/doc/python3-pil/copyright "$OUT/licenses/test-fixture-Pillow-copyright.txt"
+cp /usr/share/doc/fonts-dejavu-core/copyright "$OUT/licenses/test-fixture-DejaVu-copyright.txt"
+"$OUT/bin/tesseract" "$OUT/smoke/ocr-fixture.png" "$OUT/smoke/ocr-result" -l eng --oem 1 --psm 7 --dpi 300
 [[ -s "$OUT/smoke/ocr-result.txt" ]] || { echo "No OCR text returned" >&2; exit 1; }
 grep -Eiq 'ALANDI' "$OUT/smoke/ocr-result.txt" || { cat "$OUT/smoke/ocr-result.txt" >&2; echo "ALANDI not recognized" >&2; exit 1; }
 grep -Eiq 'OCR' "$OUT/smoke/ocr-result.txt" || { cat "$OUT/smoke/ocr-result.txt" >&2; echo "OCR not recognized" >&2; exit 1; }
@@ -192,7 +185,7 @@ manifest={
 "build":{"cmake":first(["cmake","--version"]),"compiler":first(["g++","--version"]),"flags":["BUILD_SHARED_LIBS=OFF","BUILD_TRAINING_TOOLS=OFF","BUILD_TESTS=OFF","OPENMP_BUILD=OFF","GRAPHICS_DISABLED=ON","DISABLED_LEGACY_ENGINE=OFF","ENABLE_NATIVE=OFF","DISABLE_ARCHIVE=ON","DISABLE_CURL=ON","Leptonica BUILD_SHARED_LIBS=OFF","Leptonica ENABLE_GIF=OFF","Leptonica ENABLE_WEBP=OFF","Leptonica ENABLE_OPENJPEG=OFF"],"target":"tesseract"},
 "binary":{"path":"libexec/tesseract","size_bytes":binary.stat().st_size,"sha256":sha(binary),"bundled_shared_libraries":deps["bundled_shared_libraries"],"glibc_provided_by_target_os":deps["glibc_provided_by_target_os"]},
 "traineddata":{lang:{"file":f"tessdata/{lang}.traineddata","size_bytes":(out/"tessdata"/f"{lang}.traineddata").stat().st_size,"sha256":sha(out/"tessdata"/f"{lang}.traineddata")} for lang in ("eng","rus","tha")},
-"smoke":{"fixture":"smoke/ocr-fixture.pgm","recognized_markers":["ALANDI","OCR"],"language_list":["eng","rus","tha"],"malformed_input_rejected_without_timeout_or_crash":True,"ocr_result_sha256":sha(out/"smoke/ocr-result.txt")},
+"smoke":{"fixture":"smoke/ocr-fixture.png","fixture_renderer":"Pillow "+__import__("PIL").__version__+" with DejaVuSans-Bold","recognized_markers":["ALANDI","OCR"],"language_list":["eng","rus","tha"],"malformed_input_rejected_without_timeout_or_crash":True,"ocr_result_sha256":sha(out/"smoke/ocr-result.txt")},
 "install_state":"BUILT_CI_STAGED_NOT_INSTALLED"}
 (out/"build-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 (out/"SOURCE.json").write_text(json.dumps({"schema_version":1,"source_repository":"https://github.com/tesseract-ocr/tesseract","source_tag":tv,"source_tag_object":to,"source_commit":tc,"source_tag_signature_verified_by_github":True,"leptonica_version":lv,"leptonica_commit":lc,"license":"Apache-2.0 + BSD-2-Clause","target_profile":"ubuntu-24.04-x86_64-cpu","install_state":"built_ci_staged_not_installed"},indent=2)+"\n")
