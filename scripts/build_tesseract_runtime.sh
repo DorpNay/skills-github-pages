@@ -145,6 +145,7 @@ image.save(sys.argv[1],format="PNG",optimize=True)
 PY
 cp /usr/share/doc/python3-pil/copyright "$OUT/licenses/test-fixture-Pillow-copyright.txt"
 cp /usr/share/doc/fonts-dejavu-core/copyright "$OUT/licenses/test-fixture-DejaVu-copyright.txt"
+/usr/bin/python3 -c 'import PIL; print(PIL.__version__)' > "$OUT/smoke/pillow-version.txt"
 "$OUT/bin/tesseract" "$OUT/smoke/ocr-fixture.png" "$OUT/smoke/ocr-result" -l eng --oem 1 --psm 7 --dpi 300
 [[ -s "$OUT/smoke/ocr-result.txt" ]] || { echo "No OCR text returned" >&2; exit 1; }
 grep -Eiq 'ALANDI' "$OUT/smoke/ocr-result.txt" || { cat "$OUT/smoke/ocr-result.txt" >&2; echo "ALANDI not recognized" >&2; exit 1; }
@@ -185,7 +186,7 @@ manifest={
 "build":{"cmake":first(["cmake","--version"]),"compiler":first(["g++","--version"]),"flags":["BUILD_SHARED_LIBS=OFF","BUILD_TRAINING_TOOLS=OFF","BUILD_TESTS=OFF","OPENMP_BUILD=OFF","GRAPHICS_DISABLED=ON","DISABLED_LEGACY_ENGINE=OFF","ENABLE_NATIVE=OFF","DISABLE_ARCHIVE=ON","DISABLE_CURL=ON","Leptonica BUILD_SHARED_LIBS=OFF","Leptonica ENABLE_GIF=OFF","Leptonica ENABLE_WEBP=OFF","Leptonica ENABLE_OPENJPEG=OFF"],"target":"tesseract"},
 "binary":{"path":"libexec/tesseract","size_bytes":binary.stat().st_size,"sha256":sha(binary),"bundled_shared_libraries":deps["bundled_shared_libraries"],"glibc_provided_by_target_os":deps["glibc_provided_by_target_os"]},
 "traineddata":{lang:{"file":f"tessdata/{lang}.traineddata","size_bytes":(out/"tessdata"/f"{lang}.traineddata").stat().st_size,"sha256":sha(out/"tessdata"/f"{lang}.traineddata")} for lang in ("eng","rus","tha")},
-"smoke":{"fixture":"smoke/ocr-fixture.png","fixture_renderer":"Pillow "+__import__("PIL").__version__+" with DejaVuSans-Bold","recognized_markers":["ALANDI","OCR"],"language_list":["eng","rus","tha"],"malformed_input_rejected_without_timeout_or_crash":True,"ocr_result_sha256":sha(out/"smoke/ocr-result.txt")},
+"smoke":{"fixture":"smoke/ocr-fixture.png","fixture_renderer":"Pillow "+(out/"smoke/pillow-version.txt").read_text().strip()+" with DejaVuSans-Bold","recognized_markers":["ALANDI","OCR"],"language_list":["eng","rus","tha"],"malformed_input_rejected_without_timeout_or_crash":True,"ocr_result_sha256":sha(out/"smoke/ocr-result.txt")},
 "install_state":"BUILT_CI_STAGED_NOT_INSTALLED"}
 (out/"build-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 (out/"SOURCE.json").write_text(json.dumps({"schema_version":1,"source_repository":"https://github.com/tesseract-ocr/tesseract","source_tag":tv,"source_tag_object":to,"source_commit":tc,"source_tag_signature_verified_by_github":True,"leptonica_version":lv,"leptonica_commit":lc,"license":"Apache-2.0 + BSD-2-Clause","target_profile":"ubuntu-24.04-x86_64-cpu","install_state":"built_ci_staged_not_installed"},indent=2)+"\n")
