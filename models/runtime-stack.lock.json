@@ -63,12 +63,25 @@
         "ffprobe"
       ],
       "model_artifact": "whisper_large_v3_turbo_q5_0",
-      "install_state": "BUILT_CI_STAGED_NOT_INSTALLED",
+      "install_state": "STAGED_CI_VERIFIED_NOT_INSTALLED",
       "output_path": "whisper-cpp-runtime/bin/whisper-cli",
       "source_archive": "whisper-cpp-runtime/source/whisper.cpp-1.9.5-source.tar.gz",
       "build_manifest": "whisper-cpp-runtime/build-manifest.json",
       "input_format": "16-bit PCM WAV only; FFmpeg/ffprobe are separate required conversion dependencies",
-      "note": "Support-pack build compiles the pinned source and runs a real CPU transcription smoke against the pinned large-v3-turbo Q5_0 model. This does not close FFmpeg/ffprobe input conversion, target-host fit or Gateway activation."
+      "note": "Whisper.cpp 1.9.5 CPU CLI and source archive were built and uploaded in support-assets run #47528509001 on source SHA 6b65c4c531fed416ccc8c48ef57c1a381b277687. The build manifest reports binary SHA-256 e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d and a successful pinned large-v3-turbo Q5_0 CPU transcription smoke. Runtime/speech artifact ID 15935983243 is 8,650,025,395 bytes with SHA-256 860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338. This is CI-staged, not host-installed; FFmpeg/ffprobe conversion, target-host fit and Gateway activation remain separate gates.",
+      "ci_evidence": {
+        "run_id": 47528509001,
+        "source_sha": "6b65c4c531fed416ccc8c48ef57c1a381b277687",
+        "artifact_id": 15935983243,
+        "artifact_size_bytes": 8650025395,
+        "artifact_sha256": "860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338",
+        "binary_size_bytes": 3192640,
+        "binary_sha256": "e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d",
+        "source_archive_size_bytes": 9621547,
+        "source_archive_sha256": "274a712f9b1a78a61874aa0f1d643d3b4332e009a3db905af394ee04111ee197",
+        "model_sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+        "cpu_transcription_smoke_passed": true
+      }
     },
     "piper": {
       "version": "1.8.0",
