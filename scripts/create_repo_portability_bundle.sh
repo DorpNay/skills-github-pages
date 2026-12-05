@@ -88,7 +88,7 @@ else
   exit 5
 fi
 printf '%s  %s\n' "$digest" "$(basename "$output")" > "$output.sha256"
-refs_json="$(git bundle list-heads "$output" | python3 -c 'import json,sys; print(json.dumps([line.split(maxsplit=1)[1] for line in sys.stdin if line.strip()]))')"
+refs_json="$(git bundle list-heads "$output" | python3 -c 'import json,sys; print(json.dumps([line.strip().split(maxsplit=1)[1] for line in sys.stdin if line.strip()]))')"
 ALANDI_BUNDLE_PATH="$output" \
 ALANDI_BUNDLE_SHA256="$digest" \
 ALANDI_BUNDLE_REFS_JSON="$refs_json" \
