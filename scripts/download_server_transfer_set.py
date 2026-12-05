@@ -73,17 +73,21 @@ def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
 
 def verify_local_checkout(expected_sha: str) -> None:
     top = Path(run_command(["git", "rev-parse", "--show-toplevel"]).strip()).resolve()
-    branch = run_command(["git", "branch", "--show-current"]).strip()
     head = run_command(["git", "rev-parse", "HEAD"]).strip()
     status = run_command(["git", "status", "--porcelain", "--untracked-files=all"]).strip()
     if top != REPO_ROOT:
         raise TransferSetError("Run this script from the repository checkout, not a copied server-pack directory")
-    if branch != "main" or head != expected_sha:
+    if head != expected_sha:
         raise TransferSetError(
-            f"Local checkout must be clean main at {expected_sha}; found branch={branch!r}, HEAD={head}"
+            f"Local checkout must be at the exact successful pack SHA {expected_sha}; found HEAD={head}. "
+            "Fetch origin/main and check out that SHA before retrying."
         )
     if status:
         raise TransferSetError("Local checkout is not clean; preserve or commit changes before creating a transfer set")
+    try:
+        run_command(["git", "merge-base", "--is-ancestor", expected_sha, "refs/remotes/origin/main"])
+    except TransferSetError as exc:
+        raise TransferSetError("The matched pack SHA is not reachable from origin/main; fetch origin/main first") from exc
 
 
 def verify_checksum_tree(root: Path) -> dict[str, Any]:
