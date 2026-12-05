@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-11-29",
+  "updated_on": "2026-12-05",
   "purpose": "Pinned aLandi model/runtime artifacts for local evaluation and later VPS installation. Model binaries are never committed to the GitHub Pages source repository.",
   "repository_policy": {
     "store_weights_in_git": false,
@@ -199,6 +199,24 @@
         }
       ],
       "notes": "16 kHz ONNX VAD; used only in voice session path. Git blob SHA-1 and size are verified against upstream API; downloader also records SHA-256 locally."
+    },
+    {
+      "id": "onnxruntime_cpu_linux_x86_64_cp312",
+      "role": "voice_activity_detection_runtime",
+      "source": "pypi",
+      "revision": "1.32.0",
+      "license": "MIT",
+      "download": false,
+      "target_platform": "ubuntu-24.04-x86_64-cp312",
+      "files": [
+        {
+          "path": "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "size_bytes": 27780211,
+          "sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8"
+        }
+      ],
+      "notes": "Pinned CPU wheel for Ubuntu 24.04 x86_64 / CPython 3.12. The support-pack builder resolves the transitive wheelhouse, performs an offline install, and opens the pinned Silero VAD graph with CPUExecutionProvider. No runtime activation on the owner host is implied."
     },
     {
       "id": "piper_ru_dmitri_medium",
