@@ -7,6 +7,8 @@ on:
       - "models/offline-core-pack.manifest.json"
       - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"
       - "docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md"
+      - "docs/ALANDI_MASTER_PLAN_RU.md"
+      - "NOW.md"
       - "models/runtime-install.md"
       - "models/requirements-vad-runtime.txt"
       - "infra/license/provenance_manifest.yaml"
