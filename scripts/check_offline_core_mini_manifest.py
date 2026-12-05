@@ -209,6 +209,17 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             if component.get("sha256") != source_file.get("sha256"):
                 errors.append(f"{component_id}: file SHA-256 differs from artifacts.manifest.json")
 
+    # Bind the signed Tesseract engine source pin independently from its language-data files.
+    tesseract_component = by_id.get("tesseract_5_5_5_runtime", {})
+    tesseract_lock = runtime_lock.get("runtimes", {}).get("tesseract", {})
+    if (
+        tesseract_component.get("version") != tesseract_lock.get("version")
+        or tesseract_component.get("source", {}).get("revision") != tesseract_lock.get("commit")
+        or tesseract_component.get("license") != tesseract_lock.get("license")
+        or tesseract_component.get("provenance", {}).get("tag_signature_verified") is not True
+    ):
+        errors.append("Tesseract 5.5.5 signed source pin/version/license differs from runtime-stack.lock.json")
+
     # Bind the embedding, Python cache and OpenShell artifacts to the runtime lock.
     embedding_lock = runtime_lock.get("runtimes", {}).get("ollama", {}).get("model_tags", {}).get("rag_embedding", {})
     embedding = by_id.get("qwen3_embedding_06b_q8_0", {})
