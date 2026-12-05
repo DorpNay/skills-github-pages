@@ -178,3 +178,16 @@ def test_voice_input_requires_the_vad_model_and_its_cpu_runtime():
     voice["components"].remove("onnxruntime_cpu_linux_x86_64_cp312")
     assert any("voice_input must include both the VAD model and its ONNX Runtime CPU dependency" in item for item in validate_manifest(changed, runtime_lock, artifacts))
 
+def test_tesseract_runtime_uses_the_signed_5_5_5_source_pin():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "tesseract_5_5_5_runtime")
+    candidate["source"]["revision"] = "0" * 40
+    assert any("Tesseract 5.5.5 signed source pin/version/license differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_onnxruntime_requirements_file_matches_the_locked_cpu_runtime():
+    manifest, runtime_lock, artifacts = load_inputs()
+    requirements = (ROOT / "models/requirements-vad-runtime.txt").read_text(encoding="utf-8").splitlines()
+    assert "onnxruntime==" + runtime_lock["runtimes"]["onnxruntime_cpu"]["version"] in requirements
+
