@@ -49,9 +49,17 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import ValidationError
 
 try:
-    from .contracts import AgentRunCapabilityCatalogV1, AgentRunRequestV1
+    from .contracts import (
+        AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
+        DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
+    )
 except ImportError:  # supports "uvicorn app:app" from the gateway directory
-    from contracts import AgentRunCapabilityCatalogV1, AgentRunRequestV1
+    from contracts import (
+        AgentRunCapabilityCatalogV1, AgentRunRequestV1,
+        DirectChatTurnAcceptedV1, DirectChatTurnCancelV1,
+        DirectChatTurnCreateV1, DirectChatTurnSnapshotV1,
+    )
 
 try:
     from .rag.evidence_ledger import EvidenceLedgerConflictError
@@ -2967,18 +2975,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             request, min(config.max_body_bytes, config.agent_runs_max_payload_bytes)
         )
         try:
-            body = json.loads(body_bytes)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
-        if not isinstance(body, dict) or set(body) != {"chat_id", "turn_id", "request"}:
-            raise HTTPException(400, "Expected only chat_id, turn_id and request")
-        chat_id = body.get("chat_id")
-        turn_id = body.get("turn_id")
-        raw_payload = body.get("request")
-        if not isinstance(chat_id, str) or not isinstance(turn_id, str):
-            raise HTTPException(400, "chat_id and turn_id must be strings")
-        if not re.fullmatch(r"[A-Fa-f0-9-]{16,128}", turn_id):
-            raise HTTPException(400, "turn_id must be a stable opaque hexadecimal identifier")
+            body = DirectChatTurnCreateV1.model_validate_json(body_bytes)
+        except ValidationError:
+            raise HTTPException(400, "Request body does not match the Direct Chat turn v1 contract") from None
+        chat_id = body.chat_id
+        turn_id = body.turn_id
+        raw_payload = body.request
         try:
             payload, _ = validate_payload(raw_payload, config.allowed_models)
         except HTTPException:
@@ -3071,8 +3073,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             task.add_done_callback(remove_finished)
 
         run = store.get_run(turn_id)
-        return JSONResponse(
-            {
+        try:
+            accepted = DirectChatTurnAcceptedV1.model_validate({
+                "schema_version": "1.0",
                 "turn_id": turn_id,
                 "chat_id": chat_id,
                 "state": run["state"],
@@ -3080,7 +3083,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "status_url": f"/v1/chat/turns/{turn_id}",
                 "events_url": f"/v1/chat/turns/{turn_id}/events",
                 "stream_url": f"/v1/chat/turns/{turn_id}/stream",
-            },
+            })
+        except ValidationError:
+            logger.error("Direct Chat accepted response violates its versioned contract")
+            raise HTTPException(503, "Direct Chat turn response is unavailable") from None
+        return JSONResponse(
+            accepted.model_dump(mode="json"),
             status_code=202,
             headers={"Cache-Control": "no-store"},
         )
@@ -3094,9 +3102,20 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         if not config.chat_turns_enabled or request.app.state.agent_run_store is None:
             raise HTTPException(503, "Durable Direct Chat is disabled")
         run = direct_chat_run(request.app.state.agent_run_store, turn_id)
+        try:
+            snapshot = DirectChatTurnSnapshotV1.model_validate({
+                "schema_version": "1.0",
+                "turn_id": turn_id,
+                "chat_id": run["scope_id"],
+                "state": run["state"],
+                "last_event_seq": run.get("last_event_seq", 0),
+                "updated_at": run["updated_at"],
+            })
+        except ValidationError:
+            logger.error("Direct Chat status snapshot violates its versioned contract")
+            raise HTTPException(503, "Direct Chat status is unavailable") from None
         return JSONResponse(
-            {"turn_id": turn_id, "chat_id": run["scope_id"], "state": run["state"],
-             "last_event_seq": run.get("last_event_seq", 0), "updated_at": run["updated_at"]},
+            snapshot.model_dump(mode="json"),
             headers={"Cache-Control": "no-store"},
         )
 
@@ -3252,8 +3271,17 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         task = request.app.state.chat_turn_tasks.get(turn_id)
         if task is not None and not task.done():
             task.cancel()
+        try:
+            cancelled = DirectChatTurnCancelV1.model_validate({
+                "schema_version": "1.0",
+                "turn_id": turn_id,
+                "state": run["state"],
+            })
+        except ValidationError:
+            logger.error("Direct Chat cancel response violates its versioned contract")
+            raise HTTPException(503, "Direct Chat cancellation status is unavailable") from None
         return JSONResponse(
-            {"turn_id": turn_id, "state": run["state"]},
+            cancelled.model_dump(mode="json"),
             headers={"Cache-Control": "no-store"},
         )
 

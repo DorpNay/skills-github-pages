@@ -10,6 +10,10 @@ from gateway.contracts import (
     AgentRunCapabilityCatalogV1,
     AgentRunRequestV1,
     CapabilityEvidenceV1,
+    DirectChatTurnAcceptedV1,
+    DirectChatTurnCancelV1,
+    DirectChatTurnCreateV1,
+    DirectChatTurnSnapshotV1,
     CapabilityStateV1,
     DataScopeV1,
     GatewayErrorV1,
@@ -107,7 +111,70 @@ def test_gateway_error_is_bounded_and_rejects_untyped_fields():
         }))
 
 
-@pytest.mark.parametrize("model", [ModelRouteV1, ModelCapabilityV1, UsageReportV1, GatewayErrorV1])
+
+def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn():
+    payload = {
+        "chat_id": "chat_123",
+        "turn_id": "a" * 32,
+        "request": {"model": "qwen3.5:4b", "messages": [{"role": "user", "content": "hello"}]},
+    }
+    created = DirectChatTurnCreateV1.model_validate_json(json.dumps(payload))
+    assert created.schema_version == "1.0"
+    assert created.chat_id == payload["chat_id"]
+    assert created.request["model"] == "qwen3.5:4b"
+
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "schema_version": "2.0"})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "unexpected": True})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "chat_id": "chat id with spaces"})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "turn_id": "not-a-turn-id"})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "request": []})
+
+    accepted = DirectChatTurnAcceptedV1.model_validate({
+        "turn_id": payload["turn_id"], "chat_id": payload["chat_id"],
+        "state": "running", "last_event_seq": 2,
+        "status_url": f"/v1/chat/turns/{payload['turn_id']}",
+        "events_url": f"/v1/chat/turns/{payload['turn_id']}/events",
+        "stream_url": f"/v1/chat/turns/{payload['turn_id']}/stream",
+    })
+    assert accepted.schema_version == "1.0"
+    with pytest.raises(ValidationError):
+        DirectChatTurnAcceptedV1.model_validate({
+            **accepted.model_dump(), "status_url": "/v1/chat/turns/another-turn",
+        })
+
+    snapshot = DirectChatTurnSnapshotV1.model_validate({
+        "turn_id": payload["turn_id"], "chat_id": payload["chat_id"],
+        "state": "succeeded", "last_event_seq": 5, "updated_at": 1_798_560_000.0,
+    })
+    assert snapshot.schema_version == "1.0"
+    assert snapshot.updated_at >= 0
+
+    cancelled = DirectChatTurnCancelV1.model_validate({
+        "turn_id": payload["turn_id"], "state": "cancelled",
+    })
+    assert cancelled.schema_version == "1.0"
+    with pytest.raises(ValidationError):
+        DirectChatTurnCancelV1.model_validate({"turn_id": payload["turn_id"], "state": "failed"})
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        DirectChatTurnCreateV1,
+        DirectChatTurnAcceptedV1,
+        DirectChatTurnSnapshotV1,
+        DirectChatTurnCancelV1,
+        ModelRouteV1,
+        ModelCapabilityV1,
+        UsageReportV1,
+        GatewayErrorV1,
+    ],
+)
 def test_generated_json_schema_is_2020_12_valid_and_deterministic(model):
     first = model.model_json_schema(mode="validation")
     second = model.model_json_schema(mode="validation")

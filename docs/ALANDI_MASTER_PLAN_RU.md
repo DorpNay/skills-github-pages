@@ -755,6 +755,8 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 
 **Открытая приёмка:** Gateway tests на точном итоговом SHA, RU/EN browser flow, реальный owner Gateway/server и устройства. До этих проверок функция не считается VERIFIED и не подтверждает production readiness.
 
+**Implemented slice — 2026-12-05 (durable turn v1 contract):** the existing bounded `POST /v1/chat/turns` envelope is validated by strict `DirectChatTurnCreateV1`; the existing accepted response, status snapshot and DELETE cancellation response are emitted through typed v1 contracts. Older clients that omit `schema_version` still negotiate v1 by default. Idempotency remains in the established HTTP header; nested OpenAI-compatible requests still pass through `validate_payload`; the SQLite WAL/event journal and Fernet payload vault are unchanged. Regression rejects unsupported schema versions, unknown outer keys, invalid scope/turn identifiers and non-object/empty request envelopes; checks turn-bound response URLs and versioned snapshots/cancellation. **Still open:** typed journal-event variants and historical unknown-event compatibility, event-page/SSE contract migration, canonical OpenAPI export, generated TypeScript transport, full RU/EN Chromium recovery on exact SHA and owner-server/device acceptance.
+
 #### Follow-on implementation checkpoint — 2026-11-30 (P2.16 local drafts + Pages skill allowlist)
 
 - Per-chat text drafts are stored in the existing local chat record, capped at 30,000 characters, saved with a debounce, flushed before navigation/pagehide, and restored on chat selection/reload. The draft remains outside model context until explicit send. When draft persistence fails, chat navigation is blocked and the visible text is retained.

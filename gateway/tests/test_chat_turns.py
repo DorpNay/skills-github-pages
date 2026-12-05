@@ -157,7 +157,11 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
 
         started = client.post("/v1/chat/turns", headers=headers, json=body)
         assert started.status_code == 202, started.text
+        assert started.json()["schema_version"] == "1.0"
         assert started.json()["turn_id"] == turn_id
+        assert started.json()["status_url"] == f"/v1/chat/turns/{turn_id}"
+        assert started.json()["events_url"] == f"/v1/chat/turns/{turn_id}/events"
+        assert started.json()["stream_url"] == f"/v1/chat/turns/{turn_id}/stream"
         assert started.headers["cache-control"] == "no-store"
 
         stream = client.get(
@@ -286,10 +290,17 @@ def test_durable_direct_chat_delete_cancels_the_running_turn(tmp_path):
         assert started.wait(3), "upstream stream did not start"
         cancelled = client.delete(f"/v1/chat/turns/{turn_id}", headers=headers)
         assert cancelled.status_code == 200
-        assert cancelled.json()["state"] == "cancelled"
+        assert cancelled.json() == {
+            "schema_version": "1.0", "turn_id": turn_id, "state": "cancelled"
+        }
         release.set()
         status = client.get(f"/v1/chat/turns/{turn_id}", headers={"Authorization": f"Bearer {API_KEY}"})
         assert status.status_code == 200
+        assert status.json()["schema_version"] == "1.0"
+        assert status.json()["turn_id"] == turn_id
+        assert status.json()["chat_id"] == "chat-cancel"
+        assert status.json()["last_event_seq"] >= 1
+        assert status.json()["updated_at"] >= 0
         assert status.json()["state"] == "cancelled"
         replay = client.get(
             f"/v1/chat/turns/{turn_id}/stream?after_event_seq=0",
@@ -453,3 +464,40 @@ def test_durable_direct_chat_redacts_upstream_auth_quota_and_unavailable_errors(
             "status_code": status_code,
         }
         assert private_error not in events.text
+
+
+def test_durable_direct_chat_v1_envelope_rejects_unknown_versions_fields_and_invalid_ids(tmp_path):
+    upstream_calls = []
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            upstream_calls.append(request)
+        return httpx.Response(404, json={})
+
+    body = {
+        "chat_id": "chat-schema",
+        "turn_id": "9" * 32,
+        "request": {"model": MODEL, "messages": [{"role": "user", "content": "contract test"}]},
+    }
+    headers = {
+        "Authorization": f"Bearer {API_KEY}",
+        "Idempotency-Key": "chat-turn:" + ("9" * 32),
+    }
+    invalid_bodies = [
+        {**body, "schema_version": "2.0"},
+        {**body, "unexpected": "not part of the v1 envelope"},
+        {**body, "chat_id": "not a valid chat id"},
+        {**body, "turn_id": "not-a-hex-turn-id"},
+        {**body, "request": []},
+        {**body, "request": {}},
+    ]
+    with TestClient(create_app(make_settings(tmp_path / "contract.sqlite3"),
+                               transport=httpx.MockTransport(handler))) as client:
+        for invalid in invalid_bodies:
+            response = client.post("/v1/chat/turns", headers=headers, json=invalid)
+            assert response.status_code == 400
+            assert "PRIVATE" not in response.text
+
+    assert upstream_calls == []

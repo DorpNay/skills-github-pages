@@ -1,5 +1,11 @@
 """Versioned, model-neutral Gateway contracts."""
 
+from .direct_chat_v1 import (
+    DirectChatTurnAcceptedV1,
+    DirectChatTurnCancelV1,
+    DirectChatTurnCreateV1,
+    DirectChatTurnSnapshotV1,
+)
 from .agent_runtime_v1 import (
     AgentRunCapabilityCatalogV1,
     AgentRunProfileV1,
@@ -18,6 +24,10 @@ from .provider_v1 import (
 )
 
 __all__ = [
+    "DirectChatTurnAcceptedV1",
+    "DirectChatTurnCancelV1",
+    "DirectChatTurnCreateV1",
+    "DirectChatTurnSnapshotV1",
     "AgentRunCapabilityCatalogV1",
     "AgentRunProfileV1",
     "AgentRunRequestV1",
