@@ -71,6 +71,21 @@ def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
     raise TransferSetError(f"No successful main-branch run found for {workflow}")
 
 
+def verify_local_checkout(expected_sha: str) -> None:
+    top = Path(run_command(["git", "rev-parse", "--show-toplevel"]).strip()).resolve()
+    branch = run_command(["git", "branch", "--show-current"]).strip()
+    head = run_command(["git", "rev-parse", "HEAD"]).strip()
+    status = run_command(["git", "status", "--porcelain", "--untracked-files=all"]).strip()
+    if top != REPO_ROOT:
+        raise TransferSetError("Run this script from the repository checkout, not a copied server-pack directory")
+    if branch != "main" or head != expected_sha:
+        raise TransferSetError(
+            f"Local checkout must be clean main at {expected_sha}; found branch={branch!r}, HEAD={head}"
+        )
+    if status:
+        raise TransferSetError("Local checkout is not clean; preserve or commit changes before creating a transfer set")
+
+
 def verify_checksum_tree(root: Path) -> dict[str, Any]:
     if root.is_symlink() or not root.is_dir():
         raise TransferSetError(f"Artifact directory is missing or unsafe: {root}")
@@ -160,6 +175,7 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             f"server={server_sha} (run {server_run['id']}), support={support_sha} (run {support_run['id']}). "
             "Wait for both workflows to succeed on the same main SHA, then retry."
         )
+    verify_local_checkout(server_sha)
 
     destination = destination.expanduser().resolve()
     if destination == REPO_ROOT or REPO_ROOT in destination.parents:
