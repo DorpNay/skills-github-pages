@@ -163,6 +163,7 @@ PY
       echo "Pinned Whisper large-v3-turbo Q5_0 model is missing from the external cache" >&2; exit 1;
     }
     bash "$SCRIPT_DIR/build_whisper_cpp_runtime.sh" "$OUT/whisper-cpp-runtime" "$WHISPER_MODEL"
+    bash "$SCRIPT_DIR/build_ffmpeg_audio_runtime.sh" "$OUT/ffmpeg-audio-runtime" "$OUT/payload" "$OUT/whisper-cpp-runtime"
 
     TESSERACT_ENG="$(find "$OUT/payload" -type f -name 'eng.traineddata' -print -quit)"
     TESSERACT_RUS="$(find "$OUT/payload" -type f -name 'rus.traineddata' -print -quit)"
@@ -175,8 +176,8 @@ PY
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
 # aLandi Offline Core — optional runtime/speech support assets
 Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
-Включает Whisper.cpp 1.9.5 CPU CLI, Tesseract 5.5.5 + Leptonica 1.87.0 CPU OCR runtime и их source/license manifests, ASR/TTS model assets, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
-Whisper CLI прошёл CPU transcription smoke на pinned model; whisper-cpp-runtime/build-manifest.json фиксирует source commit, флаги, binary/source SHA-256 и зависимости. Он принимает 16-bit PCM WAV; FFmpeg/ffprobe пока не включены. Tesseract CLI прошёл OCR smoke и malformed-input rejection; tesseract-runtime/build-manifest.json фиксирует pinned Tesseract/Leptonica sources, RU/EN/TH data, dynamic-library closure и SHA-256. VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; wheelhouse-manifest.json фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
+Включает Whisper.cpp 1.9.5 CPU CLI, FFmpeg 9.1/ffprobe с LGPL-only file-protocol профилем и static libopus 1.6.1, Tesseract 5.5.5 + Leptonica 1.87.0 CPU OCR runtime и source/license manifests, ASR/TTS model assets, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+Whisper CLI прошёл CPU transcription smoke на pinned model; whisper-cpp-runtime/build-manifest.json фиксирует source commit, флаги, binary/source SHA-256 и зависимости. Он принимает 16-bit PCM WAV; FFmpeg/ffprobe пока не включены. FFmpeg/ffprobe должны пройти WebM/Opus → 16 kHz mono WAV и end-to-end Whisper JFK smoke; ffmpeg-audio-runtime/build-manifest.json фиксирует LGPL configuration, static libopus source, dynamic FFmpeg library closure и SHA-256. Tesseract CLI проходит OCR smoke и malformed-input rejection; tesseract-runtime/build-manifest.json фиксирует pinned Tesseract/Leptonica sources, RU/EN/TH data, dynamic-library closure и SHA-256. VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; wheelhouse-manifest.json фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
 Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
