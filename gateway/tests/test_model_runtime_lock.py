@@ -137,6 +137,51 @@ def test_offline_vad_and_ocr_runtime_pins_are_valid():
     CHECKER.validate_offline_runtime_pins(offline_runtime_fixture(), "onnxruntime==1.32.0\n")
 
 
+def staged_offline_runtime_fixture():
+    runtimes = offline_runtime_fixture()
+    ort = runtimes["onnxruntime_cpu"]
+    ort["install_state"] = "WHEELHOUSE_STAGED_CI_VERIFIED_NOT_INSTALLED"
+    ort["wheelhouse"] = {
+        "python": "CPython 3.12",
+        "platform": "Ubuntu 24.04 x86_64",
+        "wheel_count": 5,
+        "packages": [
+            {"name": "onnxruntime", "version": "1.32.0"},
+            {"name": "flatbuffers", "version": "25.12.19"},
+            {"name": "numpy", "version": "2.5.5"},
+            {"name": "packaging", "version": "26.4"},
+            {"name": "protobuf", "version": "7.36.2"},
+        ],
+        "offline_install_verified": True,
+        "silero_onnx_session_verified": True,
+        "execution_provider": "CPUExecutionProvider",
+        "support_pack": {
+            "workflow": "offline-core-pack.yml",
+            "run_id": 47523461297,
+            "source_sha": "518e931f81ed57ed62e7bcbff7b1d7aef8c0cad4",
+            "artifact_id": 15934945325,
+            "artifact_name": "alandi-offline-core-01-runtime-and-speech-v1",
+            "artifact_size_bytes": 8637191481,
+            "artifact_sha256": "04125f455ce7fd2473eec5c3328a8677d8decfc62146959ed241d45749d87621",
+        },
+    }
+    runtimes["silero_vad"]["install_state"] = "MODEL_AND_CPU_RUNTIME_STAGED_CI_VERIFIED_NOT_INSTALLED"
+    runtimes["silero_vad"]["ci_verified_runtime"] = "onnxruntime_cpu"
+    runtimes["silero_vad"]["execution_provider"] = "CPUExecutionProvider"
+    return runtimes
+
+
+def test_staged_vad_wheelhouse_requires_verified_offline_install_and_artifact():
+    CHECKER.validate_offline_runtime_pins(staged_offline_runtime_fixture(), "onnxruntime==1.32.0\n")
+
+
+def test_staged_vad_wheelhouse_rejects_artifact_digest_drift():
+    runtimes = staged_offline_runtime_fixture()
+    runtimes["onnxruntime_cpu"]["wheelhouse"]["support_pack"]["artifact_sha256"] = "0" * 64
+    with pytest.raises(ValueError):
+        CHECKER.validate_offline_runtime_pins(runtimes, "onnxruntime==1.32.0\n")
+
+
 def test_onnxruntime_cpu_digest_drift_is_rejected():
     runtimes = offline_runtime_fixture()
     runtimes["onnxruntime_cpu"]["wheel_sha256"] = "0" * 64
