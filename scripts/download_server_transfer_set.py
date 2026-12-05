@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Download one revision-matched aLandi server source pack and Offline Core support set."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_REPOSITORY = "DorpNay/skills-github-pages"
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+SUPPORT_ARTIFACTS = (
+    "alandi-offline-core-00-bootstrap-v1",
+    "alandi-offline-core-01-runtime-and-speech-v1",
+    "alandi-offline-core-02-helpers-and-server-runtime-v1",
+)
+
+
+class TransferSetError(RuntimeError):
+    pass
+
+
+def run_command(args: list[str]) -> str:
+    result = subprocess.run(args, cwd=REPO_ROOT, text=True, capture_output=True, check=False)
+    if result.returncode:
+        detail = (result.stderr or result.stdout).strip()
+        raise TransferSetError(f"Command failed ({result.returncode}): {' '.join(args)}\n{detail}")
+    return result.stdout
+
+
+def latest_successful_run(repository: str, workflow: str) -> dict[str, Any]:
+    raw = run_command([
+        "gh", "api",
+        f"repos/{repository}/actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=50",
+    ])
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise TransferSetError(f"GitHub returned invalid JSON for {workflow}") from exc
+    runs = payload.get("workflow_runs")
+    if not isinstance(runs, list):
+        raise TransferSetError(f"GitHub returned no workflow_runs for {workflow}")
+    for run in runs:
+        if (
+            isinstance(run, dict)
+            and run.get("head_branch") == "main"
+            and run.get("conclusion") == "success"
+            and isinstance(run.get("id"), int)
+            and isinstance(run.get("head_sha"), str)
+            and SHA_RE.fullmatch(run["head_sha"])
+        ):
+            return run
+    raise TransferSetError(f"No successful main-branch run found for {workflow}")
+
+
+def verify_checksum_tree(root: Path) -> dict[str, Any]:
+    if root.is_symlink() or not root.is_dir():
+        raise TransferSetError(f"Artifact directory is missing or unsafe: {root}")
+    checksum_file = root / "SHA256SUMS"
+    if checksum_file.is_symlink() or not checksum_file.is_file():
+        raise TransferSetError(f"SHA256SUMS is missing: {root}")
+    expected: dict[str, str] = {}
+    for line in checksum_file.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            raise TransferSetError(f"Invalid checksum row in {checksum_file}: {line}")
+        relative = PurePosixPath(parts[1])
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise TransferSetError(f"Unsafe checksum path: {parts[1]}")
+        if relative.as_posix() in expected:
+            raise TransferSetError(f"Duplicate checksum path: {parts[1]}")
+        expected[relative.as_posix()] = parts[0]
+    actual: set[str] = set()
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise TransferSetError(f"Symlink found in downloaded artifact: {path}")
+        if path.is_file() and path != checksum_file:
+            actual.add(path.relative_to(root).as_posix())
+    if actual != set(expected):
+        raise TransferSetError(
+            f"Checksum inventory mismatch in {root}; missing={sorted(set(expected)-actual)}, "
+            f"extra={sorted(actual-set(expected))}"
+        )
+    total_bytes = 0
+    for relative, expected_sha in expected.items():
+        path = root.joinpath(*PurePosixPath(relative).parts)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != expected_sha:
+            raise TransferSetError(f"SHA-256 mismatch: {path}")
+        total_bytes += path.stat().st_size
+    return {
+        "directory": root.name,
+        "file_count": len(expected),
+        "payload_bytes": total_bytes,
+        "sha256sums_sha256": hashlib.sha256(checksum_file.read_bytes()).hexdigest(),
+    }
+
+
+def server_pack_source(archive_path: Path) -> dict[str, Any]:
+    try:
+        with tarfile.open(archive_path, "r:gz") as archive:
+            member = archive.getmember("alandi-server-release/SOURCE.json")
+            stream = archive.extractfile(member)
+            if stream is None:
+                raise TransferSetError("Server pack SOURCE.json cannot be read")
+            source = json.loads(stream.read().decode("utf-8"))
+    except (OSError, KeyError, UnicodeError, json.JSONDecodeError, tarfile.TarError) as exc:
+        raise TransferSetError("Server release archive has no valid SOURCE.json") from exc
+    if not isinstance(source, dict) or not isinstance(source.get("source_commit"), str):
+        raise TransferSetError("Server release SOURCE.json is invalid")
+    return source
+
+
+def download_run_artifact(repository: str, run_id: int, artifact_name: str, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=False)
+    run_command([
+        "gh", "run", "download", str(run_id),
+        "--repo", repository,
+        "--name", artifact_name,
+        "--dir", str(destination),
+    ])
+
+
+def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
+    server_run = latest_successful_run(repository, "server-release-pack.yml")
+    support_run = latest_successful_run(repository, "offline-core-pack.yml")
+    server_sha = server_run["head_sha"]
+    support_sha = support_run["head_sha"]
+    if server_sha != support_sha:
+        raise TransferSetError(
+            "Server source pack and support-assets were built from different main commits. "
+            f"server={server_sha} (run {server_run['id']}), support={support_sha} (run {support_run['id']}). "
+            "Wait for both workflows to succeed on the same main SHA, then retry."
+        )
+
+    destination = destination.expanduser().resolve()
+    if destination == REPO_ROOT or REPO_ROOT in destination.parents:
+        raise TransferSetError("Transfer-set output must be outside the repository working tree")
+    if destination.exists():
+        raise TransferSetError(f"Destination already exists; refusing to overwrite: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = Path(tempfile.mkdtemp(prefix=f".{destination.name}.staging-", dir=destination.parent))
+    try:
+        server_dir = temporary / "server-release"
+        server_artifact_name = f"alandi-server-release-{server_sha}"
+        download_run_artifact(repository, server_run["id"], server_artifact_name, server_dir)
+        server_inventory = verify_checksum_tree(server_dir)
+        server_archive = server_dir / "alandi-server-release.tar.gz"
+        if not server_archive.is_file():
+            raise TransferSetError("Server release archive is missing from its Actions artifact")
+        source = server_pack_source(server_archive)
+        if source.get("source_commit") != server_sha or source.get("built_site_revision") != server_sha:
+            raise TransferSetError("Server archive source revision does not match its Actions run SHA")
+        run_command([
+            sys.executable, str(REPO_ROOT / "scripts/server_pack.py"),
+            "verify", "--archive", str(server_archive), "--expected-sha", server_sha,
+        ])
+
+        support_root = temporary / "offline-core-support-assets"
+        support_root.mkdir()
+        support_inventories = []
+        for artifact_name in SUPPORT_ARTIFACTS:
+            artifact_dir = support_root / artifact_name
+            download_run_artifact(repository, support_run["id"], artifact_name, artifact_dir)
+            support_inventories.append(verify_checksum_tree(artifact_dir))
+
+        bootstrap = json.loads((support_root / SUPPORT_ARTIFACTS[0] / "SOURCE.json").read_text(encoding="utf-8"))
+        if bootstrap.get("source_commit") != support_sha or bootstrap.get("source_branch") != "main":
+            raise TransferSetError("Support bootstrap source revision does not match its Actions run SHA")
+
+        artifact_records = [
+            {
+                "name": server_artifact_name,
+                "path": "server-release",
+                "workflow": "server-release-pack.yml",
+                "run_id": server_run["id"],
+                "source_sha": server_sha,
+                **server_inventory,
+            },
+            *[
+                {
+                    "name": artifact_name,
+                    "path": f"offline-core-support-assets/{artifact_name}",
+                    "workflow": "offline-core-pack.yml",
+                    "run_id": support_run["id"],
+                    "source_sha": support_sha,
+                    **inventory,
+                }
+                for artifact_name, inventory in zip(SUPPORT_ARTIFACTS, support_inventories, strict=True)
+            ],
+        ]
+        total_bytes = sum(item["payload_bytes"] for item in artifact_records)
+        manifest = {
+            "schema_version": 1,
+            "repository": repository,
+            "branch": "main",
+            "source_commit": server_sha,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "server_release_run_id": server_run["id"],
+            "support_assets_run_id": support_run["id"],
+            "artifacts": artifact_records,
+            "total_payload_bytes": total_bytes,
+            "primary_model_included": False,
+            "secrets_included": False,
+            "user_data_included": False,
+            "transfer_order": [
+                "server-release/alandi-server-release.tar.gz",
+                *[f"offline-core-support-assets/{name}/" for name in SUPPORT_ARTIFACTS],
+            ],
+        }
+        (temporary / "TRANSFER_SET.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (temporary / "TRANSFER_README_RU.md").write_text(
+            "# aLandi — согласованный набор для переноса на сервер\n\n"
+            f"- Repository: {repository}\n- Main SHA: {server_sha}\n"
+            f"- Server Release Pack run: {server_run['id']}\n"
+            f"- Offline support-assets run: {support_run['id']}\n"
+            f"- Payload: {total_bytes:,} bytes (без основной модели)\n\n"
+            "## Порядок\n\n"
+            "1. Перенесите все четыре каталога артефактов на сервер вне Git checkout.\n"
+            "2. Проверьте верхний SHA256SUMS, затем внутренние SHA256SUMS каждого каталога.\n"
+            "3. Сначала выполните host preflight и dry-run Server Release Pack по OWNER_DEPLOYMENT_RUNBOOK_RU.md.\n"
+            "4. Устанавливайте только необходимые runtime/model assets после проверки ОС, архитектуры, RAM/VRAM, диска и лицензий.\n"
+            "5. Основную модель, секреты и пользовательские данные переносите отдельно по owner-controlled процедуре.\n\n"
+            "Это transfer set, а не installer. Никаких серверных изменений этот скрипт не выполняет.\n",
+            encoding="utf-8",
+        )
+        top_lines = []
+        for path in sorted(item for item in temporary.rglob("*") if item.is_file() and item.name != "SHA256SUMS"):
+            relative = path.relative_to(temporary).as_posix()
+            top_lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
+        (temporary / "SHA256SUMS").write_text("\n".join(top_lines) + "\n", encoding="utf-8")
+        temporary.rename(destination)
+        return manifest
+    except Exception:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default=os.environ.get("ALANDI_GITHUB_REPOSITORY", DEFAULT_REPOSITORY))
+    parser.add_argument("--destination", default="../alandi-server-transfer-set")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo):
+        parser.error("--repo must be owner/name")
+    try:
+        run_command(["gh", "auth", "status"])
+        manifest = create_transfer_set(args.repo, Path(args.destination))
+    except TransferSetError as exc:
+        print(f"TRANSFER SET FAILED: {exc}", file=sys.stderr)
+        return 1
+    print(f"Transfer set created: {Path(args.destination).expanduser().resolve()}")
+    print(f"Main SHA: {manifest['source_commit']}")
+    print(f"Payload bytes: {manifest['total_payload_bytes']:,}")
+    print("Artifacts: 1 server release + 3 support-assets; primary model excluded")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
