@@ -54,7 +54,7 @@
       "version": "1.9.5",
       "commit": "d1be6fde11ac6e0407606b4e42fe72d34add8037",
       "license": "MIT",
-      "build": "CMake release build from the pinned source commit",
+      "build": "CMake Release; BUILD_SHARED_LIBS=OFF; GGML_NATIVE=OFF; GGML_OPENMP=OFF; CPU-only generic x86_64; WHISPER_COMMON_FFMPEG=OFF",
       "binary": "whisper-cli",
       "dependencies": [
         "CMake",
@@ -63,7 +63,12 @@
         "ffprobe"
       ],
       "model_artifact": "whisper_large_v3_turbo_q5_0",
-      "install_state": "MODEL_DOWNLOADED_BINARY_NOT_BUILT_NOT_INSTALLED"
+      "install_state": "BUILD_PENDING_NOT_INSTALLED",
+      "output_path": "whisper-cpp-runtime/bin/whisper-cli",
+      "source_archive": "whisper-cpp-runtime/source/whisper.cpp-1.9.5-source.tar.gz",
+      "build_manifest": "whisper-cpp-runtime/build-manifest.json",
+      "input_format": "16-bit PCM WAV only; FFmpeg/ffprobe are separate required conversion dependencies",
+      "note": "Support-pack build compiles the pinned source and runs a real CPU transcription smoke against the pinned large-v3-turbo Q5_0 model. This does not close FFmpeg/ffprobe input conversion, target-host fit or Gateway activation."
     },
     "piper": {
       "version": "1.8.0",

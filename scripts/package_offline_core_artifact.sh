@@ -158,11 +158,17 @@ print("VAD_WHEELHOUSE_SUMMARY=" + json.dumps(summary, separators=(",", ":")))
 PY
     rm -rf "$VAD_SMOKE_ENV"
 
+    WHISPER_MODEL="$(find "$OUT/payload" -type f -name 'ggml-large-v3-turbo-q5_0.bin' -print -quit)"
+    [[ -n "$WHISPER_MODEL" && -f "$WHISPER_MODEL" ]] || {
+      echo "Pinned Whisper large-v3-turbo Q5_0 model is missing from the external cache" >&2; exit 1;
+    }
+    bash "$SCRIPT_DIR/build_whisper_cpp_runtime.sh" "$OUT/whisper-cpp-runtime" "$WHISPER_MODEL"
+
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
 # aLandi Offline Core — optional runtime/speech support assets
 Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
-Включает ASR/TTS, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
-VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; `wheelhouse-manifest.json` фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
+Включает Whisper.cpp 1.9.5 CPU CLI + source archive, ASR/TTS model assets, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+Whisper CLI прошёл CPU transcription smoke на pinned model; whisper-cpp-runtime/build-manifest.json фиксирует source commit, флаги, binary/source SHA-256 и зависимости. Он принимает 16-bit PCM WAV; FFmpeg/ffprobe пока не включены. VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; wheelhouse-manifest.json фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
 Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
