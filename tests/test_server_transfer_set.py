@@ -57,6 +57,19 @@ class ServerTransferSetTests(unittest.TestCase):
             with self.assertRaisesRegex(TRANSFER.TransferSetError, "Unsafe checksum path"):
                 TRANSFER.verify_checksum_tree(artifact)
 
+    def test_top_level_transfer_checksums_cover_nested_sha256sum_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            nested = root / "support" / "SHA256SUMS"
+            nested.parent.mkdir()
+            nested.write_text("nested digest file", encoding="utf-8")
+            payload = root / "support" / "payload.bin"
+            payload.write_bytes(b"payload")
+            TRANSFER.write_transfer_checksums(root)
+            entries = (root / "SHA256SUMS").read_text(encoding="utf-8")
+            self.assertIn("support/SHA256SUMS", entries)
+            self.assertIn("support/payload.bin", entries)
+
     def test_server_archive_source_is_read_without_extracting(self):
         with tempfile.TemporaryDirectory() as temporary:
             archive_path = Path(temporary) / "server.tar.gz"
