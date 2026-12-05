@@ -120,6 +120,7 @@ class ServerPackTests(unittest.TestCase):
     def test_release_pack_only_ships_preflight_scripts_available_in_the_pack(self):
         self.assertIn("check_deploy_preflight.py", server_pack.SCRIPT_FILES)
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
+        self.assertIn("download_server_transfer_set.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_model_runtime_lock.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_offline_core_pack_manifest.py", server_pack.SCRIPT_FILES)
 
