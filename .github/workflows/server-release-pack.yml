@@ -24,6 +24,7 @@ on:
       - 'scripts/check_deploy_preflight.py'
       - 'infra/deploy/**'
       - '.github/workflows/server-release-pack.yml'
+      - '.github/workflows/offline-core-pack.yml'
 
 permissions:
   contents: read
