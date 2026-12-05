@@ -113,3 +113,14 @@ Qwen3-TTS 0.6B Base включён в runtime/speech артефакт тольк
 The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not an accepted product model. The inventory also tracks the 0.6B embedding model, Whisper large-v3-turbo Q5_0, Piper 1.8.0 plus RU/EN voices, Silero VAD, Tesseract fast RU/EN/TH data, the Python 3.12 runtime cache and optional OpenShell. Missing SHA-256 values and unbuilt/unacquired runtime binaries are explicitly blocked.
 
 **This is not an Offline Core release or installer.** No model was downloaded or installed in this checkpoint. The mini-edition still needs target-host evaluation, license/notice closure, a single archive, network-denied first-run, reversible install/removal and rollback tests.
+
+## Runtime freshness and closure review — 2026-12-05
+
+- **Ollama:** staged archive is v0.40.16 and remains `ARCHIVE_DOWNLOADED_NOT_INSTALLED`; upstream v0.40.21 was published 2026-12-04. Keep the pinned archive until the actual VPS OS/GPU/driver and selected Qwen3.5 model pass smoke; do not treat the archive as installed.
+- **Whisper:** large-v3-turbo Q5_0 model is staged; whisper.cpp source pin is v1.9.5 while upstream v1.9.6 exists. `whisper-cli` is still not built/installed; FFmpeg/ffprobe and runtime dependency closure remain missing. Upgrade only after deterministic build and WER/RTF measurement.
+- **Tesseract:** only ENG/RUS/THA traineddata is staged; the engine binary and Leptonica/shared libraries are absent. The lock records v5.5.4, while upstream v5.5.5 (2026-11-26) fixes nine security advisories plus crafted-input crashes/loops/timeouts. Treat OCR as BLOCKED until a pinned v5.5.5 engine/runtime bundle and hostile-input tests exist.
+- **Piper:** staged piper-tts 1.8.0 and exact RU/EN voice revisions remain optional/disabled; upstream OHF-Voice v1.9.0 renamed the package to `piper_tts` while retaining deprecated compatibility imports. Do not upgrade until API/voice quality/notices and offline dependency closure are tested. No approved Thai voice.
+- **Other downloaded models:** Qwen3-ASR, VAD, reranker, vision projector and Qwen3-TTS assets are weights/data candidates, not proof of integrated workers. OpenShell/Bonsai are not an accepted sandbox.
+
+**Acceptance consequence:** the 13-component mini manifest remains `CANDIDATE_NOT_SHIPPABLE`. The 13.75 GB support-assets pack is a transfer/staging bundle, not a self-contained Offline Core. No claim of offline first-run, full dependency closure, model activation, OCR, ASR/TTS or sandbox readiness is permitted until target-platform installation and network-denied acceptance pass.
+
