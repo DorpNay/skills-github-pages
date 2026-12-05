@@ -10792,9 +10792,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
                     writeStoredDirectTurn(chatId, {
                         turnId: activeId, baseUrl: apiBase, fingerprint: "", lastEventSeq: 0
                     });
-                } else {
+                } else if ([400, 401, 403, 404, 413, 415, 422, 429].includes(accepted.status)) {
+                    // These statuses are emitted before a Direct Chat turn is committed.
                     clearStoredDirectTurn(chatId);
                 }
+                // A 5xx/timeout-like/conflict response can arrive after the server has
+                // durably accepted the idempotent turn. Keep its exact ID + fingerprint:
+                // reload/retry must reconcile that turn, never create a second one.
                 return accepted;
             }
             const streamUrl = turnEndpoint + "/" + encodeURIComponent(turnId)
