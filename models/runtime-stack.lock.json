@@ -140,14 +140,21 @@
       "mode": "LSTM OEM 1",
       "install_state": "LANGUAGE_DATA_DOWNLOADED_BINARY_NOT_INSTALLED",
       "note": "5.5.4 release fixes 17 security advisories. Install from the target OS package source or build this exact source; verify tesseract --version before use.",
-      "binary_downloaded": false
+      "binary_downloaded": false,
+      "language_data_sha256s": {
+        "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+        "rus.traineddata": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
+        "tha.traineddata": "294227cc2d1292b0acb28d61d4115c88252b96d466ca90b417cf4cf0c67bf07c"
+      }
     },
     "silero_vad": {
       "model": "silero_vad_16k_op15.onnx",
       "commit": "066409f3d9db45a30d21dfcbf9147826ffdd7052",
       "license": "MIT",
       "runtime": "ONNX Runtime CPU; pin exact onnxruntime wheel after target architecture confirmation",
-      "install_state": "MODEL_DOWNLOADED_RUNTIME_NOT_INSTALLED"
+      "install_state": "MODEL_DOWNLOADED_RUNTIME_NOT_INSTALLED",
+      "size_bytes": 1289603,
+      "sha256": "7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49"
     },
     "glm_ocr": {
       "model_tag": "glm-ocr:q8_0",

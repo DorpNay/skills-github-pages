@@ -120,3 +120,27 @@ def test_openshell_source_commit_is_bound_to_runtime_lock():
 def test_support_pack_rebuilds_when_embedded_owner_guide_changes():
     workflow = (ROOT / ".github/workflows/offline-core-pack.yml").read_text(encoding="utf-8")
     assert '      - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"' in workflow
+
+
+def test_vad_sha256_is_bound_to_artifact_manifest():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(artifacts)
+    package = next(item for item in changed["packages"] if item["id"] == "silero_vad_16k_op15")
+    package["files"][0]["sha256"] = "0" * 64
+    assert any("silero_vad_16k_op15: file SHA-256 differs" in item for item in validate_manifest(manifest, runtime_lock, changed))
+
+
+def test_tesseract_language_data_file_sha256s_are_bound_to_artifact_manifest():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(artifacts)
+    package = next(item for item in changed["packages"] if item["id"] == "tesseract_fast_ru_en_th")
+    package["files"][0]["sha256"] = "0" * 64
+    assert any("per-file SHA-256 values differ" in item for item in validate_manifest(manifest, runtime_lock, changed))
+
+
+def test_tesseract_language_data_requires_all_file_hashes():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "tesseract_fast_ru_en_th")
+    candidate["file_sha256s"].pop("tha.traineddata")
+    assert any("per-file SHA-256 values differ" in item for item in validate_manifest(changed, runtime_lock, artifacts))

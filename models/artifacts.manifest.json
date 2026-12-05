@@ -194,7 +194,8 @@
           "path": "silero_vad_16k_op15.onnx",
           "url": "https://raw.githubusercontent.com/snakers4/silero-vad/066409f3d9db45a30d21dfcbf9147826ffdd7052/src/silero_vad/data/silero_vad_16k_op15.onnx",
           "size_bytes": 1289603,
-          "git_blob_sha1": "625ad8909b1abdba2292f3a9a10db6864fd5d561"
+          "git_blob_sha1": "625ad8909b1abdba2292f3a9a10db6864fd5d561",
+          "sha256": "7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49"
         }
       ],
       "notes": "16 kHz ONNX VAD; used only in voice session path. Git blob SHA-1 and size are verified against upstream API; downloader also records SHA-256 locally."
@@ -263,19 +264,22 @@
           "path": "eng.traineddata",
           "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",
           "size_bytes": 4113088,
-          "git_blob_sha1": "bbef4675053b5b468cdb477053e28b1c698ba08e"
+          "git_blob_sha1": "bbef4675053b5b468cdb477053e28b1c698ba08e",
+          "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
         },
         {
           "path": "rus.traineddata",
           "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/rus.traineddata",
           "size_bytes": 3861738,
-          "git_blob_sha1": "b146cb2263acbc6383f8e92ea0ce759537687bb8"
+          "git_blob_sha1": "b146cb2263acbc6383f8e92ea0ce759537687bb8",
+          "sha256": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225"
         },
         {
           "path": "tha.traineddata",
           "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/tha.traineddata",
           "size_bytes": 1072600,
-          "git_blob_sha1": "ea28de3985668cac00d261c5b91f023ea66e19cd"
+          "git_blob_sha1": "ea28de3985668cac00d261c5b91f023ea66e19cd",
+          "sha256": "294227cc2d1292b0acb28d61d4115c88252b96d466ca90b417cf4cf0c67bf07c"
         }
       ],
       "notes": "Fast integer LSTM models; Tesseract 4/5, use --oem 1. CPU-first OCR fallback. Benchmark against tessdata_best only if accuracy is insufficient."

@@ -86,6 +86,12 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         git_blob = component.get("git_blob_sha1")
         if git_blob and not re.fullmatch(r"[0-9a-f]{40}", git_blob):
             errors.append(f"{component_id}: git_blob_sha1 must be a 40-character lowercase SHA-1")
+        file_sha256s = component.get("file_sha256s", {})
+        if file_sha256s and (
+            not isinstance(file_sha256s, dict)
+            or any(not re.fullmatch(r"[0-9a-f]{64}", value) for value in file_sha256s.values())
+        ):
+            errors.append(f"{component_id}: file_sha256s values must be 64-character lowercase SHA-256")
         for git_blob in component.get("git_blob_sha1s", []):
             if not re.fullmatch(r"[0-9a-f]{40}", git_blob):
                 errors.append(f"{component_id}: git_blob_sha1s entries must be 40-character lowercase SHA-1 values")
@@ -95,6 +101,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         if state == "DOWNLOADED_VERIFIED_NOT_INSTALLED" and not (
             component.get("sha256") or component.get("archive_sha256")
             or component.get("provenance", {}).get("archive_sha256")
+            or component.get("file_sha256s")
         ):
             errors.append(f"{component_id}: downloaded component requires a committed SHA-256")
         if state == "BLOCKED_SHA256_MISSING" and not component.get("blocking_reason"):
@@ -162,10 +169,15 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             blobs = sorted(item.get("git_blob_sha1") for item in files)
             if blobs != sorted(component.get("git_blob_sha1s", [])):
                 errors.append("tesseract_fast_ru_en_th: Git blob SHA-1 values differ from artifacts.manifest.json")
+            expected_hashes = {item.get("path"): item.get("sha256") for item in files}
+            if component.get("file_sha256s") != expected_hashes:
+                errors.append("tesseract_fast_ru_en_th: per-file SHA-256 values differ from artifacts.manifest.json")
         elif component_id == "silero_vad_16k_op15":
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes") or component.get("git_blob_sha1") != source_file.get("git_blob_sha1"):
                 errors.append("silero_vad_16k_op15: size/Git blob SHA-1 differs from artifacts.manifest.json")
+            if component.get("sha256") != source_file.get("sha256"):
+                errors.append("silero_vad_16k_op15: file SHA-256 differs from artifacts.manifest.json")
         else:
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes"):
