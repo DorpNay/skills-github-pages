@@ -85,6 +85,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
       - name: Assemble and seal runtime/speech package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -139,7 +142,7 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/alandi-offline-core-bootstrap"
           mkdir -p "$OUT/models" "$OUT/infra/license" "$OUT/docs" "$OUT/scripts"
-          cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md "$OUT/models/"
+          cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md models/requirements-vad-runtime.txt "$OUT/models/"
           cp infra/license/provenance_manifest.yaml "$OUT/infra/license/"
           cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
           cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/seal_offline_core_artifact.sh "$OUT/scripts/"
