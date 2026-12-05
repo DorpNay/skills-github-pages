@@ -8443,6 +8443,22 @@ test('Direct Chat IndexedDB fallback prevents duplicate active turns when Web Lo
   await expect(page.locator('#chatBox')).toContainText('The IndexedDB fallback owns this turn.');
   await expect(page.locator('#sendBtn')).toBeEnabled();
   expect(calls).toBe(1);
+  const remainingLeases = await page.evaluate(async () => {
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-direct-chat-locks-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const records = await new Promise((resolve, reject) => {
+      const transaction = database.transaction('leases', 'readonly');
+      const request = transaction.objectStore('leases').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return records;
+  });
+  expect(remainingLeases).toEqual([]);
 });
 
 test('Direct Chat fails closed when neither Web Locks nor IndexedDB is available', async ({ page, context }) => {
