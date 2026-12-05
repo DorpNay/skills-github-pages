@@ -75,6 +75,7 @@ test("an unterminated final SSE frame is delivered without claiming stream compl
   });
   const client = createGatewayClient({
     apiKey: "local-test-key",
+    baseUrl: "https://gateway.example.test/v1",
     fetchImpl: async () => new Response(body, {
       status: 200, headers: { "Content-Type": "text/event-stream" }
     })
