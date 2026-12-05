@@ -193,6 +193,7 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
         assert replay.status_code == 200
         replay_body = replay.json()
         assert replay_body["schema_version"] == "1.0"
+        assert all("metadata_json" not in item for item in replay_body["events"])
         assert replay_body["turn_id"] == turn_id
         event_seqs = [item["event_seq"] for item in replay_body["events"]]
         assert event_seqs == sorted(set(event_seqs))

@@ -3141,6 +3141,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             events = store.list_events(run_id=turn_id, after_event_seq=after_event_seq, limit=limit)
         except AgentRunError:
             raise HTTPException(400, "Direct Chat event cursor is invalid") from None
+        # The SQLite row also carries its serialized metadata column; never expose that
+        # duplicate internal storage representation on the public event contract.
+        events = [
+            {key: value for key, value in item.items() if key != "metadata_json"}
+            for item in events
+        ]
         try:
             page = DirectChatEventPageV1.model_validate({
                 "schema_version": "1.0",
