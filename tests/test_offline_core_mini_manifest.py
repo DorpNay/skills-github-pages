@@ -171,6 +171,14 @@ def test_onnxruntime_cpu_wheel_is_bound_to_artifact_manifest_and_runtime_lock():
     assert any("onnxruntime CPU wheel version/size/SHA-256 differs" in item for item in validate_manifest(manifest, changed_lock, artifacts))
 
 
+def test_onnxruntime_ci_artifact_evidence_is_bound_to_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    component = next(item for item in changed["components"] if item["id"] == "onnxruntime_cpu_linux_x86_64_cp312")
+    component["ci_evidence"]["artifact_sha256"] = "0" * 64
+    assert any("onnxruntime CPU CI evidence artifact_sha256 differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
 def test_voice_input_requires_the_vad_model_and_its_cpu_runtime():
     manifest, runtime_lock, artifacts = load_inputs()
     changed = copy.deepcopy(manifest)
