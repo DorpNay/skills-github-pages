@@ -8389,7 +8389,7 @@ test('Direct Chat edits a user turn in a new branch and regenerates without chan
         'data: [DONE]',
         '',
         ''
-      ].join('\\n')
+      ].join('\n')
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -8408,7 +8408,7 @@ test('Direct Chat edits a user turn in a new branch and regenerates without chan
   expect(payloads[1].messages.some(message => message.role === 'user' && message.content === 'Revised user request')).toBe(true);
   expect(payloads[1].messages.some(message => message.role === 'user' && message.content === 'Original user request')).toBe(false);
 
-  const chats = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats') || '[]'));
+  const chats = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats_v87') || '[]'));
   expect(chats).toHaveLength(2);
   expect(chats.some(chat => chat.messages.some(message => message.role === 'user' && message.content === 'Original user request')
     && chat.messages.some(message => message.role === 'assistant' && message.content === 'Original answer stays in the source chat.'))).toBe(true);
