@@ -3150,8 +3150,12 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "last_event_seq": run.get("last_event_seq", 0),
                 "next_after_event_seq": events[-1]["event_seq"] if events else after_event_seq,
             })
-        except ValidationError:
-            logger.error("Direct Chat event page violates its versioned contract")
+        except ValidationError as exc:
+            error_summary = [
+                {"type": item["type"], "loc": item["loc"]}
+                for item in exc.errors(include_input=False)
+            ]
+            logger.error("Direct Chat event page violates its versioned contract: %s", error_summary)
             raise HTTPException(503, "Direct Chat events are unavailable") from None
         return JSONResponse(
             page.model_dump(mode="json", exclude_unset=True),

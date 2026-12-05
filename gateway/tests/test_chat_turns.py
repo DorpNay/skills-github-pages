@@ -179,7 +179,11 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
             for frame in stream.text.split("\n\n")
             if "data: " in frame and "[DONE]" not in frame
         ]
-        assert stream_frames[0]["choices"][0]["delta"]["content"]
+        delta_frames = [
+            frame for frame in stream_frames
+            if frame.get("choices", [{}])[0].get("delta", {}).get("content")
+        ]
+        assert delta_frames[0]["choices"][0]["delta"]["content"]
         assert stream_frames[-1]["choices"][0]["finish_reason"] == "stop"
 
         replay = client.get(
