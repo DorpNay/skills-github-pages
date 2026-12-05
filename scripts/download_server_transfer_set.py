@@ -148,7 +148,7 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
     destination = destination.expanduser().resolve()
     if destination == REPO_ROOT or REPO_ROOT in destination.parents:
         raise TransferSetError("Transfer-set output must be outside the repository working tree")
-    if destination.exists():
+    if destination.exists() or destination.is_symlink():
         raise TransferSetError(f"Destination already exists; refusing to overwrite: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=f".{destination.name}.staging-", dir=destination.parent))
@@ -237,7 +237,7 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             encoding="utf-8",
         )
         top_lines = []
-        for path in sorted(item for item in temporary.rglob("*") if item.is_file() and item.name != "SHA256SUMS"):
+        for path in sorted(item for item in temporary.rglob("*") if item.is_file()):
             relative = path.relative_to(temporary).as_posix()
             top_lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
         (temporary / "SHA256SUMS").write_text("\n".join(top_lines) + "\n", encoding="utf-8")
