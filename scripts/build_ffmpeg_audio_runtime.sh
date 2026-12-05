@@ -77,15 +77,15 @@ export PKG_CONFIG_PATH="$OPUS_PREFIX/lib/pkgconfig"
     --prefix="$PREFIX" --bindir="$PREFIX/bin" --libdir="$PREFIX/lib" --shlibdir="$PREFIX/lib" \
     --enable-shared --disable-static --disable-everything --enable-small \
     --enable-ffmpeg --enable-ffprobe \
-    --enable-avcodec --enable-avformat --enable-avutil --enable-swresample \
+    --enable-avcodec --enable-avformat --enable-avutil --enable-avfilter --enable-swresample \
     --enable-decoder=opus,vorbis,mp3,aac,pcm_s16le,pcm_s24le,pcm_f32le,flac \
     --enable-encoder=libopus,pcm_s16le \
     --enable-demuxer=matroska,ogg,wav,mp3,mov,flac \
     --enable-muxer=webm,wav \
     --enable-parser=opus,vorbis,mpegaudio,aac,flac \
-    --enable-protocol=file \
+    --enable-protocol=file --enable-filter=aresample \
     --enable-libopus --pkg-config-flags=--static \
-    --disable-network --disable-devices --disable-avdevice --disable-avfilter \
+    --disable-network --disable-devices --disable-avdevice \
     --disable-swscale --disable-postproc --disable-ffplay --disable-doc --disable-debug \
     --disable-autodetect --disable-asm --disable-inline-asm --disable-x86asm \
     --extra-cflags="-I$OPUS_PREFIX/include" --extra-ldflags="-L$OPUS_PREFIX/lib" \
@@ -235,7 +235,7 @@ manifest={
 "source":{"repository":"https://github.com/FFmpeg/FFmpeg","tag":tag,"tag_object":to,"commit":fc,"tag_signature_verified_by_github":True,"archive":f"source/{src.name}","archive_size_bytes":src.stat().st_size,"archive_sha256":sha(src),"changes_diff":"source/changes.diff","changes_diff_sha256":sha(out/"source/changes.diff")},
 "libopus":{"repository":"https://opus-codec.org","version":ov,"license":"BSD-3-Clause","archive":f"source/{opus.name}","archive_size_bytes":opus.stat().st_size,"archive_sha256":sha(opus),"official_release_sha256":oh,"linked_static":True},
 "target":{"os":"Ubuntu 24.04","machine":platform.machine(),"cpu_only":True,"generic_x86_64_baseline":True},
-"build":{"configure_log":"configure.log","build_log":"build.log","buildconf":"ffmpeg-buildconf.txt","flags":["--enable-shared","--disable-static","--disable-everything","--enable-ffmpeg","--enable-ffprobe","--enable-avcodec","--enable-avformat","--enable-avutil","--enable-swresample","--enable-decoder=opus,vorbis,mp3,aac,pcm_s16le,pcm_s24le,pcm_f32le,flac","--enable-encoder=libopus,pcm_s16le","--enable-demuxer=matroska,ogg,wav,mp3,mov,flac","--enable-muxer=webm,wav","--enable-parser=opus,vorbis,mpegaudio,aac,flac","--enable-protocol=file","--enable-libopus","--pkg-config-flags=--static","--disable-network","--disable-devices","--disable-avdevice","--disable-avfilter","--disable-swscale","--disable-postproc","--disable-ffplay","--disable-doc","--disable-debug","--disable-autodetect","--disable-asm","--disable-inline-asm","--disable-x86asm"],"gpl_enabled":False,"nonfree_enabled":False,"network_enabled":False,"protocols":["file"],"opus_version":ov,"opus_linkage":"static"},
+"build":{"configure_log":"configure.log","build_log":"build.log","buildconf":"ffmpeg-buildconf.txt","flags":["--enable-shared","--disable-static","--disable-everything","--enable-ffmpeg","--enable-ffprobe","--enable-avcodec","--enable-avformat","--enable-avutil","--enable-avfilter","--enable-swresample","--enable-decoder=opus,vorbis,mp3,aac,pcm_s16le,pcm_s24le,pcm_f32le,flac","--enable-encoder=libopus,pcm_s16le","--enable-demuxer=matroska,ogg,wav,mp3,mov,flac","--enable-muxer=webm,wav","--enable-parser=opus,vorbis,mpegaudio,aac,flac","--enable-protocol=file","--enable-filter=aresample","--enable-libopus","--pkg-config-flags=--static","--disable-network","--disable-devices","--disable-avdevice","--disable-swscale","--disable-postproc","--disable-ffplay","--disable-doc","--disable-debug","--disable-autodetect","--disable-asm","--disable-inline-asm","--disable-x86asm"],"gpl_enabled":False,"nonfree_enabled":False,"network_enabled":False,"protocols":["file"],"opus_version":ov,"opus_linkage":"static"},
 "binaries":files,"bundled_shared_libraries":deps["bundled_shared_libraries"],"glibc_provided_by_target_os":deps["glibc_provided_by_target_os"],
 "smoke":{"input":"smoke/input.wav","encoded":"smoke/input.webm","normalized":"smoke/output-16k-mono.wav","normalized_codec":"pcm_s16le","sample_rate":16000,"channels":1,"ffprobe":"smoke/normalized-stream.json","jfk_webm":"smoke/jfk.webm","jfk_normalized_wav":"smoke/jfk-16k-mono.wav","jfk_whisper_markers":["ask not","country can do"],"malformed_input_rejected_without_timeout_or_crash":True,"whisper_cli":"../whisper-cpp-runtime/bin/whisper-cli","whisper_model":"../payload/ggml-large-v3-turbo-q5_0.bin","whisper_transcription_sha256":sha(out/"smoke/whisper-transcription.txt")},
 "install_state":"BUILT_CI_STAGED_NOT_INSTALLED"}
