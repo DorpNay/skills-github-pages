@@ -1,6 +1,6 @@
 # Connected assistant-side tools and external-source register
 
-**Review date:** 2026-11-30 (earlier source reviews remain historically dated in their entries). This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
+**Review date:** 2026-12-05 (earlier source reviews remain historically dated in their entries). This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
 
 ## Каталог внешних источников: целевой охват ~500
 
@@ -3104,4 +3104,16 @@ The exact pinned upstream raw files were fetched from their immutable Git commit
 | Tesseract `tha.traineddata` | 1,072,600 | `ea28de3985668cac00d261c5b91f023ea66e19cd` | `294227cc2d1292b0acb28d61d4115c88252b96d466ca90b417cf4cf0c67bf07c` |
 
 These hashes now live in `models/artifacts.manifest.json`, `models/offline-core-mini.manifest.json` and `models/runtime-stack.lock.json`; the mini-manifest validator cross-checks each file hash against the artifact manifest. The ONNX Runtime CPU wheel is pinned with its PyPI digest; support-pack run #47523461297 passed the offline dependency install and Silero graph CPU session smoke with a sealed five-wheel closure. This closes the CI packaging/pin gap, not target-host runtime acceptance or the final exact-SHA transfer set. Tesseract 5.5.5 is pinned to a signed upstream tag, but its engine binary and Leptonica/shared libraries remain absent.
+## P2 — Direct Chat cross-tab coordination fallback (2026-12-05)
 
+**Acceptance:** P2 continuity / duplicate-send prevention and recovery when the Web Locks API is unavailable.
+
+- **MDN Web Locks API** — https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API ; official Web API documentation. Confirms origin-scoped exclusive locks, async lock lifetime and conditional acquisition. **PRIMARY-VERIFIED; ADAPT:** keep native Web Locks as the preferred path.
+- **MDN IndexedDB transaction mode** — https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/mode ; official documentation. readwrite transactions serialize overlapping writes to the same object-store scope; transactions provide the atomic compare/update primitive needed for a fallback mutex. **PRIMARY-VERIFIED; ADAPT.**
+- **MDN Using IndexedDB** — https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB ; official documentation. Use a narrow object-store scope and complete all request scheduling inside the transaction lifecycle. **PRIMARY-VERIFIED; ADAPT.**
+- **robertknight/idb-mutex** — https://github.com/robertknight/idb-mutex ; upstream states that IndexedDB transactional guarantees support cross-tab mutual exclusion and that native Web Locks supersede this library for modern browsers. Repository is archived; its license was not established in this review. **INSPIRE only; no code or dependency copied.**
+- **OpenViking memory commit lock** — https://github.com/volcengine/OpenViking/blob/2e36ab1847322066cc0f315a5771b1c4fe6e5400/frontend/packages/react/src/modules/console/chat/memory-commit-lock.ts ; exact source commit 2e36ab1847322066cc0f315a5771b1c4fe6e5400; upstream repository declares AGPL-3.0. Its implementation demonstrates an IndexedDB lease with expiry/renewal and an atomic owner/expiry claim immediately before a write. **INSPIRE only; AGPL source is not copied or linked as a runtime dependency.**
+
+**aLandi disposition:** native Web Locks remain first choice. A small in-repo IndexedDB lease fallback is used only when Web Locks are absent; it serializes lease acquisition/update in one readwrite transaction, uses a cryptographically random owner token, renews the lease while work is active, releases only its own lease, waits for the same lock during replay recovery, and fails closed if IndexedDB/secure randomness is unavailable. It does not use localStorage as a mutex. No external data is transmitted by this mechanism.
+
+**Integration:** commit 0d9e1efc31cb553aea23a3f1091964d912d151e7; regression coverage commit 16b88478f2f8b7b239f08f0609cf0db9035328f4. New browser regressions cover duplicate send prevention without Web Locks and fail-closed behavior when IndexedDB is also unavailable. Exact-SHA browser execution remains pending; do not mark VERIFIED until the Quality Sentinels Chromium job passes.
