@@ -34,19 +34,19 @@
 
 ## Проверка готовности mini-edition — 2026-12-05
 
-Текущий `models/offline-core-mini.manifest.json` имеет статус **CANDIDATE_NOT_SHIPPABLE**: 13 компонентов, 5,145,162,768 B известного candidate payload. Это не размер готового архива и не подтверждение установки.
+Текущий `models/offline-core-mini.manifest.json` имеет статус **CANDIDATE_NOT_SHIPPABLE**: 14 компонентов, 5,172,942,979 B известных pinned payload. В эту сумму входит только сам ONNX Runtime wheel; дополнительные transitive wheels будут измерены и зафиксированы в support-pack `wheelhouse-manifest.json`. Это не размер готового mini-архива и не подтверждение установки.
 
 **Не хватает обязательных runtime/build частей:**
 - собранного `whisper-cli` и его runtime dependencies (Whisper.cpp пока только source-pinned);
 - FFmpeg/ffprobe и C++/CMake toolchain;
-- Tesseract 5.5.4 runtime binary и shared libraries;
+- Tesseract 5.5.5 runtime binary и Leptonica/shared libraries;
 - измеренного overhead единого архива и установщика.
 
-**Manifest integrity ещё не закрыта:** SHA-256 отсутствует у Qwen3.5-2B helper, Qwen3 Embedding Q8_0, Silero VAD, Tesseract RU/EN/TH language data и Python runtime cache. Support-assets ZIP содержит собственный `SHA256SUMS`, проверяемый downloader-ом, но это не заменяет точные per-component SHA-256 в mini-edition manifest. Пока поля не заполнены из фактически скачанных и проверенных файлов, эти компоненты нельзя считать VERIFIED для автономной установки. Ollama runtime, Whisper model и Piper runtime/voices имеют отдельные digest в manifest.
+**Manifest integrity:** SHA-256/provenance уже записаны для acquired Qwen3.5-2B helper, Qwen3 Embedding Q8_0, Silero VAD, Tesseract RU/EN/TH language data, Python cache и остальных staged assets; regression checker связывает их с runtime lock и artifact manifest. Для VAD дополнительно закреплён ONNX Runtime 1.32.0 CPython 3.12 CPU wheel. Полный dependency wheelhouse и реальный CPU ONNX graph smoke ещё должен пройти support-pack build; это не означает host install/activation.
 
 OpenShell остаётся optional host-gated candidate; Bonsai — экспериментальный candidate. Их staging не означает, что sandbox/код-исполнение готово или разрешено. Piper engine — GPL-3.0-or-later; voice/model notices и attribution цепочки обязательны.
 
-**Вывод:** вспомогательные assets полезны для будущего переноса, но Offline Core пока не содержит полной замкнутой цепочки установки. Не загружай этот staging-набор на сервер как готовый offline runtime и не обещай автономный запуск до закрытия перечисленных пунктов и network-denied acceptance.
+**Вывод:** вспомогательные assets полезны для переноса, но Offline Core остаётся `CANDIDATE_NOT_SHIPPABLE`: whisper-cli/FFmpeg, Tesseract 5.5.5 engine/Leptonica, target-host fit, license/notice closure, один mini-архив, install/rollback и network-denied acceptance ещё не закрыты. Не загружай staging-набор как готовый автономный runtime.
 
 ## Скачать существующий вспомогательный набор assets
 
@@ -108,21 +108,22 @@ Qwen3-TTS 0.6B Base включён в runtime/speech артефакт тольк
 
 ## Candidate inventory checkpoint — 2026-12-04
 
-`models/offline-core-mini.manifest.json` records a 13-component candidate inventory for the provisional Ubuntu 24.04 x86_64 CPU-first profile. The known source payload is 5,145,162,768 bytes (about 5.15 GB), excluding the unbuilt whisper-cli binary, FFmpeg/ffprobe, the Tesseract runtime and archive/installer overhead. The reference profile carries 8 GB RAM and 30 GB recommended free disk, but no target-host resource measurement has been performed.
+`models/offline-core-mini.manifest.json` records a 14-component candidate inventory for the provisional Ubuntu 24.04 x86_64 CPU-first profile. The known pinned payload is 5,172,942,979 bytes (about 5.17 GB), excluding ONNX Runtime transitive wheelhouse overhead, the unbuilt whisper-cli binary, FFmpeg/ffprobe, the Tesseract 5.5.5 runtime and archive/installer overhead. The reference profile carries 8 GB RAM and 30 GB recommended free disk, but no target-host resource measurement has been performed.
 
-The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not an accepted product model. The inventory also tracks the 0.6B embedding model, Whisper large-v3-turbo Q5_0, Piper 1.8.0 plus RU/EN voices, Silero VAD, Tesseract fast RU/EN/TH data, the Python 3.12 runtime cache and optional OpenShell. Missing SHA-256 values and unbuilt/unacquired runtime binaries are explicitly blocked.
+The compact chat candidate is Qwen3.5-2B Q4_K_M; this is a candidate only, not an accepted product model. The inventory also tracks the 0.6B embedding model, Whisper large-v3-turbo Q5_0, Piper 1.8.0 plus RU/EN voices, Silero VAD with a pinned ONNX Runtime 1.32.0 CPU wheel, Tesseract fast RU/EN/TH data and a signed Tesseract 5.5.5 source pin, the Python 3.12 runtime cache and optional OpenShell. Unbuilt/unacquired runtime binaries and target-host gates remain explicitly blocked.
 
-**This is not an Offline Core release or installer.** No model was downloaded or installed in this checkpoint. The mini-edition still needs target-host evaluation, license/notice closure, a single archive, network-denied first-run, reversible install/removal and rollback tests.
+**This is not an Offline Core release or installer.** Model/runtime assets are staged but not installed or activated on an owner host. The mini-edition still needs target-host evaluation, license/notice closure, a single archive, network-denied first-run, reversible install/removal and rollback tests.
 
 ## Runtime freshness and closure review — 2026-12-05
 
 - **Ollama:** staged archive is v0.40.16 and remains `ARCHIVE_DOWNLOADED_NOT_INSTALLED`; upstream v0.40.21 was published 2026-12-04. Keep the pinned archive until the actual VPS OS/GPU/driver and selected Qwen3.5 model pass smoke; do not treat the archive as installed.
 - **Whisper:** large-v3-turbo Q5_0 model is staged; whisper.cpp source pin is v1.9.5 while upstream v1.9.6 exists. `whisper-cli` is still not built/installed; FFmpeg/ffprobe and runtime dependency closure remain missing. Upgrade only after deterministic build and WER/RTF measurement.
-- **Tesseract:** only ENG/RUS/THA traineddata is staged; the engine binary and Leptonica/shared libraries are absent. The lock records v5.5.4, while upstream v5.5.5 (2026-11-26) fixes nine security advisories plus crafted-input crashes/loops/timeouts. Treat OCR as BLOCKED until a pinned v5.5.5 engine/runtime bundle and hostile-input tests exist.
+- **Tesseract:** only ENG/RUS/THA traineddata is staged; the engine binary and Leptonica/shared libraries are absent. The lock now pins signed upstream v5.5.5 (commit `4292f6890aa86ef64eba32090358f40f69dd6d28`); its release fixes nine security advisories plus crafted-input crashes/loops/timeouts. Treat OCR as BLOCKED until the v5.5.5 engine/runtime bundle and hostile-input tests exist.
 - **Piper:** staged piper-tts 1.8.0 and exact RU/EN voice revisions remain optional/disabled; upstream OHF-Voice v1.9.0 renamed the package to `piper_tts` while retaining deprecated compatibility imports. Do not upgrade until API/voice quality/notices and offline dependency closure are tested. No approved Thai voice.
-- **Other downloaded models:** Qwen3-ASR, VAD, reranker, vision projector and Qwen3-TTS assets are weights/data candidates, not proof of integrated workers. OpenShell/Bonsai are not an accepted sandbox.
+- **VAD:** ONNX Runtime CPU 1.32.0 is pinned for CPython 3.12 / Ubuntu 24.04 x86_64. The support-pack builder now creates a dependency-complete wheelhouse, verifies an offline install, opens the exact Silero ONNX graph with `CPUExecutionProvider`, and emits a wheel/version/license/SHA manifest. This remains a pack-build check, not target-host activation or P6 voice acceptance.
+- **Other downloaded models:** Qwen3-ASR, reranker, vision projector and Qwen3-TTS assets are weights/data candidates, not proof of integrated workers. OpenShell/Bonsai are not an accepted sandbox.
 
-**Acceptance consequence:** the 13-component mini manifest remains `CANDIDATE_NOT_SHIPPABLE`. The 13.75 GB support-assets pack is a transfer/staging bundle, not a self-contained Offline Core. No claim of offline first-run, full dependency closure, model activation, OCR, ASR/TTS or sandbox readiness is permitted until target-platform installation and network-denied acceptance pass.
+**Acceptance consequence:** the 14-component mini manifest remains `CANDIDATE_NOT_SHIPPABLE`. The 13.75 GB support-assets pack is a transfer/staging bundle, not a self-contained Offline Core. The VAD wheelhouse closes one previously missing runtime dependency only; no claim of offline first-run, full product dependency closure, model activation, OCR, complete ASR/TTS or sandbox readiness is permitted until target-platform installation and network-denied acceptance pass.
 
 **Owner transfer artifact checkpoint — 2026-12-05:** the runbook now references verified full non-Ollama model-cache artifact #15933392213 from run #47521475596 (8,568,886,108 B; SHA-256 `e9db467be7f1bac5f6d5d2c5b7c7a729838622be37a055764d0fe5136c8e0b9e`; expires 2027-01-04). That archive includes the Qwen3.5-4B base comparator and all enabled non-Ollama assets; the deployable 13.75-GB support-assets bundle remains a separate helper subset and intentionally excludes the comparator. The bootstrap pack is rebuilt after this manifest/runbook checkpoint so the owner receives consistent instructions.
 
