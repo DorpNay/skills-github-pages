@@ -150,6 +150,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         "piper_ru_dmitri_medium",
         "piper_en_joe_medium",
         "silero_vad_16k_op15",
+        "onnxruntime_cpu_linux_x86_64_cp312",
         "tesseract_fast_ru_en_th",
     )
     for component_id in package_component_ids:
@@ -184,6 +185,23 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
             vad_lock = runtime_lock.get("runtimes", {}).get("silero_vad", {})
             if component.get("sha256") != vad_lock.get("sha256") or component.get("size_bytes") != vad_lock.get("size_bytes"):
                 errors.append("silero_vad_16k_op15: SHA-256/size differs from runtime-stack.lock.json")
+        elif component_id == "onnxruntime_cpu_linux_x86_64_cp312":
+            source_file = files[0] if len(files) == 1 else {}
+            if component.get("size_bytes") != source_file.get("size_bytes"):
+                errors.append("onnxruntime CPU wheel size differs from artifacts.manifest.json")
+            if component.get("sha256") != source_file.get("sha256"):
+                errors.append("onnxruntime CPU wheel SHA-256 differs from artifacts.manifest.json")
+            ort_lock = runtime_lock.get("runtimes", {}).get("onnxruntime_cpu", {})
+            if (
+                component.get("version") != ort_lock.get("version")
+                or component.get("size_bytes") != ort_lock.get("wheel_size_bytes")
+                or component.get("sha256") != ort_lock.get("wheel_sha256")
+                or component.get("source", {}).get("revision") != ort_lock.get("version")
+            ):
+                errors.append("onnxruntime CPU wheel version/size/SHA-256 differs from runtime-stack.lock.json")
+            voice = next((item for item in manifest.get("feature_matrix", []) if item.get("feature") == "voice_input"), {})
+            if component_id not in voice.get("components", []) or "silero_vad_16k_op15" not in voice.get("components", []):
+                errors.append("voice_input must include both the VAD model and its ONNX Runtime CPU dependency")
         else:
             source_file = files[0] if len(files) == 1 else {}
             if component.get("size_bytes") != source_file.get("size_bytes"):
