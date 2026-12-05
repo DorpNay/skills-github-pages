@@ -22,6 +22,8 @@ on:
       - "scripts/check_deploy_preflight.py"
       - "scripts/download_model_artifacts.py"
       - ".github/workflows/gateway-tests.yml"
+      - "openapi-ts.config.ts"
+      - "scripts/generate_gateway_typescript.sh"
   pull_request:
     paths:
       - "gateway/**"
@@ -39,6 +41,8 @@ on:
       - "scripts/check_deploy_preflight.py"
       - "scripts/download_model_artifacts.py"
       - ".github/workflows/gateway-tests.yml"
+      - "openapi-ts.config.ts"
+      - "scripts/generate_gateway_typescript.sh"
   workflow_dispatch:
 
 permissions:
@@ -103,3 +107,33 @@ jobs:
           for index in range(0, len(encoded), 40000):
               print(f"UV_LOCK_B64_{index // 40000:03d}={encoded[index:index + 40000]}")
           PY
+
+  gateway-typescript:
+    name: OpenAPI to TypeScript contract generation
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Resolve the locked Python contract dependencies
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.13.6
+          uv sync --locked --all-groups --no-install-project
+      - name: Export the canonical private OpenAPI document
+        run: uv run --locked python -m gateway.contracts.openapi_v1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the exact pinned generator and TypeScript compiler
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund @hey-api/openapi-ts@0.99.0 typescript@5.9.3
+      - name: Generate twice and compile the schema-derived types
+        run: bash scripts/generate_gateway_typescript.sh
+      - name: Upload generated private TypeScript contracts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gateway-typescript-contracts-${{ github.sha }}
+          path: gateway/contracts/generated/
+          if-no-files-found: error
+          retention-days: 7
