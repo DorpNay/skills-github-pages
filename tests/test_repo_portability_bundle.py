@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/create_repo_portability_bundle.sh"
+
+
+def git(cwd: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=False)
+    if result.returncode:
+        raise AssertionError(result.stderr or result.stdout)
+    return result.stdout.strip()
+
+
+def make_repo(root: Path) -> None:
+    root.mkdir(parents=True)
+    git(root, "init", "-b", "main")
+    git(root, "config", "user.name", "aLandi portability test")
+    git(root, "config", "user.email", "portability@example.invalid")
+    (root / "README.md").write_text("portable repository fixture\n", encoding="utf-8")
+    git(root, "add", "README.md")
+    git(root, "commit", "-m", "initial")
+    
+
+class RepositoryPortabilityBundleTests(unittest.TestCase):
+    def test_bundle_manifest_and_checksum_are_created_and_verifiable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repo"
+            make_repo(repo)
+            bundle = base / "alandi.bundle"
+            result = subprocess.run(
+                ["bash", str(SCRIPT), str(bundle)],
+                cwd=repo, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+            self.assertTrue(bundle.is_file())
+            self.assertTrue(Path(str(bundle) + ".sha256").is_file())
+            manifest_path = Path(str(bundle) + ".manifest.json")
+            self.assertTrue(manifest_path.is_file())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["head_commit"], git(repo, "rev-parse", "HEAD"))
+            self.assertEqual(manifest["main_commit"], git(repo, "rev-parse", "refs/heads/main"))
+            self.assertEqual(manifest["bundle_sha256"], hashlib.sha256(bundle.read_bytes()).hexdigest())
+            self.assertIn("refs/heads/main", manifest["refs"])
+            self.assertFalse(manifest["git_lfs_objects_included"])
+            self.assertFalse(manifest["submodule_objects_included"])
+            verified = subprocess.run(
+                ["git", "bundle", "verify", str(bundle)],
+                cwd=repo, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(verified.returncode, 0, verified.stderr or verified.stdout)
+
+    def test_dirty_worktree_is_rejected_without_creating_bundle(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repo"
+            make_repo(repo)
+            (repo / "untracked.txt").write_text("do not lose me", encoding="utf-8")
+            bundle = base / "dirty.bundle"
+            result = subprocess.run(
+                ["bash", str(SCRIPT), str(bundle)],
+                cwd=repo, text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("working tree is not clean", result.stderr)
+            self.assertFalse(bundle.exists())
+
+    def test_git_submodules_are_explicitly_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repo"
+            make_repo(repo)
+            (repo / ".gitmodules").write_text("[submodule \"external\"]\n path = vendor/external\n", encoding="utf-8")
+            git(repo, "add", ".gitmodules")
+            git(repo, "commit", "-m", "declare submodule")
+            bundle = base / "submodule.bundle"
+            result = subprocess.run(
+                ["bash", str(SCRIPT), str(bundle)],
+                cwd=repo, text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("repository uses Git submodules", result.stderr)
+            self.assertFalse(bundle.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
