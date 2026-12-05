@@ -73,7 +73,8 @@ permissions:
 
 concurrency:
   group: quality-sentinels-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Main push runs must finish their exact-SHA browser/live-site ladder; only superseded PR runs may be cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   integrity-sentinel:
