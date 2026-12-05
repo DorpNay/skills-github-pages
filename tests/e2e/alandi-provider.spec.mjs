@@ -305,6 +305,7 @@ for (const language of ['ru', 'en']) {
     const turnRequests = [];
     const streamRequests = [];
     const legacyCompletionRequests = [];
+    let persistedFingerprint = '';
     await page.route('https://alandi.example.test/**', async route => {
       const request = route.request();
       const url = new URL(request.url());
@@ -338,6 +339,11 @@ for (const language of ['ru', 'en']) {
       }
       if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
         streamRequests.push(request.url());
+        persistedFingerprint = await page.evaluate(() => {
+          const chatId = localStorage.getItem('ai_current_chat_v87');
+          const item = JSON.parse(localStorage.getItem('alandi:chat:direct-turn:' + chatId) || 'null');
+          return item?.fingerprint || '';
+        });
         const turnId = url.pathname.split('/')[4];
         const frames = [
           'id: 1\ndata: ' + JSON.stringify({
@@ -388,6 +394,9 @@ for (const language of ['ru', 'en']) {
     expect(turnRequests[0].headers['x-chat-id']).toBe(turnRequests[0].payload.chat_id);
     expect(turnRequests[0].headers['x-turn-id']).toBe(turnRequests[0].payload.turn_id);
     expect(turnRequests[0].headers['idempotency-key']).toBe('chat-turn:' + turnRequests[0].payload.turn_id);
+    expect(turnRequests[0].payload.turn_id).toMatch(/^[a-f0-9]{32}$/);
+    expect(persistedFingerprint).toMatch(/^[a-f0-9]{64}$/);
+    expect(persistedFingerprint).not.toContain('Use the durable server turn path.');
     expect(streamRequests).toHaveLength(1);
     expect(legacyCompletionRequests).toEqual([]);
   });

@@ -10509,8 +10509,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
     }
     function writeStoredDirectTurn(chatId, item) {
-        try { window.localStorage.setItem(directTurnStorageKey(chatId), JSON.stringify(item)); }
-        catch (_) { /* Storage can be unavailable in private/restricted browser modes. */ }
+        try {
+            window.localStorage.setItem(directTurnStorageKey(chatId), JSON.stringify(item));
+            return true;
+        } catch (_) {
+            return false;
+        }
     }
     function clearStoredDirectTurn(chatId) {
         try { window.localStorage.removeItem(directTurnStorageKey(chatId)); }
@@ -10590,20 +10594,21 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     }
     function makeDirectTurnId() {
         try {
+            if (typeof window.crypto?.getRandomValues !== "function") return "";
             const bytes = new Uint8Array(16);
             window.crypto.getRandomValues(bytes);
             return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
         } catch (_) {
-            return Date.now().toString(16) + Math.random().toString(16).slice(2);
+            return "";
         }
     }
-    function directTurnFingerprint(value) {
-        const textValue = String(value || "");
-        let hash = 2166136261;
-        for (let i = 0; i < textValue.length; i += 1) {
-            hash = Math.imul(hash ^ textValue.charCodeAt(i), 16777619);
+    async function directTurnFingerprint(value) {
+        if (typeof window.crypto?.subtle?.digest !== "function" || typeof TextEncoder !== "function") {
+            throw new Error("direct_turn_fingerprint_unavailable");
         }
-        return (hash >>> 0).toString(16);
+        const bytes = new TextEncoder().encode(String(value || ""));
+        const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
     }
     function directTurnStorageValue(namePattern) {
         const name = Object.keys(STORAGE || {}).find((key) => namePattern.test(key));
@@ -10670,7 +10675,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const chatId = String(currentChatId || "");
         if (!chatId) return alandiOriginalFetch(input, init);
 
-        const fingerprint = directTurnFingerprint(requestUrl + "\n" + bodyText);
+        let fingerprint;
+        try { fingerprint = await directTurnFingerprint(requestUrl + "\n" + bodyText); }
+        catch (_) {
+            return directTurnJsonError(
+                "Secure Direct Chat request binding is unavailable in this browser.",
+                503,
+                "direct_turn_fingerprint_unavailable"
+            );
+        }
         const previous = readStoredDirectTurn(chatId);
         let turnId;
         if (previous) {
@@ -10687,12 +10700,25 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             turnId = previous.turnId;
         } else {
             turnId = makeDirectTurnId();
-            writeStoredDirectTurn(chatId, {
+            if (!turnId) {
+                return directTurnJsonError(
+                    "Secure Direct Chat turn identifiers are unavailable in this browser.",
+                    503,
+                    "direct_turn_id_unavailable"
+                );
+            }
+            if (!writeStoredDirectTurn(chatId, {
                 turnId,
                 baseUrl: apiBase,
                 fingerprint,
                 lastEventSeq: 0
-            });
+            })) {
+                return directTurnJsonError(
+                    "Browser storage is unavailable; the turn was not sent because recovery could not be guaranteed.",
+                    503,
+                    "direct_turn_storage_unavailable"
+                );
+            }
         }
 
         const headers = new Headers(init.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined));
