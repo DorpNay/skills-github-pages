@@ -193,3 +193,104 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#contextSourceList')).toContainText('active-context-chat');
   });
 }
+
+
+for (const language of ['ru', 'en']) {
+  test('actual Direct Chat request persists omitted-history and current-turn budget markers (' + language + ')', async ({ page }) => {
+    let sentBody = null;
+    const history = Array.from({ length: 8 }, (_, index) => [
+      { role: 'user', content: 'OLDER_PRIVATE_SENTINEL_' + index + ' ' + 'u'.repeat(900) },
+      { role: 'assistant', content: 'OLDER_REPLY_' + index + ' ' + 'a'.repeat(500) }
+    ]).flat();
+
+    await page.addInitScript(({ locale, items }) => {
+      localStorage.clear();
+      localStorage.setItem('ai_ui_language_v1', locale);
+      localStorage.setItem('ai_chats_v87', JSON.stringify([
+        { id: 'integrated-budget-chat', title: 'Integrated budget', messages: items }
+      ]));
+      localStorage.setItem('ai_current_chat_v87', 'integrated-budget-chat');
+    }, { locale: language, items: history });
+
+    await page.route('https://api.example.test/v1/models', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'integrated-small-window-model', context_length: 4096 }] })
+    }));
+    await page.route('https://api.example.test/v1/chat/completions', async route => {
+      const body = route.request().postDataJSON();
+      if (body.messages.some(message =>
+        message.role === 'user' && String(message.content || '').includes('CURRENT_TURN_OVER_BUDGET')
+      )) sentBody = body;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          model: 'integrated-small-window-model',
+          choices: [{
+            message: { role: 'assistant', content: 'Integrated context manifest saved.' },
+            finish_reason: 'stop'
+          }]
+        })
+      });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
+      await page.locator('#legacyProviderSettings > summary').click();
+    }
+    await page.locator('#providerPreset').selectOption('custom');
+    await page.locator('#baseUrl').fill('https://api.example.test/v1');
+    await page.locator('#modelName').fill('integrated-small-window-model');
+    await page.locator('#apiKey').fill('integrated-context-test-key');
+    await page.locator('[data-action="save-settings"]').click();
+    await page.locator('[data-action="refresh-model-catalog"]').click();
+    await expect(page.locator('#modelCatalogStatus')).toContainText(
+      language === 'en' ? '1 text models' : '1 текстовых моделей'
+    );
+    await page.locator('[data-action="close-settings"]').click();
+
+    const currentPrompt = 'CURRENT_TURN_OVER_BUDGET ' + 'c'.repeat(20000);
+    await page.locator('#userInput').fill(currentPrompt);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Integrated context manifest saved.');
+    await expect.poll(() => sentBody).not.toBeNull();
+
+    const outbound = JSON.stringify(sentBody.messages);
+    expect(outbound).toContain('CURRENT_TURN_OVER_BUDGET');
+    expect(outbound).not.toContain('OLDER_PRIVATE_SENTINEL_0');
+
+    const saved = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === 'integrated-budget-chat')?.lastContextManifest || null;
+    });
+    expect(saved).not.toBeNull();
+    expect(saved.chatId).toBe('integrated-budget-chat');
+    expect(saved.model).toBe('integrated-small-window-model');
+    expect(saved.historyExcludedMessages).toBe(16);
+    expect(saved.historyExcludedTurns).toBe(8);
+    expect(saved.historyExcludedCharacters).toBeGreaterThan(0);
+    expect(saved.contextBudgetExceededChars).toBeGreaterThan(0);
+
+    const compaction = saved.sources.find(source => source.kind === 'history_compaction');
+    expect(compaction).toMatchObject({
+      id: 'chat:integrated-budget-chat:history-budget',
+      scope: 'chat:integrated-budget-chat',
+      truncated: true,
+      messageCount: 16
+    });
+    expect(JSON.stringify(saved)).not.toContain('OLDER_PRIVATE_SENTINEL_0');
+    expect(JSON.stringify(saved)).not.toContain('CURRENT_TURN_OVER_BUDGET');
+
+    await page.locator('#contextPickerButton').click();
+    const meter = page.locator('#contextUsageMeter');
+    await expect(meter).toContainText(
+      language === 'en' ? 'older messages omitted' : 'исключено старых сообщений'
+    );
+    await expect(meter).toContainText(
+      language === 'en' ? 'current turn exceeds estimated history budget by' : 'текущий запрос превышает оценочный бюджет истории на'
+    );
+    await expect(page.locator('#contextSourceList')).toContainText('history_compaction');
+  });
+}
