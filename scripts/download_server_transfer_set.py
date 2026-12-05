@@ -30,6 +30,14 @@ class TransferSetError(RuntimeError):
     pass
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def run_command(args: list[str]) -> str:
     result = subprocess.run(args, cwd=REPO_ROOT, text=True, capture_output=True, check=False)
     if result.returncode:
@@ -77,7 +85,7 @@ def verify_checksum_tree(root: Path) -> dict[str, Any]:
         if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
             raise TransferSetError(f"Invalid checksum row in {checksum_file}: {line}")
         relative = PurePosixPath(parts[1])
-        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts or relative.as_posix() != parts[1]:
             raise TransferSetError(f"Unsafe checksum path: {parts[1]}")
         if relative.as_posix() in expected:
             raise TransferSetError(f"Duplicate checksum path: {parts[1]}")
@@ -96,7 +104,7 @@ def verify_checksum_tree(root: Path) -> dict[str, Any]:
     total_bytes = 0
     for relative, expected_sha in expected.items():
         path = root.joinpath(*PurePosixPath(relative).parts)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest = sha256_file(path)
         if digest != expected_sha:
             raise TransferSetError(f"SHA-256 mismatch: {path}")
         total_bytes += path.stat().st_size
@@ -104,7 +112,7 @@ def verify_checksum_tree(root: Path) -> dict[str, Any]:
         "directory": root.name,
         "file_count": len(expected),
         "payload_bytes": total_bytes,
-        "sha256sums_sha256": hashlib.sha256(checksum_file.read_bytes()).hexdigest(),
+        "sha256sums_sha256": sha256_file(checksum_file),
     }
 
 
@@ -112,7 +120,7 @@ def write_transfer_checksums(root: Path) -> None:
     lines = []
     for path in sorted(item for item in root.rglob("*") if item.is_file() and item != root / "SHA256SUMS"):
         relative = path.relative_to(root).as_posix()
-        lines.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
+        lines.append(f"{sha256_file(path)}  {relative}")
     (root / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
