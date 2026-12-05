@@ -85,14 +85,15 @@ bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 Архив `02-helpers-and-server-runtime` уже содержит Python offline caches для CPython 3.12/3.13/3.14 под Ubuntu 24.04 x86_64. Для Gateway на целевом сервере выбери CPython 3.12 и используй cache из `02/python-runtime/`. Если нужен только Python cache без остальных 5+ GB helper assets, его можно отдельно скачать по разделу **Offline Python gateway dependency cache** в `models/runtime-install.md` из `python-runtime-cache.yml`; в обоих случаях сверяй `SHA256SUMS` и не смешивай кэши разных Python minor/OS/архитектур.
 
 **Что именно находится в support-assets (и где):**
-- `01-runtime-and-speech`: Ollama Linux AMD64 runtime; Whisper large-v3-turbo Q5_0; Qwen3-ASR 0.6B; Qwen3-Reranker 0.6B; Qwen3.5 vision projector; Silero VAD; Piper 1.8.0 + RU/EN voices и соответствующие notices/source; Tesseract RU/EN/TH; Qwen3-TTS 0.6B — только кандидат оценки клонирования голоса.
+- `01-runtime-and-speech`: Ollama Linux AMD64 runtime; Whisper large-v3-turbo Q5_0; Qwen3-ASR 0.6B; Qwen3-Reranker 0.6B; Qwen3.5 vision projector; Silero VAD + CPU ONNX Runtime 1.32.0 CPython 3.12 wheelhouse (с офлайн install smoke); Piper 1.8.0 + RU/EN voices и соответствующие notices/source; Tesseract RU/EN/TH data; Qwen3-TTS 0.6B — только кандидат оценки клонирования голоса.
 - `02-helpers-and-server-runtime`: Qwen3.5-2B Q4_K_M helper; Qwen3 Embedding 0.6B Q8_0; GLM-OCR Q8_0; Python offline caches CPython 3.12/3.13/3.14 для Ubuntu 24.04 x86_64; OpenShell v0.1.11 и Bonsai PTQ1_0 — только кандидаты.
 - **Не входят:** owner-supplied основной Qwen3.5-4B checkpoint и Qwen3.5-4B base comparator (~3.3 GB). Thai F5-TTS также не скачивается из-за неразрешённой non-commercial лицензии upstream base. Полный HF embedding checkpoint заменён выбранным Ollama Q8_0 вариантом.
 
 **Важно: staged asset ≠ готовый runtime.** Текущие статусы из `models/runtime-stack.lock.json`:
 - Ollama 0.40.16 Linux AMD64 archive скачан, но не установлен.
 - Whisper large-v3-turbo Q5_0 weights скачаны; whisper.cpp 1.9.5 source pinned, но `whisper-cli` ещё не собран и не установлен.
-- Tesseract 5.5.4 traineddata ENG/RUS/THA скачаны; engine binary и Leptonica/runtime libraries отсутствуют. OCR пока не является автономной offline-функцией.
+- Tesseract ENG/RUS/THA traineddata SHA-256 проверены; runtime lock и mini manifest pin signed Tesseract 5.5.5 commit `4292f6890aa86ef64eba32090358f40f69dd6d28` (tag signature valid), но engine binary и Leptonica/shared-library closure отсутствуют. OCR пока не является автономной offline-функцией.
+- ONNX Runtime 1.32.0 wheelhouse предназначен только для Silero VAD CPU; support-pack CI должен доказать офлайн установку и создание ONNX session, но не target-host activation;
 - Qwen3-ASR, VAD, reranker, vision projector и Qwen3-TTS assets не означают готовые интегрированные workers; Qwen3-TTS остаётся candidate, Piper 1.8.0 + RU/EN voices optional/disabled, Thai voice не утверждён.
 - OpenShell v0.1.11 и Bonsai PTQ1_0 — downloaded candidates, не принятый sandbox/runtime.
 
