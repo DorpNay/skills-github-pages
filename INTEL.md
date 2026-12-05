@@ -3091,3 +3091,16 @@ Selection is evidence-based and scoped: Hey API types-only generation is the pre
 
 These are source-freshness decisions, not claims of installed/verified runtime. Support-assets are staged artifacts: Ollama is not installed; Whisper model is present but its binary is not built; Tesseract data is present but its engine is absent; Piper is optional and not activated. The target VPS remains uninspected. Do not upgrade a pinned runtime solely because a newer tag exists; use the stated target-host and quality gates.
 
+### Committed SHA-256 closure for staged VAD and OCR data — 2026-12-05
+
+The exact pinned upstream raw files were fetched from their immutable Git commits, byte lengths and Git blob SHA-1 values matched `models/artifacts.manifest.json`, and SHA-256 was computed over the raw bytes:
+
+| File | Bytes | Git blob SHA-1 | SHA-256 |
+|---|---:|---|---|
+| Silero VAD `silero_vad_16k_op15.onnx` | 1,289,603 | `625ad8909b1abdba2292f3a9a10db6864fd5d561` | `7ed98ddbad84ccac4cd0aeb3099049280713df825c610a8ed34543318f1b2c49` |
+| Tesseract `eng.traineddata` | 4,113,088 | `bbef4675053b5b468cdb477053e28b1c698ba08e` | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+| Tesseract `rus.traineddata` | 3,861,738 | `b146cb2263acbc6383f8e92ea0ce759537687bb8` | `e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225` |
+| Tesseract `tha.traineddata` | 1,072,600 | `ea28de3985668cac00d261c5b91f023ea66e19cd` | `294227cc2d1292b0acb28d61d4115c88252b96d466ca90b417cf4cf0c67bf07c` |
+
+These hashes now live in `models/artifacts.manifest.json`, `models/offline-core-mini.manifest.json` and `models/runtime-stack.lock.json`; the mini-manifest validator cross-checks each file hash against the artifact manifest. This closes the hash-only blocker, **not** runtime closure: ONNX Runtime CPU is still unpinned/uninstalled, and Tesseract engine 5.5.5 + Leptonica/shared libraries remain absent.
+
