@@ -25,7 +25,7 @@
     "unmeasured_or_unacquired": [
       "whisper-cli binary and its runtime dependencies",
       "FFmpeg/ffprobe and C++/CMake toolchain",
-      "Tesseract 5.5.4 runtime binary and shared libraries",
+      "Tesseract 5.5.5 runtime binary and shared libraries",
       "single-archive compression and installer overhead",
       "ONNX Runtime transitive dependency wheelhouse size until the support-pack build seals it"
     ],
@@ -84,10 +84,10 @@
       "feature": "local_ocr",
       "status": "BLOCKED_RUNTIME_NOT_ACQUIRED",
       "components": [
-        "tesseract_5_5_4_runtime",
+        "tesseract_5_5_5_runtime",
         "tesseract_fast_ru_en_th"
       ],
-      "acceptance": "Tesseract binary absent; language-data SHA-256 values not recorded"
+      "acceptance": "Tesseract 5.5.5 source is pinned to its verified release tag; engine binary and Leptonica/shared-library closure plus hostile-input regression are still missing."
     },
     {
       "feature": "safe_local_coding",
@@ -482,9 +482,9 @@
       "blocking_reason": "The exact CPU wheel is pinned; the support-pack wheelhouse and offline install/ONNX graph smoke have not yet completed."
     },
     {
-      "id": "tesseract_5_5_4_runtime",
+      "id": "tesseract_5_5_5_runtime",
       "role": "local_ocr_runtime",
-      "version": "5.5.4",
+      "version": "5.5.5",
       "platform": "ubuntu-24.04-x86_64",
       "size_bytes": null,
       "sha256": null,
@@ -496,12 +496,13 @@
       ],
       "source": {
         "url": "https://github.com/tesseract-ocr/tesseract",
-        "revision": "7e548e6eff172f38f97664afe7f7ce40db36c8d6"
+        "revision": "4292f6890aa86ef64eba32090358f40f69dd6d28"
       },
       "provenance": {
-        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/tesseract"
+        "source_release": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5",
+        "tag_signature_verified": true
       },
-      "blocking_reason": "Runtime binary and shared-library closure are not included in the staged support assets or this candidate inventory.",
+      "blocking_reason": "Signed upstream 5.5.5 release is pinned; engine binary and Leptonica/shared-library closure are not packaged.",
       "dependencies": [
         "leptonica",
         "system shared libraries"
