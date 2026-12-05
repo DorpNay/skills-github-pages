@@ -128,8 +128,8 @@
       "activation": "Only after first-stage FTS5/vector retrieval and only if measured nDCG/MRR improves."
     },
     "tesseract": {
-      "version": "5.5.4",
-      "commit": "7e548e6eff172f38f97664afe7f7ce40db36c8d6",
+      "version": "5.5.5",
+      "commit": "4292f6890aa86ef64eba32090358f40f69dd6d28",
       "license": "Apache-2.0",
       "language_data_repo": "tesseract-ocr/tessdata_fast@87416418657359cb625c412a48b6e1d6d41c29bd",
       "languages": [
@@ -138,8 +138,8 @@
         "tha"
       ],
       "mode": "LSTM OEM 1",
-      "install_state": "LANGUAGE_DATA_DOWNLOADED_BINARY_NOT_INSTALLED",
-      "note": "5.5.4 release fixes 17 security advisories. Install from the target OS package source or build this exact source; verify tesseract --version before use.",
+      "install_state": "LANGUAGE_DATA_DOWNLOADED_ENGINE_AND_LEPTONICA_NOT_ACQUIRED",
+      "note": "Pin signed upstream release 5.5.5 (tag verification: valid); release fixes nine security advisories plus crafted-input crashes, endless loops and timeouts. The engine binary and Leptonica/shared-library closure are still absent; OCR remains disabled until packaged and hostile-input tested.",
       "binary_downloaded": false,
       "language_data_sha256s": {
         "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
