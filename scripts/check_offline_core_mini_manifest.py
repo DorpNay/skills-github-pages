@@ -260,7 +260,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     if whisper_runtime.get("version") != whisper_lock.get("version") or whisper_runtime.get("source", {}).get("revision") != whisper_lock.get("commit"):
         errors.append("whisper.cpp runtime version/commit differs from runtime-stack.lock.json")
     tesseract_lock = runtime_lock.get("runtimes", {}).get("tesseract", {})
-    tesseract_runtime = by_id.get("tesseract_5_5_4_runtime", {})
+    tesseract_runtime = by_id.get("tesseract_5_5_5_runtime", {})
     if tesseract_runtime.get("version") != tesseract_lock.get("version") or tesseract_runtime.get("source", {}).get("revision") != tesseract_lock.get("commit"):
         errors.append("Tesseract runtime version/commit differs from runtime-stack.lock.json")
     return errors
