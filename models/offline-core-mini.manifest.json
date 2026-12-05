@@ -19,18 +19,17 @@
     "resource_measurement": "No target host has been benchmarked; RAM peak, VRAM, latency and concurrent-model behavior remain unknown."
   },
   "size_budget": {
-    "known_candidate_payload_bytes": 5172942979,
-    "known_component_count": 14,
+    "known_candidate_payload_bytes": 5176135619,
+    "known_component_count": 15,
     "estimated_archive_bytes": null,
     "unmeasured_or_unacquired": [
-      "whisper-cli binary and its runtime dependencies",
-      "FFmpeg/ffprobe and C++/CMake toolchain",
-      "Tesseract 5.5.5 runtime binary and shared libraries",
+      "FFmpeg/ffprobe binary, shared-library closure and source archive until the integrated CI package succeeds",
+      "Tesseract 5.5.5 runtime binary, Leptonica/shared-library closure and license notices",
       "single-archive compression and installer overhead",
-      "ONNX Runtime transitive dependency wheelhouse size until the support-pack build seals it"
+      "ONNX Runtime transitive dependency wheelhouse size within the final mini archive"
     ],
     "disk_free_recommended_gb": 30,
-    "note": "Known pinned component payload bytes include the ONNX Runtime wheel only; its five-wheel dependency closure is staged and CI-verified in the support-assets artifact referenced by ci_evidence. Target-host install footprint and final mini archive overhead are not measured."
+    "note": "Whisper CLI binary size and SHA-256 are now counted and CI-staged. The 5.176 GB known payload still excludes runtime source archives, FFmpeg/Tesseract build outputs and dependency-closure overhead until a single mini archive is assembled. Target-host install footprint and archive overhead remain unmeasured."
   },
   "feature_matrix": [
     {
@@ -61,14 +60,15 @@
     },
     {
       "feature": "voice_input",
-      "status": "BLOCKED_RUNTIME_NOT_BUILT",
+      "status": "BLOCKED_AUDIO_CONVERSION_RUNTIME_PENDING",
       "components": [
         "whisper_large_v3_turbo_q5_0",
         "whisper_cpp_runtime_1_9_5",
         "silero_vad_16k_op15",
-        "onnxruntime_cpu_linux_x86_64_cp312"
+        "onnxruntime_cpu_linux_x86_64_cp312",
+        "ffmpeg_audio_runtime_9_1"
       ],
-      "acceptance": "Silero VAD model plus ONNX Runtime 1.32.0 CPU wheelhouse are CI-verified: five wheels resolve, offline pip install succeeds and the ONNX graph opens with CPUExecutionProvider. Target-host activation/audio quality and whisper-cli/FFmpeg closure remain open."
+      "acceptance": "Whisper.cpp 1.9.5 CPU CLI/source passed the pinned large-v3-turbo Q5_0 transcription smoke in support-pack run #47528509001 (binary SHA-256 e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d). Silero VAD + ONNX Runtime 1.32.0 CPU wheelhouse are CI-verified. FFmpeg 9.1/libopus 1.6.1 builder and WebM/Opus → 16 kHz mono WAV → Whisper smoke are integrated but first CI package is pending; target-host activation/audio quality remain open."
     },
     {
       "feature": "voice_output",
@@ -273,10 +273,10 @@
       "role": "speech_to_text_runtime",
       "version": "1.9.5",
       "platform": "linux-x86_64",
-      "size_bytes": null,
-      "sha256": null,
+      "size_bytes": 3192640,
+      "sha256": "e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d",
       "license": "MIT",
-      "state": "SOURCE_PINNED_NOT_BUILT",
+      "state": "STAGED_CI_VERIFIED_NOT_INSTALLED",
       "optional": false,
       "required_for_features": [
         "voice_input"
@@ -286,13 +286,24 @@
         "revision": "d1be6fde11ac6e0407606b4e42fe72d34add8037"
       },
       "provenance": {
-        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/whisper_cpp"
+        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/whisper_cpp",
+        "ci_evidence": {
+          "run_id": 47528509001,
+          "source_sha": "6b65c4c531fed416ccc8c48ef57c1a381b277687",
+          "artifact_id": 15935983243,
+          "artifact_size_bytes": 8650025395,
+          "artifact_sha256": "860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338",
+          "binary_size_bytes": 3192640,
+          "binary_sha256": "e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d",
+          "source_archive_size_bytes": 9621547,
+          "source_archive_sha256": "274a712f9b1a78a61874aa0f1d643d3b4332e009a3db905af394ee04111ee197",
+          "model_sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+          "cpu_transcription_smoke_passed": true
+        }
       },
       "dependencies": [
-        "CMake",
-        "C/C++ toolchain",
-        "FFmpeg",
-        "ffprobe"
+        "ffmpeg_audio_runtime_9_1",
+        "target OS glibc and C++ runtime"
       ],
       "resource_estimate": {
         "disk_bytes": null,
@@ -491,6 +502,50 @@
         "offline_install_verified": true,
         "silero_onnx_session_verified": true,
         "execution_provider": "CPUExecutionProvider"
+      }
+    },
+    {
+      "id": "ffmpeg_audio_runtime_9_1",
+      "role": "audio_input_conversion_runtime",
+      "version": "9.1",
+      "platform": "ubuntu-24.04-x86_64",
+      "size_bytes": null,
+      "sha256": null,
+      "license": "LGPL-2.1-or-later + BSD-3-Clause (static libopus)",
+      "state": "SOURCE_PINNED_BUILD_PENDING_CI",
+      "optional": false,
+      "required_for_features": [
+        "voice_input"
+      ],
+      "source": {
+        "url": "https://github.com/FFmpeg/FFmpeg",
+        "revision": "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+      },
+      "provenance": {
+        "tag": "n9.1",
+        "tag_object": "9d106a4c5a139fac2a62c349817017191217a9d8",
+        "tag_signature_verified": true,
+        "libopus_version": "1.6.1",
+        "libopus_source_sha256": "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1",
+        "manifest_ref": "models/runtime-stack.lock.json#/runtimes/ffmpeg_audio",
+        "ci_status": "PENDING"
+      },
+      "blocking_reason": "Restricted LGPL-only builder and end-to-end WebM/Opus → 16 kHz mono WAV → Whisper smoke are implemented; first integrated support-pack CI run is pending.",
+      "dependencies": [
+        "libopus 1.6.1 statically linked",
+        "FFmpeg shared-library closure",
+        "target OS glibc"
+      ],
+      "resource_estimate": {
+        "disk_bytes": null,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/ffmpeg",
+        "rollback": "No installer exists; future activation must use a versioned binary and reversible current pointer."
       }
     },
     {
@@ -704,7 +759,7 @@
     "No owner target host, OS/architecture or storage profile has been confirmed.",
     "No target-host RAM, VRAM, CPU latency, thermal or concurrent-model benchmark exists.",
     "Qwen3.5-2B is a compact candidate, not an approved product model; RU/EN/TH quality and coding/tool-use acceptance are missing.",
-    "Whisper CLI binary, FFmpeg/ffprobe and build dependencies are not packaged.",
+    "Whisper CLI is CI-built and staged but not installed; FFmpeg/ffprobe conversion runtime and source/license closure are pending integrated CI.",
     "Tesseract runtime binary and shared-library closure are not packaged.",
     "ONNX Runtime VAD wheelhouse is CI-verified, but target-host installation/activation and P6 voice acceptance remain pending.",
     "Piper GPL distribution review and full voice attribution/notice bundle remain open.",
