@@ -7657,7 +7657,8 @@ test('RU → EN → RU language round-trip preserves the draft at 320/390/768/14
     await selectLanguage(page, 'en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(language).toHaveValue('en');
-    await expect(page.locator('#userInput')).toHaveAttribute('placeholder', 'Write a message...');
+    const expectedEnglishPlaceholder = width <= 340 ? '…' : width <= 360 ? 'Type' : width <= 420 ? 'Type…' : 'Write a message...';
+    await expect(page.locator('#userInput')).toHaveAttribute('placeholder', expectedEnglishPlaceholder);
     await expect(page.locator('#userInput')).toHaveValue(draft);
     const englishLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -7672,6 +7673,8 @@ test('RU → EN → RU language round-trip preserves the draft at 320/390/768/14
     await selectLanguage(page, 'ru');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await expect(language).toHaveValue('ru');
+    const expectedRussianPlaceholder = width <= 340 ? '…' : width <= 360 ? 'Текст' : width <= 420 ? 'Текст…' : 'Напиши сообщение...';
+    await expect(page.locator('#userInput')).toHaveAttribute('placeholder', expectedRussianPlaceholder);
     await expect(page.locator('#userInput')).toHaveValue(draft);
     const russianLayout = await page.evaluate(() => ({
       viewport: window.innerWidth,
