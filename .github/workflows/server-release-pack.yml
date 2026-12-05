@@ -94,6 +94,8 @@ jobs:
           PY
       - name: Test server pack build, verification, install and rollback
         run: python tests/test_server_pack.py
+      - name: Test revision-matched transfer set and checksum safety
+        run: python tests/test_server_transfer_set.py
       - name: Build and seal release archive
         run: python scripts/server_pack.py build --site-dir ./_site --out-dir ./dist --source-sha "$GITHUB_SHA"
       - name: Verify archive and external checksums
