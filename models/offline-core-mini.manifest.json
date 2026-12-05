@@ -19,17 +19,18 @@
     "resource_measurement": "No target host has been benchmarked; RAM peak, VRAM, latency and concurrent-model behavior remain unknown."
   },
   "size_budget": {
-    "known_candidate_payload_bytes": 5145162768,
-    "known_component_count": 13,
+    "known_candidate_payload_bytes": 5172942979,
+    "known_component_count": 14,
     "estimated_archive_bytes": null,
     "unmeasured_or_unacquired": [
       "whisper-cli binary and its runtime dependencies",
       "FFmpeg/ffprobe and C++/CMake toolchain",
       "Tesseract 5.5.4 runtime binary and shared libraries",
-      "single-archive compression and installer overhead"
+      "single-archive compression and installer overhead",
+      "ONNX Runtime transitive dependency wheelhouse size until the support-pack build seals it"
     ],
     "disk_free_recommended_gb": 30,
-    "note": "Known source payload sizes only. This is not a package-size promise and does not imply that the components are already assembled into one archive."
+    "note": "Known pinned component payload bytes only; ONNX Runtime transitive dependency wheelhouse and final archive overhead are measured by the support-pack build. This is not a package-size promise and does not imply installation or activation."
   },
   "feature_matrix": [
     {
@@ -64,9 +65,10 @@
       "components": [
         "whisper_large_v3_turbo_q5_0",
         "whisper_cpp_runtime_1_9_5",
-        "silero_vad_16k_op15"
+        "silero_vad_16k_op15",
+        "onnxruntime_cpu_linux_x86_64_cp312"
       ],
-      "acceptance": "whisper-cli/FFmpeg closure and ONNX Runtime CPU wheel not packaged or installed"
+      "acceptance": "ONNX Runtime 1.32.0 CPU wheel is pinned; full wheelhouse/offline install and VAD graph smoke are pending. whisper-cli/FFmpeg closure and target-host audio quality remain open."
     },
     {
       "feature": "voice_output",
@@ -444,6 +446,42 @@
       }
     },
     {
+      "id": "onnxruntime_cpu_linux_x86_64_cp312",
+      "role": "voice_activity_detection_runtime",
+      "version": "1.32.0",
+      "platform": "ubuntu-24.04-x86_64-cp312-manylinux_2_28",
+      "size_bytes": 27780211,
+      "sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
+      "license": "MIT",
+      "state": "PINNED_PENDING_SUPPORT_PACK_BUILD",
+      "optional": false,
+      "required_for_features": [
+        "voice_input"
+      ],
+      "source": {
+        "url": "https://pypi.org/project/onnxruntime/1.32.0/",
+        "revision": "1.32.0"
+      },
+      "provenance": {
+        "manifest_ref": "models/artifacts.manifest.json#onnxruntime_cpu_linux_x86_64_cp312"
+      },
+      "dependencies": [
+        "python_runtime_cache_py312"
+      ],
+      "resource_estimate": {
+        "disk_bytes": 27780211,
+        "ram_peak_gb": null,
+        "vram_peak_gb": null,
+        "status": "NOT_MEASURED_ON_TARGET_HOST"
+      },
+      "removal_rollback": {
+        "status": "NOT_IMPLEMENTED",
+        "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/onnxruntime-vad",
+        "rollback": "Restore the previous release pointer and retain the prior VAD runtime environment until the new ONNX session smoke passes."
+      },
+      "blocking_reason": "The exact CPU wheel is pinned; the support-pack wheelhouse and offline install/ONNX graph smoke have not yet completed."
+    },
+    {
       "id": "tesseract_5_5_4_runtime",
       "role": "local_ocr_runtime",
       "version": "5.5.4",
@@ -655,7 +693,7 @@
     "Qwen3.5-2B is a compact candidate, not an approved product model; RU/EN/TH quality and coding/tool-use acceptance are missing.",
     "Whisper CLI binary, FFmpeg/ffprobe and build dependencies are not packaged.",
     "Tesseract runtime binary and shared-library closure are not packaged.",
-    "VAD and Tesseract language-data hashes are committed; ONNX Runtime CPU and the Tesseract engine/shared-library closure remain absent.",
+    "ONNX Runtime 1.32.0 CPU wheel is pinned; complete dependency wheelhouse, offline install and target-host activation remain pending.",
     "Piper GPL distribution review and full voice attribution/notice bundle remain open.",
     "OpenShell host compatibility and sandbox escape acceptance are blocked.",
     "Single-archive assembly, offline first-run, installation, removal and rollback are not implemented or tested."
