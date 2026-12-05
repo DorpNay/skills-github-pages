@@ -8369,6 +8369,52 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await expect(page.locator('#sendBtn')).toBeEnabled();
 });
 
+test('Direct Chat edits a user turn in a new branch and regenerates without changing the original chat', async ({ page }) => {
+  const payloads = [];
+  let calls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    payloads.push(route.request().postDataJSON());
+    calls += 1;
+    const answer = calls === 1 ? 'Original answer stays in the source chat.' : 'Edited branch answer.';
+    return route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      body: [
+        'data: {"id":"edit-branch-'+calls+'","model":"edit-branch-model","choices":[{"delta":{"role":"assistant"}}]}',
+        '',
+        'data: {"choices":[{"delta":{"content":"'+answer+'"}}]}',
+        '',
+        'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}',
+        '',
+        'data: [DONE]',
+        '',
+        ''
+      ].join('\\n')
+    });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'edit-branch-model');
+  await page.locator('#userInput').fill('Original user request');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Original answer stays in the source chat.');
+  await expect(page.locator('#chatBox [data-action="edit-message"]')).toBeVisible();
+
+  page.once('dialog', dialog => dialog.accept('Revised user request'));
+  await page.locator('#chatBox [data-action="edit-message"]').click();
+  await expect(page.locator('#chatBox')).toContainText('Revised user request');
+  await expect(page.locator('#chatBox')).toContainText('Edited branch answer.');
+  expect(payloads).toHaveLength(2);
+  expect(payloads[0].messages.some(message => message.role === 'user' && message.content === 'Original user request')).toBe(true);
+  expect(payloads[1].messages.some(message => message.role === 'user' && message.content === 'Revised user request')).toBe(true);
+  expect(payloads[1].messages.some(message => message.role === 'user' && message.content === 'Original user request')).toBe(false);
+
+  const chats = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats') || '[]'));
+  expect(chats).toHaveLength(2);
+  expect(chats.some(chat => chat.messages.some(message => message.role === 'user' && message.content === 'Original user request')
+    && chat.messages.some(message => message.role === 'assistant' && message.content === 'Original answer stays in the source chat.'))).toBe(true);
+  expect(chats.some(chat => chat.branchParentChatId && chat.messages.some(message => message.role === 'user' && message.content === 'Revised user request'))).toBe(true);
+});
+
 test('Direct Chat Web Lock prevents a duplicate active turn from another tab', async ({ page, context }) => {
   let releaseFirst;
   let startedFirst;
