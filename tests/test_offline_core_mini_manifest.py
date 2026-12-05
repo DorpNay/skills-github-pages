@@ -158,3 +158,23 @@ def test_tesseract_language_data_sha256s_are_bound_to_runtime_lock():
     changed = copy.deepcopy(runtime_lock)
     changed["runtimes"]["tesseract"]["language_data_sha256s"]["tha.traineddata"] = "0" * 64
     assert any("per-file SHA-256 values differ from runtime-stack.lock.json" in item for item in validate_manifest(manifest, changed, artifacts))
+
+def test_onnxruntime_cpu_wheel_is_bound_to_artifact_manifest_and_runtime_lock():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(artifacts)
+    package = next(item for item in changed["packages"] if item["id"] == "onnxruntime_cpu_linux_x86_64_cp312")
+    package["files"][0]["sha256"] = "0" * 64
+    assert any("onnxruntime CPU wheel SHA-256 differs" in item for item in validate_manifest(manifest, runtime_lock, changed))
+
+    changed_lock = copy.deepcopy(runtime_lock)
+    changed_lock["runtimes"]["onnxruntime_cpu"]["wheel_sha256"] = "0" * 64
+    assert any("onnxruntime CPU wheel version/size/SHA-256 differs" in item for item in validate_manifest(manifest, changed_lock, artifacts))
+
+
+def test_voice_input_requires_the_vad_model_and_its_cpu_runtime():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    voice = next(item for item in changed["feature_matrix"] if item["feature"] == "voice_input")
+    voice["components"].remove("onnxruntime_cpu_linux_x86_64_cp312")
+    assert any("voice_input must include both the VAD model and its ONNX Runtime CPU dependency" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
