@@ -33,11 +33,9 @@ gh auth status
 git clone https://github.com/DorpNay/skills-github-pages.git
 cd skills-github-pages
 git fetch origin main
-SERVER_SHA="$(gh api "repos/DorpNay/skills-github-pages/actions/workflows/server-release-pack.yml/runs?branch=main&status=completed&per_page=50" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")][0].head_sha // empty')"
-SUPPORT_SHA="$(gh api "repos/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml/runs?branch=main&status=completed&per_page=50" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main")][0].head_sha // empty')"
-test -n "$SERVER_SHA" && test "$SERVER_SHA" = "$SUPPORT_SHA"
-git checkout --detach "$SERVER_SHA"
-SHA="$(git rev-parse HEAD)"
+SHA="$(python3 scripts/download_server_transfer_set.py --show-source-sha)"
+test -n "$SHA"
+git checkout --detach "$SHA"
 printf '%s\n' "$SHA"
 ```
 
@@ -57,7 +55,7 @@ python3 scripts/download_server_transfer_set.py --destination ../alandi-server-t
 - сверяет SOURCE.json, создаёт TRANSFER_SET.json, TRANSFER_README_RU.md и общий SHA256SUMS;
 - сохраняет результат вне Git checkout и отказывается перезаписывать существующий каталог.
 
-Если скрипт сообщает о разных SHA или незавершённой сборке — дождись успешных результатов обоих workflow на одном main SHA, повтори получение SHA и переключись на него в detached HEAD. Скрипт дополнительно требует, чтобы этот commit оставался достижимым из origin/main и working tree был чистым. Не обходи это ограничение вручную. Набор содержит три support-assets архива и source release, но **не содержит** основную модель, секреты, пользовательские данные или evaluation comparator.
+Флаг `--show-source-sha` выбирает самый новый commit, для которого **оба** workflow имеют успешные main-runs; он не требует, чтобы каждый workflow пересобирался на каждом документационном коммите. После checkout скрипт повторно проверяет точное совпадение run SHA, достижимость из origin/main и чистоту working tree. Если общей успешной пары пока нет — дождись завершения обоих workflow и повтори команду. Не смешивай артефакты вручную. Набор содержит три support-assets архива и source release, но **не содержит** основную модель, секреты, пользовательские данные или evaluation comparator.
 
 Найти успешную сборку для **точного SHA**:
 
