@@ -14,14 +14,26 @@ export class GatewayHttpError extends Error {
   }
 }
 
-function normalizeBasePath(value = "") {
-  if (typeof value !== "string" || (value && (
-    !value.startsWith("/") || value.startsWith("//") || /[?#\\]/.test(value) ||
-    value.split("/").some((part) => part === "." || part === "..")
-  ))) {
-    throw new TypeError("basePath must be a safe same-origin path");
+function normalizeBaseUrl(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new TypeError("A configured Gateway API base URL is required");
   }
-  return value.replace(/\/+$/, "");
+  let url;
+  try { url = new URL(value); }
+  catch { throw new TypeError("baseUrl must be an absolute HTTP(S) URL"); }
+  const hostname = url.hostname.toLowerCase();
+  const loopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1";
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+    throw new TypeError("Gateway baseUrl must use HTTPS (HTTP is allowed only for loopback)");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new TypeError("Gateway baseUrl must not contain credentials, query or fragment");
+  }
+  const path = url.pathname.replace(/\\/+$/, "");
+  if (!path.endsWith("/v1")) {
+    throw new TypeError("Gateway baseUrl must end in /v1");
+  }
+  return url.origin + path;
 }
 
 function assertTurnId(turnId) {
@@ -82,16 +94,17 @@ function parseSseBlock(block, lastEventId) {
   return { ...event, data, done: false };
 }
 
-export function createGatewayClient({ apiKey, basePath = "", fetchImpl = globalThis.fetch } = {}) {
+export function createGatewayClient({ apiKey, baseUrl, fetchImpl = globalThis.fetch } = {}) {
   if (typeof apiKey !== "string" || !apiKey.trim() || /\s/.test(apiKey)) {
     throw new TypeError("A non-empty Gateway bearer key is required");
   }
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function");
-  const prefix = normalizeBasePath(basePath);
+  const prefix = normalizeBaseUrl(baseUrl);
 
   async function request(path, { method = "GET", body, headers = {}, signal } = {}) {
     const response = await fetchImpl(prefix + path, {
       method,
+      redirect: "error",
       signal,
       headers: {
         Accept: "application/json",
@@ -156,6 +169,7 @@ export function createGatewayClient({ apiKey, basePath = "", fetchImpl = globalT
         prefix + "/v1/chat/turns/" + encodedTurnId + "/stream?" + query,
         {
           method: "GET",
+          redirect: "error",
           signal,
           headers: {
             Accept: "text/event-stream",

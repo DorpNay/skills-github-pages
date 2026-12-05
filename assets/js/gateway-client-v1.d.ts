@@ -121,6 +121,6 @@ export interface GatewayClient {
 
 export function createGatewayClient(options: {
   apiKey: string;
-  basePath?: string;
+  baseUrl: string;
   fetchImpl?: typeof fetch;
 }): GatewayClient;

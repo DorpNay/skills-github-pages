@@ -8,7 +8,7 @@ test("Direct Chat creation sends the stable idempotency header and bearer auth",
   let captured;
   const client = createGatewayClient({
     apiKey: "local-test-key",
-    basePath: "/gateway",
+    baseUrl: "https://gateway.example.test/v1",
     fetchImpl: async (url, init) => {
       captured = { url, init };
       return new Response(JSON.stringify({ turn_id: TURN_ID }), {
@@ -21,7 +21,7 @@ test("Direct Chat creation sends the stable idempotency header and bearer auth",
     request: { model: "local", messages: [{ role: "user", content: "hello" }] }
   }, { idempotencyKey: "turn-" + TURN_ID });
 
-  assert.equal(captured.url, "/gateway/v1/chat/turns");
+  assert.equal(captured.url, "https://gateway.example.test/v1/chat/turns");
   assert.equal(captured.init.method, "POST");
   assert.equal(captured.init.headers.Authorization, "Bearer local-test-key");
   assert.equal(captured.init.headers["Idempotency-Key"], "turn-" + TURN_ID);
@@ -44,6 +44,7 @@ test("stream parser handles split UTF-8/SSE frames, heartbeats and [DONE]", asyn
   });
   const client = createGatewayClient({
     apiKey: "local-test-key",
+    baseUrl: "https://gateway.example.test/v1",
     fetchImpl: async () => new Response(body, {
       status: 200, headers: { "Content-Type": "text/event-stream" }
     })
@@ -88,6 +89,7 @@ test("an unterminated final SSE frame is delivered without claiming stream compl
 test("HTTP errors are typed without exposing raw response payloads", async () => {
   const client = createGatewayClient({
     apiKey: "local-test-key",
+    baseUrl: "https://gateway.example.test/v1",
     fetchImpl: async () => new Response(JSON.stringify({
       error: { code: "provider_unavailable", message: "private diagnostic", retryable: true }
     }), { status: 503 })
@@ -103,8 +105,9 @@ test("HTTP errors are typed without exposing raw response payloads", async () =>
 test("invalid identifiers, unsafe base paths and missing idempotency fail before fetch", async () => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return new Response("{}"); };
-  assert.throws(() => createGatewayClient({ apiKey: "key", basePath: "//evil", fetchImpl }), TypeError);
-  const client = createGatewayClient({ apiKey: "key", fetchImpl });
+  assert.throws(() => createGatewayClient({ apiKey: "key", baseUrl: "https://evil.test/not-v1", fetchImpl }), TypeError);
+  assert.throws(() => createGatewayClient({ apiKey: "key", baseUrl: "http://192.0.2.1/v1", fetchImpl }), TypeError);
+  const client = createGatewayClient({ apiKey: "key", baseUrl: "https://gateway.example.test/v1", fetchImpl });
   assert.throws(() => client.getChatTurn("../outside"), TypeError);
   assert.throws(() => client.createChatTurn({}, {}), TypeError);
   assert.equal(calls, 0);
