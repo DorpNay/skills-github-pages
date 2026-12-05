@@ -706,7 +706,7 @@
     "Qwen3.5-2B is a compact candidate, not an approved product model; RU/EN/TH quality and coding/tool-use acceptance are missing.",
     "Whisper CLI binary, FFmpeg/ffprobe and build dependencies are not packaged.",
     "Tesseract runtime binary and shared-library closure are not packaged.",
-    "ONNX Runtime 1.32.0 CPU wheel is pinned; complete dependency wheelhouse, offline install and target-host activation remain pending.",
+    "ONNX Runtime VAD wheelhouse is CI-verified, but target-host installation/activation and P6 voice acceptance remain pending.",
     "Piper GPL distribution review and full voice attribution/notice bundle remain open.",
     "OpenShell host compatibility and sandbox escape acceptance are blocked.",
     "Single-archive assembly, offline first-run, installation, removal and rollback are not implemented or tested."
