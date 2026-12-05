@@ -50,10 +50,97 @@ EOF
     if find "$OUT/payload" -type d \( -name qwen35_uncensored_main -o -name qwen35_4b_base_reference \) -print -quit | grep -q .; then
       echo "Primary or 4B reference model unexpectedly present" >&2; exit 1
     fi
+
+    # Package a complete CPU-only ONNX Runtime wheelhouse for the pinned Silero VAD model.
+    VAD_RUNTIME_DIR="$OUT/onnxruntime-vad-cpu"
+    VAD_WHEELHOUSE="$VAD_RUNTIME_DIR/wheelhouse"
+    mkdir -p "$VAD_WHEELHOUSE"
+    python3 - <<'PY'
+import sys
+if sys.version_info[:2] != (3, 12):
+    raise SystemExit(f"ONNX Runtime wheelhouse requires CPython 3.12, got {sys.version.split()[0]}")
+PY
+    python3 -m pip download --disable-pip-version-check --only-binary=:all: \
+      --dest "$VAD_WHEELHOUSE" -r "$SCRIPT_DIR/../models/requirements-vad-runtime.txt"
+    printf '%s  %s\\n' \
+      "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8" \
+      "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl" \
+      | ( cd "$VAD_WHEELHOUSE" && sha256sum --check - )
+    VAD_MODEL="$(find "$OUT/payload/silero_vad_16k_op15" -type f -name 'silero_vad_16k_op15.onnx' -print -quit)"
+    [[ -n "$VAD_MODEL" && -f "$VAD_MODEL" ]] || {
+      echo "Pinned Silero VAD model missing from verified external cache" >&2; exit 1;
+    }
+    VAD_SMOKE_ENV="$RUNNER_TEMP/alandi-vad-smoke-env"
+    python3 -m venv "$VAD_SMOKE_ENV"
+    "$VAD_SMOKE_ENV/bin/python" -m pip install --disable-pip-version-check --no-index \
+      --find-links "$VAD_WHEELHOUSE" -r "$SCRIPT_DIR/../models/requirements-vad-runtime.txt"
+    "$VAD_SMOKE_ENV/bin/python" - "$VAD_MODEL" "$VAD_RUNTIME_DIR" <<'PY'
+import hashlib
+import json
+import platform
+import sys
+import zipfile
+from email.parser import Parser
+from pathlib import Path
+
+import onnxruntime as ort
+
+model = Path(sys.argv[1])
+out = Path(sys.argv[2])
+providers = ort.get_available_providers()
+if "CPUExecutionProvider" not in providers:
+    raise SystemExit(f"CPUExecutionProvider unavailable: {providers}")
+session = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+if not session.get_inputs() or not session.get_outputs():
+    raise SystemExit("Silero VAD ONNX graph has no usable inputs/outputs")
+wheels = []
+for wheel in sorted((out / "wheelhouse").glob("*.whl")):
+    digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+    with zipfile.ZipFile(wheel) as archive:
+        metadata_name = next((name for name in archive.namelist() if name.endswith(".dist-info/METADATA")), None)
+        if metadata_name is None:
+            raise SystemExit(f"Wheel lacks METADATA: {wheel.name}")
+        metadata = Parser().parsestr(archive.read(metadata_name).decode("utf-8", "replace"))
+    wheels.append({
+        "file": wheel.name,
+        "size_bytes": wheel.stat().st_size,
+        "sha256": digest,
+        "name": metadata.get("Name"),
+        "version": metadata.get("Version"),
+        "license": metadata.get("License") or metadata.get("License-Expression") or "SEE_WHEEL_METADATA",
+    })
+if not any(item["name"].lower().replace("_", "-") == "onnxruntime" and item["version"] == "1.32.0" for item in wheels):
+    raise SystemExit("Pinned onnxruntime 1.32.0 wheel missing")
+(out / "requirements.lock").write_text(
+    "\\n".join(sorted(f"{item['name']}=={item['version']}" for item in wheels)) + "\\n",
+    encoding="utf-8",
+)
+(out / "wheelhouse-manifest.json").write_text(json.dumps({
+    "schema_version": 1,
+    "runtime": "onnxruntime",
+    "runtime_version": ort.__version__,
+    "python": sys.version.split()[0],
+    "platform": platform.platform(),
+    "machine": platform.machine(),
+    "providers": providers,
+    "offline_install_verified": True,
+    "silero_model": {
+        "path": model.name,
+        "size_bytes": model.stat().st_size,
+        "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+        "input_names": [item.name for item in session.get_inputs()],
+        "output_names": [item.name for item in session.get_outputs()],
+    },
+    "wheels": wheels,
+}, indent=2) + "\\n", encoding="utf-8")
+PY
+    rm -rf "$VAD_SMOKE_ENV"
+
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
 # aLandi Offline Core — optional runtime/speech support assets
 Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
-Включает ASR/TTS и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+Включает ASR/TTS, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
+VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; `wheelhouse-manifest.json` фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
 Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
