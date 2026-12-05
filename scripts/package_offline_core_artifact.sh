@@ -134,6 +134,28 @@ if not any(item["name"].lower().replace("_", "-") == "onnxruntime" and item["ver
     "wheels": wheels,
 }, indent=2) + "\n", encoding="utf-8")
 PY
+    python3 - "$VAD_RUNTIME_DIR/wheelhouse-manifest.json" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+manifest_path = Path(sys.argv[1])
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+lock_path = manifest_path.parent / "requirements.lock"
+summary = {
+    "runtime_version": manifest["runtime_version"],
+    "python": manifest["python"],
+    "machine": manifest["machine"],
+    "providers": manifest["providers"],
+    "wheel_count": len(manifest["wheels"]),
+    "wheel_bytes": sum(item["size_bytes"] for item in manifest["wheels"]),
+    "wheelhouse_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+    "requirements_lock_sha256": hashlib.sha256(lock_path.read_bytes()).hexdigest(),
+    "wheels": manifest["wheels"],
+}
+print("VAD_WHEELHOUSE_SUMMARY=" + json.dumps(summary, separators=(",", ":")))
+PY
     rm -rf "$VAD_SMOKE_ENV"
 
     cat > "$OUT/PACK_README_RU.md" <<'EOF'
