@@ -30,7 +30,7 @@
       "ONNX Runtime transitive dependency wheelhouse size until the support-pack build seals it"
     ],
     "disk_free_recommended_gb": 30,
-    "note": "Known pinned component payload bytes only; ONNX Runtime transitive dependency wheelhouse and final archive overhead are measured by the support-pack build. This is not a package-size promise and does not imply installation or activation."
+    "note": "Known pinned component payload bytes include the ONNX Runtime wheel only; its five-wheel dependency closure is staged and CI-verified in the support-assets artifact referenced by ci_evidence. Target-host install footprint and final mini archive overhead are not measured."
   },
   "feature_matrix": [
     {
@@ -68,7 +68,7 @@
         "silero_vad_16k_op15",
         "onnxruntime_cpu_linux_x86_64_cp312"
       ],
-      "acceptance": "ONNX Runtime 1.32.0 CPU wheel is pinned; full wheelhouse/offline install and VAD graph smoke are pending. whisper-cli/FFmpeg closure and target-host audio quality remain open."
+      "acceptance": "Silero VAD model plus ONNX Runtime 1.32.0 CPU wheelhouse are CI-verified: five wheels resolve, offline pip install succeeds and the ONNX graph opens with CPUExecutionProvider. Target-host activation/audio quality and whisper-cli/FFmpeg closure remain open."
     },
     {
       "feature": "voice_output",
@@ -453,7 +453,7 @@
       "size_bytes": 27780211,
       "sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
       "license": "MIT",
-      "state": "PINNED_PENDING_SUPPORT_PACK_BUILD",
+      "state": "STAGED_CI_VERIFIED_NOT_INSTALLED",
       "optional": false,
       "required_for_features": [
         "voice_input"
@@ -479,7 +479,19 @@
         "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/onnxruntime-vad",
         "rollback": "Restore the previous release pointer and retain the prior VAD runtime environment until the new ONNX session smoke passes."
       },
-      "blocking_reason": "The exact CPU wheel is pinned; the support-pack wheelhouse and offline install/ONNX graph smoke have not yet completed."
+      "blocking_reason": "Wheelhouse is CI-verified on Ubuntu 24.04 x86_64 / CPython 3.12; target-host installation, activation, audio quality and resource acceptance remain pending.",
+      "ci_evidence": {
+        "workflow": "offline-core-pack.yml",
+        "run_id": 47523461297,
+        "source_sha": "518e931f81ed57ed62e7bcbff7b1d7aef8c0cad4",
+        "artifact_id": 15934945325,
+        "artifact_size_bytes": 8637191481,
+        "artifact_sha256": "04125f455ce7fd2473eec5c3328a8677d8decfc62146959ed241d45749d87621",
+        "wheel_count": 5,
+        "offline_install_verified": true,
+        "silero_onnx_session_verified": true,
+        "execution_provider": "CPUExecutionProvider"
+      }
     },
     {
       "id": "tesseract_5_5_5_runtime",
