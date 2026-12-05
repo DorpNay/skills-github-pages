@@ -147,14 +147,44 @@ def validate_offline_runtime_pins(runtimes: dict[str, Any], requirements_text: s
     digest(ort.get("wheel_sha256"), "onnxruntime_cpu.wheel_sha256")
     require(ort.get("wheel_sha256") == "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8", "ONNX Runtime CPU wheel digest mismatch")
     require(str(ort.get("wheel_url", "")).startswith("https://files.pythonhosted.org/"), "ONNX Runtime wheel must use canonical PyPI file hosting")
-    require(ort.get("install_state") == "PINNED_PENDING_SUPPORT_PACK_BUILD", "ONNX Runtime must not be claimed staged before support-pack smoke")
     require(ort.get("activation") == "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE", "ONNX Runtime VAD must remain disabled pending P6 acceptance")
     require("onnxruntime==1.32.0" in requirements_text.splitlines(), "VAD runtime requirements pin differs from runtime lock")
 
+    ort_state = ort.get("install_state")
     vad = runtimes.get("silero_vad")
     require(isinstance(vad, dict), "Silero VAD metadata missing")
     require("ONNX Runtime CPU 1.32.0" in vad.get("runtime", ""), "Silero VAD runtime does not reference the pinned ONNX Runtime")
-    require(vad.get("install_state") == "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD", "Silero VAD runtime build state mismatch")
+    if ort_state == "PINNED_PENDING_SUPPORT_PACK_BUILD":
+        require(vad.get("install_state") == "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD", "Silero VAD pending build state mismatch")
+    elif ort_state == "WHEELHOUSE_STAGED_CI_VERIFIED_NOT_INSTALLED":
+        wheelhouse = ort.get("wheelhouse")
+        require(isinstance(wheelhouse, dict), "ONNX Runtime wheelhouse CI evidence missing")
+        require(wheelhouse.get("python") == "CPython 3.12" and wheelhouse.get("platform") == "Ubuntu 24.04 x86_64", "ONNX Runtime wheelhouse target mismatch")
+        require(wheelhouse.get("wheel_count") == 5, "ONNX Runtime wheelhouse must contain five resolved wheels")
+        expected_packages = {
+            "onnxruntime": "1.32.0",
+            "flatbuffers": "25.12.19",
+            "numpy": "2.5.5",
+            "packaging": "26.4",
+            "protobuf": "7.36.2",
+        }
+        actual_packages = {item.get("name"): item.get("version") for item in wheelhouse.get("packages", []) if isinstance(item, dict)}
+        require(actual_packages == expected_packages, "ONNX Runtime wheelhouse dependency versions differ from verified CI closure")
+        require(wheelhouse.get("offline_install_verified") is True, "ONNX Runtime offline installation is not CI-verified")
+        require(wheelhouse.get("silero_onnx_session_verified") is True, "Silero ONNX graph session is not CI-verified")
+        require(wheelhouse.get("execution_provider") == "CPUExecutionProvider", "Silero VAD must be verified with CPUExecutionProvider")
+        evidence = wheelhouse.get("support_pack")
+        require(isinstance(evidence, dict), "ONNX Runtime support-pack artifact evidence missing")
+        require(isinstance(evidence.get("run_id"), int) and evidence["run_id"] > 0, "ONNX Runtime support-pack run ID missing")
+        require(isinstance(evidence.get("artifact_id"), int) and evidence["artifact_id"] > 0, "ONNX Runtime support-pack artifact ID missing")
+        require(isinstance(evidence.get("artifact_size_bytes"), int) and evidence["artifact_size_bytes"] > 0, "ONNX Runtime support-pack artifact size missing")
+        require(bool(re.fullmatch(r"[0-9a-f]{40}", str(evidence.get("source_sha", "")))), "ONNX Runtime support-pack source SHA invalid")
+        digest(evidence.get("artifact_sha256"), "onnxruntime_cpu.support_pack.artifact_sha256")
+        require(evidence.get("artifact_name") == "alandi-offline-core-01-runtime-and-speech-v1", "ONNX Runtime support-pack artifact name mismatch")
+        require(vad.get("install_state") == "MODEL_AND_CPU_RUNTIME_STAGED_CI_VERIFIED_NOT_INSTALLED", "Silero VAD staged CI state mismatch")
+        require(vad.get("ci_verified_runtime") == "onnxruntime_cpu" and vad.get("execution_provider") == "CPUExecutionProvider", "Silero VAD runtime evidence mismatch")
+    else:
+        fail(f"Unsupported ONNX Runtime CPU install state: {ort_state}")
 
 
 def main() -> int:
