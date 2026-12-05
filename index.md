@@ -3200,7 +3200,8 @@ permalink: /
       for(const source of manifest.sources.slice(0,12)){
         const item=document.createElement('li');item.className='break-words rounded bg-gray-900/60 px-2 py-1';
         const messageCount=Number.isSafeInteger(source.messageCount)&&source.messageCount>0?(english?` · ${source.messageCount} messages`:` · сообщений: ${source.messageCount}`):'';
-        item.textContent=`${source.id} · ${source.kind} · ${source.scope} · ${source.inclusionReason} · ${source.characters} chars${messageCount} · #${source.digest.slice(0,12)}${source.truncated?' · truncated':''}`;
+        const truncationLabel=source.truncated?(source.kind==='history_compaction'?(english?' · compacted':' · сжато'):(english?' · truncated':' · обрезано')):'';
+        item.textContent=`${source.id} · ${source.kind} · ${source.scope} · ${source.inclusionReason} · ${source.characters} chars${messageCount} · #${source.digest.slice(0,12)}${truncationLabel}`;
         item.title=source.digest;list.appendChild(item);
       }
       if(manifest.sources.length>12){const more=document.createElement('li');more.textContent=english?`+${manifest.sources.length-12} more sources`:`Ещё источников: ${manifest.sources.length-12}`;list.appendChild(more);}
