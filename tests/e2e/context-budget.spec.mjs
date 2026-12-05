@@ -292,5 +292,6 @@ for (const language of ['ru', 'en']) {
       language === 'en' ? 'current turn exceeds estimated history budget by' : 'текущий запрос превышает оценочный бюджет истории на'
     );
     await expect(page.locator('#contextSourceList')).toContainText('history_compaction');
+    await expect(page.locator('#contextSourceList')).toContainText(language === 'en' ? 'compacted' : 'сжато');
   });
 }

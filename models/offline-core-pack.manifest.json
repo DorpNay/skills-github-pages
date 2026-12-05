@@ -7,7 +7,7 @@
   "is_complete_offline_core": false,
   "is_full_alandi_installer": false,
   "single_archive": false,
-  "estimated_total_payload_bytes": 13750529008,
+  "estimated_total_payload_bytes": 13794548601,
   "target_product_spec": "docs/ALANDI_OFFLINE_CORE_PACK_RU.md",
   "future_core_delivery": "one compact platform-appropriate archive downloaded/exported from Settings",
   "repository_policy": {
@@ -23,19 +23,20 @@
       "name": "alandi-offline-core-00-bootstrap-v1",
       "max_bytes": 100000000,
       "contents": [
-        "model manifest",
+        "support-assets manifest",
+        "model artifact manifest",
         "runtime lock",
-        "provenance ledger",
-        "runbook",
+        "license/provenance ledger",
+        "Offline Core support-assets instructions",
         "download scripts"
       ],
-      "estimated_bytes": 115753
+      "estimated_bytes": 127387
     },
     {
       "id": "runtime_and_speech",
       "name": "alandi-offline-core-01-runtime-and-speech-v1",
       "source_workflow": "acquire-external-model-cache.yml",
-      "estimated_bytes": 8593173212,
+      "estimated_bytes": 8637192833,
       "max_bytes": 9500000000,
       "contents": [
         "Ollama Linux AMD64 runtime",
@@ -61,7 +62,7 @@
         "acquire-openshell.yml",
         "acquire-prismml-bonsai.yml"
       ],
-      "estimated_bytes": 5157355796,
+      "estimated_bytes": 5157355768,
       "max_bytes": 8000000000,
       "contents": [
         "Qwen3.5-2B helper",
@@ -98,7 +99,7 @@
     "Voice cloning remains an owner-consented local evaluation; samples and profiles never enter Actions or Pages.",
     "No runtime install or host configuration changes.",
     "OpenShell v0.1.11 is staged and hash-verified as an Actions artifact; it remains uninstalled until owner-host preflight and P3.10 escape/security acceptance pass.",
-    "Observed support-assets sizes from successful run #47521710196: runtime/speech 8,593,173,212 B; helpers/server-runtime 5,157,355,796 B; bootstrap 115,753 B. Estimated total payload excludes bootstrap and is set to the two large archives' observed sum. The full non-Ollama acquisition cache is separately pinned under latest_verified_acquisitions.external_model_cache."
+    "Observed support-assets sizes from successful run #47525497289 on source SHA 526b00cfe24a683e24b774a646fa06e56a16e4cc: runtime/speech 8,637,192,833 B; helpers/server-runtime 5,157,355,768 B; bootstrap 127,387 B. estimated_total_payload_bytes excludes bootstrap and equals the two large archives' observed sum. GitHub API ZIP digests and artifact IDs are recorded in latest_verified_support_assets."
   ],
   "build_triggers": {
     "push_manifest_change": "models/offline-core-pack.manifest.json",
@@ -132,5 +133,36 @@
       "install_state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
       "contents": "All enabled non-Ollama model/runtime artifacts, including the evaluation-only Qwen3.5-4B base reference; deployable support-assets intentionally excludes the comparator."
     }
+  },
+  "latest_verified_support_assets": {
+    "run_id": 47525497289,
+    "source_sha": "526b00cfe24a683e24b774a646fa06e56a16e4cc",
+    "expires_at": "2027-03-05T13:31:50Z",
+    "artifacts": [
+      {
+        "id": "bootstrap",
+        "artifact_id": 15935251394,
+        "name": "alandi-offline-core-00-bootstrap-v1",
+        "zip_bytes": 127387,
+        "sha256": "af4e13803b2ab3da343ecd8cc4819bdedd4a56fabff8b458ab1b4a3aa7109d39"
+      },
+      {
+        "id": "runtime_and_speech",
+        "artifact_id": 15935276975,
+        "name": "alandi-offline-core-01-runtime-and-speech-v1",
+        "zip_bytes": 8637192833,
+        "sha256": "532f65a8922b309c41c958be400fa0ec0d7e2832bb0125fecb32507331cb56b6"
+      },
+      {
+        "id": "helpers_and_server_runtime",
+        "artifact_id": 15934959184,
+        "name": "alandi-offline-core-02-helpers-and-server-runtime-v1",
+        "zip_bytes": 5157355768,
+        "sha256": "4ca2964a484f00fd3f398e9d144f77cd69d3ba9a950752164f9856ce646c4183"
+      }
+    ],
+    "total_zip_bytes": 13794675988,
+    "large_payload_bytes": 13794548601,
+    "note": "GitHub API SHA-256 digests cover each Actions artifact ZIP. Each extracted artifact also contains its own SHA256SUMS. This is CI staging evidence, not a shippable Offline Core or host installation."
   }
 }

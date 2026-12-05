@@ -14,7 +14,7 @@
 - [NOW.md](NOW.md) — краткий checkpoint (не более 100 строк), приоритеты и следующее действие.
 - [docs/ALANDI_MASTER_PLAN_RU.md](docs/ALANDI_MASTER_PLAN_RU.md) — единственный реестр требований и acceptance P0–P8, включая все 26 пунктов владельца.
 - [INTEL.md](INTEL.md) — внешние источники, версии, лицензии, риски и verdicts COPY / ADAPT / INSPIRE / DEFER / REJECT.
-- [AGENTS.md](AGENTS.md) v4.0 — инженерные правила, authority и owner gates.
+- [AGENTS.md](AGENTS.md) v6.0 — инженерные правила, authority и owner gates.
 
 Архивные FIRST_FREE_LAUNCH_BACKLOG, PRE_LAUNCH_STACK и START_HERE не являются активным backlog или ориентиром; не начинать работу с их старых checkbox.
 
@@ -59,7 +59,7 @@
 
 GitHub Actions выполняет статические quality sentinels, сборку Jekyll и браузерные E2E-тесты в Chromium без настоящих API-ключей. E2E проверяют запуск интерфейса, переключение и сохранение ключей провайдеров, Tavily, режим обработки, сохранение чатов и отображение ошибки API 401. При падении workflow прикладывает Playwright trace/screenshot/video для разбора.
 
-Локальный запуск E2E после установки Node.js и Playwright: `npm install --no-save @playwright/test@1.56.1`, `npx playwright install chromium`, затем сначала соберите сайт Jekyll в `_site`, и запустите `npx playwright test`.
+Локальный запуск E2E после установки Node.js и Playwright: `npm install --no-save --no-package-lock @playwright/test@1.64.1`, `npx playwright install chromium`, затем сначала соберите сайт Jekyll в `_site`, и запустите `npx playwright test`.
 
 ## Первый запуск V1
 
