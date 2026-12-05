@@ -1,6 +1,6 @@
 # aLandi — инструкция владельцу: подготовка, установка, запуск и перенос
 
-**Статус:** OWNER RUNBOOK · 2026-12-04  
+**Статус:** OWNER RUNBOOK · 2026-12-05  
 **Код и release source of truth:** `DorpNay/skills-github-pages`
 
 Инструкция предназначена для действий владельца после подготовки репозитория. Сервер не проверен на реальном железе: ОС, архитектура, CPU/RAM/VRAM, диск, модель и сеть нужно подтвердить на целевой машине. Эта инструкция не означает, что все P0–P8 уже приняты.
@@ -37,6 +37,24 @@ SHA="$(git rev-parse origin/main)"
 printf '%s\n' "$SHA"
 ```
 
+### Рекомендуемый способ: единый согласованный transfer set
+
+После того как Server Release Pack и Offline support-assets успешно собраны на одном и том же SHA main, из корня клона запусти:
+
+```bash
+python3 scripts/download_server_transfer_set.py --destination ../alandi-server-transfer-set
+```
+
+Скрипт:
+- находит последние успешные main-run обоих workflow;
+- требует **точного совпадения source SHA** — не смешивает код одного коммита с моделями/manifest другого;
+- скачивает Server Release Pack и три support-assets архива;
+- проверяет внешний SHA256SUMS, внутренние SHA256SUMS и сам server TAR через server_pack.py verify;
+- сверяет SOURCE.json, создаёт TRANSFER_SET.json, TRANSFER_README_RU.md и общий SHA256SUMS;
+- сохраняет результат вне Git checkout и отказывается перезаписывать существующий каталог.
+
+Если скрипт сообщает о разных SHA или незавершённой сборке — дождись успешных результатов обоих workflow на одном main SHA и повтори запуск. Не обходи это ограничение вручную. Набор содержит три support-assets архива и source release, но **не содержит** основную модель, секреты, пользовательские данные или evaluation comparator.
+
 Найти успешную сборку для **точного SHA**:
 
 ```bash
@@ -72,7 +90,7 @@ tar -tzf alandi-server-release.tar.gz | head -40
 bash scripts/download_offline_core_pack.sh ./dist/offline-core-support-assets
 ```
 
-Скрипт выбирает последний успешный support-assets run на `main`, скачивает три архива и проверяет каждый внутренний `SHA256SUMS`. Сохрани ZIP и распакованные каталоги в долговременном owner-controlled storage. Последний проверенный успешный run [47415925134](https://github.com/DorpNay/skills-github-pages/actions/runs/47415925134), source SHA `7318842077625474a3c7a2d08f0aadda035809e1`, содержит:
+Это отдельный fallback, если нужно скачать только support-assets. Для полного переноса предпочитай согласованный набор из предыдущего раздела: он связывает оба workflow с одним SHA и добавляет проверку server release archive. Последний проверенный успешный run [47415925134](https://github.com/DorpNay/skills-github-pages/actions/runs/47415925134), source SHA `7318842077625474a3c7a2d08f0aadda035809e1`, содержит:
 
 | Артефакт | GitHub Artifact ID | Размер ZIP | Истекает |
 |---|---:|---:|---|
