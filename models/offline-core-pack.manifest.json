@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "id": "alandi-offline-core-support-assets",
-  "updated_on": "2026-12-03",
+  "updated_on": "2026-12-05",
   "purpose": "Owner-downloadable auxiliary runtime/model assets for future Offline Core mini-edition; this is not the mini-edition and not a full aLandi installer.",
   "bundle_role": "optional_support_assets_only",
   "is_complete_offline_core": false,
   "is_full_alandi_installer": false,
   "single_archive": false,
-  "estimated_total_payload_bytes": 14175897889,
+  "estimated_total_payload_bytes": 13750529008,
   "target_product_spec": "docs/ALANDI_OFFLINE_CORE_PACK_RU.md",
   "future_core_delivery": "one compact platform-appropriate archive downloaded/exported from Settings",
   "repository_policy": {
@@ -28,13 +28,14 @@
         "provenance ledger",
         "runbook",
         "download scripts"
-      ]
+      ],
+      "estimated_bytes": 115753
     },
     {
       "id": "runtime_and_speech",
       "name": "alandi-offline-core-01-runtime-and-speech-v1",
       "source_workflow": "acquire-external-model-cache.yml",
-      "estimated_bytes": 8854000000,
+      "estimated_bytes": 8593173212,
       "max_bytes": 9500000000,
       "contents": [
         "Ollama Linux AMD64 runtime",
@@ -60,7 +61,7 @@
         "acquire-openshell.yml",
         "acquire-prismml-bonsai.yml"
       ],
-      "estimated_bytes": 5321897889,
+      "estimated_bytes": 5157355796,
       "max_bytes": 8000000000,
       "contents": [
         "Qwen3.5-2B helper",
@@ -96,7 +97,8 @@
     "Bootstrap runbook includes local Office-to-PDF preparation and operator-only sandbox acknowledgement; conversion stays disabled by default.",
     "Voice cloning remains an owner-consented local evaluation; samples and profiles never enter Actions or Pages.",
     "No runtime install or host configuration changes.",
-    "OpenShell v0.1.11 is staged and hash-verified as an Actions artifact; it remains uninstalled until owner-host preflight and P3.10 escape/security acceptance pass."
+    "OpenShell v0.1.11 is staged and hash-verified as an Actions artifact; it remains uninstalled until owner-host preflight and P3.10 escape/security acceptance pass.",
+    "Observed support-assets sizes from successful run #47521710196: runtime/speech 8,593,173,212 B; helpers/server-runtime 5,157,355,796 B; bootstrap 115,753 B. Estimated total payload excludes bootstrap and is set to the two large archives' observed sum. The full non-Ollama acquisition cache is separately pinned under latest_verified_acquisitions.external_model_cache."
   ],
   "build_triggers": {
     "push_manifest_change": "models/offline-core-pack.manifest.json",
@@ -117,6 +119,18 @@
       "install_state": "CANDIDATE_NOT_INSTALLED",
       "artifact_state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
       "expires_on": "2026-12-17T13:52:33Z"
+    },
+    "external_model_cache": {
+      "workflow_run": 47521475596,
+      "artifact_id": 15933392213,
+      "artifact_name": "alandi-external-model-cache-47521475596",
+      "artifact_bytes": 8568886108,
+      "artifact_sha256": "e9db467be7f1bac5f6d5d2c5b7c7a729838622be37a055764d0fe5136c8e0b9e",
+      "source_sha": "8a73084920c17355386e33dc684171934de31787",
+      "expires_on": "2027-01-04T12:48:35Z",
+      "license_gate": "SUCCESS",
+      "install_state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
+      "contents": "All enabled non-Ollama model/runtime artifacts, including the evaluation-only Qwen3.5-4B base reference; deployable support-assets intentionally excludes the comparator."
     }
   }
 }
