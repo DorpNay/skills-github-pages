@@ -126,9 +126,46 @@ def validate_openshell_runtime(openshell: dict[str, Any], root: Path = ROOT) -> 
     return openshell["artifact_bytes"]
 
 
+def validate_offline_runtime_pins(runtimes: dict[str, Any], requirements_text: str) -> None:
+    """Keep the selected CPU VAD and security-patched OCR engine pins explicit."""
+    tesseract = runtimes.get("tesseract")
+    require(isinstance(tesseract, dict), "Tesseract runtime metadata missing")
+    require(tesseract.get("version") == "5.5.5", "Tesseract must remain pinned to security release 5.5.5")
+    require(tesseract.get("commit") == "4292f6890aa86ef64eba32090358f40f69dd6d28", "Tesseract 5.5.5 source commit mismatch")
+    require(tesseract.get("license") == "Apache-2.0", "Tesseract license mismatch")
+    require(tesseract.get("binary_downloaded") is False, "Tesseract engine must not be claimed downloaded before packaging")
+    require(tesseract.get("install_state") == "LANGUAGE_DATA_DOWNLOADED_ENGINE_AND_LEPTONICA_NOT_ACQUIRED", "Tesseract engine/shared-library blocker must remain explicit")
+
+    ort = runtimes.get("onnxruntime_cpu")
+    require(isinstance(ort, dict), "ONNX Runtime CPU metadata missing")
+    require(ort.get("version") == "1.32.0", "ONNX Runtime CPU version mismatch")
+    require(ort.get("license") == "MIT", "ONNX Runtime CPU license mismatch")
+    require(ort.get("python") == "CPython 3.12", "ONNX Runtime wheel Python ABI mismatch")
+    require(ort.get("target") == "Ubuntu 24.04 x86_64; manylinux_2_28+", "ONNX Runtime wheel target mismatch")
+    require(ort.get("wheel") == "onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl", "ONNX Runtime CPU wheel filename mismatch")
+    require(ort.get("wheel_size_bytes") == 27780211, "ONNX Runtime CPU wheel size mismatch")
+    digest(ort.get("wheel_sha256"), "onnxruntime_cpu.wheel_sha256")
+    require(ort.get("wheel_sha256") == "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8", "ONNX Runtime CPU wheel digest mismatch")
+    require(str(ort.get("wheel_url", "")).startswith("https://files.pythonhosted.org/"), "ONNX Runtime wheel must use canonical PyPI file hosting")
+    require(ort.get("install_state") == "PINNED_PENDING_SUPPORT_PACK_BUILD", "ONNX Runtime must not be claimed staged before support-pack smoke")
+    require(ort.get("activation") == "OPTIONAL_DISABLED_UNTIL_P6_ACCEPTANCE", "ONNX Runtime VAD must remain disabled pending P6 acceptance")
+    require("onnxruntime==1.32.0" in requirements_text.splitlines(), "VAD runtime requirements pin differs from runtime lock")
+
+    vad = runtimes.get("silero_vad")
+    require(isinstance(vad, dict), "Silero VAD metadata missing")
+    require("ONNX Runtime CPU 1.32.0" in vad.get("runtime", ""), "Silero VAD runtime does not reference the pinned ONNX Runtime")
+    require(vad.get("install_state") == "MODEL_DOWNLOADED_RUNTIME_PINNED_PENDING_WHEELHOUSE_BUILD", "Silero VAD runtime build state mismatch")
+
+
 def main() -> int:
     try:
         lock = read_json(ROOT / "models/runtime-stack.lock.json")
+        requirements_path = ROOT / "models/requirements-vad-runtime.txt"
+        try:
+            requirements_text = requirements_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            fail(f"models/requirements-vad-runtime.txt: cannot read ({type(exc).__name__})")
+        validate_offline_runtime_pins(lock.get("runtimes", {}), requirements_text)
         require(lock.get("schema_version") == 1, "runtime-stack.lock.json: schema_version must be 1")
         require(lock.get("status") == "ARTIFACTS_VERIFIED_NOT_INSTALLED", "runtime lock must not imply installed runtimes")
         acquisition = lock.get("acquisition")
