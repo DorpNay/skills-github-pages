@@ -66,11 +66,11 @@ async function openAdditionalSettings(page) {
   if (!(await section.evaluate(element => element.open))) await section.locator(':scope > summary').click();
 }
 
-async function configureCustomProvider(page, modelName) {
+async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
   await page.locator('[data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
-  await page.locator('#baseUrl').fill('https://api.example.test/v1');
+  await page.locator('#baseUrl').fill(baseUrl);
   await page.locator('#modelName').fill(modelName);
   await page.locator('#apiKey').fill('e2e-settings-key');
   await page.locator('[data-action="save-settings"]').click();
@@ -8562,6 +8562,37 @@ test('chat completion retries once on explicit 429 Retry-After at the same selec
   await page.locator('#userInput').fill('do not retry ambiguous server failure');
   await page.locator('#sendBtn').click();
   await expect.poll(() => unavailableCalls).toBe(1);
+});
+
+test('custom provider endpoint builders append API paths before preserving query parameters', async ({ page }) => {
+  const requestedUrls = [];
+  await page.route('https://api.example.test/**', async route => {
+    const request = route.request();
+    const cors = {
+      'access-control-allow-origin': request.headers().origin || '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-max-age': '600'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    requestedUrls.push(request.url());
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/models')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    }
+    if (url.pathname.endsWith('/chat/completions')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Query endpoint works.' } }] }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'query-model', 'https://api.example.test/v1?tenant=blue');
+  await page.locator('#userInput').fill('verify provider endpoint query preservation');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Query endpoint works.');
+  expect(requestedUrls).toContain('https://api.example.test/v1/models?tenant=blue');
+  expect(requestedUrls).toContain('https://api.example.test/v1/chat/completions?tenant=blue');
 });
 
 test('cross-provider POST requires fresh per-request consent before data transfer', async ({ page }) => {

@@ -162,6 +162,7 @@ const suites = {
       includes('const maxRouterCandidates = 16;', 'Cross-provider fallback must have a global attempt bound.');
       includes('function confirmAlternateRoute(next, failed, error, binding, dataScope)', 'Every alternate model/provider POST must require a fresh one-request confirmation.');
       includes('async function createRouteConsentBinding(serializedBody, candidate, dataScope)', 'Fallback consent must be bound to the exact serialized payload, provider/model endpoint and data scope.');
+      includes("function buildProviderEndpoint(baseUrl, suffix)", 'Provider API and model endpoints must append paths before preserving URL query parameters.');
       includes('endpoint.origin + endpoint.pathname + endpoint.search', 'Consent binding must include query parameters in the effective destination URL.');
       includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback consent must be revalidated immediately before the alternate POST.');
       includes('const retryable = chatCompletionPost', 'Chat-completion POST retry must be restricted to explicit rate-limit responses.');

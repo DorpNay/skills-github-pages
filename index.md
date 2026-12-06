@@ -5637,8 +5637,14 @@ permalink: /
       if (getProviderRequestKey(provider) || provider === 'pollinations') void refreshModelCatalog({ quiet: true, force: false, provider });
     }
 
-    function buildApiUrl(baseUrl) { return `${baseUrl.replace(/\/+$/,'')}/chat/completions`; }
-    function buildModelsUrl(baseUrl){return `${baseUrl.replace(/\/+$/,'')}/models`;}
+    function buildProviderEndpoint(baseUrl, suffix) {
+      const endpoint = new URL(String(baseUrl || '').trim(), document.baseURI);
+      endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + suffix;
+      endpoint.hash = '';
+      return endpoint.href;
+    }
+    function buildApiUrl(baseUrl) { return buildProviderEndpoint(baseUrl, '/chat/completions'); }
+    function buildModelsUrl(baseUrl) { return buildProviderEndpoint(baseUrl, '/models'); }
     async function refreshModelCatalog(options = {}) {
       const provider = options.provider || currentProvider();
       const baseUrl = options.baseUrl || getModelCatalogBaseUrl(provider);
