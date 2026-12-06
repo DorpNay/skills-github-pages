@@ -32,21 +32,23 @@
 
 Бинарные файлы не хранятся в Git и не попадают в GitHub Pages.
 
-## Проверка готовности mini-edition — 2026-12-05
+## Проверка готовности mini-edition — 2026-12-06
 
-Текущий `models/offline-core-mini.manifest.json` остаётся **CANDIDATE_NOT_SHIPPABLE**: 15 компонентов, 5,176,135,619 B известных pinned payload. В сумму теперь включён CI-built Whisper CLI (3,192,640 B); ONNX Runtime transitive wheelhouse, runtime source archives, FFmpeg/Tesseract binaries и их dependency closures, а также архив/установщик остаются вне измеренного mini payload. Это не размер готового mini-архива и не подтверждение установки.
+Текущий models/offline-core-mini.manifest.json остаётся **CANDIDATE_NOT_SHIPPABLE**: 15 компонентов, 5,176,135,619 B известных pinned payload. В сумму включён CI-built Whisper CLI (3,192,640 B); ONNX Runtime transitive wheelhouse, runtime source archives, FFmpeg/Tesseract binaries и их dependency closures, а также единый архив/установщик остаются вне измеренного mini payload. Это не размер готового mini-архива и не подтверждение установки.
 
 **Runtime/build состояние:**
-- Whisper.cpp 1.9.5 CPU CLI и source archive собраны и загружены в support-assets run #47528509001 на source SHA `6b65c4c531fed416ccc8c48ef57c1a381b277687`; бинарник 3,192,640 B, SHA-256 `e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d`, pinned large-v3-turbo Q5_0 CPU transcription smoke passed. Runtime/speech artifact #15935983243: 8,650,025,395 B, ZIP SHA-256 `860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338`. Это CI-staged, не установленный runtime.
-- FFmpeg 9.1/ffprobe + static libopus 1.6.1: restricted LGPL-only builder реализован; integrated WebM/Opus → 16 kHz mono WAV → Whisper JFK smoke ожидает CI.
-- Tesseract 5.5.5 + Leptonica 1.87.0: static build успешно скомпилировался в run #47530031757, но низкоразрешённый hand-drawn PGM OCR fixture распознался неверно; артефакт не загружен. Fixture заменён на high-resolution Pillow/DejaVuSans PNG, build warnings сохраняются в manifest/log. Исправленный integrated run #47531220122 ожидает CI.
-- Не измерены overhead единого архива/установщика, target-host footprint и rollback.
+- **Whisper.cpp 1.9.5 CPU CLI — CI-VERIFIED, NOT INSTALLED.** Source archive и CLI собраны/загружены в support-assets run #47528509001 на SHA 6b65c4c531fed416ccc8c48ef57c1a381b277687; бинарник 3,192,640 B, SHA-256 e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d; pinned large-v3-turbo Q5_0 CPU transcription smoke прошёл. Runtime/speech artifact #15935983243: 8,650,025,395 B, ZIP SHA-256 860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338.
+- **VAD — CI-VERIFIED, NOT INSTALLED.** ONNX Runtime 1.32.0 CPython 3.12 five-wheel offline install и pinned Silero graph CPUExecutionProvider smoke прошли в run #47525497289. Это не доказывает host activation, microphone/audio quality или voice readiness.
+- **FFmpeg 9.1/ffprobe + libopus 1.6.1 — IMPLEMENTED, CI PENDING.** Restricted LGPL-only builder проверяет signed/pinned source, network/device/GPL/nonfree exclusions и WebM/Opus → 16 kHz mono WAV → Whisper JFK smoke. Run #47643355421 выявил реальную link failure: статическая libopus без PIC не могла линковаться в shared FFmpeg. Исправление добавило -fPIC в libopus configure CFLAGS; интегрированный повторный run #47644730050 на code SHA 388996425400b0238138048830e82432e312d808 ещё выполняется. Не считать FFmpeg VERIFIED до завершения job и artifact upload.
+- **Tesseract 5.5.5 + Leptonica 1.87.0 — IMPLEMENTED, CI PENDING.** Статические source pins и builder интегрированы; прежний hand-drawn PGM fixture misrecognized, поэтому он заменён на high-resolution Pillow/DejaVuSans PNG. Тот факт, что fixture распознался локальным Tesseract 5.5.0/Leptonica 1.84.1, проверяет только fixture, а не pinned engine. Run #47644730050 должен проверить pinned build, RU/EN/TH data, OCR и malformed-input rejection. Нужен также отдельный scanned-PDF/hostile-input corpus; этот smoke не является fuzzing.
+- **Support-pack run #47644730050:** bootstrap artifact #15985482658 (180,925 B; SHA-256 55ef9ca30b15d0fe417733390959503f210d92caab261da2eae589cccc89df10) и helper/server artifact #15985053599 (5,157,355,796 B; SHA-256 f6a805973be60ffefbed2e9276f14390efc721cfba278f7f550f739f88c52d39) уже загружены. Runtime/speech job и третий artifact пока pending.
+- Не измерены overhead единого архива/установщика, target-host footprint, cold/warm latency, RAM/PSS, remove/rollback и network-denied first run.
 
-**Manifest integrity:** SHA-256/provenance записаны для Qwen3.5-2B helper, Qwen3 Embedding Q8_0, Whisper model+CLI, Silero VAD, Tesseract RU/EN/TH language data, Python cache и остальных staged assets. ONNX Runtime 1.32.0 CPython 3.12 CPU wheelhouse прошёл five-wheel offline install и pinned Silero graph CPUExecutionProvider smoke в run #47525497289; это CI evidence, не host install/activation.
+**Manifest integrity:** SHA-256/provenance записаны для Qwen3.5-2B helper, Qwen3 Embedding Q8_0, Whisper model+CLI, Silero VAD, Tesseract RU/EN/TH language data, Python cache и остальных staged assets. Эти manifests не заменяют проверку полной runtime/license closure и фактического host install.
 
-OpenShell остаётся optional host-gated candidate; Bonsai — экспериментальный candidate. Их staging не означает, что sandbox/код-исполнение готово или разрешено. Piper engine — GPL-3.0-or-later; voice/model notices и attribution цепочки обязательны.
+OpenShell остаётся optional host-gated candidate; Bonsai — experimental candidate. Их staging не означает, что sandbox/код-исполнение готово или разрешено. Piper engine — GPL-3.0-or-later; voice/model notices и attribution цепочки обязательны.
 
-**Вывод:** вспомогательные assets полезны для переноса, но Offline Core остаётся `CANDIDATE_NOT_SHIPPABLE`: FFmpeg и Tesseract ещё ожидают интегрированного CI; ни один runtime не установлен на owner host; target-host fit, полная license/notice closure, один mini-архив, install/rollback и network-denied acceptance не закрыты. Не загружай staging-набор как готовый автономный runtime.
+**Вывод:** support-assets — вспомогательные staging packs, не Offline Core mini. Ни один runtime не установлен на owner host; target-host fit, полная license/notice closure, единый mini-архив, install/remove/rollback и network-denied acceptance не закрыты. Не загружай staging-набор как готовый автономный runtime.
 
 ## Скачать существующий вспомогательный набор assets
 
