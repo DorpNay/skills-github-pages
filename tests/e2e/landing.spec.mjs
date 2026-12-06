@@ -18,15 +18,29 @@ test('the only public product route is the current aLandi app at root', async ({
   expect(landingCssResponse.status()).toBe(404);
 });
 
-test('root application has no horizontal overflow at common mobile, tablet and desktop widths', async ({ page }) => {
+test('root application has no horizontal overflow across the responsive acceptance matrix', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  for (const width of [320, 360, 390, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 844 });
-    const dimensions = await page.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      document: document.documentElement.scrollWidth
-    }));
-    expect(dimensions.document, 'horizontal overflow at ' + width + 'px').toBeLessThanOrEqual(dimensions.viewport);
+  for (const [width, height] of [[320, 844], [360, 844], [390, 844], [640, 844], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const dimensions = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const offenders = [...document.querySelectorAll('body *')].map(element => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          id: element.id || null,
+          className: typeof element.className === 'string' ? element.className.slice(0, 100) : null,
+          left: Math.round(rect.left * 100) / 100,
+          right: Math.round(rect.right * 100) / 100,
+          width: Math.round(rect.width * 100) / 100
+        };
+      }).filter(item => item.width > 0 && (item.left < -0.5 || item.right > viewport + 0.5)).slice(0, 12);
+      return { viewport, document: document.documentElement.scrollWidth, offenders };
+    });
+    expect(
+      dimensions.document,
+      'horizontal overflow at ' + width + 'x' + height + 'px; offending elements: ' + JSON.stringify(dimensions.offenders)
+    ).toBeLessThanOrEqual(dimensions.viewport);
   }
 });
 
