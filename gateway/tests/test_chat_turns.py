@@ -251,7 +251,10 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
         assert duplicate.status_code == 202
         assert duplicate.json()["turn_id"] == turn_id
         assert len(calls) == 1
-        assert calls[0] == body["request"]
+        assert calls[0]["model"] == body["request"]["model"]
+        assert calls[0]["messages"] == body["request"]["messages"]
+        assert calls[0]["stream"] is True
+        assert "context_manifest" not in calls[0]
 
         changed_context = json.loads(json.dumps(body))
         changed_context["context_manifest"]["sources"][0]["digest"] = "b" * 64

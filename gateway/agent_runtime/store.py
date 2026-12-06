@@ -86,12 +86,13 @@ _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$")
 _METADATA_ID_FIELDS = frozenset({
     "origin", "worker_id", "task_key", "error_code", "model_id", "provider_id",
     "skill_id", "skill_version", "stage", "reason_code", "validator_id", "queue_id",
-    "request_sha256",
+    "request_sha256", "context_manifest_sha256",
 })
 _METADATA_INT_FIELDS = frozenset({
     "attempt", "priority", "source_count", "artifact_count", "claim_count",
     "citation_count", "token_count", "duration_ms", "schema_version",
     "output_chars", "output_bytes", "chunk_index", "status_code",
+    "context_source_count", "context_estimated_input_tokens", "context_history_excluded_messages",
 })
 _METADATA_BOOL_FIELDS = frozenset({"retryable", "passed", "valid"})
 _METADATA_REF_LIST_FIELDS = frozenset({
