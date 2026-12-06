@@ -6,6 +6,72 @@ async function chooseSearchMode(page, mode) {
 }
 
 
+async function prepareGeminiGroqFallback(page, language) {
+  const geminiRequests = [];
+  const groqRequests = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_api_provider', 'gemini');
+    localStorage.setItem('ai_api_key_gemini', 'e2e-gemini-primary-secret');
+    localStorage.setItem('ai_api_key_groq', 'e2e-groq-alternate-secret');
+    localStorage.setItem('ai_cross_provider_fallback', 'true');
+  });
+  await page.route('https://generativelanguage.googleapis.com/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: {
+        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type'
+      }, body: '' });
+    }
+    const payload = request.postDataJSON?.() || {};
+    const isOwnerTurn = payload.messages?.some(message =>
+      message.role === 'user' && String(message.content || '').includes('OWNER_FALLBACK_SENTINEL')
+    );
+    if (isOwnerTurn) {
+      geminiRequests.push({ url: request.url(), payload });
+      return route.fulfill({
+        status: 503, contentType: 'application/json',
+        body: JSON.stringify({ error: { message: 'Primary Gemini route is temporarily unavailable.' } })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'gemini-3.8-flash', choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] })
+    });
+  });
+  await page.route('https://api.groq.com/**', async route => {
+    const request = route.request();
+    const cors = {
+      'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-max-age': '600'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    if (request.method() === 'POST' && request.url().includes('/chat/completions')) {
+      const payload = request.postDataJSON();
+      groqRequests.push({ url: request.url(), payload, authorization: request.headers().authorization || '' });
+      return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'groq-approved-fallback', object: 'chat.completion', model: 'openai/gpt-oss-120b',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'Approved fallback answer.' }, finish_reason: 'stop' }]
+        })
+      });
+    }
+    if (request.method() === 'GET' && request.url().includes('/models')) {
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#uiLanguage').selectOption(language);
+  await expect(page.locator('#providerPreset')).toHaveValue('gemini');
+  await chooseSearchMode(page, 'offline');
+  return { geminiRequests, groqRequests };
+}
+
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 test.beforeEach(async ({ page }) => {
@@ -216,6 +282,54 @@ test('third-party provider fallback never switches to aServi', async ({ page }) 
   expect(aServiChatRequests).toEqual([]);
 });
 
+
+for (const language of ['ru', 'en']) {
+  test('cross-provider fallback is not sent when exact per-request consent is declined (' + language + ')', async ({ page }) => {
+    const { geminiRequests, groqRequests } = await prepareGeminiGroqFallback(page, language);
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      await dialog.dismiss();
+    });
+
+    await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: keep this request on the selected provider unless I approve.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 15000 });
+
+    expect(geminiRequests).toHaveLength(1);
+    expect(groqRequests).toEqual([]);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain(language === 'en' ? 'Groq' : 'Groq');
+    expect(dialogs[0]).toContain(language === 'en' ? 'Cost: UNKNOWN' : 'Стоимость: НЕИЗВЕСТНА');
+    expect(dialogs[0]).toContain(language === 'en' ? 'different provider' : 'другому провайдеру');
+    expect(dialogs[0]).not.toContain('e2e-gemini-primary-secret');
+    expect(dialogs[0]).not.toContain('e2e-groq-alternate-secret');
+  });
+
+  test('cross-provider fallback sends only after exact per-request consent (' + language + ')', async ({ page }) => {
+    const { geminiRequests, groqRequests } = await prepareGeminiGroqFallback(page, language);
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      await dialog.accept();
+    });
+
+    await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: approve this one transfer only.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Approved fallback answer.', { timeout: 15000 });
+
+    expect(geminiRequests).toHaveLength(1);
+    expect(groqRequests).toHaveLength(1);
+    expect(groqRequests[0].authorization).toBe('Bearer e2e-groq-alternate-secret');
+    expect(groqRequests[0].payload.messages.some(message =>
+      message.role === 'user' && String(message.content || '').includes('OWNER_FALLBACK_SENTINEL')
+    )).toBe(true);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain(language === 'en' ? 'Cost: UNKNOWN' : 'Стоимость: НЕИЗВЕСТНА');
+    expect(dialogs[0]).not.toContain('e2e-gemini-primary-secret');
+    expect(dialogs[0]).not.toContain('e2e-groq-alternate-secret');
+  });
+}
 
 test('aServi and third-party settings disclosures are mutually exclusive', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
