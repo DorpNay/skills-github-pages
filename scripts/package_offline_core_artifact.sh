@@ -185,6 +185,7 @@ SHA-256 подтверждает целостность, но не устано�
 EOF
     printf '{"schema_version":1,"source_workflow":"acquire-external-model-cache.yml","source_run_id":%s,"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$EXTERNAL_RUN_ID" > "$OUT/SOURCE.json"
     python3 "$MATERIALIZE_SYMLINKS" "$OUT"
+    python3 "$MATERIALIZE_SYMLINKS" "$OUT"
     "$SEAL" "$OUT"
     bytes="$(du -sb "$OUT" | cut -f1)"
     if (( bytes > 9500000000 )); then echo "Runtime pack exceeds 9.5 GB: $bytes" >&2; exit 1; fi
@@ -219,6 +220,7 @@ Qwen3.5-4B comparator намеренно исключён. Проверяйте 
 permissions, network, hardware и rollback перед установкой.
 EOF
     printf '{"schema_version":1,"source_runs":{"ollama_helpers":%s,"python_runtime":%s,"openshell":%s,"bonsai":%s},"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$OLLAMA_RUN_ID" "$PYTHON_RUN_ID" "$OPENSHELL_RUN_ID" "$BONSAI_RUN_ID" > "$OUT/SOURCE.json"
+    python3 "$MATERIALIZE_SYMLINKS" "$OUT"
     "$SEAL" "$OUT"
     bytes="$(du -sb "$OUT" | cut -f1)"
     if (( bytes > 8000000000 )); then echo "Support pack exceeds 8 GB: $bytes" >&2; exit 1; fi
