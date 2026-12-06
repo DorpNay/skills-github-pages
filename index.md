@@ -7827,7 +7827,7 @@ let agentRuntimeRefreshPromise = null;
       try {
         if (!globalThis.crypto?.subtle?.digest || typeof TextEncoder !== 'function') return null;
         const endpoint = new URL(buildApiUrl(candidate.baseUrl), document.baseURI);
-        const destination = candidate.provider + '|' + candidate.model + '|' + endpoint.origin + endpoint.pathname;
+        const destination = candidate.provider + '|' + candidate.model + '|' + endpoint.origin + endpoint.pathname + endpoint.search;
         const canonical = JSON.stringify({ body:serializedBody, destination, dataScope:dataScope.id });
         const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
         const requestDigest = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');

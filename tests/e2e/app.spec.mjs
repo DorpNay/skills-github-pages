@@ -8669,6 +8669,56 @@ test('cross-provider fallback fails closed when WebCrypto request binding is una
   expect(prompts).toHaveLength(0);
 });
 
+test('cross-provider fallback fails closed when request binding changes after consent', async ({ page }) => {
+  let primaryPosts = 0;
+  const alternatePosts = [];
+  await page.addInitScript(() => {
+    const subtle = window.crypto.subtle;
+    const originalDigest = subtle.digest.bind(subtle);
+    let consentAccepted = false;
+    Object.defineProperty(window, 'confirm', {
+      configurable: true,
+      value: () => { consentAccepted = true; return true; }
+    });
+    Object.defineProperty(subtle, 'digest', {
+      configurable: true,
+      value: async (...args) => {
+        const digest = await originalDigest(...args);
+        if (!consentAccepted) return digest;
+        const changed = new Uint8Array(digest);
+        changed[0] ^= 1;
+        return changed.buffer;
+      }
+    });
+  });
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    primaryPosts += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'temporarily unavailable' } }) });
+  });
+  await page.route('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', async route => {
+    alternatePosts.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Must never be sent.' } }] }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('e2e-primary-groq-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.evaluate(() => localStorage.setItem('ai_api_key_gemini', 'e2e-alternate-gemini-key'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await page.locator('#userInput').fill('do not transfer if the approved request binding changes');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => primaryPosts).toBe(1);
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+  await expect(page.locator('#userInput')).toHaveValue('do not transfer if the approved request binding changes');
+  expect(alternatePosts).toHaveLength(0);
+});
+
 test('same-provider model fallback requires a fresh one-request approval', async ({ page }) => {
   let primaryModelPosts = 0;
   const alternateModelPosts = [];

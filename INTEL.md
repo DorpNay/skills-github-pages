@@ -3138,3 +3138,13 @@ Whisper build status at this checkpoint: the pinned CPU builder and JFK transcri
 - **Cloudflare Pages vs Workers Static Assets:** static requests are free/unlimited under the Pages Functions pricing page; when a request invokes a Function/Worker, it is metered against Workers limits. Keep static hosting separate from inference/Gateway and avoid accidentally routing all assets through a Worker (run_worker_first).
 
 **Verdict:** keep GitHub Pages workflow and URL unchanged as the existing preview surface. Cloudflare Pages remains the first commercial-static candidate; test a deployment in an owner-controlled preview account only after explicit approval for account/resource setup, and validate custom-domain, headers, service worker, offline shell, route fallback, RU/EN, build time, file count, cache/rollback and Pages↔Gateway CORS. No registration, DNS, deployment, account or billing action was taken. This research does not authorize changing the protected GitHub Pages workflow or settings.
+
+
+## 2026-12-06 — Transaction-bound consent hardening (P2 / MIR-01)
+
+**Source:** OWASP Cheat Sheet Series, [Transaction Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html), reviewed 2026-12-06; mutable living guidance, no immutable release tag.  
+**Type / publisher:** security engineering guidance / OWASP.  
+**Relevant findings:** use “What You See Is What You Sign”; bind authorization to significant transaction data; enforce allowed state transitions; invalidate approval when transaction data changes; perform a final authorization check immediately before execution; make credentials unique per operation and short-lived.  
+**Application:** aLandi's browser-side route approval remains one-request, short-lived and fail-closed. The SHA-256 destination binding now includes the effective endpoint query string as well as provider, model, origin, path, serialized body and data-scope ID. The confirmation display continues to show the human-readable destination without exposing URL query values. A focused regression mutates the digest after approval and asserts that no alternate-provider POST occurs.  
+**Security boundary / limitation:** OWASP recommends server-side enforcement for transaction authorization. A static GitHub Pages client cannot enforce authorization against arbitrary third-party providers; the client-side gate is a defense-in-depth control, not a server-enforced security boundary. Private memory and attachments remain first-party-only.  
+**Verdict:** `INSPIRE` — retain the existing aLandi route implementation; adopt the transaction-binding and fail-closed review principles. No upstream code copied, no dependency added, no external user data transmitted.

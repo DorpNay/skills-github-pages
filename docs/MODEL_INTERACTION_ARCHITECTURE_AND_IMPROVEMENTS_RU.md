@@ -96,6 +96,8 @@ Priorities below order risk closure; they do not replace P0–P8. Every item req
 
 **Current caveat:** the implementation uses browser-side classification and `window.confirm`; review its edge cases and accessibility, but do not replace it with a new consent framework unless existing acceptance/tests demonstrate a real gap. Persistent opt-in must remain absent. This slice is not VERIFIED merely because the commits exist.
 
+**Review hardening (2026-12-06):** the consent destination digest must cover the complete effective HTTP endpoint, including its query string (but not the fragment, which is not sent in HTTP). The browser re-computes the binding after the confirmation dialog and fails closed if the request, destination or data-scope binding changes. A focused browser regression rejects a digest mutation between approval and dispatch. This closes one identified binding gap; MIR-01 remains `VERIFIED OPEN` until the remaining acceptance matrix and exact-head browser checks pass.
+
 ### MIR-02 — Canonical versioned API/event contract
 **P2/P3/P7 cross-cutting foundation · OWNER-SPECIFIED through P3.6 · PARTIAL / IMPLEMENTED; AgentRun v1 and Direct Chat request/response, typed event-page, SSE and private OpenAPI 3.1.2 contracts IMPLEMENTED; types-only TypeScript generation runs in CI. Exact-head browser acceptance and shared Python/TypeScript fixtures remain OPEN.**
 
