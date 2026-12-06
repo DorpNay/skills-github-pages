@@ -6,7 +6,6 @@ REPO="DorpNay/skills-github-pages"
 if [[ -n "$GITHUB_REPOSITORY" ]]; then REPO="$GITHUB_REPOSITORY"; fi
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 SEAL="$SCRIPT_DIR/seal_offline_core_artifact.sh"
-MATERIALIZE_SYMLINKS="$SCRIPT_DIR/materialize_offline_core_symlinks.py"
 OPENSHELL_VERSION="$(python3 - "$SCRIPT_DIR/../models/runtime-stack.lock.json" <<'PY'
 import json
 import sys
@@ -184,8 +183,6 @@ SHA-256 подтверждает целостность, но не устано�
 Основной checkpoint и Qwen3.5-4B comparator исключены.
 EOF
     printf '{"schema_version":1,"source_workflow":"acquire-external-model-cache.yml","source_run_id":%s,"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$EXTERNAL_RUN_ID" > "$OUT/SOURCE.json"
-    python3 "$MATERIALIZE_SYMLINKS" "$OUT"
-    python3 "$MATERIALIZE_SYMLINKS" "$OUT"
     "$SEAL" "$OUT"
     bytes="$(du -sb "$OUT" | cut -f1)"
     if (( bytes > 9500000000 )); then echo "Runtime pack exceeds 9.5 GB: $bytes" >&2; exit 1; fi
@@ -220,7 +217,6 @@ Qwen3.5-4B comparator намеренно исключён. Проверяйте 
 permissions, network, hardware и rollback перед установкой.
 EOF
     printf '{"schema_version":1,"source_runs":{"ollama_helpers":%s,"python_runtime":%s,"openshell":%s,"bonsai":%s},"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$OLLAMA_RUN_ID" "$PYTHON_RUN_ID" "$OPENSHELL_RUN_ID" "$BONSAI_RUN_ID" > "$OUT/SOURCE.json"
-    python3 "$MATERIALIZE_SYMLINKS" "$OUT"
     "$SEAL" "$OUT"
     bytes="$(du -sb "$OUT" | cut -f1)"
     if (( bytes > 8000000000 )); then echo "Support pack exceeds 8 GB: $bytes" >&2; exit 1; fi

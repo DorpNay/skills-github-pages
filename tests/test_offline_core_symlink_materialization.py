@@ -45,7 +45,7 @@ class MaterializeOfflineCoreSymlinksTests(unittest.TestCase):
         outside.write_bytes(b"do-not-copy")
         link = self.root / "outside.bin"
         link.symlink_to(outside)
-        with self.assertRaisesRegex(ValueError, "escapes package root"):
+        with self.assertRaisesRegex(ValueError, "escapes the package root"):
             materialize_internal_file_symlinks(self.root)
         self.assertTrue(link.is_symlink())
 
