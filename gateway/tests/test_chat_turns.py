@@ -59,6 +59,16 @@ def direct_chat_context_manifest(chat_id: str, model: str) -> dict:
             "offsetStart": 0,
             "offsetEnd": 24,
             "truncated": False,
+        }, {
+            "id": "project:project-1:request-context",
+            "kind": "project_context",
+            "scope": "project:project-1",
+            "inclusionReason": "explicit_next_request_project",
+            "digest": "c" * 64,
+            "characters": 18,
+            "offsetStart": 0,
+            "offsetEnd": 18,
+            "truncated": False,
         }],
     }
 

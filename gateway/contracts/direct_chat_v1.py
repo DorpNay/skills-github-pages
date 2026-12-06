@@ -36,7 +36,7 @@ class DirectChatContextSourceV1(ContractModel):
     id: Annotated[str, Field(min_length=1, max_length=180, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,179}$")]
     kind: Literal[
         "workflow_prompt", "system_context", "project_instruction", "project_document",
-        "attachment_text", "source_excerpt", "chat_excerpt", "memory_fact",
+        "attachment_text", "project_context", "source_excerpt", "chat_excerpt", "memory_fact",
         "history_compaction", "user_message", "assistant_message", "tool_result",
         "image_attachment",
     ]

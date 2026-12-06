@@ -157,6 +157,16 @@ def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn
             "offsetStart": 0,
             "offsetEnd": 5,
             "truncated": False,
+        }, {
+            "id": "project:project_1:request-context",
+            "kind": "project_context",
+            "scope": "project:project_1",
+            "inclusionReason": "explicit_next_request_project",
+            "digest": "c" * 64,
+            "characters": 18,
+            "offsetStart": 0,
+            "offsetEnd": 18,
+            "truncated": False,
         }],
     }
     bound = DirectChatTurnCreateV1.model_validate_json(json.dumps({
