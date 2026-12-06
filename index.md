@@ -598,7 +598,7 @@ permalink: /
       .app-header { gap:2px!important;padding-inline:4px!important; }
       .app-header .clock-face { width:36px!important;height:36px!important; }
       .app-header .brand-wordmark { font-size:14px!important; }
-      .app-header .header-preferences { gap:1px!important; }
+      .app-header .header-preferences { gap:0!important; }
       .app-header .header-chat-title { min-width:0;padding:2px 4px!important; }
     }
     @media (max-width:640px) {

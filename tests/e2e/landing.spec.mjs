@@ -24,6 +24,10 @@ test('root application has no horizontal overflow across the responsive acceptan
     await page.setViewportSize({ width, height });
     const dimensions = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth;
+      const headerPreferences = document.querySelector('.app-header .header-preferences');
+      const headerPreferencesRight = headerPreferences
+        ? Math.round(headerPreferences.getBoundingClientRect().right * 100) / 100
+        : null;
       const offenders = [...document.querySelectorAll('body *')].map(element => {
         const rect = element.getBoundingClientRect();
         return {
@@ -35,11 +39,16 @@ test('root application has no horizontal overflow across the responsive acceptan
           width: Math.round(rect.width * 100) / 100
         };
       }).filter(item => item.width > 0 && (item.left < -0.5 || item.right > viewport + 0.5)).slice(0, 12);
-      return { viewport, document: document.documentElement.scrollWidth, offenders };
+      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, offenders };
     });
     expect(
       dimensions.document,
       'horizontal overflow at ' + width + 'x' + height + 'px; offending elements: ' + JSON.stringify(dimensions.offenders)
+    ).toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.headerPreferencesRight, 'header preferences must exist at ' + width + 'px').not.toBeNull();
+    expect(
+      dimensions.headerPreferencesRight,
+      'header preferences exceed viewport at ' + width + 'x' + height + 'px'
     ).toBeLessThanOrEqual(dimensions.viewport);
   }
 });
