@@ -29,7 +29,8 @@
         "license/provenance ledger",
         "Offline Core support-assets instructions",
         "download scripts",
-        "external model cache provenance verifier and downloader"
+        "external model cache provenance verifier and downloader",
+        "Qwen ASR and model-download dependency lockfiles required by the provenance verifier"
       ],
       "estimated_bytes": 127387
     },

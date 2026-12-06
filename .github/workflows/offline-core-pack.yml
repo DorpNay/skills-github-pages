@@ -157,7 +157,7 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/alandi-offline-core-bootstrap"
           mkdir -p "$OUT/models" "$OUT/infra/license" "$OUT/docs" "$OUT/scripts"
-          cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md models/requirements-vad-runtime.txt "$OUT/models/"
+          cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md models/requirements-vad-runtime.txt models/requirements-qwen-asr.txt models/requirements-model-download.txt "$OUT/models/"
           cp infra/license/provenance_manifest.yaml "$OUT/infra/license/"
           cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
           cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/download_model_artifacts.py scripts/verify_external_model_cache.py scripts/build_whisper_cpp_runtime.sh scripts/build_ffmpeg_audio_runtime.sh scripts/verify_ffmpeg_version.py scripts/verify_ffmpeg_license.py scripts/build_tesseract_runtime.sh scripts/seal_offline_core_artifact.sh scripts/normalize_artifact_symlinks.py "$OUT/scripts/"
