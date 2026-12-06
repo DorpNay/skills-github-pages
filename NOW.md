@@ -1,10 +1,10 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Main at checkpoint:** `2f043a7e27c53c6afe08585598019b53360914bb`.
+- **Main at checkpoint:** `9eb971555b342343bdaf76991dc9c8c2afbc0835`.
 - **Binding contract:** root `AGENTS.md` v6.0. `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records upstream provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
-- **Latest exact-main check:** Pages run #47645242884 is in progress on exact main SHA above. Server Release Pack #47645217390 is queued on parent SHA `186f31ee7b071e73c65025ea7741b24e800383a8`; Lite Gateway Tests #47645159614 PASS on SHA `e9c2521fdb8ea4ab980246637fc98d5530d03f91`. Support-assets run #47644730050 remains in progress on code SHA `388996425400b0238138048830e82432e312d808`; it includes the `-fPIC` libopus fix. Recheck full run and all artifact uploads before updating P5 to VERIFIED.
+- **Latest exact-main check:** Pages run #47645274572 is in progress on parent SHA `c998494967a685b7756c45cedbc253b4e1f5a41e`; Server Release Pack #47645275631 is queued on that same SHA. Lite Gateway Tests #47645159614 PASS on SHA `e9c2521fdb8ea4ab980246637fc98d5530d03f91`. Support-assets run #47644730050 remains in progress on code SHA `388996425400b0238138048830e82432e312d808`; it includes the `-fPIC` libopus fix. Recheck full run and all artifact uploads before updating P5 to VERIFIED.
 - **Owner gates:** no VPS/SSH/SCP, DNS, Tunnel, Cloudflare Access, firewall, secrets, permissions, billing, main-model download or server deployment performed. Pages auto-publishes; no manual deployment or Pages workflow/settings changes.
 
 ## P0 — landing and browser acceptance
