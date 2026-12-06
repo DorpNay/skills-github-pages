@@ -151,9 +151,9 @@ PY
 "$OUT/bin/ffprobe" -version > "$OUT/ffprobe-version.txt" 2>&1
 python3 "$SCRIPT_DIR/verify_ffmpeg_version.py" "$OUT/ffmpeg-version.txt" "$FFMPEG_VERSION" "$FFMPEG_TAG" "$FFMPEG_COMMIT"
 "$OUT/bin/ffmpeg" -L > "$OUT/ffmpeg-license.txt" 2>&1
-grep -Eiq 'LGPL version 2\.1 or later' "$OUT/ffmpeg-license.txt" || { echo "FFmpeg build is not the expected LGPL 2.1-or-later profile" >&2; cat "$OUT/ffmpeg-license.txt" >&2; exit 1; }
+python3 "$SCRIPT_DIR/verify_ffmpeg_license.py" "$OUT/ffmpeg-license.txt"
 "$OUT/bin/ffmpeg" -buildconf > "$OUT/ffmpeg-buildconf.txt" 2>&1
-if grep -E -- '--enable-gpl|--enable-nonfree' "$OUT/ffmpeg-buildconf.txt"; then echo "Forbidden GPL/nonfree FFmpeg configure flag detected" >&2; exit 1; fi
+if grep -E -- '--enable-gpl|--enable-nonfree|--enable-version3' "$OUT/ffmpeg-buildconf.txt"; then echo "Forbidden GPL/nonfree FFmpeg configure flag detected" >&2; exit 1; fi
 grep -Fq -- '--enable-libopus' "$OUT/ffmpeg-buildconf.txt" || { echo "FFmpeg was not linked with pinned libopus" >&2; exit 1; }
 "$OUT/bin/ffmpeg" -protocols > "$OUT/protocols.txt" 2>&1
 grep -Eq '^[[:space:]]+file$' "$OUT/protocols.txt" || { echo "Local file protocol is missing" >&2; exit 1; }
