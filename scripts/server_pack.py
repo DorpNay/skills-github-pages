@@ -43,6 +43,7 @@ SCRIPT_FILES = (
     "download_server_transfer_set.py",
     "download_primary_model.sh",
     "install_ollama_registry_model.py",
+    "normalize_artifact_symlinks.py",
     "seal_offline_core_artifact.sh",
     "server_pack.py",
 )
