@@ -1,10 +1,10 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Main at checkpoint:** `388996425400b0238138048830e82432e312d808`.
+- **Main at checkpoint:** `50746a411d0c55e688f783b58c6b8bdc0e240c95`.
 - **Binding contract:** root `AGENTS.md` v6.0. `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records upstream provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
-- **Latest exact-main check:** Pages build/deployment #47643354842 PASS on prior SHA `15d8ac8b04094a9dfc072dd00a05e1524dccba1a`. Current support-assets run #47644730050 is queued on exact SHA `388996425400b0238138048830e82432e312d808`; commit fixes FFmpeg's static libopus link by compiling libopus with `-fPIC`. Recheck its result before updating P5. No current exact-SHA Gateway/Server Release Pack result yet.
+- **Latest exact-main check:** Pages build/deployment #47644869518 PASS on SHA `a71c3f9e89fd03c1a5ec61683537a91e61eb47e9`; current Pages run #47644949205 is queued on exact main SHA above. Server Release Pack #47644773084 PASS on parent SHA `faa0240f9f98b02daa02b50a55fffa0b189b714e`. Support-assets run #47644730050 is still in progress on code SHA `388996425400b0238138048830e82432e312d808`; it includes the `-fPIC` libopus fix. Recheck the complete run and artifact uploads before updating P5 to VERIFIED.
 - **Owner gates:** no VPS/SSH/SCP, DNS, Tunnel, Cloudflare Access, firewall, secrets, permissions, billing, main-model download or server deployment performed. Pages auto-publishes; no manual deployment or Pages workflow/settings changes.
 
 ## P0 — landing and browser acceptance
@@ -35,4 +35,4 @@
 1. Resolve support-assets run #47644730050; if green, record artifact IDs/digests and update P5 evidence; if red, fix the first causal error.
 2. Trigger/resolve exact-main Quality Sentinels and published-site RU/EN/browser/accessibility acceptance; prior run is stale.
 3. Continue P2 context contract, sibling-tab reconciliation, version history and source lifecycle.
-4. Build the compact mini archive and reversible installer only from verified component closure; test network-denied first run and preserve NOT_SHIPPABLE until target-host acceptance.
+4. Build the compact mini archive and reversible installer only from verified component closure; test network-denied first run and preserve NOT_SHIPPABLE until target-host acceptance. Owner setup guide refreshed at `docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md`; destructive archive cleanup remains gated and existing orienters are explicitly archived.
