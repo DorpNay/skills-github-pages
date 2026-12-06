@@ -7,7 +7,10 @@
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Current main `2c01a11ff70f2d43bf8683de66bc41cdca94dc9a`:** Server Release Pack #47667719206 — IN_PROGRESS; Quality Sentinels #47667719208 — PENDING; Graphify #47667719176 — IN_PROGRESS. No exact-head pass is claimed yet.
+- **Main before this checkpoint refresh:** `6654f29e79f1638457208731eaea805609e4fd9b`; this commit updates only run outcomes below.
+- **Server Release Pack #47667719206 — PASS** on code SHA `2c01a11ff70f2d43bf8683de66bc41cdca94dc9a`: production Jekyll build, revision check, Gateway OpenAPI export, install/rollback simulation, transfer-set/checksum and Git-bundle portability checks.
+- **Graphify #47667719176 — PASS** on the same code SHA; code-only graph, no model calls.
+- **Quality Sentinels #47667719208 — PENDING** on the same code SHA. Older Quality browser run #47666948267 remains IN_PROGRESS in its built-app Chromium job; no full browser or published-site acceptance is claimed.
 - **Server Release Pack #47667569508 — PASS** on parent `608280676c101563b2165fde6a0c96dedfb7f4aa`: production Jekyll build, revision check, Gateway OpenAPI export, install/rollback simulation, transfer-set/checksum and Git-bundle portability checks.
 - **Graphify #47667569526 — PASS** on the same parent SHA; code-only graph, no model calls.
 - **Quality Sentinels #47666948267** on older `86ec608...`: integrity, security, root boot, context and Jekyll jobs passed; built-app Chromium remains IN_PROGRESS. Published-site/browser acceptance is not verified.
