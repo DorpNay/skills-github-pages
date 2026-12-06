@@ -58,7 +58,7 @@ gh auth login
 bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets
 ~~~
 
-Скрипт находит последний успешный main-прогон сборки support-assets, скачивает три архива и проверяет каждый SHA256SUMS. Существующий каталог не перезаписывается. Альтернатива — открыть [support-assets Actions workflow](https://github.com/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml) и скачать три артефакта из последнего успешного прогона. Эти архивы предназначены для сохранения/переноса выбранных компонентов на owner-controlled storage/server после проверки, а не для установки полной системы.
+Скрипт находит последний успешный main-прогон сборки support-assets, скачивает три архива и проверяет каждый SHA256SUMS. До сборки runtime-пакета CI дополнительно сверяет ID/SHA успешного acquisition run, четыре вложенных manifest/lock snapshot с текущим checkout и повторно проверяет каждый non-Ollama файл и required path по текущему artifacts.manifest.json. Существующий каталог не перезаписывается. Альтернатива — открыть [support-assets Actions workflow](https://github.com/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml) и скачать три артефакта из последнего успешного прогона. Эти архивы предназначены для сохранения/переноса выбранных компонентов на owner-controlled storage/server после проверки, а не для установки полной системы.
 
 ## Состав существующего вспомогательного набора
 

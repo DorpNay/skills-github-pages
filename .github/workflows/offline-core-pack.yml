@@ -12,6 +12,8 @@ on:
       - "models/requirements-vad-runtime.txt"
       - "infra/license/provenance_manifest.yaml"
       - "scripts/package_offline_core_artifact.sh"
+      - "scripts/verify_external_model_cache.py"
+      - "tests/test_external_model_cache_provenance.py"
       - "scripts/build_whisper_cpp_runtime.sh"
       - "scripts/build_tesseract_runtime.sh"
       - "scripts/build_ffmpeg_audio_runtime.sh"

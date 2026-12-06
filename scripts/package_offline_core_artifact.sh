@@ -37,12 +37,38 @@ case "$MODE" in
     [[ -n "$EXTERNAL_RUN_ID" ]] || { echo "EXTERNAL_RUN_ID is required" >&2; exit 2; }
     mkdir -p "$OUT/payload"
     gh run download "$EXTERNAL_RUN_ID" --repo "$REPO" --name "alandi-external-model-cache-$EXTERNAL_RUN_ID" --dir "$OUT/payload"
+    SOURCE_RUN_METADATA="$RUNNER_TEMP/alandi-external-cache-source-run.json"
+    gh api "repos/$REPO/actions/runs/$EXTERNAL_RUN_ID" > "$SOURCE_RUN_METADATA"
+    python3 "$SCRIPT_DIR/verify_external_model_cache.py" \
+      --cache-root "$OUT/payload" \
+      --run-metadata "$SOURCE_RUN_METADATA" \
+      --expected-run-id "$EXTERNAL_RUN_ID" \
+      --repository-root "$SCRIPT_DIR/.." \
+      --report-output "$OUT/external-cache-provenance.json"
+    EXTERNAL_RUN_HEAD_SHA="$(python3 - "$OUT/external-cache-provenance.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+print(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["source_head_sha"])
+PY
+)"
     PIPER_SOURCE_DIR="$OUT/payload/third-party-source/piper-1.8.0"
     mkdir -p "$PIPER_SOURCE_DIR"
     curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 300 "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.8.0/piper_tts-1.8.0.tar.gz" --output "$PIPER_SOURCE_DIR/piper_tts-1.8.0.tar.gz"
     ( cd "$PIPER_SOURCE_DIR" && printf '%s  %s\n' "830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904" "piper_tts-1.8.0.tar.gz" | sha256sum --check - )
     cat > "$PIPER_SOURCE_DIR/SOURCE.json" <<'EOF'
 {"name":"piper_tts-1.8.0.tar.gz","version":"1.8.0","source_commit":"639388b6317fc4731e91d53da42aea68fd4166ff","license":"GPL-3.0-or-later","sha256":"830588aded347df579c91a32703e0fc2a3685d84f1e3533b14f2de69135d4904"}
+EOF
+    cat > "$OUT/PIPER-VOICE-LICENSES.md" <<'EOF'
+# Piper engine and voice provenance
+
+- Engine: Piper 1.8.0, GPL-3.0-or-later. The matching upstream source tarball and its SHA-256 are included under payload/third-party-source/piper-1.8.0/.
+- Russian ru_RU-dmitri-medium: the pinned model card records its own dataset as CC0 and its training base as hifi_tts_92 (Cori Samuel / Hi-Fi TTS Reader 92), whose dataset is CC BY 4.0. Preserve attribution to Hi-Fi TTS Reader 92 and the model card.
+- English en_US-joe-medium: the pinned model card records its own dataset and rdh training base as CC0.
+- Exact voice snapshot: rhasspy/piper-voices@2f358b6a560e3a913ebf509b2f3344f20b367f94. The corresponding MODEL_CARD files are retained beside each voice under payload/.
+- Upstream licensing guidance: https://github.com/OHF-Voice/piper1-gpl/blob/639388b6317fc4731e91d53da42aea68fd4166ff/docs/LICENSING.md and https://github.com/OHF-Voice/piper1-gpl/blob/639388b6317fc4731e91d53da42aea68fd4166ff/docs/COMMERCIAL_USE.md
+
+The Piper project makes no blanket license grant over voice weights and treats derivative-work questions as unresolved. This provenance note is not legal advice or a substitute for the upstream licenses and model cards. Keep TTS disabled until the separate P6 acceptance and owner legal review.
 EOF
     find "$OUT/payload" -type d -name qwen3_tts_voice_clone_06b -print -quit | grep -q . || {
       echo "Pinned Qwen3-TTS snapshot missing; refusing incomplete voice pack" >&2; exit 1;
@@ -178,11 +204,12 @@ PY
 Это вспомогательные assets для будущей mini-edition, не сама mini-edition и не installer полного aLandi.
 Включает Whisper.cpp 1.9.5 CPU CLI, FFmpeg 9.1/ffprobe с LGPL-only file-protocol профилем и static libopus 1.6.1, Tesseract 5.5.5 + Leptonica 1.87.0 CPU OCR runtime и source/license manifests, ASR/TTS model assets, CPU-only ONNX Runtime 1.32.0 + resolved wheelhouse для Silero VAD и Qwen3-TTS Base только как кандидата оценки клонирования голоса.
 Whisper CLI прошёл CPU transcription smoke на pinned model; whisper-cpp-runtime/build-manifest.json фиксирует source commit, флаги, binary/source SHA-256 и зависимости. Он принимает 16-bit PCM WAV. FFmpeg/ffprobe прошли WebM/Opus → 16 kHz mono WAV и end-to-end Whisper JFK speech smoke; ffmpeg-audio-runtime/build-manifest.json фиксирует LGPL configuration, static libopus source, dynamic FFmpeg library closure и SHA-256. Tesseract CLI прошёл OCR smoke и malformed-input rejection; tesseract-runtime/build-manifest.json фиксирует pinned Tesseract/Leptonica sources, RU/EN/TH data, dynamic-library closure и SHA-256. VAD wheelhouse устанавливается офлайн из включённых wheel-файлов; wheelhouse-manifest.json фиксирует версии, лицензии, SHA-256 и успешный CPU ONNX smoke.
-Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны.
+Piper 1.8.0 поставляется с соответствующим GPL source tarball; RU/EN MODEL_CARD и attribution обязательны; сводка точной цепочки прав находится в PIPER-VOICE-LICENSES.md.
+Пакет включает external-cache-provenance.json: source run ID/SHA, совпадение четырёх embedded manifest/lock snapshots с текущим checkout и повторную проверку всех non-Ollama файлов + required_paths по текущему artifacts.manifest.json.
 SHA-256 подтверждает целостность, но не установку или готовность на целевом сервере.
 Основной checkpoint и Qwen3.5-4B comparator исключены.
 EOF
-    printf '{"schema_version":1,"source_workflow":"acquire-external-model-cache.yml","source_run_id":%s,"branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$EXTERNAL_RUN_ID" > "$OUT/SOURCE.json"
+    printf '{"schema_version":1,"source_workflow":"acquire-external-model-cache.yml","source_run_id":%s,"source_head_sha":"%s","branch":"main","install_state":"downloaded_verified_not_installed"}\n' "$EXTERNAL_RUN_ID" "$EXTERNAL_RUN_HEAD_SHA" > "$OUT/SOURCE.json"
     "$SEAL" "$OUT"
     bytes="$(du -sb "$OUT" | cut -f1)"
     if (( bytes > 9500000000 )); then echo "Runtime pack exceeds 9.5 GB: $bytes" >&2; exit 1; fi
