@@ -28,6 +28,16 @@ test('root application has no horizontal overflow across the responsive acceptan
       const headerPreferencesRight = headerPreferences
         ? Math.round(headerPreferences.getBoundingClientRect().right * 100) / 100
         : null;
+      const headerPreferenceControls = headerPreferences
+        ? [...headerPreferences.children].map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            id: element.id || element.querySelector('select, summary')?.id || element.getAttribute('aria-label') || element.tagName.toLowerCase(),
+            width: Math.round(rect.width * 100) / 100,
+            height: Math.round(rect.height * 100) / 100
+          };
+        })
+        : [];
       const offenders = [...document.querySelectorAll('body *')].map(element => {
         const rect = element.getBoundingClientRect();
         return {
@@ -39,7 +49,7 @@ test('root application has no horizontal overflow across the responsive acceptan
           width: Math.round(rect.width * 100) / 100
         };
       }).filter(item => item.width > 0 && (item.left < -0.5 || item.right > viewport + 0.5)).slice(0, 12);
-      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, offenders };
+      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, headerPreferenceControls, offenders };
     });
     expect(
       dimensions.document,
@@ -50,6 +60,11 @@ test('root application has no horizontal overflow across the responsive acceptan
       dimensions.headerPreferencesRight,
       'header preferences exceed viewport at ' + width + 'x' + height + 'px'
     ).toBeLessThanOrEqual(dimensions.viewport);
+    expect(dimensions.headerPreferenceControls).toHaveLength(4);
+    for (const control of dimensions.headerPreferenceControls) {
+      expect(control.width, 'header control is narrower than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
+      expect(control.height, 'header control is shorter than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 
