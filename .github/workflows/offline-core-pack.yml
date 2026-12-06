@@ -160,7 +160,7 @@ jobs:
           cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md models/requirements-vad-runtime.txt "$OUT/models/"
           cp infra/license/provenance_manifest.yaml "$OUT/infra/license/"
           cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
-          cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/build_whisper_cpp_runtime.sh scripts/build_ffmpeg_audio_runtime.sh scripts/verify_ffmpeg_version.py scripts/verify_ffmpeg_license.py scripts/build_tesseract_runtime.sh scripts/seal_offline_core_artifact.sh scripts/normalize_artifact_symlinks.py "$OUT/scripts/"
+          cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/download_model_artifacts.py scripts/verify_external_model_cache.py scripts/build_whisper_cpp_runtime.sh scripts/build_ffmpeg_audio_runtime.sh scripts/verify_ffmpeg_version.py scripts/verify_ffmpeg_license.py scripts/build_tesseract_runtime.sh scripts/seal_offline_core_artifact.sh scripts/normalize_artifact_symlinks.py "$OUT/scripts/"
           cat > "$OUT/PACK_README_RU.md" <<'EOF'
           # aLandi Offline Core — auxiliary support-assets bundle
           Это три staging-архива (metadata/bootstrap, runtime/speech, helpers/server-runtime),

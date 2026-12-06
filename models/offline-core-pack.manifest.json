@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "alandi-offline-core-support-assets",
-  "updated_on": "2026-12-05",
+  "updated_on": "2026-12-06",
   "purpose": "Owner-downloadable auxiliary runtime/model assets for future Offline Core mini-edition; this is not the mini-edition and not a full aLandi installer.",
   "bundle_role": "optional_support_assets_only",
   "is_complete_offline_core": false,
@@ -28,7 +28,8 @@
         "runtime lock",
         "license/provenance ledger",
         "Offline Core support-assets instructions",
-        "download scripts"
+        "download scripts",
+        "external model cache provenance verifier and downloader"
       ],
       "estimated_bytes": 127387
     },
@@ -46,7 +47,9 @@
         "Silero VAD",
         "Tesseract RU/EN/TH",
         "Qwen3-TTS voice-clone evaluation candidate",
-        "Piper 1.8.0 GPL corresponding source tarball and COPYING/license notices"
+        "Piper 1.8.0 GPL corresponding source tarball and COPYING/license notices",
+        "external-cache-provenance.json",
+        "PIPER-VOICE-LICENSES.md"
       ],
       "install_state": "downloaded_and_hash_inventoried_not_installed",
       "notes": [
