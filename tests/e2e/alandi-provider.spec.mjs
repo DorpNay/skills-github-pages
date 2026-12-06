@@ -126,6 +126,58 @@ for (const language of ['ru', 'en']) {
   });
 }
 
+for (const language of ['ru', 'en']) {
+  test('switching from aServi to an external provider requires explicit confirmation and rolls back on decline (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'alandi');
+      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      await dialog.dismiss();
+    });
+    await page.locator('#providerPreset').selectOption('gemini');
+
+    await expect(page.locator('#providerPreset')).toHaveValue('');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
+    await expect(page.locator('#apiKey')).toHaveValue('e2e-aservi-private-key');
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('Gemini');
+    expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
+    expect(dialogs[0]).not.toContain('e2e-aservi-private-key');
+  });
+
+  test('confirmed provider switch keeps credentials isolated (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'alandi');
+      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      await dialog.accept();
+    });
+    await page.locator('#providerPreset').selectOption('gemini');
+
+    await expect(page.locator('#providerPreset')).toHaveValue('gemini');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('gemini');
+    await expect(page.locator('#apiKey')).toHaveValue('');
+    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBe('e2e-aservi-private-key');
+    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_gemini'))).toBeNull();
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('Gemini');
+  });
+}
+
 test('aServi private gateway route works, stays local, and exposes cache status', async ({ page }) => {
   const chatPayloads = [];
   const cloudChatRequests = [];

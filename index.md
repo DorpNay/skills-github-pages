@@ -1665,6 +1665,17 @@ permalink: /
       const value = $('providerPreset')?.value || safeGet(STORAGE.provider) || 'alandi';
       return Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'alandi';
     }
+    function confirmProviderRouteSwitch(previousProvider, nextProvider) {
+      if (!nextProvider || nextProvider === 'alandi' || previousProvider === nextProvider) return true;
+      const language = getUiLanguage();
+      const label = nextProvider === 'custom' && language === 'en'
+        ? 'Custom API'
+        : (PROVIDERS[nextProvider]?.label || nextProvider);
+      const message = language === 'en'
+        ? 'You are switching to a separate API endpoint: ' + label + '.\\n\\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\\n\\nContinue?'
+        : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\\n\\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\\n\\nПродолжить?';
+      return window.confirm(message);
+    }
     function providerKeyStorage(provider) { return 'ai_api_key_' + provider; }
     const POLLINATIONS_SESSION = {
       token: 'ai_pollinations_access_token_v1', expiresAt: 'ai_pollinations_access_expires_at_v1',
@@ -5431,6 +5442,13 @@ permalink: /
           throw new Error('Формат файла не похож на профиль AI Mobile Agent версии 1.');
         }
         if (!Object.prototype.hasOwnProperty.call(PROVIDERS, settings.provider)) throw new Error('Неизвестный провайдер в профиле.');
+        const currentProviderBeforeImport = safeGet(STORAGE.provider) || 'alandi';
+        if (!confirmProviderRouteSwitch(currentProviderBeforeImport, settings.provider)) {
+          showToast(getUiLanguage()==='en'
+            ? 'Settings import canceled; the active provider was not changed.'
+            : 'Импорт отменён; активный провайдер не изменён.');
+          return;
+        }
         if (typeof settings.model !== 'string' || !settings.model.trim() || settings.model.length > 180) throw new Error('ID модели должен содержать от 1 до 180 символов.');
         if (typeof settings.baseUrl !== 'string' || settings.baseUrl.length > 2048) throw new Error('Base URL отсутствует или слишком длинный.');
         let parsed;
@@ -10404,7 +10422,21 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
        peerSettingsGroups.forEach(group=>{if(group)group.open=false;});
        applyProviderPreset('alandi',true);
      });
-    $('providerPreset').addEventListener('change',()=>{const selected=$('providerPreset').value;if(!selected)return;applyProviderPreset(selected);$('aserviSettingsGroup').open=false;safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();if(currentProvider()==='pollinations'||currentProvider()==='kilo'||getProviderRequestKey(currentProvider()))void refreshModelCatalog({quiet:true,force:false,provider:currentProvider()});scheduleProviderAutoConnect();});
+     $('providerPreset').addEventListener('change',()=>{
+       const selected=$('providerPreset').value;
+       if(!selected)return;
+       const previousProvider=safeGet(STORAGE.provider)||'alandi';
+       if(!confirmProviderRouteSwitch(previousProvider,selected)){
+         $('providerPreset').value=previousProvider==='alandi'?'':previousProvider;
+         return;
+       }
+       applyProviderPreset(selected);
+       $('aserviSettingsGroup').open=false;
+       safeSet('ai_provider_connection_'+currentProvider(),'');
+       refreshApiKeyLamp();
+       if(currentProvider()==='pollinations'||currentProvider()==='kilo'||getProviderRequestKey(currentProvider()))void refreshModelCatalog({quiet:false,force:false,provider:currentProvider()});
+       scheduleProviderAutoConnect();
+     });
     $('cloudflareAccountId').addEventListener('input',()=>{
       const id=$('cloudflareAccountId').value.trim(),valid=/^[a-f0-9]{32}$/i.test(id);
       if(currentProvider()==='cloudflare')$('baseUrl').value=valid?'https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/v1':'';
