@@ -944,6 +944,8 @@ Do not create a parallel backlog. These details refine the existing P1–P8 sect
 ### P8 — Owner runbook and deployment gates
 ### P8.0 — Free-first hosting refresh (2026-11-28; RESEARCHED, NOT MIGRATED)
 
+**Revalidation 2026-12-06 (official docs):** Cloudflare Pages static asset requests are free/unlimited on Free and Paid plans, but Pages Free still has 500 builds/month, one concurrent build, 20,000 files, 25 MiB/file and bounded deployment retention. Pages Functions share Workers quotas; current Workers Free limits are 100,000 requests/day and 10 ms CPU per invocation. This strengthens Cloudflare Pages as a static-only candidate, not as a Gateway/inference host. Vercel Hobby remains personal/non-commercial; GitHub Pages remains disallowed for free commercial SaaS. No hosting migration is authorized or performed. Sources: https://developers.cloudflare.com/pages/platform/limits/ ; https://developers.cloudflare.com/pages/functions/pricing/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://vercel.com/legal/terms ; https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
 **Policy decision:** the existing GitHub Pages workflow remains protected for the public repository's development/preview client. GitHub's official Pages limits state Pages is not intended or allowed as free hosting for an online business or a website primarily facilitating commercial SaaS. Do not make the current Pages URL the commercial production landing without a policy review. Source: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
 
 | Candidate | Current official facts | aLandi disposition |
