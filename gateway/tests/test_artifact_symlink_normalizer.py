@@ -63,3 +63,11 @@ def test_empty_artifact_without_symlinks_is_unchanged(tmp_path: Path) -> None:
     root = tmp_path / "artifact"
     root.mkdir()
     assert normalizer.normalize_artifact_symlinks(root) == []
+
+def test_artifact_root_symlink_is_rejected(tmp_path: Path) -> None:
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    alias = tmp_path / "artifact-link"
+    alias.symlink_to(actual, target_is_directory=True)
+    with pytest.raises(normalizer.SymlinkNormalizationError, match="root must not be a symlink"):
+        normalizer.normalize_artifact_symlinks(alias)
