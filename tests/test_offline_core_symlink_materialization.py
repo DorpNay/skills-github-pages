@@ -59,8 +59,9 @@ class MaterializeOfflineCoreSymlinksTests(unittest.TestCase):
 
     def test_rejects_broken_symlink(self) -> None:
         (self.root / "broken.bin").symlink_to("missing.bin")
-        with self.assertRaisesRegex(ValueError, "Broken or cyclic symlink"):
+        with self.assertRaisesRegex(ValueError, "Dangling or cyclic artifact symlink: broken.bin"):
             materialize_internal_file_symlinks(self.root)
+        self.assertTrue((self.root / "broken.bin").is_symlink())
 
 
 if __name__ == "__main__":
