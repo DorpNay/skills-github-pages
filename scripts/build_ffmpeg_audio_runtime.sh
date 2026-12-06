@@ -149,7 +149,7 @@ PY
 
 "$OUT/bin/ffmpeg" -version > "$OUT/ffmpeg-version.txt" 2>&1
 "$OUT/bin/ffprobe" -version > "$OUT/ffprobe-version.txt" 2>&1
-python3 "$SCRIPT_DIR/verify_ffmpeg_version.py" "$OUT/ffmpeg-version.txt" "$FFMPEG_VERSION" "$FFMPEG_COMMIT"
+python3 "$SCRIPT_DIR/verify_ffmpeg_version.py" "$OUT/ffmpeg-version.txt" "$FFMPEG_VERSION" "$FFMPEG_TAG" "$FFMPEG_COMMIT"
 "$OUT/bin/ffmpeg" -L > "$OUT/ffmpeg-license.txt" 2>&1
 grep -Eiq 'LGPL version 2\.1 or later' "$OUT/ffmpeg-license.txt" || { echo "FFmpeg build is not the expected LGPL 2.1-or-later profile" >&2; cat "$OUT/ffmpeg-license.txt" >&2; exit 1; }
 "$OUT/bin/ffmpeg" -buildconf > "$OUT/ffmpeg-buildconf.txt" 2>&1
