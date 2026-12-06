@@ -7281,6 +7281,18 @@ let agentRuntimeRefreshPromise = null;
         return `fnv-${(hash >>> 0).toString(16)}-${serialized.length}`;
       }
     }
+    async function makeContextSourceDigest(sourceId, content) {
+      const subtle = window.crypto?.subtle;
+      if (!subtle || typeof subtle.digest !== 'function' || typeof TextEncoder !== 'function') return null;
+      try {
+        const serialized = JSON.stringify({ sourceId, content });
+        const buffer = await subtle.digest('SHA-256', new TextEncoder().encode(serialized));
+        const digest = Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+        return /^[a-f0-9]{64}$/.test(digest) ? digest : null;
+      } catch (_) {
+        return null;
+      }
+    }
     function getHistoryCharBudget(systemPromptChars = 0, provider = currentProvider(), model = safeGet(STORAGE.model) || DEFAULT_MODEL) {
       const entry = modelCatalogEntries(provider, false).find(item => item.id === model);
       const catalogContextTokens = Number(entry?.contextLength);
@@ -8303,8 +8315,10 @@ let agentRuntimeRefreshPromise = null;
         const textCharacters=apiMessages.reduce((total,message)=>typeof message.content==='string'?total+message.content.length:Array.isArray(message.content)
           ?total+message.content.reduce((sum,part)=>sum+(part?.type==='text'&&typeof part.text==='string'?part.text.length:0),0):total,0);
         const estimatedInputTokens=Math.ceil(textCharacters/1.25),inputBudgetTokens=Math.max(0,contextWindowTokens-outputReserveTokens),manifestSources=[];
+        // Never let a previous turn's manifest authorize or describe this request.
+        chat.lastContextManifest=null;persistChats();
         for(const source of contextCandidates.slice(0,64)){
-          const digest=await makeCacheKey({sourceId:source.id,content:source.content});
+          const digest=await makeContextSourceDigest(source.id,source.content);
           const characters=Number.isSafeInteger(source.characters)?source.characters:String(source.content||'').length;
           manifestSources.push({id:source.id,kind:source.kind,scope:source.scope,inclusionReason:source.inclusionReason,digest,characters,
             offsetStart:Number.isSafeInteger(source.offsetStart)?source.offsetStart:0,offsetEnd:Number.isSafeInteger(source.offsetEnd)?source.offsetEnd:characters,truncated:source.truncated===true,

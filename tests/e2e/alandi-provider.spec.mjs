@@ -630,7 +630,8 @@ for (const language of ['ru', 'en']) {
 
 
 
-test('Direct Chat rejects a non-SHA-256 context source digest before durable submission', async ({ page }) => {
+test('Direct Chat rejects a failed context digest instead of reusing a previous turn manifest', async ({ page }) => {
+  let seedPosts = 0;
   let durablePosts = 0;
   let legacyPosts = 0;
   await page.addInitScript(() => {
@@ -668,7 +669,10 @@ test('Direct Chat rejects a non-SHA-256 context source digest before durable sub
     });
     if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
       const payload = request.postDataJSON();
-      if (payload.request?.messages?.some(message => String(message.content || '').includes('INVALID_CONTEXT_DIGEST_SENTINEL'))) durablePosts += 1;
+      const messages = payload.request?.messages || [];
+      const content = messages.map(message => String(message.content || '')).join('\n');
+      if (content.includes('SEED_CONTEXT_MANIFEST')) seedPosts += 1;
+      if (content.includes('INVALID_CONTEXT_DIGEST_SENTINEL')) durablePosts += 1;
       return route.fulfill({ status: 422, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 'invalid_context_manifest' } }) });
     }
     if (url.pathname === '/v1/chat/completions' && request.method() === 'POST') {
@@ -690,11 +694,16 @@ test('Direct Chat rejects a non-SHA-256 context source digest before durable sub
   await page.locator('[data-action="close-settings"]').click();
   await chooseSearchMode(page, 'offline');
 
+  await page.locator('#userInput').fill('SEED_CONTEXT_MANIFEST');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
+  expect(seedPosts).toBe(1);
+
   await page.evaluate(() => { window.__failNextContextDigest = true; });
   await page.locator('#userInput').fill('INVALID_CONTEXT_DIGEST_SENTINEL');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
-  await expect(page.locator('#userInput')).toHaveValue('INVALID_CONTEXT_DIGEST_SENTINEL');
+  await expect(page.locator('#chatBox')).toContainText('INVALID_CONTEXT_DIGEST_SENTINEL');
   expect(durablePosts).toBe(0);
   expect(legacyPosts).toBe(0);
 });
