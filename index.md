@@ -1833,7 +1833,7 @@ permalink: /
       }
     }
     function normalizeLastContextManifest(value) {
-      if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||!Array.isArray(value.sources)||value.sources.length>64||value.sources.some(item=>!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||typeof item.kind!=='string'||typeof item.scope!=='string'||typeof item.inclusionReason!=='string'||typeof item.digest!=='string'||!/^[A-Fa-f0-9]{64}$/.test(item.digest)))return null;
+      if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||!Array.isArray(value.sources)||value.sources.length>64||value.sources.some(item=>!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||typeof item.kind!=='string'||typeof item.scope!=='string'||typeof item.inclusionReason!=='string'||typeof item.digest!=='string'||!/^[a-f0-9]{64}$/.test(item.digest)))return null;
       const sources=value.sources.map(item=>({
         id:item.id.slice(0,180),kind:item.kind.slice(0,64),scope:item.scope.slice(0,180),inclusionReason:item.inclusionReason.slice(0,120),digest:item.digest.slice(0,128),
         characters:Number.isSafeInteger(item.characters)?Math.max(0,Math.min(item.characters,5000000)):0,
