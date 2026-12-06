@@ -26,7 +26,7 @@ PR #32 с безопасным резервным Markdown-рендерером 
 
 ### Загрузка исходников и проверенных пакетов
 
-- Source-only перенос репозитория: см. параметры команды python3 scripts/create_repo_portability_bundle.sh --help; это Git bundle, не архив runtime и не backup secrets/app data.
+- Source-only перенос репозитория: см. параметры команды bash scripts/create_repo_portability_bundle.sh --help; это Git bundle, не архив runtime и не backup secrets/app data.
 - Support-assets (три отдельных staging ZIP, **не Offline Core mini**): после успешного workflow скачай через bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets. Скрипт проверяет SHA256SUMS и не должен перезаписывать существующий каталог. Альтернатива — три artifacts из [support-assets workflow](https://github.com/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml).
 - Source-only Server Release Pack и transfer-set: сначала изучи параметры команды python3 scripts/download_server_transfer_set.py --help; запускай только после успешного пакета на текущем main SHA. Скрипт проверяет SHA/хэши и отказывается от dirty/mismatched checkout.
 - Не коммить runtime/model archives, private data, secrets или тяжёлые веса в публичный GitHub/Pages. Основную модель предоставляет владелец отдельно; автоматическая загрузка запрещена.
