@@ -18,6 +18,8 @@ on:
       - "scripts/verify_ffmpeg_version.py"
       - "scripts/verify_ffmpeg_license.py"
       - "scripts/seal_offline_core_artifact.sh"
+      - "scripts/materialize_offline_core_symlinks.py"
+      - "tests/test_offline_core_symlink_materialization.py"
       - "scripts/normalize_artifact_symlinks.py"
       - "scripts/download_offline_core_pack.sh"
       - ".github/workflows/offline-core-pack.yml"
@@ -97,6 +99,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Test safe package symlink materialization
+        run: python3 tests/test_offline_core_symlink_materialization.py
       - name: Assemble and seal runtime/speech package
         env:
           GH_TOKEN: ${{ github.token }}
