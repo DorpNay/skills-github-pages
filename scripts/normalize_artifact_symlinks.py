@@ -3,8 +3,6 @@
 from __future__ import annotations
 import argparse
 import os
-import shutil
-import stat
 import tempfile
 from pathlib import Path
 
@@ -12,12 +10,16 @@ class SymlinkNormalizationError(ValueError):
     """A staged artifact contains a symlink that cannot be safely materialized."""
 
 def normalize_artifact_symlinks(root: Path) -> list[str]:
+    if root.is_symlink():
+        raise SymlinkNormalizationError("Artifact root must not be a symlink")
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise SymlinkNormalizationError(f"Artifact root is not a directory: {root}")
     normalized: list[str] = []
     for current, directories, files in os.walk(root, topdown=True, followlinks=False):
         current_path = Path(current)
+        directories.sort()
+        files.sort()
         for name in list(directories):
             candidate = current_path / name
             if candidate.is_symlink():
@@ -45,13 +47,19 @@ def normalize_artifact_symlinks(root: Path) -> list[str]:
                 raise SymlinkNormalizationError(f"Artifact symlink must resolve to a regular file: {relative}")
             temporary_path: Path | None = None
             try:
-                with tempfile.NamedTemporaryFile(mode="wb", dir=link.parent, prefix=".alandi-deref-", delete=False) as output:
-                    temporary_path = Path(output.name)
-                    with target.open("rb") as source:
-                        shutil.copyfileobj(source, output, length=1024 * 1024)
-                    output.flush()
-                    os.fsync(output.fileno())
-                os.chmod(temporary_path, stat.S_IMODE(target_mode))
+                descriptor, temporary_name = tempfile.mkstemp(
+                    dir=link.parent, prefix=".alandi-deref-"
+                )
+                os.close(descriptor)
+                temporary_path = Path(temporary_name)
+                temporary_path.unlink()
+                try:
+                    # Hard-linking avoids duplicating multi-gigabyte Hugging Face blob files.
+                    os.link(target, temporary_path, follow_symlinks=False)
+                except OSError as exc:
+                    raise SymlinkNormalizationError(
+                        f"Cannot materialize internal symlink without copying payload bytes: {relative}"
+                    ) from exc
                 os.replace(temporary_path, link)
                 normalized.append(relative)
             finally:

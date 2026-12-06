@@ -20,6 +20,7 @@ def test_internal_file_symlink_is_materialized_as_regular_file(tmp_path: Path) -
     assert normalizer.normalize_artifact_symlinks(root) == ["snapshot/runtime.bin"]
     assert not alias.is_symlink()
     assert alias.read_bytes() == payload.read_bytes()
+    assert alias.stat().st_ino == payload.stat().st_ino
 
 def test_symlink_chain_is_resolved_only_inside_artifact_root(tmp_path: Path) -> None:
     root = tmp_path / "artifact"
