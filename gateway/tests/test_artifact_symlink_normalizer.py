@@ -1,5 +1,6 @@
 from __future__ import annotations
 import importlib.util
+import subprocess
 from pathlib import Path
 import pytest
 
@@ -71,3 +72,44 @@ def test_artifact_root_symlink_is_rejected(tmp_path: Path) -> None:
     alias.symlink_to(actual, target_is_directory=True)
     with pytest.raises(normalizer.SymlinkNormalizationError, match="root must not be a symlink"):
         normalizer.normalize_artifact_symlinks(alias)
+
+SEAL_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "seal_offline_core_artifact.sh"
+
+
+def test_sealer_materializes_internal_links_and_checksums_the_result(tmp_path: Path) -> None:
+    root = tmp_path / "artifact"
+    payload = root / "blobs" / "runtime.bin"
+    payload.parent.mkdir(parents=True)
+    payload.write_bytes(b"runtime-payload")
+    snapshot = root / "snapshot" / "runtime.bin"
+    snapshot.parent.mkdir()
+    snapshot.symlink_to("../blobs/runtime.bin")
+
+    result = subprocess.run(
+        ["bash", str(SEAL_SCRIPT), str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert not snapshot.is_symlink()
+    assert snapshot.stat().st_ino == payload.stat().st_ino
+    assert "snapshot/runtime.bin" in (root / "SHA256SUMS").read_text(encoding="utf-8")
+
+
+def test_sealer_rejects_external_links_before_writing_checksums(tmp_path: Path) -> None:
+    root = tmp_path / "artifact"
+    root.mkdir()
+    external = tmp_path / "outside.bin"
+    external.write_bytes(b"private")
+    (root / "outside.bin").symlink_to(external)
+
+    result = subprocess.run(
+        ["bash", str(SEAL_SCRIPT), str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "escapes the package root" in result.stderr
+    assert not (root / "SHA256SUMS").exists()
