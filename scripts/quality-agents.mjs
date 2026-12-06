@@ -164,6 +164,9 @@ const suites = {
       includes('async function createRouteConsentBinding(serializedBody, candidate, dataScope)', 'Fallback consent must be bound to the exact serialized payload, provider/model endpoint and data scope.');
       includes("function buildProviderEndpoint(baseUrl, suffix)", 'Provider API and model endpoints must append paths before preserving URL query parameters.');
       includes('endpoint.origin + endpoint.pathname + endpoint.search', 'Consent binding must include query parameters in the effective destination URL.');
+      includes('function normalizeLastContextManifest(value)', 'Direct Chat context manifest must be normalized before durable submission.');
+      includes('!/^[A-Fa-f0-9]{64}$/.test(item.digest)', 'Direct Chat source digests must be valid SHA-256 values before the Gateway contract is called.');
+      includes('sources.length!==new Set(sources.map(source=>source.id)).size', 'Direct Chat context source IDs must be unique before durable submission.');
       includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback consent must be revalidated immediately before the alternate POST.');
       includes('const retryable = chatCompletionPost', 'Chat-completion POST retry must be restricted to explicit rate-limit responses.');
       includes("failure.code='provider_unavailable'", 'An exhausted or declined route must expose typed provider_unavailable.');

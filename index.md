@@ -1833,8 +1833,8 @@ permalink: /
       }
     }
     function normalizeLastContextManifest(value) {
-      if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||!Array.isArray(value.sources))return null;
-      const sources=value.sources.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)&&typeof item.id==='string'&&typeof item.kind==='string'&&typeof item.scope==='string'&&typeof item.inclusionReason==='string'&&typeof item.digest==='string').slice(0,64).map(item=>({
+      if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1||!Array.isArray(value.sources)||value.sources.length>64||value.sources.some(item=>!item||typeof item!=='object'||Array.isArray(item)||typeof item.id!=='string'||typeof item.kind!=='string'||typeof item.scope!=='string'||typeof item.inclusionReason!=='string'||typeof item.digest!=='string'||!/^[A-Fa-f0-9]{64}$/.test(item.digest)))return null;
+      const sources=value.sources.map(item=>({
         id:item.id.slice(0,180),kind:item.kind.slice(0,64),scope:item.scope.slice(0,180),inclusionReason:item.inclusionReason.slice(0,120),digest:item.digest.slice(0,128),
         characters:Number.isSafeInteger(item.characters)?Math.max(0,Math.min(item.characters,5000000)):0,
         ...(Number.isSafeInteger(item.offsetStart)?{offsetStart:Math.max(0,item.offsetStart)}:{}),
@@ -1843,6 +1843,7 @@ permalink: /
         truncated:item.truncated===true,
         ...(Number.isSafeInteger(item.bytesEstimate)?{bytesEstimate:Math.max(0,Math.min(item.bytesEstimate,50000000))}:{})
       }));
+      if(sources.length!==new Set(sources.map(source=>source.id)).size)return null;
       return {version:1,createdAt:Number.isFinite(value.createdAt)?Math.max(0,value.createdAt):0,chatId:typeof value.chatId==='string'?value.chatId.slice(0,128):'',
         provider:typeof value.provider==='string'?value.provider.slice(0,64):'',model:typeof value.model==='string'?value.model.slice(0,160):'',
         contextWindowTokens:Number.isSafeInteger(value.contextWindowTokens)?Math.max(1,Math.min(value.contextWindowTokens,2000000)):0,

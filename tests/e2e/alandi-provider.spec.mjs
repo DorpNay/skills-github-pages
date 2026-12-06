@@ -630,6 +630,75 @@ for (const language of ['ru', 'en']) {
 
 
 
+test('Direct Chat rejects a non-SHA-256 context source digest before durable submission', async ({ page }) => {
+  let durablePosts = 0;
+  let legacyPosts = 0;
+  await page.addInitScript(() => {
+    const subtle = window.crypto.subtle;
+    const originalDigest = subtle.digest.bind(subtle);
+    window.__failNextContextDigest = false;
+    Object.defineProperty(subtle, 'digest', {
+      configurable: true,
+      value: async (algorithm, data) => {
+        const serialized = new TextDecoder().decode(data);
+        if (window.__failNextContextDigest && serialized.startsWith('{"sourceId":')) {
+          window.__failNextContextDigest = false;
+          throw new Error('synthetic context source digest failure');
+        }
+        return originalDigest(algorithm, data);
+      }
+    });
+  });
+  await page.route('https://alandi.example.test/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const cors = {
+      'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+      'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+      'access-control-expose-headers': 'X-AI-Cache',
+      'access-control-max-age': '600',
+      'cache-control': 'no-store'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    if (url.pathname === '/healthz') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+    if (url.pathname === '/v1/models') return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+    });
+    if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+      const payload = request.postDataJSON();
+      if (payload.request?.messages?.some(message => String(message.content || '').includes('INVALID_CONTEXT_DIGEST_SENTINEL'))) durablePosts += 1;
+      return route.fulfill({ status: 422, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 'invalid_context_manifest' } }) });
+    }
+    if (url.pathname === '/v1/chat/completions' && request.method() === 'POST') {
+      const payload = request.postDataJSON();
+      if (payload.messages?.some(message => message.role === 'user' && String(message.content || '').includes('INVALID_CONTEXT_DIGEST_SENTINEL'))) legacyPosts += 1;
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Unexpected legacy request.' } }] }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#cloudModel').fill('qwen3.5:4b');
+  await page.locator('#cloudApiKey').fill('e2e-context-digest-placeholder-key-0123456789');
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+  await page.locator('[data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'offline');
+
+  await page.evaluate(() => { window.__failNextContextDigest = true; });
+  await page.locator('#userInput').fill('INVALID_CONTEXT_DIGEST_SENTINEL');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator('#userInput')).toHaveValue('INVALID_CONTEXT_DIGEST_SENTINEL');
+  expect(durablePosts).toBe(0);
+  expect(legacyPosts).toBe(0);
+});
+
 for (const language of ['ru', 'en']) {
   test('Direct Chat labels and preserves token-limited answers (' + language + ')', async ({ page }) => {
     const turnRequests = [];
