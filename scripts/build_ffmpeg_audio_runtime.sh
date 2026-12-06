@@ -62,7 +62,7 @@ cp "$OPUS_SRC/COPYING" "$OUT/licenses/LICENSE-libopus-BSD-3-Clause.txt"
 
 (
   cd "$OPUS_SRC"
-  CFLAGS="-O2 -march=x86-64 -mtune=generic" ./configure \
+  CFLAGS="-O2 -fPIC -march=x86-64 -mtune=generic" ./configure \
     --prefix="$OPUS_PREFIX" --disable-shared --enable-static \
     --disable-extra-programs --disable-asm --disable-rtcd --disable-intrinsics
   make -j2
