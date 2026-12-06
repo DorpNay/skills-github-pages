@@ -1672,8 +1672,8 @@ permalink: /
         ? 'Custom API'
         : (PROVIDERS[nextProvider]?.label || nextProvider);
       const message = language === 'en'
-        ? 'You are switching to a separate API endpoint: ' + label + '.\\n\\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\\n\\nContinue?'
-        : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\\n\\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\\n\\nПродолжить?';
+        ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\n\nContinue?'
+        : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\n\nПродолжить?';
       return window.confirm(message);
     }
     function providerKeyStorage(provider) { return 'ai_api_key_' + provider; }
@@ -7563,9 +7563,9 @@ let agentRuntimeRefreshPromise = null;
               const title = String(result?.title || 'Источник').slice(0,180);
               const url = String(result?.url || '').slice(0,1000);
               const snippet = String(result?.snippet || '').slice(0,contentLimit);
-              return '[' + (index + 1) + '] ' + title + '\\nURL: ' + url + '\\n' + snippet;
+              return '[' + (index + 1) + '] ' + title + '\nURL: ' + url + '\n' + snippet;
             });
-            return results.length ? 'Источник: aServi / SearXNG\\n' + results.join('\\n\\n') : 'aServi не нашёл результатов по этому запросу.';
+            return results.length ? 'Источник: aServi / SearXNG\n' + results.join('\n\n') : 'aServi не нашёл результатов по этому запросу.';
           }
         }
       }

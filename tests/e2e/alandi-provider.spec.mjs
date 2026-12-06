@@ -152,6 +152,57 @@ for (const language of ['ru', 'en']) {
     expect(dialogs[0]).not.toContain('e2e-aservi-private-key');
   });
 
+  test('settings profile import requires provider-route consent before any write (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'alandi');
+      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+
+    const before = await page.evaluate(() => ({
+      provider: localStorage.getItem('ai_api_provider'),
+      model: localStorage.getItem('ai_model_name'),
+      baseUrl: localStorage.getItem('ai_base_url'),
+      systemPrompt: localStorage.getItem('ai_system_prompt')
+    }));
+    const dialogs = [];
+    page.on('dialog', async dialog => {
+      dialogs.push(dialog.message());
+      await dialog.dismiss();
+    });
+    const profile = {
+      format: 'ai-mobile-agent-settings',
+      version: 1,
+      settings: {
+        provider: 'gemini',
+        model: 'gemini-3.8-flash',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        systemPrompt: '',
+        mode: 'fast',
+        search: true,
+        multiAgent: false,
+        offline: false
+      }
+    };
+    await page.locator('#settingsProfileFile').setInputFiles({
+      name: 'external-provider-profile.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(profile))
+    });
+
+    const after = await page.evaluate(() => ({
+      provider: localStorage.getItem('ai_api_provider'),
+      model: localStorage.getItem('ai_model_name'),
+      baseUrl: localStorage.getItem('ai_base_url'),
+      systemPrompt: localStorage.getItem('ai_system_prompt')
+    }));
+    expect(after).toEqual(before);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('Gemini');
+    expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
+  });
+
   test('confirmed provider switch keeps credentials isolated (' + language + ')', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('ai_api_provider', 'alandi');
