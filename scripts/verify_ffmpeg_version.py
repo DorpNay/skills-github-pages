@@ -13,7 +13,7 @@ def matches_pinned_ffmpeg_version(
 ) -> bool:
     """Accept release, Git tag, or shallow-clone SHA version banners."""
     first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
-    match = re.match(r"^ffmpeg version ([^\\s]+)", first_line)
+    match = re.match(r"^ffmpeg version ([^\s]+)", first_line)
     if match is None:
         return False
     actual = match.group(1)
