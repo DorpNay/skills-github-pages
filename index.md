@@ -5442,13 +5442,6 @@ permalink: /
           throw new Error('Формат файла не похож на профиль AI Mobile Agent версии 1.');
         }
         if (!Object.prototype.hasOwnProperty.call(PROVIDERS, settings.provider)) throw new Error('Неизвестный провайдер в профиле.');
-        const currentProviderBeforeImport = safeGet(STORAGE.provider) || 'alandi';
-        if (!confirmProviderRouteSwitch(currentProviderBeforeImport, settings.provider)) {
-          showToast(getUiLanguage()==='en'
-            ? 'Settings import canceled; the active provider was not changed.'
-            : 'Импорт отменён; активный провайдер не изменён.');
-          return;
-        }
         if (typeof settings.model !== 'string' || !settings.model.trim() || settings.model.length > 180) throw new Error('ID модели должен содержать от 1 до 180 символов.');
         if (typeof settings.baseUrl !== 'string' || settings.baseUrl.length > 2048) throw new Error('Base URL отсутствует или слишком длинный.');
         let parsed;
@@ -5487,6 +5480,13 @@ permalink: /
           [STORAGE.searchMode, nextChatSettings.searchMode],
           ...(nextReadability ? [[READABILITY_STORAGE_KEY, JSON.stringify(nextReadability)]] : [])
         ];
+        const currentProviderBeforeImport = safeGet(STORAGE.provider) || 'alandi';
+        if (!confirmProviderRouteSwitch(currentProviderBeforeImport, settings.provider)) {
+          showToast(getUiLanguage()==='en'
+            ? 'Settings import canceled; the active provider was not changed.'
+            : 'Импорт отменён; активный провайдер не изменён.');
+          return;
+        }
         let previousStorageValues;
         try {
           previousStorageValues = profileWrites.map(([key]) => ({ key, value: localStorage.getItem(key) }));

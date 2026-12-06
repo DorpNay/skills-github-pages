@@ -74,6 +74,22 @@ async function prepareGeminiGroqFallback(page, language) {
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+async function prepareAlandiProviderRoute(page, language) {
+  const routeUrl = APP_PATH + (APP_PATH.includes('?') ? '&' : '?') + 'preserveStorage=1';
+  await page.goto(routeUrl, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#uiLanguage').selectOption(language);
+  await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+}
+
+
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { if (!location.search.includes('preserveStorage=1')) { localStorage.clear(); sessionStorage.clear(); } });
 });
@@ -128,13 +144,7 @@ for (const language of ['ru', 'en']) {
 
 for (const language of ['ru', 'en']) {
   test('switching from aServi to an external provider requires explicit confirmation and rolls back on decline (' + language + ')', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('ai_api_provider', 'alandi');
-      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
-    });
-    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-    await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+    await prepareAlandiProviderRoute(page, language);
 
     const dialogs = [];
     page.on('dialog', async dialog => {
@@ -153,12 +163,7 @@ for (const language of ['ru', 'en']) {
   });
 
   test('settings profile import requires provider-route consent before any write (' + language + ')', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('ai_api_provider', 'alandi');
-      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
-    });
-    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-    await page.locator('#uiLanguage').selectOption(language);
+    await prepareAlandiProviderRoute(page, language);
 
     const before = await page.evaluate(() => ({
       provider: localStorage.getItem('ai_api_provider'),
@@ -204,13 +209,7 @@ for (const language of ['ru', 'en']) {
   });
 
   test('confirmed provider switch keeps credentials isolated (' + language + ')', async ({ page }) => {
-    await page.addInitScript(() => {
-      localStorage.setItem('ai_api_provider', 'alandi');
-      localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
-    });
-    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-    await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+    await prepareAlandiProviderRoute(page, language);
 
     const dialogs = [];
     page.on('dialog', async dialog => {
