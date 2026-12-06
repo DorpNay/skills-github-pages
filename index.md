@@ -10877,8 +10877,30 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const chatId = String(currentChatId || "");
         if (!chatId) return alandiOriginalFetch(input, init);
 
+        const activeChat = Array.isArray(chats)
+            ? chats.find((item) => item && String(item.id) === chatId) : null;
+        const normalizedManifest = activeChat
+            ? normalizeLastContextManifest(activeChat.lastContextManifest) : null;
+        const contextManifest = normalizedManifest
+            && normalizedManifest.chatId === chatId
+            && normalizedManifest.provider === "alandi"
+            && normalizedManifest.model === requestPayload.model
+            && normalizedManifest.attachmentCount === 0
+            ? normalizedManifest : null;
+        if (!contextManifest) {
+            return directTurnJsonError(
+                "The context manifest could not be bound to this Direct Chat turn.",
+                503,
+                "direct_turn_context_manifest_unavailable"
+            );
+        }
+
         let fingerprint;
-        try { fingerprint = await directTurnFingerprint(requestUrl + "\n" + bodyText); }
+        try {
+            fingerprint = await directTurnFingerprint(
+                requestUrl + "\n" + bodyText + "\n" + JSON.stringify(contextManifest)
+            );
+        }
         catch (_) {
             return directTurnJsonError(
                 "Secure Direct Chat request binding is unavailable in this browser.",
@@ -10935,7 +10957,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const accepted = await alandiOriginalFetch(turnEndpoint, {
                 method: "POST",
                 headers,
-                body: JSON.stringify({chat_id: chatId, turn_id: turnId, request: requestPayload}),
+                body: JSON.stringify({
+                    chat_id: chatId,
+                    turn_id: turnId,
+                    request: requestPayload,
+                    context_manifest: contextManifest
+                }),
                 signal,
                 redirect: "error",
                 cache: "no-store"

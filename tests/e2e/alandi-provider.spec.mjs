@@ -391,6 +391,16 @@ for (const language of ['ru', 'en']) {
     expect(turnRequests).toHaveLength(1);
     expect(turnRequests[0].payload.request.stream).toBe(true);
     expect(turnRequests[0].payload.request.messages.at(-1).content).toBe('Use the durable server turn path.');
+    expect(turnRequests[0].payload.context_manifest).toMatchObject({
+      version: 1,
+      chatId: turnRequests[0].payload.chat_id,
+      provider: 'alandi',
+      model: 'qwen3.5:4b',
+      attachmentCount: 0
+    });
+    expect(turnRequests[0].payload.context_manifest.sources.length).toBeGreaterThan(0);
+    expect(JSON.stringify(turnRequests[0].payload.context_manifest)).not.toContain('Use the durable server turn path.');
+    expect(JSON.stringify(turnRequests[0].payload.context_manifest)).not.toContain('PRIVATE_DIRECT_CHAT_PROMPT');
     expect(turnRequests[0].headers['x-chat-id']).toBe(turnRequests[0].payload.chat_id);
     expect(turnRequests[0].headers['x-turn-id']).toBe(turnRequests[0].payload.turn_id);
     expect(turnRequests[0].headers['idempotency-key']).toBe('chat-turn:' + turnRequests[0].payload.turn_id);

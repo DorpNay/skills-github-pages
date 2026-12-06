@@ -129,6 +129,60 @@ def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn
     assert created.chat_id == payload["chat_id"]
     assert created.request["model"] == "qwen3.5:4b"
 
+    manifest = {
+        "version": 1,
+        "createdAt": 1_798_560_000_000,
+        "chatId": "chat_123",
+        "provider": "alandi",
+        "model": "qwen3.5:4b",
+        "contextWindowTokens": 4096,
+        "outputReserveTokens": 1024,
+        "estimatedInputTokens": 20,
+        "inputBudgetTokens": 3072,
+        "usagePercent": 0.7,
+        "textCharacters": 25,
+        "attachmentCount": 0,
+        "historyExcludedMessages": 0,
+        "historyExcludedTurns": 0,
+        "historyExcludedCharacters": 0,
+        "contextBudgetExceededChars": 0,
+        "estimateMethod": "characters/1.25; provider tokenizer unavailable",
+        "sources": [{
+            "id": "chat:chat_123:message:1",
+            "kind": "user_message",
+            "scope": "chat:chat_123",
+            "inclusionReason": "recent_history",
+            "digest": "a" * 64,
+            "characters": 5,
+            "offsetStart": 0,
+            "offsetEnd": 5,
+            "truncated": False,
+        }],
+    }
+    bound = DirectChatTurnCreateV1.model_validate_json(json.dumps({
+        **payload, "context_manifest": manifest,
+    }))
+    assert bound.context_manifest is not None
+    assert bound.context_manifest.chatId == payload["chat_id"]
+    assert bound.context_manifest.sources[0].digest == "a" * 64
+
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "chatId": "another_chat",
+        }})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "model": "different-model",
+        }})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "sources": [{**manifest["sources"][0], "digest": "not-a-digest"}],
+        }})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "attachmentCount": 1,
+        }})
+
     with pytest.raises(ValidationError):
         DirectChatTurnCreateV1.model_validate({**payload, "schema_version": "2.0"})
     with pytest.raises(ValidationError):

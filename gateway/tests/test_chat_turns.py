@@ -30,6 +30,39 @@ class AsyncBytes(httpx.AsyncByteStream):
         return None
 
 
+def direct_chat_context_manifest(chat_id: str, model: str) -> dict:
+    return {
+        "version": 1,
+        "createdAt": 1_798_560_000_000,
+        "chatId": chat_id,
+        "provider": "alandi",
+        "model": model,
+        "contextWindowTokens": 4096,
+        "outputReserveTokens": 1024,
+        "estimatedInputTokens": 48,
+        "inputBudgetTokens": 3072,
+        "usagePercent": 1.6,
+        "textCharacters": 60,
+        "attachmentCount": 0,
+        "historyExcludedMessages": 0,
+        "historyExcludedTurns": 0,
+        "historyExcludedCharacters": 0,
+        "contextBudgetExceededChars": 0,
+        "estimateMethod": "characters/1.25; provider tokenizer unavailable",
+        "sources": [{
+            "id": f"chat:{chat_id}:message:1",
+            "kind": "user_message",
+            "scope": f"chat:{chat_id}",
+            "inclusionReason": "recent_history",
+            "digest": "a" * 64,
+            "characters": 24,
+            "offsetStart": 0,
+            "offsetEnd": 24,
+            "truncated": False,
+        }],
+    }
+
+
 def make_settings(path, **overrides):
     values = dict(
         api_key=API_KEY,
@@ -149,6 +182,7 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
         "chat_id": "chat-opaque-1",
         "turn_id": turn_id,
         "request": {"model": MODEL, "messages": [{"role": "user", "content": "PRIVATE_DIRECT_CHAT_PROMPT"}], "stream": True},
+        "context_manifest": direct_chat_context_manifest("chat-opaque-1", MODEL),
     }
     headers = {"Authorization": f"Bearer {API_KEY}", "Idempotency-Key": "chat-turn:" + turn_id}
     with TestClient(create_app(config, transport=httpx.MockTransport(handler))) as client:
@@ -217,6 +251,13 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
         assert duplicate.status_code == 202
         assert duplicate.json()["turn_id"] == turn_id
         assert len(calls) == 1
+        assert calls[0] == body["request"]
+
+        changed_context = json.loads(json.dumps(body))
+        changed_context["context_manifest"]["sources"][0]["digest"] = "b" * 64
+        context_conflict = client.post("/v1/chat/turns", headers=headers, json=changed_context)
+        assert context_conflict.status_code == 409
+        assert context_conflict.json()["error"]["code"] == "idempotency_conflict"
 
         changed = json.loads(json.dumps(body))
         changed["request"]["messages"][0]["content"] = "DIFFERENT_PROMPT"
@@ -227,6 +268,8 @@ def test_durable_direct_chat_endpoint_is_idempotent_replayable_and_encrypted(tmp
     stored = b"".join(item.read_bytes() for item in tmp_path.iterdir() if item.is_file())
     assert b"PRIVATE_DIRECT_CHAT_PROMPT" not in stored
     assert answer.encode("utf-8") not in stored
+    assert b"chat-opaque-1:message:1" not in stored
+    assert ("a" * 64).encode("ascii") not in stored
 
 
 def test_durable_direct_chat_rejects_tool_requests_and_can_be_disabled(tmp_path):

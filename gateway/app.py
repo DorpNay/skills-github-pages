@@ -1381,7 +1381,18 @@ async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
 
     try:
         input_text = vault.get(run_id=run_id, kind="input")
-        raw_payload = json.loads(input_text)
+        stored_input = json.loads(input_text)
+        if (
+            isinstance(stored_input, dict)
+            and stored_input.get("storage_version") == 1
+            and set(stored_input).issubset({"storage_version", "request", "context_manifest"})
+            and isinstance(stored_input.get("request"), dict)
+        ):
+            # The context manifest is encrypted for provenance/audit only; it is never sent upstream.
+            raw_payload = stored_input["request"]
+        else:
+            # Backward compatibility for turns persisted before the v1 manifest envelope.
+            raw_payload = stored_input
         payload, _ = validate_payload(raw_payload, config.allowed_models)
         payload["stream"] = True
 
@@ -3057,13 +3068,28 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         ):
             raise HTTPException(429, "Direct Chat has reached its active-turn limit")
 
-        payload_text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        context_manifest = (
+            body.context_manifest.model_dump(mode="json", exclude_none=True)
+            if body.context_manifest is not None else None
+        )
+        stored_input = {"storage_version": 1, "request": payload}
+        if context_manifest is not None:
+            stored_input["context_manifest"] = context_manifest
+        payload_text = json.dumps(stored_input, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         request_digest = hashlib.sha256(payload_text.encode("utf-8")).hexdigest()
         metadata = {
             "origin": "direct_chat",
             "model_id": str(payload.get("model", "")),
             "request_sha256": request_digest,
         }
+        if context_manifest is not None:
+            manifest_text = json.dumps(context_manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            metadata.update({
+                "context_manifest_sha256": hashlib.sha256(manifest_text.encode("utf-8")).hexdigest(),
+                "context_source_count": len(context_manifest["sources"]),
+                "context_estimated_input_tokens": context_manifest["estimatedInputTokens"],
+                "context_history_excluded_messages": context_manifest["historyExcludedMessages"],
+            })
         try:
             run = store.create_run(
                 run_id=turn_id,
