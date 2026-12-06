@@ -13,7 +13,7 @@ def matches_pinned_ffmpeg_version(
 ) -> bool:
     """Accept the release version or the short SHA emitted by a shallow tag clone."""
     first_line = next((line.strip() for line in output.splitlines() if line.strip()), "")
-    match = re.match(r"^ffmpeg version ([^\\s]+)", first_line)
+    match = re.match(r"^ffmpeg version ([^\s]+)", first_line)
     if match is None:
         return False
     actual = match.group(1)
