@@ -1,37 +1,45 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Main at checkpoint:** `4a68b6d42f84f9fa2262e1a85f9115ee23c8cc89`.
-- **Binding contract:** root `AGENTS.md` v6.0. `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records upstream provenance and reuse verdicts.
+- **Main before this checkpoint refresh:** `9959d6e703e6bc46eddf811da4f5f66e11c35477`; this commit refreshes the P5 readiness record and one browser regression. Resolve live `main` before the next write.
+- **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` is the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
-- **Latest exact-main check:** License/Artifact Provenance #47660901970 is in progress; support-assets #47660901868 is pending; Pages #47660900593 is queued on the exact current SHA `4095a6a8a144beedd4a96645feae88f9aecee7b1`. The preceding Pages deployment #47660714304 passed on revision `eec5b779ca7e82a65727401889042237b85b3768`; the portable Server Release Pack #47660715120 completed successfully on that same revision. The prior support run #47660302114 passed source resolution, bootstrap packaging/upload and the new symlink regression, then failed the helper package at direct sealer execution (exit 126); runtime/speech remained in progress. The sealer's Git executable mode is restored to `100755` on current main; re-run and verify all three uploads before P5 status changes.
-- **Owner gates:** no VPS/SSH/SCP, DNS, Tunnel, Cloudflare Access, firewall, secrets, permissions, billing, main-model download or server deployment performed. Pages auto-publishes; no manual deployment or Pages workflow/settings changes.
+- **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes or deployment performed.
 
-## P0 — landing and browser acceptance
-- Public UI remains the bilingual static Jekyll/Pages root client; Pages is not a backend.
-- Narrow-header overflow was measured at 1.86px at 320px and corrected by removing the 1px preferences gap only at the narrow breakpoint. E2E matrix now checks the group right edge and 44px controls. The live pre-fix probe is diagnostic only; exact-head Chromium remains pending. Quality Sentinels #47659774422 on parent SHA `b0f9edf811be0222b27d42ab7635f7084830e5eb` remains pending with no jobs exposed; it cannot verify current main.
-- **P0 is NOT VERIFIED** until exact browser and published-site acceptance evidence is complete.
+## Exact evidence
+- **Lite Gateway Tests #47659586224 — PASS** on `f6235887359a5148a69be014e209edff959832d7`: Python 3.12/3.13/3.14, gateway contract/security suite, repository regression suite, deterministic six-layer evaluation and OpenAPI → TypeScript generation/compile. Includes Direct Chat context-manifest and first-pass artifact-symlink tests.
+- **Server Release Pack #47659586167 — PASS** on the same SHA: production Jekyll pack build, source revision check, Gateway OpenAPI export, verify/install/rollback simulation, transfer-set/checksum and Git-bundle portability tests.
+- **Pages #47660974645 — PASS** on `9959d6e703e6bc46eddf811da4f5f66e11c35477`; Server Release Pack #47660975039 was in progress on that SHA at checkpoint.
+- **License/Artifact Provenance #47660901970 — PASS** on `52d19307b70bc9efa5ae68f128c1ebf2d83f81ff`. Support-assets #47660901868 is pending on the same corrected sealer SHA.
+- **Quality Sentinels #47659774422** remains pending on older UI test SHA `b0f9edf811be0222b27d42ab7635f7084830e5eb`; no full browser acceptance is claimed.
+
+## P0 — responsive header
+- The 320 px overflow was measured at 1.86 px and fixed by reducing only the narrow-header preference gap; four direct header controls retain 44×44 px.
+- Playwright checks the responsive viewport matrix, header group boundary and four 44×44 px controls; this checkpoint adds accessible-name assertions. Exact-head Quality/browser acceptance remains pending. Native iPhone/iPad Safari, keyboard, safe-area and screen-reader checks remain open.
+- Live geometry on the preceding Pages revision was verified at 320/360/390 px: document/body widths matched each viewport; header preference group right edges were 318.86/356/382 px; visible controls were 44×44 px. This is a focused check, not full P0 acceptance.
 
 ## P2 — Direct Chat
-- Ordinary no-tool Direct Chat streams text. Durable first-party turns use stable chat/turn IDs, idempotent submission, encrypted payload vault, sequenced events, SSE replay/cursor, cancellation, restart fencing and recovery without reposting prompts.
-- Context manifest stores metadata/digests, not message bodies; UI reports omitted history and current-turn budget overflow. Exact provider tokenizers, multimodal accounting, Source Vault/Notebook BlockRefs, stale-source invalidation and server context contract remain open.
-- **Cross-tab fallback IMPLEMENTED:** Web Locks preferred; IndexedDB lease fallback coordinates ordinary sends and replay recovery; missing IndexedDB/secure randomness fails closed. Duplicate-send, lease-cleanup and fail-closed regressions are committed; Chromium verification remains pending.
-- **Edit/branch/regenerate IMPLEMENTED:** editing a plain-text user turn creates a separate chat branch, keeps the original conversation/later messages unchanged, preserves the applicable route/processing profile, disables project-memory inheritance, records parent provenance and regenerates from the revised prompt. E2E regression is committed on SHA `41351cbb73689ac6539bd67810506a5ea2686d04`; browser execution is pending.
-- Still open: version-history browsing/rollback, attachment-aware editing and branch navigation, divergent sibling-tab history resolution, full context-source lifecycle, complete mobile/accessibility matrix and owner Gateway/model acceptance.
+- Durable first-party text-only turns retain idempotency, encrypted payload storage, event sequencing, SSE replay/cursor, cancellation and recovery.
+- Context manifest is versioned/content-free and includes the explicitly selected project-context source kind; server validates chat/model binding, source digests, unique IDs and chat scope. Manifest metadata is separate from upstream model request content.
+- Still open: attachment-aware durable turns, exact provider tokenizers/multimodal budgets, project/memory/source ownership lifecycle, stale-source invalidation, sibling-tab divergent-history resolution, version history/rollback and owner Gateway/model acceptance.
 
 ## P5 — Offline Core and portability
-- Offline Core mini remains **CANDIDATE_NOT_SHIPPABLE**: 15 components, 5,176,135,619 B known pinned payload; this is not one compact archive, not an installer and not a network-denied first run.
-- **Whisper CPU runtime BUILT and CI-VERIFIED:** support-assets run #47528509001 PASS on source SHA `6b65c4c531fed416ccc8c48ef57c1a381b277687`. Pinned whisper.cpp 1.9.5 CLI binary: 3,192,640 B, SHA-256 `e8cf934279dbb45bde3b495aa74a23f4baa36e4d6a1b22737010502efc05106d`; pinned large-v3-turbo Q5_0 CPU transcription smoke passed. Runtime/speech artifact #15935983243: 8,650,025,395 B, SHA-256 `860791f6a866eadd5c01170d429df25c72f548d3db0ef75d6ab933b892014338`. CI-staged, not installed.
-- **Tesseract/Leptonica:** v5.5.5 + 1.87.0 compiled in run #47530031757, but its hand-drawn low-resolution PGM fixture was misrecognized; no artifact was uploaded. The fixture is replaced with a high-resolution Pillow/DejaVuSans PNG; the exact fixture passed local Tesseract 5.5.0/Leptonica 1.84.1, which validates the fixture only. Upstream GCC serialisation warnings are retained, not suppressed.
-- **FFmpeg audio conversion:** pinned FFmpeg 9.1 + static libopus 1.6.1 LGPL-only builder is integrated. It disables network/devices/GPL/nonfree and tests WebM/Opus → 16 kHz mono WAV → Whisper on the pinned JFK speech fixture.
-- **Current runtime package state:** FFmpeg LGPL guard and static-libopus PIC fix are implemented. Integrated run #47646710500 built Whisper/FFmpeg/Tesseract but failed at sealing due package-local symlinks. The canonical normalizer now hard-links only regular-file targets inside the package root; escaping, broken/cyclic and directory symlinks remain rejected. Its regression passed in #47660302114; bootstrap uploaded. Helper packaging then exposed lost executable mode on `seal_offline_core_artifact.sh` (exit 126); mode restored to `100755` on current main. Exact-head support run #47660901868 is pending. No complete support pack yet.
-- **Still open:** target-host RAM/latency/device measurements, full license/notice closure, compact single mini archive, reversible install/remove/rollback, local data continuity, network-denied first run and final model-quality acceptance. Support-assets remain staging inputs, not Offline Core.
+- Offline Core mini remains **CANDIDATE_NOT_SHIPPABLE**: 15 components, 5,176,135,619 B known pinned payload; no single compact archive, complete dependency/license closure, install/remove/rollback or network-denied first run.
+- Canonical symlink normalizer/sealer integration passed on `f623588...`; wrapper consolidation and executable-mode repair await exact support-pack verification.
+- Run #47660302114 on older SHA `a87161a...` uploaded bootstrap artifact #15992123542 only; helper/server-runtime failed with exit 126 because the sealer was not executable, while ASR/TTS remained in progress. Commit `52d1930...` restores mode `100755`; run #47660901868 is pending on that SHA. This checkpoint update triggers a new exact-main run. Do not download or use stale artifacts.
+- Whisper 1.9.5 CPU CLI and VAD wheelhouse are CI-verified/staged, not installed. FFmpeg 9.1/libopus 1.6.1 and Tesseract 5.5.5/Leptonica 1.87.0 integrated builds remain pending exact support-pack build and artifact upload.
+
+## Owner prompts and archived requirements
+- Current accepted requirements live in `docs/ALANDI_MASTER_PLAN_RU.md`; owner decisions D-001…D-024 live in `DECISIONS.md`.
+- `docs/LEGACY_UX_REQUEST_AUDIT_RU.md` preserves the historical UX request audit (last status refresh 2026-10-30). Old request checklists, requirements-register and task-registry files are archived pointers to the master plan; they are not competing active lists.
+- The repository does not establish a complete raw transcript archive of every past chat prompt. Treat the master plan and decision records as the recoverable accepted requirements, not as verbatim transcripts.
 
 ## P8 — release and owner gates
-- Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress remain uninspected. Live host, real-device voice, owner credentials and branch ruleset configuration require owner/environment evidence.
+- The owner guide `docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md` has a current registration/download/launch route and labels old VPS commands as historical.
+- Hosting policy revalidation is recorded in P8.0/INTEL; GitHub Pages remains preview/dev, Cloudflare Pages is a candidate only. No migration, account signup, DNS or paid resource action.
+- Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
-## Canonical next actions
-1. Resolve exact-head support-assets #47660901868; inspect all jobs and artifact uploads. If it fails, fix the first causal error; do not promote staging packs to Offline Core.
-2. Obtain full exact-head Quality/Chromium for the 320px header, 44px controls, RU/EN, keyboard and accessibility; narrow live geometry is already checked but does not close P0.
-3. Reconcile preserved owner requirements in the master-plan traceability map and issues #198/#197/#111; prioritize context privacy, attachment-aware recovery, version history and P0 interaction gaps.
-4. Keep Offline Core mini NOT_SHIPPABLE until one compact archive, complete dependency/license closure, install/remove/rollback, network-denied first run and target-host acceptance. Owner guide refreshed; INTEL/P8.0 hosting policy revalidated 2026-12-06. Destructive archive cleanup remains gated.
+## Next
+1. Resolve support-assets #47660901868 and the exact-main run triggered by this checkpoint; inspect all three artifact uploads and checksums.
+2. Resolve Quality Sentinels on the final UI test SHA and the published-site browser matrix; keep P0 partial until it passes.
+3. Continue P2 context/source lifecycle and P5 mini archive/install/rollback/network-denied acceptance without weakening owner gates.

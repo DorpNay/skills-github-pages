@@ -34,7 +34,10 @@ test('root application has no horizontal overflow across the responsive acceptan
           return {
             id: element.id || element.querySelector('select, summary')?.id || element.getAttribute('aria-label') || element.tagName.toLowerCase(),
             width: Math.round(rect.width * 100) / 100,
-            height: Math.round(rect.height * 100) / 100
+            height: Math.round(rect.height * 100) / 100,
+            accessibleName: element.getAttribute('aria-label')
+              || element.querySelector('select, summary')?.getAttribute('aria-label')
+              || element.innerText.trim()
           };
         })
         : [];
@@ -64,6 +67,7 @@ test('root application has no horizontal overflow across the responsive acceptan
     for (const control of dimensions.headerPreferenceControls) {
       expect(control.width, 'header control is narrower than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
       expect(control.height, 'header control is shorter than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
+      expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
   }
 });
