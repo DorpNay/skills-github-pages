@@ -13,6 +13,29 @@
 
 PR #32 с безопасным резервным Markdown-рендерером объединён в `main` (merge commit `31eecce8203073dbc8e0e46b3ac338f64788d59b`). В PR-head workflow #359 прошли все шесть job: context sentinel, Chromium E2E, integrity, security, Jekyll build и опубликованный Pages browser smoke. Это подтверждает клиентскую CI-сборку и браузерную проверку, но **не подтверждает запуск FastAPI gateway, доступность VPS/Ollama, live-провайдеров или реальный deployment gateway**. Перед настройкой сервера владелец должен открыть Actions и проверить актуальный Pages deployment.
 
+## Быстрый маршрут владельца — аккаунты, загрузка и запуск
+
+> **Проверено по live main на 2026-12-06.** Это последовательность действий владельца, а не утверждение, что VPS уже установлен или production готов. Сначала ориентируйся на [NOW.md](../NOW.md), затем на единый [реестр P0–P8](ALANDI_MASTER_PLAN_RU.md) и [INTEL.md](../INTEL.md). Текущая публичная поверхность — [aLandi на GitHub Pages](https://dorpnay.github.io/skills-github-pages/); Pages отдаёт только статический клиент, не Gateway, модели или секреты. Последний проверенный Pages build — run #47643354842; browser acceptance P0 ещё не закрыта. Support pack собирается в [Actions](https://github.com/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml); пока нет успешного актуального прогона и checksum-архивов, скачивать/устанавливать его как готовый runtime нельзя. Offline Core mini остаётся CANDIDATE_NOT_SHIPPABLE.
+
+1. **GitHub уже есть:** используй [репозиторий](https://github.com/DorpNay/skills-github-pages), [Actions](https://github.com/DorpNay/skills-github-pages/actions) и [публичное приложение](https://dorpnay.github.io/skills-github-pages/). Не создавай второй сайт или production-контур.
+2. **Cloudflare — только для будущего собственного API hostname:** аккаунт [Cloudflare](https://dash.cloudflare.com/sign-up) нужен для DNS/Tunnel/Access. До отдельного разрешения не добавляй домен, не меняй nameservers, Tunnel, Access policies или DNS.
+3. **Домен — только если собственного домена ещё нет:** покупай/продлевай у выбранного регистратора после сравнения renewal price и отдельного решения. Домен не обязателен для локальной разработки или текущего Pages preview.
+4. **VPS — только если собственного подходящего сервера нет:** [Vultr registration](https://www.vultr.com/register/) — кандидат, не обязательный поставщик. Сначала выясни, нет ли уже работающего VPS/Dify/Ollama/Tunnel. Перед оплатой проверь цену после промо, регион, диск, RAM и срок кредита; покупка/биллинг требует отдельного решения.
+5. **AI-provider accounts — необязательны:** локальный Ollama не требует облачных API-ключей. Создавай только аккаунт нужного маршрута; сверяй актуальные модели, цены и retention. Ключ вводи только в настройках приложения; см. [PROVIDER_SETUP.md](../PROVIDER_SETUP.md). Не отправляй реальные ключи в чат, issue или репозиторий.
+6. **Не выполнять команды установки до preflight:** сначала запиши OS/CPU/RAM/disk, порты, systemd, контейнеры, действующий Tunnel и резервные копии. Не применяй UFW, не меняй bind Ollama, не перезаписывай checkout/данные и не останавливай сервисы, пока не понятны зависимости.
+
+### Загрузка исходников и проверенных пакетов
+
+- Source-only перенос репозитория: см. параметры команды python3 scripts/create_repo_portability_bundle.sh --help; это Git bundle, не архив runtime и не backup secrets/app data.
+- Support-assets (три отдельных staging ZIP, **не Offline Core mini**): после успешного workflow скачай через bash scripts/download_offline_core_pack.sh ./alandi-offline-core-support-assets. Скрипт проверяет SHA256SUMS и не должен перезаписывать существующий каталог. Альтернатива — три artifacts из [support-assets workflow](https://github.com/DorpNay/skills-github-pages/actions/workflows/offline-core-pack.yml).
+- Source-only Server Release Pack и transfer-set: сначала изучи параметры команды python3 scripts/download_server_transfer_set.py --help; запускай только после успешного пакета на текущем main SHA. Скрипт проверяет SHA/хэши и отказывается от dirty/mismatched checkout.
+- Не коммить runtime/model archives, private data, secrets или тяжёлые веса в публичный GitHub/Pages. Основную модель предоставляет владелец отдельно; автоматическая загрузка запрещена.
+- Скачанный ZIP — staging artifact. До установки проверь manifest, SHA256SUMS, license/NOTICE, platform, disk/RAM, runtime dependencies и rollback. Наличие архива не означает активацию функций.
+
+### Порядок собственного размещения
+
+После preflight и отдельного согласования: GitHub source → owner-controlled host → Ollama/Gateway на приватном loopback → Cloudflare Tunnel/Access → smoke через HTTPS → измерение RAM/latency → backup/rollback. Не открывай порты 8000/11434 в интернет, не загружай модели и не публикуй API keys без отдельного разрешения.
+
 ## 0. Архитектура и границы
 
 ~~~text
