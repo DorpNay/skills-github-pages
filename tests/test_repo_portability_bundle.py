@@ -74,7 +74,7 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
             self.assertEqual(git(restored, "rev-parse", "refs/remotes/origin/portable/secondary"), secondary_sha)
             self.assertTrue(git(restored, "show-ref", "--verify", "refs/tags/v1.0.0"))
             self.assertEqual((restored / "README.md").read_text(encoding="utf-8"), "portable repository fixture\n")
-            self.assertEqual((restored / "SECONDARY.md").read_text(encoding="utf-8"), "secondary ref survives bundle restore\n")
+            self.assertEqual(git(restored, "show", "refs/remotes/origin/portable/secondary:SECONDARY.md"), "secondary ref survives bundle restore")
 
     def test_dirty_worktree_is_rejected_without_creating_bundle(self):
         with tempfile.TemporaryDirectory() as temporary:
