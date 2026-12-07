@@ -161,6 +161,58 @@ class ServerTransferSetTests(unittest.TestCase):
             self.assertTrue(destination.is_symlink())
             self.assertFalse(target.exists())
 
+    def test_transfer_set_assembles_revision_matched_artifacts_atomically_and_seals_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repository_root = root / "checkout"
+            repository_root.mkdir()
+            destination = root / "export" / "transfer-set"
+            source_sha = "a" * 40
+            server_run = {"id": 100, "head_sha": source_sha}
+            support_run = {"id": 200, "head_sha": source_sha}
+
+            def download_artifact(repository, run_id, artifact_name, artifact_dir):
+                if artifact_name.startswith("alandi-server-release-"):
+                    write_sealed_tree(artifact_dir, {"alandi-server-release.tar.gz": b"verified server archive"})
+                elif artifact_name == TRANSFER.SUPPORT_ARTIFACTS[0]:
+                    write_sealed_tree(
+                        artifact_dir,
+                        {"SOURCE.json": json.dumps({"source_commit": source_sha, "source_branch": "main"}).encode()},
+                    )
+                else:
+                    write_sealed_tree(artifact_dir, {"payload.bin": artifact_name.encode()})
+
+            with patch.object(TRANSFER, "REPO_ROOT", repository_root), patch.object(
+                TRANSFER, "latest_common_successful_runs", return_value=(server_run, support_run)
+            ), patch.object(TRANSFER, "verify_local_checkout"), patch.object(
+                TRANSFER, "download_run_artifact", side_effect=download_artifact
+            ), patch.object(
+                TRANSFER, "server_pack_source",
+                return_value={"source_commit": source_sha, "built_site_revision": source_sha},
+            ), patch.object(TRANSFER, "run_command", return_value=""):
+                manifest = TRANSFER.create_transfer_set("owner/repo", destination)
+
+            self.assertTrue(destination.is_dir())
+            self.assertEqual(manifest["source_commit"], source_sha)
+            self.assertEqual(len(manifest["artifacts"]), 4)
+            self.assertEqual(manifest["server_release_run_id"], 100)
+            self.assertEqual(manifest["support_assets_run_id"], 200)
+            self.assertFalse(manifest["primary_model_included"])
+            self.assertFalse(manifest["secrets_included"])
+            self.assertFalse(manifest["user_data_included"])
+            inventory = TRANSFER.verify_checksum_tree(destination)
+            self.assertGreater(inventory["file_count"], 10)
+            self.assertEqual(inventory["sha256sums_sha256"], TRANSFER.sha256_file(destination / "SHA256SUMS"))
+            self.assertEqual(
+                json.loads((destination / "TRANSFER_SET.json").read_text(encoding="utf-8"))["source_commit"],
+                source_sha,
+            )
+            self.assertEqual(
+                [item.name for item in destination.parent.iterdir()],
+                ["transfer-set"],
+                "temporary staging directories must not remain after atomic publication",
+            )
+
     def test_transfer_set_refuses_when_no_common_successful_sha_exists(self):
         with tempfile.TemporaryDirectory() as temporary:
             server_runs = [{"id": 100, "head_sha": "a" * 40, "head_branch": "main", "conclusion": "success"}]
