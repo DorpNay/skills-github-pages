@@ -81,6 +81,29 @@ class ServerTransferSetTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(payload))
             self.assertEqual(TRANSFER.server_pack_source(archive_path), source)
 
+    def test_server_archive_source_rejects_duplicate_metadata_members(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive_path = Path(temporary) / "server.tar.gz"
+            payload = json.dumps({"source_commit": "a" * 40}).encode("utf-8")
+            with tarfile.open(archive_path, "w:gz") as archive:
+                for _ in range(2):
+                    info = tarfile.TarInfo("alandi-server-release/SOURCE.json")
+                    info.size = len(payload)
+                    archive.addfile(info, io.BytesIO(payload))
+            with self.assertRaisesRegex(TRANSFER.TransferSetError, "exactly one SOURCE.json"):
+                TRANSFER.server_pack_source(archive_path)
+
+    def test_server_archive_source_rejects_oversized_metadata(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive_path = Path(temporary) / "server.tar.gz"
+            payload = b" " * (64 * 1024 + 1)
+            with tarfile.open(archive_path, "w:gz") as archive:
+                info = tarfile.TarInfo("alandi-server-release/SOURCE.json")
+                info.size = len(payload)
+                archive.addfile(info, io.BytesIO(payload))
+            with self.assertRaisesRegex(TRANSFER.TransferSetError, "64 KiB metadata limit"):
+                TRANSFER.server_pack_source(archive_path)
+
     def test_server_archive_source_rejects_symlink_member(self):
         with tempfile.TemporaryDirectory() as temporary:
             archive_path = Path(temporary) / "server.tar.gz"

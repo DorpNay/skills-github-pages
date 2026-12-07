@@ -164,13 +164,21 @@ def write_transfer_checksums(root: Path) -> None:
 def server_pack_source(archive_path: Path) -> dict[str, Any]:
     try:
         with tarfile.open(archive_path, "r:gz") as archive:
-            member = archive.getmember("alandi-server-release/SOURCE.json")
+            source_members = [
+                member for member in archive.getmembers()
+                if member.name == "alandi-server-release/SOURCE.json"
+            ]
+            if len(source_members) != 1:
+                raise TransferSetError("Server release archive must contain exactly one SOURCE.json")
+            member = source_members[0]
             if not member.isfile():
                 raise TransferSetError("Server release SOURCE.json must be a regular file")
+            if member.size > 64 * 1024:
+                raise TransferSetError("Server release SOURCE.json exceeds the 64 KiB metadata limit")
             stream = archive.extractfile(member)
             if stream is None:
                 raise TransferSetError("Server pack SOURCE.json cannot be read")
-            source = json.loads(stream.read().decode("utf-8"))
+            source = json.loads(stream.read(64 * 1024 + 1).decode("utf-8"))
     except (OSError, KeyError, UnicodeError, json.JSONDecodeError, tarfile.TarError) as exc:
         raise TransferSetError("Server release archive has no valid SOURCE.json") from exc
     if not isinstance(source, dict) or not isinstance(source.get("source_commit"), str):
