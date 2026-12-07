@@ -73,6 +73,16 @@ permalink: /
     .message-model-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; color:var(--ui-text-muted); font-size:.67rem; line-height:1.3; padding:.2rem .25rem; opacity:.96; }
     .model-name-badge { display:inline-flex; align-items:center; max-width:min(100%,28rem); min-height:1.65rem; padding:.2rem .62rem; border:1px solid color-mix(in srgb,var(--ui-tiffany) 48%,var(--ui-border)); border-radius:999px; background:linear-gradient(135deg,color-mix(in srgb,var(--ui-tiffany) 19%,var(--ui-surface-raised)),color-mix(in srgb,var(--ui-primary) 12%,var(--ui-surface))); color:var(--ui-text); font-size:.76rem; font-weight:850; letter-spacing:.015em; line-height:1.2; overflow-wrap:anywhere; box-shadow:inset 0 1px rgb(255 255 255 / 5%),0 3px 12px color-mix(in srgb,var(--ui-tiffany) 10%,transparent); }
     .model-provider-label { color:var(--ui-text-muted); font-size:.61rem; font-weight:750; letter-spacing:.085em; text-transform:uppercase; }
+    #twoModelToolbar { display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:0 0 .55rem; }
+    #twoModelToolbar button,#twoModelToolbar select { min-height:40px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-text);padding:.4rem .65rem;font-size:11px; }
+    #twoModelToolbar button[aria-pressed="true"] { border-color:var(--ui-tiffany);background:var(--ui-tiffany-soft); }
+    .comparison-message { width:100%;max-width:100%; }
+    .comparison-message .chat-bubble { width:100%;max-width:100%; }
+    .comparison-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem; }
+    .comparison-pane { min-width:0;border:1px solid var(--ui-border);border-radius:12px;padding:.7rem;background:color-mix(in srgb,var(--ui-surface) 75%,transparent); }
+    .comparison-pane-content { min-height:3rem;overflow-wrap:anywhere; }
+    .comparison-pane-status { font-size:10px;color:var(--ui-text-muted);margin-top:.45rem; }
+    @media(max-width:680px){.comparison-grid{grid-template-columns:minmax(0,1fr)}}
     .model-runtime-details { color:var(--ui-text-muted); font-size:.62rem; overflow-wrap:anywhere; }
     @media (max-width:420px){.model-name-badge{max-width:100%;font-size:.72rem}.message-model-meta{gap:.28rem}}
     .message-model-meta::before { content: "●"; display: inline-block; margin-right: .4rem; color: #4ade80; font-size: .58rem; text-shadow: 0 0 8px rgb(74 222 128 / 45%); }
@@ -1204,6 +1214,11 @@ permalink: /
     <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
   </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
+    <div id="twoModelToolbar" aria-label="Диалог двух моделей">
+      <button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Две модели</button>
+      <label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Вторая модель</span><select id="twoModelSelect" aria-label="Вторая модель"></select></label>
+      <span id="twoModelHint" class="text-[10px] text-gray-500">Два независимых ответа · один провайдер</span>
+    </div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
       <button id="contextPickerButton" type="button" data-action="toggle-request-context" aria-label="Выбрать контекст для следующего запроса" aria-expanded="false" title="Контекст этого запроса: выбрать проекты" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5 relative">◎<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
