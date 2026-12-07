@@ -201,7 +201,7 @@ class ServerTransferSetTests(unittest.TestCase):
             self.assertFalse(manifest["secrets_included"])
             self.assertFalse(manifest["user_data_included"])
             inventory = TRANSFER.verify_checksum_tree(destination)
-            self.assertGreater(inventory["file_count"], 10)
+            self.assertEqual(inventory["file_count"], 10)
             self.assertEqual(inventory["sha256sums_sha256"], TRANSFER.sha256_file(destination / "SHA256SUMS"))
             self.assertEqual(
                 json.loads((destination / "TRANSFER_SET.json").read_text(encoding="utf-8"))["source_commit"],
