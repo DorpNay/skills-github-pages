@@ -168,6 +168,10 @@ const suites = {
       includes('!/^[a-f0-9]{64}$/.test(item.digest)', 'Direct Chat source digests must be valid SHA-256 values before the Gateway contract is called.');
       includes('async function makeContextSourceDigest(sourceId, content)', 'Direct Chat context source digests must fail closed without the Web Crypto SHA-256 primitive.');
       includes('chat.lastContextManifest=null;persistChats();', 'A failed current-turn digest must never reuse a previous turn context manifest.');
+      includes('!Number.isFinite(value.expiresAt)', 'Exact response cache entries without a finite, unexpired TTL must be rejected.');
+      includes('contextSources: systemContextSources.map', 'Exact response cache keys must bind source identity, scope and content.');
+      includes('if (cacheKey && !useSearch', 'Response caching must fail closed when SHA-256 cache-key generation is unavailable.');
+      includes('configuredPromptFingerprintAlgorithm:/^[a-f0-9]{64}$/.test', 'Prompt fingerprint telemetry must report unavailable rather than falling back to a weak hash.');
       includes('sources.length!==new Set(sources.map(source=>source.id)).size', 'Direct Chat context source IDs must be unique before durable submission.');
       includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback consent must be revalidated immediately before the alternate POST.');
       includes('const retryable = chatCompletionPost', 'Chat-completion POST retry must be restricted to explicit rate-limit responses.');

@@ -2250,13 +2250,12 @@ permalink: /
     }
     const CacheDB = {
       async get(key) {
-        if (!db) return null;
+        if (!db || typeof key !== 'string' || !key) return null;
         try {
           const tx = db.transaction('cache', 'readonly');
           const value = await requestResult(tx.objectStore('cache').get(key));
-          if (typeof value === 'string') return value;
-          if (!value || typeof value.value !== 'string') return null;
-          if (value.expiresAt && value.expiresAt < Date.now()) {
+          if (!value || typeof value !== 'object' || typeof value.value !== 'string' ||
+              !Number.isFinite(value.expiresAt) || value.expiresAt <= Date.now()) {
             this.delete(key);
             return null;
           }
@@ -2264,7 +2263,7 @@ permalink: /
         } catch (_) { return null; }
       },
       async set(key, value) {
-        if (!db) return;
+        if (!db || typeof key !== 'string' || !key || typeof value !== 'string') return;
         try {
           const tx = db.transaction('cache', 'readwrite');
           tx.objectStore('cache').put({ value, expiresAt: Date.now() + CACHE_TTL_MS }, key);
@@ -7271,14 +7270,15 @@ let agentRuntimeRefreshPromise = null;
       event.preventDefault();event.stopPropagation();$('agentWorkMenu').open=false;$('agentWorkSummary').focus({preventScroll:true});
     });
     async function makeCacheKey(value) {
-      const serialized = JSON.stringify(value);
+      const subtle = window.crypto?.subtle;
+      if (!subtle || typeof subtle.digest !== 'function' || typeof TextEncoder !== 'function') return null;
       try {
-        const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
-        return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        const serialized = JSON.stringify(value);
+        const buffer = await subtle.digest('SHA-256', new TextEncoder().encode(serialized));
+        const digest = Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join('');
+        return /^[a-f0-9]{64}$/.test(digest) ? digest : null;
       } catch (_) {
-        let hash = 2166136261;
-        for (let i = 0; i < serialized.length; i++) hash = Math.imul(hash ^ serialized.charCodeAt(i), 16777619);
-        return `fnv-${(hash >>> 0).toString(16)}-${serialized.length}`;
+        return null;
       }
     }
     async function makeContextSourceDigest(sourceId, content) {
@@ -8239,8 +8239,24 @@ let agentRuntimeRefreshPromise = null;
       if(useResearchPipeline){await runMultiAgentResearch(chat,signal,useSearch,mode,systemPrompt);return;}
 
       const messagesForCache = [{ role: 'system', content: systemPrompt }, ...buildHistory(chat.messages, systemPrompt.length)];
-      const cacheKey = await makeCacheKey({ provider: safeGet(STORAGE.provider)||'alandi', endpoint: baseUrl, model, messages: messagesForCache, request: { stream: false, temperature: (safeGet(STORAGE.provider)==='alandi'?0:null) } });
-      if (!useSearch && !skipCache && !useMultiAgent && requestImages.length===0) {
+      const cacheKey = await makeCacheKey({
+        provider: safeGet(STORAGE.provider)||'alandi',
+        endpoint: baseUrl,
+        model,
+        messages: messagesForCache,
+        contextSources: systemContextSources.map(source => ({
+          id: source.id,
+          kind: source.kind,
+          scope: source.scope,
+          inclusionReason: source.inclusionReason,
+          content: source.content,
+          truncated: source.truncated,
+          offsetStart: source.offsetStart,
+          offsetEnd: source.offsetEnd
+        })),
+        request: { stream: false, temperature: (safeGet(STORAGE.provider)==='alandi'?0:null) }
+      });
+      if (cacheKey && !useSearch && !skipCache && !useMultiAgent && requestImages.length===0) {
         const cached = await CacheDB.get(cacheKey);
         if (cached) {
           chat.messages.push({ role: 'assistant', content: `${cached}\n\n*(из локального кэша)*`, providerInfo:{provider:'cache',providerLabel:'Локальный кэш',model:'cache'} });
@@ -8413,7 +8429,7 @@ let agentRuntimeRefreshPromise = null;
         if (!toolCalls.length) {
           hideStatus();
           announceChatUpdate(assistantMessage.truncated===true?'truncated':'complete');
-          if (assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
+          if (cacheKey && assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
           return;
         }
         if (!useSearch) {
@@ -8979,7 +8995,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const provider=safeGet(STORAGE.provider)||'alandi',model=safeGet(STORAGE.model)||(PROVIDERS[safeGet(STORAGE.provider)||'alandi']?.models?.[0]?.[0]||DEFAULT_MODEL),workflow=useMultiAgent&&shouldUseMultiAgentResearch(text)?'research':'direct';
       const configuredPrompt=safeGet(STORAGE.systemPrompt),activeConfiguredPrompt=normalizeUserSystemPrompt(configuredPrompt);
       const configuredPromptFingerprint=await makeCacheKey(activeConfiguredPrompt);
-      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,requestedProvider:provider,requestedProviderLabel:PROVIDERS[provider]?.label||provider,requestedModel:model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:false,crossProviderConsentRequired:true,startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:configuredPromptFingerprint.startsWith('fnv-')?'fnv1a-fallback':'sha-256',routes:[],attempts:[]};lastSuccessfulRoute=null;
+      activeRunStartedAt=Date.now();activeRunTelemetry={schemaVersion:1,provider,model,requestedProvider:provider,requestedProviderLabel:PROVIDERS[provider]?.label||provider,requestedModel:model,workflow,mode,webSearchEnabled:useSearch,deepResearchMethod:chat.deepResearchMethod,multiAgentEnabled:useMultiAgent,crossProviderFallbackEnabled:false,crossProviderConsentRequired:true,startedAt:new Date(activeRunStartedAt).toISOString(),configuredPromptFingerprint,configuredPromptFingerprintAlgorithm:/^[a-f0-9]{64}$/.test(configuredPromptFingerprint||'')?'sha-256':'unavailable',routes:[],attempts:[]};lastSuccessfulRoute=null;
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {

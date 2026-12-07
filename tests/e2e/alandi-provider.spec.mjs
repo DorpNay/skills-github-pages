@@ -633,11 +633,13 @@ for (const language of ['ru', 'en']) {
 test('Direct Chat rejects a failed context digest instead of reusing a previous turn manifest', async ({ page }) => {
   let seedPosts = 0;
   let durablePosts = 0;
+  let cacheKeyPosts = 0;
   let legacyPosts = 0;
   await page.addInitScript(() => {
     const subtle = window.crypto.subtle;
     const originalDigest = subtle.digest.bind(subtle);
     window.__failNextContextDigest = false;
+    window.__failNextCacheKeyDigest = false;
     Object.defineProperty(subtle, 'digest', {
       configurable: true,
       value: async (algorithm, data) => {
@@ -645,6 +647,26 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
         if (window.__failNextContextDigest && serialized.startsWith('{"sourceId":')) {
           window.__failNextContextDigest = false;
           throw new Error('synthetic context source digest failure');
+        }
+        if (window.__failNextCacheKeyDigest && serialized.includes('"contextSources"')) {
+          window.__failNextCacheKeyDigest = false;
+          let hash = 2166136261;
+          for (let i = 0; i < serialized.length; i++) hash = Math.imul(hash ^ serialized.charCodeAt(i), 16777619);
+          const legacyKey = `fnv-${(hash >>> 0).toString(16)}-${serialized.length}`;
+          const database = await new Promise((resolve, reject) => {
+            const request = indexedDB.open('AI_Agent_DB_v87', 2);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('cache test database open failed'));
+          });
+          await new Promise((resolve, reject) => {
+            const tx = database.transaction('cache', 'readwrite');
+            tx.objectStore('cache').put('STALE_CACHE_SENTINEL', legacyKey);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('cache sentinel write failed'));
+            tx.onabort = () => reject(tx.error || new Error('cache sentinel write aborted'));
+          });
+          database.close();
+          throw new Error('synthetic cache key digest failure');
         }
         return originalDigest(algorithm, data);
       }
@@ -673,11 +695,12 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
       const content = messages.map(message => String(message.content || '')).join('\n');
       if (content.includes('SEED_CONTEXT_MANIFEST')) seedPosts += 1;
       if (content.includes('INVALID_CONTEXT_DIGEST_SENTINEL')) durablePosts += 1;
+      if (content.includes('CACHE_KEY_DIGEST_FAILURE_SENTINEL')) cacheKeyPosts += 1;
       return route.fulfill({ status: 422, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 'invalid_context_manifest' } }) });
     }
     if (url.pathname === '/v1/chat/completions' && request.method() === 'POST') {
       const payload = request.postDataJSON();
-      if (payload.messages?.some(message => message.role === 'user' && String(message.content || '').includes('INVALID_CONTEXT_DIGEST_SENTINEL'))) legacyPosts += 1;
+      if (payload.messages?.some(message => message.role === 'user' && /INVALID_CONTEXT_DIGEST_SENTINEL|CACHE_KEY_DIGEST_FAILURE_SENTINEL/.test(String(message.content || '')))) legacyPosts += 1;
       return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
         body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Unexpected legacy request.' } }] }) });
     }
@@ -705,6 +728,15 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
   await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
   await expect(page.locator('#chatBox')).toContainText('INVALID_CONTEXT_DIGEST_SENTINEL');
   expect(durablePosts).toBe(0);
+  expect(legacyPosts).toBe(0);
+
+  await page.evaluate(() => { window.__failNextCacheKeyDigest = true; });
+  await page.locator('#userInput').fill('CACHE_KEY_DIGEST_FAILURE_SENTINEL');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator('#chatBox')).toContainText('CACHE_KEY_DIGEST_FAILURE_SENTINEL');
+  await expect(page.locator('#chatBox')).not.toContainText('STALE_CACHE_SENTINEL');
+  expect(cacheKeyPosts).toBe(1);
   expect(legacyPosts).toBe(0);
 });
 
