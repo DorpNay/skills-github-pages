@@ -170,7 +170,10 @@ const suites = {
       includes('chat.lastContextManifest=null;persistChats();', 'A failed current-turn digest must never reuse a previous turn context manifest.');
       includes('!Number.isFinite(value.expiresAt)', 'Exact response cache entries without a finite, unexpired TTL must be rejected.');
       includes('contextSources: systemContextSources.map', 'Exact response cache keys must bind source identity, scope and content.');
-      includes('if (cacheKey && !useSearch', 'Response caching must fail closed when SHA-256 cache-key generation is unavailable.');
+      includes("if (!subtle || typeof subtle.digest !== 'function' || typeof TextEncoder !== 'function') return null;", 'Cache-key generation must fail closed when Web Crypto SHA-256 is unavailable.');
+      includes("return /^[a-f0-9]{64}$/.test(digest) ? digest : null;", 'Only a validated SHA-256 digest may become a response-cache key.');
+      includes('if (cacheKey && !directTextWillStream && !useSearch', 'Response-cache reads must require a valid SHA-256 key and remain disabled for streaming Direct Chat.');
+      includes('if (cacheKey && !directTextWillStream && assistantMessage.content', 'Response-cache writes must require a valid SHA-256 key and remain disabled for streaming Direct Chat.');
       includes('const directTextWillStream = !useSearch && !useMultiAgent && requestImages.length===0', 'Ordinary Direct Chat turns must be recognized as streaming before response-cache lookup.');
       includes('cacheKey && !directTextWillStream', 'Exact response cache must never serve or store stale output for streaming Direct Chat turns.');
       includes('configuredPromptFingerprintAlgorithm:/^[a-f0-9]{64}$/.test', 'Prompt fingerprint telemetry must report unavailable rather than falling back to a weak hash.');
