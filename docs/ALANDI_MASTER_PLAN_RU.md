@@ -496,6 +496,7 @@ This is the owner's repeated, explicit confirmation. It resolves any ambiguity i
 - [~] 28. Live request status and elapsed timer re-localize from a semantic descriptor while the request remains in flight. Delayed-response E2E authored; the assertion now follows the actual model-waiting stage rather than assuming a pipeline stage. Chromium execution pending.
 - [~] 29. Historical tool-call, provider/cache, research-trace and retry labels refresh in place; E2E compares stored chat JSON before/after. Chromium execution pending.
 - [~] 30. Verify full RU → EN → RU round-trip in Chromium at 320/390/768/1440px; a Playwright regression now iterates all four widths, checks the language/placeholder state, preserves the unsent composer draft and asserts that locale changes do not navigate. Chromium execution remains pending.
+- [~] 31. Localize the jump-to-latest control's accessible name and title on every locale change; Playwright now verifies RU → EN → RU while the control remains visible. Implemented on code/test SHA `8db590cd258fef548d25cc37a2ab2e778bd915e5`; exact-head Chromium acceptance is pending.
 
 ### P0.27 — Chat, project and composer interaction integrity (PARTIAL)
 
