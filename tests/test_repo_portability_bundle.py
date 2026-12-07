@@ -129,9 +129,19 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
             base = Path(temporary)
             repo = base / "repo"
             make_repo(repo)
-            git(repo, "update-index", "--add", "--cacheinfo", "160000", "f" * 40, "vendor/external")
+            nested = repo / "vendor" / "external"
+            nested.mkdir(parents=True)
+            git(nested, "init", "-b", "main")
+            git(nested, "config", "user.name", "nested portability fixture")
+            git(nested, "config", "user.email", "nested@example.invalid")
+            (nested / "NESTED.md").write_text("submodule object database\n", encoding="utf-8")
+            git(nested, "add", "NESTED.md")
+            git(nested, "commit", "-m", "nested repository")
+            nested_sha = git(nested, "rev-parse", "HEAD")
+            git(repo, "update-index", "--add", "--cacheinfo", "160000", nested_sha, "vendor/external")
             git(repo, "commit", "-m", "add gitlink without .gitmodules")
             self.assertFalse((repo / ".gitmodules").exists())
+            self.assertEqual(git(repo, "status", "--porcelain"), "")
             bundle = base / "gitlink.bundle"
             result = subprocess.run(
                 ["bash", str(SCRIPT), str(bundle)],
