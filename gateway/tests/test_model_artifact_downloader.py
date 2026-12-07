@@ -372,6 +372,137 @@ def test_snapshot_estimate_is_included_in_free_space_preflight() -> None:
     assert MODULE.required_free_bytes(exact_bytes + estimated_bytes) > exact_bytes + estimated_bytes
 
 
+def _huggingface_package(payload: bytes, revision: str = "a" * 40) -> dict:
+    return {
+        "id": "hf-fixture",
+        "source": "huggingface",
+        "repo_id": "example/model",
+        "revision": revision,
+        "allow_patterns": ["weights.bin", "config.json"],
+        "files": [{
+            "path": "weights.bin",
+            "size_bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        }],
+        "required_paths": ["config.json"],
+    }
+
+
+def _fake_snapshot(payload: bytes):
+    def snapshot_download(*, repo_id, revision, local_dir, allow_patterns, max_workers):
+        assert repo_id == "example/model"
+        assert revision == "a" * 40
+        assert allow_patterns == ["weights.bin", "config.json"]
+        assert max_workers == 2
+        target = Path(local_dir)
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "weights.bin").write_bytes(payload)
+        (target / "config.json").write_text("{}", encoding="utf-8")
+    return snapshot_download
+
+
+def test_huggingface_snapshot_is_verified_then_atomically_promoted(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    payload = b"verified snapshot"
+    backup = MODULE.download_huggingface_package(
+        cache, _huggingface_package(payload), _fake_snapshot(payload)
+    )
+    package = cache / "hf-fixture"
+    assert backup is None
+    assert (package / "weights.bin").read_bytes() == payload
+    assert (package / "config.json").read_text(encoding="utf-8") == "{}"
+    assert (package / "SHA256SUMS.local").is_file()
+    assert MODULE.verify_package(cache, _huggingface_package(payload)) == []
+    assert not list(cache.glob(".hf-fixture.staging-*"))
+
+
+def test_huggingface_download_failure_preserves_existing_package_and_cleans_staging(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    package = cache / "hf-fixture"
+    package.mkdir(parents=True)
+    (package / "weights.bin").write_bytes(b"previous")
+    previous = (package / "weights.bin").read_bytes()
+
+    def fail_after_staging(**kwargs):
+        target = Path(kwargs["local_dir"])
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "weights.bin").write_bytes(b"partial")
+        raise OSError("interrupted snapshot transfer")
+
+    try:
+        MODULE.download_huggingface_package(
+            cache, _huggingface_package(b"verified snapshot"), fail_after_staging
+        )
+    except OSError as exc:
+        assert "interrupted" in str(exc)
+    else:
+        raise AssertionError("Interrupted Hugging Face transfer unexpectedly succeeded")
+    assert (package / "weights.bin").read_bytes() == previous
+    assert not list(cache.glob(".hf-fixture.staging-*"))
+
+
+def test_huggingface_verification_failure_keeps_existing_package_untouched(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    package = cache / "hf-fixture"
+    package.mkdir(parents=True)
+    (package / "weights.bin").write_bytes(b"old package")
+    old = (package / "weights.bin").read_bytes()
+    bad_snapshot = _fake_snapshot(b"tampered")
+    try:
+        MODULE.download_huggingface_package(
+            cache, _huggingface_package(b"expected"), bad_snapshot
+        )
+    except ValueError as exc:
+        assert "pinned verification" in str(exc)
+    else:
+        raise AssertionError("Unverified Hugging Face snapshot was promoted")
+    assert (package / "weights.bin").read_bytes() == old
+    assert not list(cache.glob(".hf-fixture.staging-*"))
+
+
+def test_huggingface_replacement_preserves_previous_package_for_rollback(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    package = cache / "hf-fixture"
+    package.mkdir(parents=True)
+    (package / "weights.bin").write_bytes(b"stale package")
+    old = (package / "weights.bin").read_bytes()
+    new = b"verified snapshot"
+    backup = MODULE.download_huggingface_package(
+        cache, _huggingface_package(new), _fake_snapshot(new)
+    )
+    assert backup is not None and backup.is_dir()
+    assert (backup / "weights.bin").read_bytes() == old
+    assert (package / "weights.bin").read_bytes() == new
+    assert not list(cache.glob(".hf-fixture.staging-*"))
+
+
+def test_huggingface_requires_an_immutable_full_commit_revision(tmp_path: Path) -> None:
+    package = _huggingface_package(b"payload", revision="main")
+    try:
+        MODULE.download_huggingface_package(tmp_path, package, _fake_snapshot(b"payload"))
+    except ValueError as exc:
+        assert "full immutable commit SHA" in str(exc)
+    else:
+        raise AssertionError("Mutable Hugging Face branch reference was accepted")
+
+
+def test_destination_and_package_verification_reject_symlinks(tmp_path: Path) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "weights.bin").write_bytes(b"outside")
+    (cache / "hf-fixture").symlink_to(outside, target_is_directory=True)
+    try:
+        MODULE.destination(cache, "hf-fixture", "weights.bin")
+    except ValueError as exc:
+        assert "symlink" in str(exc)
+    else:
+        raise AssertionError("Symlinked package root was accepted")
+    assert MODULE.verify_package(cache, _huggingface_package(b"outside"))
+
+
 def test_download_url_supports_an_explicit_non_github_https_allowlist(tmp_path: Path, monkeypatch) -> None:
     payload = b"kiwix-data"
     target = tmp_path / "archive.zim"

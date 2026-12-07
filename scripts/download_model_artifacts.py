@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -38,8 +40,21 @@ def safe_relative_path(value: str) -> Path:
 def destination(root: Path, package_id: str, relative: str) -> Path:
     package = safe_relative_path(package_id)
     rel = safe_relative_path(relative)
-    base = (root / package).resolve()
-    target = (base / rel).resolve()
+    root_path = root.resolve()
+    base_candidate = root_path
+    for part in package.parts:
+        base_candidate = base_candidate / part
+        if base_candidate.is_symlink():
+            raise ValueError(f"Unsafe symlink in artifact package path: {package_id!r}")
+    base = base_candidate.resolve()
+    if not base.is_relative_to(root_path):
+        raise ValueError(f"Artifact package path escapes cache root: {package_id!r}")
+    target_candidate = base
+    for part in rel.parts:
+        target_candidate = target_candidate / part
+        if target_candidate.is_symlink():
+            raise ValueError(f"Unsafe symlink in artifact path: {relative!r}")
+    target = target_candidate.resolve()
     if not target.is_relative_to(base):
         raise ValueError(f"Artifact path escapes package directory: {relative!r}")
     return target
@@ -323,6 +338,17 @@ def verify_ollama_package(package: dict[str, Any]) -> tuple[bool, str]:
 
 def verify_package(root: Path, package: dict[str, Any]) -> list[str]:
     problems: list[str] = []
+    package_path = root / safe_relative_path(package["id"])
+    if package_path.is_symlink():
+        return [f"{package['id']}: package root is a symlink"]
+    if package_path.exists() and not package_path.is_dir():
+        return [f"{package['id']}: package root is not a directory"]
+    if package_path.is_dir():
+        for entry in package_path.rglob("*"):
+            if entry.is_symlink():
+                problems.append(f"{package['id']}/{entry.relative_to(package_path)}: symlinks are not accepted")
+        if problems:
+            return problems
     for item in package.get("files", []):
         target = destination(root, package["id"], item["path"])
         ok, detail = verify_file(target, item)
@@ -336,6 +362,74 @@ def verify_package(root: Path, package: dict[str, Any]) -> list[str]:
             print(f"MISSING/INVALID {package['id']}/{relative}: {detail}")
             problems.append(f"{package['id']}/{relative}: {detail}")
     return problems
+
+
+def download_huggingface_package(
+    cache_root: Path,
+    package: dict[str, Any],
+    snapshot_download: Any,
+) -> Path | None:
+    """Stage, verify and atomically promote one immutable Hugging Face snapshot.
+
+    An invalid existing package is retained under a unique rollback name until the
+    caller explicitly removes it. A failed download or verification never replaces
+    the current package.
+    """
+    package_id = package.get("id")
+    package_parts = safe_relative_path(package_id if isinstance(package_id, str) else "")
+    revision = package.get("revision")
+    if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError(f"{package_id}: Hugging Face revision must be a full immutable commit SHA")
+    if not isinstance(package.get("repo_id"), str) or not package["repo_id"]:
+        raise ValueError(f"{package_id}: missing Hugging Face repo_id")
+
+    package_root = cache_root
+    for part in package_parts.parts:
+        package_root = package_root / part
+        if package_root.is_symlink():
+            raise ValueError(f"{package_id}: refusing a symlinked package path")
+    if package_root.exists() and not package_root.is_dir():
+        raise ValueError(f"{package_id}: existing package path is not a directory")
+
+    staging_root = Path(tempfile.mkdtemp(
+        prefix=f".{package_parts.name}.staging-",
+        dir=cache_root,
+    ))
+    staging_package_root = staging_root.joinpath(*package_parts.parts)
+    backup_root: Path | None = None
+    try:
+        snapshot_download(
+            repo_id=package["repo_id"],
+            revision=revision,
+            local_dir=str(staging_package_root),
+            allow_patterns=package.get("allow_patterns", []),
+            max_workers=2,
+        )
+        problems = verify_package(staging_root, package)
+        if problems:
+            raise ValueError("Hugging Face snapshot failed pinned verification: " + "; ".join(problems))
+        write_sha256sums(staging_package_root)
+
+        if package_root.exists():
+            backup_root = cache_root / f".{package_parts.name}.previous-{uuid.uuid4().hex}"
+            os.replace(package_root, backup_root)
+        try:
+            package_root.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staging_package_root, package_root)
+        except OSError as promotion_error:
+            if backup_root is not None:
+                try:
+                    os.replace(backup_root, package_root)
+                    backup_root = None
+                except OSError as restore_error:
+                    raise RuntimeError(
+                        f"{package_id}: promotion failed and the previous package is preserved at "
+                        f"{backup_root}; automatic restore also failed: {restore_error}"
+                    ) from promotion_error
+            raise
+        return backup_root
+    finally:
+        shutil.rmtree(staging_root, ignore_errors=True)
 
 
 def main() -> int:
@@ -441,18 +535,21 @@ def main() -> int:
                     file=sys.stderr,
                 )
                 return 2
+            if package_root.exists() and not package_root.is_symlink():
+                existing_problems = verify_package(cache_root, package)
+                if not existing_problems:
+                    write_sha256sums(package_root)
+                    print(f"Already verified immutable snapshot: {package['id']}")
+                    continue
             try:
-                snapshot_download(
-                    repo_id=package["repo_id"],
-                    revision=package["revision"],
-                    local_dir=str(package_root),
-                    allow_patterns=package.get("allow_patterns", []),
-                    max_workers=2,
-                )
+                backup = download_huggingface_package(cache_root, package, snapshot_download)
+                if backup is not None:
+                    print(f"Previous package preserved for rollback: {backup}")
+                print(f"Atomically promoted verified snapshot: {package['id']}")
             except Exception as exc:
                 failures.append(f"{package['id']}: Hugging Face download failed: {exc}")
                 print(f"FAIL {failures[-1]}", file=sys.stderr)
-                continue
+            continue
         elif source == "github_raw":
             for item in package.get("files", []):
                 target = destination(cache_root, package["id"], item["path"])
