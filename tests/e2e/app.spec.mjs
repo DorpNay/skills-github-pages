@@ -9057,6 +9057,22 @@ for (const language of ['ru', 'en']) {
         title: 'Imported draft',
         draft,
         searchMode: 'offline',
+        processingMode: 'deep',
+        executionMode: 'agent',
+        agentRuntimeStrategy: 'team_review',
+        privateMemoryUsed: true,
+        skillPreset: 'custom',
+        customSkillName: 'Imported custom skill',
+        customSkillInstructions: 'Keep the imported profile scoped to this chat.',
+        customSkillOutput: 'report',
+        skillGoal: 'research',
+        skillOutputMode: 'report',
+        agentTeamSize: 7,
+        agentTeamScenario: 'software',
+        agentTeamCustomScenario: 'Review a local project.',
+        agentRolePreset: 'research',
+        agentCustomRoles: 'Researcher, reviewer',
+        deepResearchMethod: 'multi_step_evidence_report',
         messages: []
       }]))
     });
@@ -9064,8 +9080,26 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#userInput')).toHaveValue(draft);
     await expect.poll(() => page.evaluate(id => {
       const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
-      return chats.find(chat => chat.id === id)?.draft || '';
-    }, 'imported-draft-' + language)).toBe(draft);
+      return chats.find(chat => chat.id === id);
+    }, 'imported-draft-' + language)).toMatchObject({
+      draft,
+      processingMode: 'deep',
+      executionMode: 'agent',
+      agentRuntimeStrategy: 'team_review',
+      privateMemoryUsed: true,
+      skillPreset: 'custom',
+      customSkillName: 'Imported custom skill',
+      customSkillInstructions: 'Keep the imported profile scoped to this chat.',
+      customSkillOutput: 'report',
+      skillGoal: 'research',
+      skillOutputMode: 'report',
+      agentTeamSize: 7,
+      agentTeamScenario: 'software',
+      agentTeamCustomScenario: 'Review a local project.',
+      agentRolePreset: 'research',
+      agentCustomRoles: 'Researcher, reviewer',
+      deepResearchMethod: 'multi_step_evidence_report'
+    });
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('#userInput')).toHaveValue(draft);
