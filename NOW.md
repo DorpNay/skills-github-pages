@@ -1,14 +1,14 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Functional code SHA:** `6e7899f436ee5dc8de7f9947f13e5556d71d6158`; current main documentation/checkpoint SHA: `fa6d9c1074c79a16347efaa9b07ebaa6d8a6bd55`.
+- **Functional code SHA:** `6c570a493a2dbfbe864a6e176f8148260a6514cc`; current main documentation/checkpoint SHA: `7ff96121ed39552a73937b71875e508864b45de7`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Latest implementation — P2 import continuity:** chat import now preserves bounded draft, validated execution/agent/Skill/research profile, team settings and the private-memory-used barrier. Invalid/oversized values produce partial-import status. RU/EN Playwright regression added; exact-head Quality is queued.
-- **Functional code SHA `6e7899f436ee5dc8de7f9947f13e5556d71d6158`:** Quality Sentinels #47790145103 — PENDING; Graphify #47790145241 — IN_PROGRESS. Previous functional parent `f9c7682...`: Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Earlier Quality runs #47788713033 (Chromium still IN_PROGRESS) and #47789688602 (queued) have not established browser acceptance. No exact-head browser verification is claimed.
+- **Latest implementation — P2 import continuity:** chat import now preserves bounded draft, validated execution/agent/Skill/research profile, team settings and the private-memory-used barrier. Invalid/oversized values produce partial-import status. RU/EN Playwright regressions cover reload persistence and malformed profile recovery; exact-head Quality #47790363688 is pending.
+- **Functional code/test SHA `6c570a493a2dbfbe864a6e176f8148260a6514cc`:** Quality Sentinels #47790363688 — PENDING; Graphify #47790363936 — IN_PROGRESS. Previous functional parent `f9c7682...`: Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Earlier Quality #47788713033 remained in Chromium and #47790145103 was pending; neither establishes acceptance for this latest SHA. No exact-head browser verification is claimed.
 - **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
@@ -49,6 +49,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Inspect Quality Sentinels #47790145103 for exact code SHA `6e7899f...`; predecessor Chromium runs are still pending/in progress. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
+1. Inspect Quality Sentinels #47790363688 for exact code/test SHA `6c570a4...`; predecessor Chromium runs have not established a completed acceptance result. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
 2. Fix any genuine RU/EN chat-import/profile regression failure without weakening assertions; retain the P2 partial status until exact-head CI passes.
 3. Continue P0/P2/P5 implementation independently; support-assets remain staging only, not Offline Core mini, and owner-only host/device/deployment gates remain BLOCKED.
