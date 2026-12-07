@@ -2032,6 +2032,10 @@ test('two-model mode streams independently attributed answers in a responsive co
   await expect(comparison.locator('.model-name-badge')).toHaveText(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
   await expect(comparison.locator('.model-provider-label')).toHaveText(['Groq', 'Groq']);
   await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Готово']);
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#twoModelToggle')).toContainText('Two-model mode');
+  await expect(comparison.locator('.model-name-badge')).toHaveText(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
+  await page.locator('#uiLanguage').selectOption('ru');
   await expect.poll(() => attemptedModels.length).toBe(2);
   expect(attemptedModels).toEqual(expect.arrayContaining(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']));
   await page.setViewportSize({ width: 390, height: 844 });

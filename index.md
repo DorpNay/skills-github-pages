@@ -2917,6 +2917,7 @@ permalink: /
       const title=$('activeChatTitle');
       if(title)title.textContent=chat?.title||(english?'New chat':'Новый чат');
       updateActiveChatHeader(chat);
+      renderTwoModelToolbar();
       const welcome=$('chatBox')?.querySelector('.chat-welcome');
       if(welcome)welcome.textContent=english
         ? 'Welcome. Connect aServi or choose a third-party provider in settings.'
