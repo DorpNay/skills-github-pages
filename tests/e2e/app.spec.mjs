@@ -1998,6 +1998,46 @@ test('model-specific failure tries another model on the same provider first', as
   expect(attemptedModels[1]).toBe('qwen/qwen3.8-27b');
 });
 
+test('two-model mode streams independently attributed answers in a responsive comparison layout', async ({ page }) => {
+  const attemptedModels = [];
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    const payload = route.request().postDataJSON();
+    const model = payload.model;
+    attemptedModels.push(model);
+    const content = 'Answer from ' + model;
+    const frames = [
+      { id: 'comparison-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
+      { id: 'comparison-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('not-a-real-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#twoModelToggle').click();
+  await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#twoModelSelect')).toBeVisible();
+  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#userInput').fill('Compare two independent model answers');
+  await page.locator('#sendBtn').click();
+  const comparison = page.locator('#chatBox .comparison-message');
+  await expect(comparison).toContainText('Answer from openai/gpt-oss-120b');
+  await expect(comparison).toContainText('Answer from qwen/qwen3.8-27b');
+  await expect(comparison.locator('.comparison-pane')).toHaveCount(2);
+  await expect(comparison.locator('.model-name-badge')).toHaveText(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
+  await expect(comparison.locator('.model-provider-label')).toHaveText(['Groq', 'Groq']);
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Готово']);
+  await expect.poll(() => attemptedModels.length).toBe(2);
+  expect(attemptedModels).toEqual(expect.arrayContaining(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(comparison.locator('.comparison-grid')).toHaveCSS('grid-template-columns', /minmax\(0px, 1fr\)/);
+});
+
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
   const attemptedModels = [];
   let catalogEnabled = false;
