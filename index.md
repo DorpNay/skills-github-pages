@@ -9297,6 +9297,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           return chat.id.length>128
             || (typeof chat.title==='string'&&chat.title.length>160)
             || (chat.draft!==undefined&&(typeof chat.draft!=='string'||chat.draft.length>MAX_CHAT_DRAFT_CHARS))
+            || (chat.projectMemoryEnabled!==undefined&&typeof chat.projectMemoryEnabled!=='boolean')
+            || (chat.privateMemoryUsed!==undefined&&typeof chat.privateMemoryUsed!=='boolean')
+            || (chat.processingMode!==undefined&&!['fast','deep'].includes(chat.processingMode))
+            || (chat.searchMode!==undefined&&!['normal','more','offline'].includes(chat.searchMode))
+            || (chat.deepResearchMethod!==undefined&&!['none','multi_step_evidence_report'].includes(chat.deepResearchMethod))
+            || (chat.multiAgentEnabled!==undefined&&typeof chat.multiAgentEnabled!=='boolean')
             || (chat.executionMode!==undefined&&!['direct','agent'].includes(chat.executionMode))
             || (chat.agentRuntimeStrategy!==undefined&&!['single','team_review','coder_review'].includes(chat.agentRuntimeStrategy))
             || (chat.skillPreset!==undefined&&!['auto','planning','research','code-review','data-analysis','agent-systems','multimodal','custom'].includes(chat.skillPreset))
