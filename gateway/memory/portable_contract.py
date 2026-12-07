@@ -175,11 +175,22 @@ def merge_records(
     Equal identical revisions are idempotent; stale revisions are ignored. Tombstones are
     permanent for an identity and cannot be resurrected by a later live record.
     """
-    current = { (r["record_type"], r["record_id"]): seal_record(r) for r in current_records }
+    def seal_unique(records: list[dict[str, Any]], field: str) -> dict[tuple[str, str], dict[str, Any]]:
+        if not isinstance(records, list) or len(records) > DEFAULT_MAX_RECORDS:
+            raise PortableContractError(f"{field} count exceeds configured limit")
+        sealed: dict[tuple[str, str], dict[str, Any]] = {}
+        for raw in records:
+            item = seal_record(raw)
+            key = (item["record_type"], item["record_id"])
+            if key in sealed:
+                raise PortableContractError(f"{field} contains duplicate record identities")
+            sealed[key] = item
+        return sealed
+
+    current = seal_unique(current_records, "Current record")
+    incoming_records_by_id = seal_unique(incoming_records, "Incoming record")
     conflicts: list[dict[str, str]] = []
-    for raw in incoming_records:
-        incoming = seal_record(raw)
-        key = (incoming["record_type"], incoming["record_id"])
+    for key, incoming in incoming_records_by_id.items():
         existing = current.get(key)
         if existing is None:
             current[key] = incoming

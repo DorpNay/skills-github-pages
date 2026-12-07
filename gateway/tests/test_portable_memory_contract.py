@@ -123,6 +123,18 @@ def test_merge_requires_fast_forward_and_never_resurrects_tombstones():
     assert conflicts[0]["reason"] == "tombstone_resurrection"
 
 
+def test_merge_rejects_duplicate_identities_and_unbounded_record_lists():
+    item = seal_record(record())
+    with pytest.raises(PortableContractError, match="Current record.*duplicate"):
+        merge_records([item, item], [])
+    with pytest.raises(PortableContractError, match="Incoming record.*duplicate"):
+        merge_records([], [item, item])
+    with pytest.raises(PortableContractError, match="Incoming record count"):
+        merge_records([], [record()] * 10_001)
+    with pytest.raises(PortableContractError, match="Current record count"):
+        merge_records(None, [])
+
+
 def test_scope_mismatch_is_a_conflict_and_merge_bundles_returns_a_new_sealed_snapshot():
     first = bundle(record())
     foreign_scope = bundle(record(scope_id="another-owner"))
