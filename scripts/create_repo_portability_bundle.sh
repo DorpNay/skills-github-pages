@@ -69,7 +69,7 @@ case "$output" in
     ;;
 esac
 manifest="$output.manifest.json"
-if [[ -e "$output" || -e "$output.sha256" || -e "$manifest" ]]; then
+if [[ -e "$output" || -L "$output" || -e "$output.sha256" || -L "$output.sha256" || -e "$manifest" || -L "$manifest" ]]; then
   echo "ERROR: output, checksum or manifest already exists; refusing to overwrite." >&2
   exit 2
 fi

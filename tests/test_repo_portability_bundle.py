@@ -76,6 +76,26 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
             self.assertEqual((restored / "README.md").read_text(encoding="utf-8"), "portable repository fixture\n")
             self.assertEqual(git(restored, "show", "refs/remotes/origin/portable/secondary:SECONDARY.md"), "secondary ref survives bundle restore")
 
+    def test_dangling_output_sidecar_symlinks_are_rejected_without_following_them(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repo"
+            make_repo(repo)
+            for suffix in ("", ".sha256", ".manifest.json"):
+                with self.subTest(suffix=suffix):
+                    bundle = base / ("symlink" + suffix.replace(".", "-") + ".bundle")
+                    link = Path(str(bundle) + suffix)
+                    target = base / ("protected-target" + str(len(suffix)))
+                    link.symlink_to(target)
+                    result = subprocess.run(
+                        ["bash", str(SCRIPT), str(bundle)],
+                        cwd=repo, text=True, capture_output=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr or result.stdout)
+                    self.assertIn("output, checksum or manifest already exists", result.stderr)
+                    self.assertTrue(link.is_symlink())
+                    self.assertFalse(target.exists())
+
     def test_dirty_worktree_is_rejected_without_creating_bundle(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
