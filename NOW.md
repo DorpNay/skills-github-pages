@@ -1,19 +1,19 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Main before this checkpoint refresh:** `5fe0f6225e6d88c6a8f5f9ea5288496c07dffc67`; this commit updates only the operational checkpoint.
+- **Functional code SHA:** `2208cb1826f50d392ea90ccdc8d44298b1ac0f18`; this checkpoint records that code and verification state.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Code/evidence parent `43b2a31e1bfef099d1be86657b9e5015f9e186f9`:** License and Artifact Provenance Gate #47670467884 — PASS; Server Release Pack #47670468046 — PASS. The current main after that is docs-only checkpoint SHA `5fe0f6225e6d88c6a8f5f9ea5288496c07dffc67`.
-- **P2 code `c9e119030e2c90b7bfc61965699f5edfb976a65b`:** Quality Sentinels #47668670666 is IN_PROGRESS. Integrity, Security, Context, required root boot and Jekyll build passed; built-app Chromium is running. Published-site stage has not started. Older run #47666948267 was cancelled in Chromium and is not a pass.
+- **Exact functional SHA `2208cb1826f50d392ea90ccdc8d44298b1ac0f18`:** Independent Quality Sentinels #47774469368 — QUEUED; Server Release Pack #47774469297 — QUEUED. No exact-head verification is claimed yet. Earlier code parent `43b2a31...`: License and Artifact Provenance Gate #47670467884 — PASS; Server Release Pack #47670468046 — PASS.
+- **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
 - **P5 provenance gate:** License and Artifact Provenance Gate #47669836673 — PASS on the P5 code SHA. The packer rejects mismatched source run ID/SHA, branch/workflow, embedded manifest/lock snapshots and non-Ollama payload files/required paths.
 - **Support-assets run #47669836692** on `9f333e4...`: all three package artifacts uploaded and all jobs report success; the overall Actions run has not yet finalized its conclusion. Runtime/speech artifact: 8,726,702,763 bytes, SHA-256 `df9296e34761b1cea19e76e7b09257d23e9cf2449d8f1fd5f52a8014bc27fe62`; helper/server artifact: 5,157,355,796 bytes, SHA-256 `15b7e585986bf07726d0e17b1d83372506aed4126c8679b46c240a6699a438ef`; bootstrap: 193,350 bytes, SHA-256 `9e8a9eaad997f6baa70690ec61bd72590d3719bd3caf65d07143b26e2346b59f`. These are staging assets from an older code SHA, not Offline Core mini.
-- **Current-main support-assets run #47670467891** on code parent `43b2a31...`: source resolution and bootstrap job passed; bootstrap artifact #15997036634 uploaded at 221,383 bytes, SHA-256 `f4350360183d5dbc1cda23d59bef25d8f18ac5401240ae203c6dbb6e54612194`. It includes the provenance verifier, downloader and all required manifest/lock inputs. Runtime/speech and helper/server package jobs remain IN_PROGRESS.
+- **Support-assets run #47670467891** on code parent `43b2a31...` — COMPLETED / SUCCESS. Bootstrap artifact: 221,383 bytes, SHA-256 `f4350360183d5dbc1cda23d59bef25d8f18ac5401240ae203c6dbb6e54612194`; runtime/speech: 8,726,702,688 bytes, artifact digest `93df32d61fbb1d104f690e0f42aaf999af261818212348836f4e8e90bd9deb06`; helpers/server: 5,157,355,796 bytes, artifact digest `7c35c50f33a94eb1e98693a4d5597ad63838324c2795346a9f36c7ad020ec0cb`. These are support-assets only, not Offline Core mini.
 - **Graphify:** #47669836857 — PASS on P5 code SHA `9f333e4...`; code-only graph, no model calls.
 
 ## P0 — responsive header and UI acceptance
@@ -27,6 +27,7 @@
 - Route consent binds provider, model, serialized body, data-scope ID and complete effective endpoint including query; browser revalidates after confirmation.
 - Provider URL builders append paths before query strings, preserve query parameters and remove fragments.
 - Context manifests reject malformed SHA-256, more than 64 sources and duplicate IDs; stale prior-turn manifests are cleared before every new request.
+- Exact response cache now rejects legacy/malformed/expired records, requires SHA-256-only keys and binds source ID/type/scope/inclusion reason/content/truncation/offsets; digest failure bypasses cache. E2E regression seeds a stale legacy FNV entry. P2.9 remains PARTIAL: browser-shell and inference KV contracts are still open.
 - Still open: attachment-aware durable turns, exact provider tokenizers/multimodal budgets, project/memory/source ownership lifecycle, stale-source invalidation, sibling-tab divergent-history resolution, edit/branch/regenerate and per-chat draft lifecycle, full RU/EN/accessibility matrix, and owner Gateway/model acceptance.
 
 ## P5 — Offline Core and portability
@@ -47,6 +48,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Finish Quality Sentinels #47668670666 and inspect the exact Chromium result for the P2 stale-manifest regression.
-2. Finish current-main support-assets run #47670467891; verify the runtime/speech and helper/server artifact checksums and provenance report before recording them as staged.
-3. Continue P2 source lifecycle and P5 compact mini archive/install/rollback/network-denied acceptance without weakening privacy or owner gates.
+1. Inspect exact-head Quality Sentinels #47774469368, especially the expanded cache-failure regression and built/published Chromium stages; fix first causal failures without weakening assertions.
+2. Preserve support-assets run #47670467891 as a successful, SHA/provenance-bound staging pack only; do not call it Offline Core mini.
+3. Continue P0 browser/accessibility acceptance, P2 source and chat lifecycle, and P5 compact mini install/rollback/network-denied acceptance; keep owner gates blocked until owner evidence exists.
