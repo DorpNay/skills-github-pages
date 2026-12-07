@@ -81,6 +81,17 @@ class ServerTransferSetTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(payload))
             self.assertEqual(TRANSFER.server_pack_source(archive_path), source)
 
+    def test_server_archive_source_rejects_symlink_member(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive_path = Path(temporary) / "server.tar.gz"
+            with tarfile.open(archive_path, "w:gz") as archive:
+                info = tarfile.TarInfo("alandi-server-release/SOURCE.json")
+                info.type = tarfile.SYMTYPE
+                info.linkname = "../../outside.json"
+                archive.addfile(info)
+            with self.assertRaisesRegex(TRANSFER.TransferSetError, "must be a regular file"):
+                TRANSFER.server_pack_source(archive_path)
+
     def test_transfer_download_requires_clean_exact_main_ancestor_checkout(self):
         expected = "a" * 40
         with patch.object(TRANSFER, "REPO_ROOT", Path("/tmp/repo")), patch.object(

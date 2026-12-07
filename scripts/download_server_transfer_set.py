@@ -165,6 +165,8 @@ def server_pack_source(archive_path: Path) -> dict[str, Any]:
     try:
         with tarfile.open(archive_path, "r:gz") as archive:
             member = archive.getmember("alandi-server-release/SOURCE.json")
+            if not member.isfile():
+                raise TransferSetError("Server release SOURCE.json must be a regular file")
             stream = archive.extractfile(member)
             if stream is None:
                 raise TransferSetError("Server pack SOURCE.json cannot be read")
