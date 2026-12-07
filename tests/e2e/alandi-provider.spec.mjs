@@ -846,11 +846,25 @@ for (const language of ['ru', 'en']) {
 }
 
 for (const language of ['ru', 'en']) {
-  test('Direct Chat broadcasts cross-tab turn status without sharing content (' + language + ')', async ({ page, context }) => {
+  for (const lockMode of ['web-locks', 'indexeddb-fallback']) {
+    test('Direct Chat broadcasts cross-tab turn status without sharing content (' + language + '; ' + lockMode + ')', async ({ page, context }) => {
     let releaseStream, markStreamStarted;
     const streamStarted = new Promise(resolve => { markStreamStarted = resolve; });
     const streamGate = new Promise(resolve => { releaseStream = resolve; });
     const turnPosts = [];
+    if (lockMode === 'indexeddb-fallback') {
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+        window.__alandiFallbackLockWriteAttempts = 0;
+        const originalTransaction = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (...args) {
+          if (this.name === 'alandi-direct-chat-locks-v1' && args[1] === 'readwrite') {
+            window.__alandiFallbackLockWriteAttempts += 1;
+          }
+          return originalTransaction.apply(this, args);
+        };
+      });
+    }
     await context.route('https://alandi.example.test/**', async route => {
       const request = route.request();
       const url = new URL(request.url());
@@ -916,6 +930,10 @@ for (const language of ['ru', 'en']) {
     await expect(secondTab.locator('#toast')).toContainText(
       language === 'en' ? 'already has an active Direct Chat turn' : 'уже выполняется ход Direct Chat'
     );
+    if (lockMode === 'indexeddb-fallback') {
+      expect(await secondTab.evaluate(() => typeof navigator.locks?.request)).toBe('undefined');
+      await expect.poll(() => secondTab.evaluate(() => window.__alandiFallbackLockWriteAttempts || 0)).toBeGreaterThan(0);
+    }
     expect(turnPosts).toHaveLength(1);
 
     releaseStream();
@@ -928,7 +946,8 @@ for (const language of ['ru', 'en']) {
     expect(JSON.stringify(turnPosts)).not.toContain('First tab request.');
     expect(JSON.stringify(turnPosts)).not.toContain('Cross-tab status stays content-free.');
     await secondTab.close();
-  });
+    });
+  }
 }
 
 
