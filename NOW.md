@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c` (verification pending); documentation checkpoint parent before this update: `9d0b2e3aa76525fc87d147e1e6927801221d6e5e`.
+- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c` (verification pending); documentation checkpoint parent before this update: `253104b7581b27d234790754289ea037d5d91814`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
