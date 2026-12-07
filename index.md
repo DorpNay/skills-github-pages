@@ -8239,6 +8239,7 @@ let agentRuntimeRefreshPromise = null;
       if(useResearchPipeline){await runMultiAgentResearch(chat,signal,useSearch,mode,systemPrompt);return;}
 
       const messagesForCache = [{ role: 'system', content: systemPrompt }, ...buildHistory(chat.messages, systemPrompt.length)];
+      const directTextWillStream = !useSearch && !useMultiAgent && requestImages.length===0;
       const cacheKey = await makeCacheKey({
         provider: safeGet(STORAGE.provider)||'alandi',
         endpoint: baseUrl,
@@ -8256,7 +8257,7 @@ let agentRuntimeRefreshPromise = null;
         })),
         request: { stream: false, temperature: (safeGet(STORAGE.provider)==='alandi'?0:null) }
       });
-      if (cacheKey && !useSearch && !skipCache && !useMultiAgent && requestImages.length===0) {
+      if (cacheKey && !directTextWillStream && !useSearch && !skipCache && !useMultiAgent && requestImages.length===0) {
         const cached = await CacheDB.get(cacheKey);
         if (cached) {
           chat.messages.push({ role: 'assistant', content: `${cached}\n\n*(из локального кэша)*`, providerInfo:{provider:'cache',providerLabel:'Локальный кэш',model:'cache'} });
@@ -8429,7 +8430,7 @@ let agentRuntimeRefreshPromise = null;
         if (!toolCalls.length) {
           hideStatus();
           announceChatUpdate(assistantMessage.truncated===true?'truncated':'complete');
-          if (cacheKey && assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
+          if (cacheKey && !directTextWillStream && assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
           return;
         }
         if (!useSearch) {

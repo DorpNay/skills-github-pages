@@ -171,6 +171,8 @@ const suites = {
       includes('!Number.isFinite(value.expiresAt)', 'Exact response cache entries without a finite, unexpired TTL must be rejected.');
       includes('contextSources: systemContextSources.map', 'Exact response cache keys must bind source identity, scope and content.');
       includes('if (cacheKey && !useSearch', 'Response caching must fail closed when SHA-256 cache-key generation is unavailable.');
+      includes('const directTextWillStream = !useSearch && !useMultiAgent && requestImages.length===0', 'Ordinary Direct Chat turns must be recognized as streaming before response-cache lookup.');
+      includes('cacheKey && !directTextWillStream', 'Exact response cache must never serve or store stale output for streaming Direct Chat turns.');
       includes('configuredPromptFingerprintAlgorithm:/^[a-f0-9]{64}$/.test', 'Prompt fingerprint telemetry must report unavailable rather than falling back to a weak hash.');
       includes('sources.length!==new Set(sources.map(source=>source.id)).size', 'Direct Chat context source IDs must be unique before durable submission.');
       includes('if(!isRouteConsentGrantValid(grant,verifiedBinding))', 'Fallback consent must be revalidated immediately before the alternate POST.');
