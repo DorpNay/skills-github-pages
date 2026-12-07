@@ -928,7 +928,8 @@ for (const language of ['ru', 'en']) {
     expect(JSON.stringify(turnPosts)).not.toContain('First tab request.');
     expect(JSON.stringify(turnPosts)).not.toContain('Cross-tab status stays content-free.');
     await secondTab.close();
-  });
+    });
+  }
 }
 
 
@@ -1284,7 +1285,8 @@ for (const language of ['ru', 'en']) {
 }
 
 for (const language of ['ru', 'en']) {
-  test('Direct Chat serializes recovery across browser tabs (' + language + ')', async ({ page, context }) => {
+  for (const lockMode of ['web-locks', 'indexeddb-fallback', 'unavailable']) {
+    test('Direct Chat serializes recovery across browser tabs (' + language + '; ' + lockMode + ')', async ({ page, context }) => {
     let releaseStatus;
     let markStatusStarted;
     const statusStarted = new Promise(resolve => { markStatusStarted = resolve; });
@@ -1292,6 +1294,19 @@ for (const language of ['ru', 'en']) {
     const statusUrls = [];
     const streamUrls = [];
     const turnPosts = [];
+    if (lockMode === 'indexeddb-fallback') {
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+        window.__alandiFallbackLockWriteAttempts = 0;
+        const originalTransaction = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (...args) {
+          if (this.name === 'alandi-direct-chat-locks-v1' && args[1] === 'readwrite') {
+            window.__alandiFallbackLockWriteAttempts += 1;
+          }
+          return originalTransaction.apply(this, args);
+        };
+      });
+    }
     await context.route('https://alandi.example.test/**', async route => {
       const request = route.request();
       const url = new URL(request.url());
@@ -1376,6 +1391,26 @@ for (const language of ['ru', 'en']) {
       }));
     }, originalChatId);
 
+    if (lockMode === 'unavailable') {
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+        Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+      });
+      await page.locator('#appSidebarToggle').click();
+      await page.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
+      await expect(page.locator('body')).toContainText(
+        language === 'en'
+          ? 'Could not coordinate chat recovery across tabs. Reopen the conversation to retry.'
+          : 'Не удалось согласовать восстановление диалога между вкладками. Повтори открытие чата.',
+        { timeout: 5000 }
+      );
+      expect(statusUrls).toHaveLength(0);
+      expect(streamUrls).toHaveLength(0);
+      expect(turnPosts).toHaveLength(0);
+      expect(await page.evaluate((chatId) => localStorage.getItem('alandi:chat:direct-turn:' + chatId), originalChatId)).toBeTruthy();
+      return;
+    }
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     const secondTab = await context.newPage();
     const preservedPath = APP_PATH + (APP_PATH.includes('?') ? '&' : '?') + 'preserveStorage=1';
@@ -1390,19 +1425,56 @@ for (const language of ['ru', 'en']) {
     await secondTab.locator('#appSidebarToggle').click();
     await secondTab.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
     const lockName = 'alandi:direct-turn:' + originalChatId;
-    await expect.poll(() => secondTab.evaluate(async (name) => {
-      const snapshot = await navigator.locks.query();
-      return snapshot.pending.filter(lock => lock.name === name).length;
-    }, lockName)).toBe(1);
+    if (lockMode === 'web-locks') {
+      await expect.poll(() => secondTab.evaluate(async (name) => {
+        const snapshot = await navigator.locks.query();
+        return snapshot.pending.filter(lock => lock.name === name).length;
+      }, lockName)).toBe(1);
+    } else {
+      await expect.poll(() => secondTab.evaluate(() => window.__alandiFallbackLockWriteAttempts || 0)).toBeGreaterThan(0);
+      const activeLease = await secondTab.evaluate(async key => {
+        const database = await new Promise((resolve, reject) => {
+          const request = indexedDB.open('alandi-direct-chat-locks-v1', 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction('leases', 'readonly');
+          const request = transaction.objectStore('leases').get(key);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+          transaction.oncomplete = () => database.close();
+        });
+      }, lockName);
+      expect(activeLease?.owner).toBeTruthy();
+      expect(activeLease?.expiresAt).toBeGreaterThan(Date.now());
+    }
     expect(statusUrls).toHaveLength(1);
 
     releaseStatus();
     await expect(page.locator('#chatBox')).toContainText('Only one cross-tab recovery stream.', { timeout: 15000 });
-    await expect.poll(() => secondTab.evaluate(async (name) => {
-      const snapshot = await navigator.locks.query();
-      return snapshot.held.filter(lock => lock.name === name).length
-        + snapshot.pending.filter(lock => lock.name === name).length;
-    }, lockName)).toBe(0);
+    if (lockMode === 'web-locks') {
+      await expect.poll(() => secondTab.evaluate(async (name) => {
+        const snapshot = await navigator.locks.query();
+        return snapshot.held.filter(lock => lock.name === name).length
+          + snapshot.pending.filter(lock => lock.name === name).length;
+      }, lockName)).toBe(0);
+    } else {
+      await expect.poll(() => secondTab.evaluate(async key => {
+        const database = await new Promise((resolve, reject) => {
+          const request = indexedDB.open('alandi-direct-chat-locks-v1', 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction('leases', 'readonly');
+          const request = transaction.objectStore('leases').get(key);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+          transaction.oncomplete = () => database.close();
+        });
+      }, lockName)).toBeNull();
+    }
     expect(statusUrls).toHaveLength(1);
     expect(streamUrls).toHaveLength(1);
     expect(turnPosts).toHaveLength(0);
