@@ -1414,7 +1414,7 @@ for (const language of ['ru', 'en']) {
         Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
       });
-      await page.locator('#appSidebarToggle').click();
+      if (!(await page.locator('#chatList').isVisible())) await page.locator('#appSidebarToggle').click();
       await page.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
       await expect(page.locator('body')).toContainText(
         language === 'en'
