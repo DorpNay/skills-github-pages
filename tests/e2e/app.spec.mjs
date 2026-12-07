@@ -9143,3 +9143,21 @@ test('chat import reports malformed or oversized profile fields as partial recov
     agentRuntimeStrategy: 'single'
   });
 });
+
+
+test('composer draft flushes immediately when the page is backgrounded', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const input = page.locator('#userInput');
+  const draft = 'BACKGROUND_FLUSH_BEFORE_DEBOUNCE';
+  await input.fill(draft);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats.find(chat => chat.id === localStorage.getItem('ai_current_chat_v87'))?.draft || '';
+  })).toBe(draft);
+});
