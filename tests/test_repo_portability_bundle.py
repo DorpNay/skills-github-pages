@@ -34,6 +34,13 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
             base = Path(temporary)
             repo = base / "repo"
             make_repo(repo)
+            git(repo, "switch", "-c", "portable/secondary")
+            (repo / "SECONDARY.md").write_text("secondary ref survives bundle restore\n", encoding="utf-8")
+            git(repo, "add", "SECONDARY.md")
+            git(repo, "commit", "-m", "secondary portable ref")
+            secondary_sha = git(repo, "rev-parse", "HEAD")
+            git(repo, "switch", "main")
+            git(repo, "tag", "v1.0.0")
             bundle = base / "alandi.bundle"
             result = subprocess.run(
                 ["bash", str(SCRIPT), str(bundle)],
@@ -56,6 +63,18 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
                 cwd=repo, text=True, capture_output=True, check=False,
             )
             self.assertEqual(verified.returncode, 0, verified.stderr or verified.stdout)
+
+            restored = base / "restored"
+            cloned = subprocess.run(
+                ["git", "clone", "--quiet", str(bundle), str(restored)],
+                cwd=base, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(cloned.returncode, 0, cloned.stderr or cloned.stdout)
+            self.assertEqual(git(restored, "rev-parse", "refs/heads/main"), manifest["main_commit"])
+            self.assertEqual(git(restored, "rev-parse", "refs/remotes/origin/portable/secondary"), secondary_sha)
+            self.assertTrue(git(restored, "show-ref", "--verify", "refs/tags/v1.0.0"))
+            self.assertEqual((restored / "README.md").read_text(encoding="utf-8"), "portable repository fixture\n")
+            self.assertEqual((restored / "SECONDARY.md").read_text(encoding="utf-8"), "secondary ref survives bundle restore\n")
 
     def test_dirty_worktree_is_rejected_without_creating_bundle(self):
         with tempfile.TemporaryDirectory() as temporary:
