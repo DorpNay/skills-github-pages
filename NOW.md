@@ -7,7 +7,7 @@
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Functional code SHA `39bb5264e6eb83ce44db33cf310a1d4284bfabc4`:** Independent Quality Sentinels #47774814430 — PENDING; Server Release Pack #47774814372 — PASS. Exact current-main docs SHA `c6c6587c057a0b9a1e52d04d1e49adb46389cac6`: Lite Gateway Tests #47775149510 — IN_PROGRESS (Python 3.12 and 3.14 passed; Python 3.13 still running; OpenAPI TypeScript generation passed). Earlier parent `43b2a31...`: License and Artifact Provenance Gate #47670467884 — PASS.
+- **Functional code SHA `39bb5264e6eb83ce44db33cf310a1d4284bfabc4`:** Independent Quality Sentinels #47774814430 — PENDING; Server Release Pack #47774814372 — PASS. Exact current-main docs SHA `c6c6587c057a0b9a1e52d04d1e49adb46389cac6`: Lite Gateway Tests #47775149510 — IN_PROGRESS (PASS: Python 3.12/3.13/3.14 and OpenAPI TypeScript generation). Earlier parent `43b2a31...`: License and Artifact Provenance Gate #47670467884 — PASS.
 - **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
@@ -34,7 +34,7 @@
 - Offline Core mini remains **CANDIDATE_NOT_SHIPPABLE**: no single compact archive with complete dependency/license closure, install/remove/rollback or network-denied first run.
 - Support-pack cache provenance fails closed on mismatched source run, SHA, workflow, manifest snapshots or any current artifact file/required path.
 - Piper engine GPL source and pinned RU/EN voice model cards are retained; Dmitri's Hi-Fi TTS Reader 92 CC BY 4.0 attribution is recorded. TTS stays disabled pending P6 and owner legal review.
-- Support-assets are separate staging artifacts. Current-main runtime/speech and helper/server builds remain in progress; no support bundle is a shippable Offline Core mini.
+- Support-assets run #47670467891 completed successfully on code parent `43b2a31...`; all three artifacts and digests are recorded above. They are staging only; no support bundle is a shippable Offline Core mini.
 - Fresh primary-source recheck recorded in INTEL.md: llama.cpp v1.1.1, whisper.cpp v1.9.6 and sherpa-onnx v2.0.3; all deferred pending target hardware, complete dependency/model-license closure and offline install/rollback evidence. Whisper 1.9.5 CPU CLI and VAD wheelhouse remain staged, not installed. FFmpeg/libopus and Tesseract/Leptonica target-host installation, rollback and network-denied first run remain open.
 
 ## Owner prompts and archived requirements
@@ -48,6 +48,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Inspect Quality Sentinels #47774814430 on exact functional code SHA `39bb526...`; resolve first causal failures and wait for built/published Chromium acceptance.
-2. Complete Lite Gateway Tests #47775149510 on current main `c6c6587...` and preserve support-assets run #47670467891 as a staging pack only, not Offline Core mini.
+1. Inspect Quality Sentinels #47774814430 on exact functional code SHA `39bb526...`; it is still PENDING behind prior run #47774469368, whose Chromium job remains IN_PROGRESS on older SHA `2208cb1...`. Do not mark browser acceptance VERIFIED.
+2. Preserve Lite Gateway Tests #47775149510 — PASS (Python 3.12/3.13/3.14 and OpenAPI TS) on docs head `c6c6587...`; support-assets run #47670467891 is staging only, not Offline Core mini.
 3. Continue P0 browser/accessibility acceptance, P2 source/chat lifecycle and P5 compact mini install/rollback/network-denied acceptance; keep owner gates blocked until owner evidence exists.
