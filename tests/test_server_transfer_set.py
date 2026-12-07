@@ -112,6 +112,21 @@ class ServerTransferSetTests(unittest.TestCase):
         self.assertEqual(server_run["head_sha"], "b" * 40)
         self.assertEqual(support_run["head_sha"], "b" * 40)
 
+    def test_transfer_set_rejects_dangling_destination_symlink_before_network_or_staging(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            destination = root / "transfer-set"
+            target = root / "redirected-output"
+            destination.symlink_to(target, target_is_directory=True)
+            with patch.object(
+                TRANSFER, "latest_common_successful_runs",
+                side_effect=AssertionError("GitHub workflow discovery must not run for an unsafe destination"),
+            ):
+                with self.assertRaisesRegex(TRANSFER.TransferSetError, "Destination already exists"):
+                    TRANSFER.create_transfer_set("owner/repo", destination)
+            self.assertTrue(destination.is_symlink())
+            self.assertFalse(target.exists())
+
     def test_transfer_set_refuses_when_no_common_successful_sha_exists(self):
         with tempfile.TemporaryDirectory() as temporary:
             server_runs = [{"id": 100, "head_sha": "a" * 40, "head_branch": "main", "conclusion": "success"}]

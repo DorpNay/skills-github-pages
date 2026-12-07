@@ -187,16 +187,19 @@ def download_run_artifact(repository: str, run_id: int, artifact_name: str, dest
 
 
 def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
+    destination = destination.expanduser()
+    if destination.is_symlink():
+        raise TransferSetError(f"Destination already exists; refusing to overwrite: {destination}")
+    destination = destination.resolve()
+    if destination == REPO_ROOT or REPO_ROOT in destination.parents:
+        raise TransferSetError("Transfer-set output must be outside the repository working tree")
+    if destination.exists():
+        raise TransferSetError(f"Destination already exists; refusing to overwrite: {destination}")
+
     server_run, support_run = latest_common_successful_runs(repository)
     server_sha = server_run["head_sha"]
     support_sha = support_run["head_sha"]
     verify_local_checkout(server_sha)
-
-    destination = destination.expanduser().resolve()
-    if destination == REPO_ROOT or REPO_ROOT in destination.parents:
-        raise TransferSetError("Transfer-set output must be outside the repository working tree")
-    if destination.exists() or destination.is_symlink():
-        raise TransferSetError(f"Destination already exists; refusing to overwrite: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=f".{destination.name}.staging-", dir=destination.parent))
     try:
