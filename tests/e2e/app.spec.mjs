@@ -9041,3 +9041,33 @@ test('composer refuses to leave a chat when its draft cannot be saved', async ({
   }, originalChatId);
   expect(recovered).toBe('DRAFT_MUST_REMAIN_VISIBLE_WHEN_STORAGE_FAILS');
 });
+
+
+for (const language of ['ru', 'en']) {
+  test('chat import preserves the bounded per-chat composer draft (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    const draft = 'IMPORTED_RECOVERABLE_DRAFT_' + language;
+    await page.locator('#importFile').setInputFiles({
+      name: 'alandi-chat-with-draft.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{
+        id: 'imported-draft-' + language,
+        title: 'Imported draft',
+        draft,
+        searchMode: 'offline',
+        messages: []
+      }]))
+    });
+
+    await expect(page.locator('#userInput')).toHaveValue(draft);
+    await expect.poll(() => page.evaluate(id => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === id)?.draft || '';
+    }, 'imported-draft-' + language)).toBe(draft);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#userInput')).toHaveValue(draft);
+  });
+}
