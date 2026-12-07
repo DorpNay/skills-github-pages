@@ -8422,7 +8422,20 @@ test('Direct Chat edits a user turn in a new branch and regenerates without chan
   expect(chats).toHaveLength(2);
   expect(chats.some(chat => chat.messages.some(message => message.role === 'user' && message.content === 'Original user request')
     && chat.messages.some(message => message.role === 'assistant' && message.content === 'Original answer stays in the source chat.'))).toBe(true);
-  expect(chats.some(chat => chat.branchParentChatId && chat.messages.some(message => message.role === 'user' && message.content === 'Revised user request'))).toBe(true);
+  const branch=chats.find(chat => chat.branchParentChatId && chat.messages.some(message => message.role === 'user' && message.content === 'Revised user request'));
+  expect(branch).toBeTruthy();
+  await expect(page.locator('#branchParentButton')).toBeVisible();
+  await expect(page.locator('#branchParentButton')).toHaveAccessibleName('Вернуться к исходному чату');
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#branchParentButton')).toHaveAccessibleName('Return to source chat');
+  await page.locator('#uiLanguage').selectOption('ru');
+  await expect(page.locator('#branchParentButton')).toHaveAccessibleName('Вернуться к исходному чату');
+  await page.locator('#branchParentButton').click();
+  await expect(page.locator('#activeChatTitle')).toHaveText('Original user request');
+  await expect(page.locator('#chatBox')).toContainText('Original answer stays in the source chat.');
+  await expect(page.locator('#chatBox')).not.toContainText('Edited branch answer.');
+  await expect(page.locator('#branchParentButton')).toBeHidden();
+  await expect(page.locator('#chatBox [data-message-index="0"]')).toBeVisible();
 });
 
 test('Direct Chat Web Lock prevents a duplicate active turn from another tab', async ({ page, context }) => {

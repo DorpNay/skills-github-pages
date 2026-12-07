@@ -1087,6 +1087,7 @@ permalink: /
     <div class="header-chat-title min-w-0 flex-1">
       <span id="activeProjectTitle" class="active-project-title" aria-live="polite"></span>
       <h1 id="activeChatTitle" class="font-semibold text-xs sm:text-sm truncate">Новый чат</h1>
+      <button type="button" id="branchParentButton" data-action="return-to-branch-parent" class="hidden min-h-[44px] max-w-full truncate text-left text-[10px] text-blue-300 underline underline-offset-2 hover:text-blue-200" aria-label="Вернуться к исходному чату">↩ К исходному чату</button>
     </div>
     <div id="aLandiClock" class="clock-shell shrink-0" aria-label="Местное время">
       <div class="clock-face" aria-hidden="true"><span class="clock-digital" id="clockDigital">00:00</span><span class="clock-hand clock-hour" id="clockHour"></span><span class="clock-hand clock-minute" id="clockMinute"></span><span class="clock-hand clock-second" id="clockSecond"></span><span class="clock-pin"></span></div>
@@ -2876,6 +2877,7 @@ permalink: /
       const english=getUiLanguage()==='en',chat=getCurrentChat();
       const title=$('activeChatTitle');
       if(title)title.textContent=chat?.title||(english?'New chat':'Новый чат');
+      updateActiveChatHeader(chat);
       const welcome=$('chatBox')?.querySelector('.chat-welcome');
       if(welcome)welcome.textContent=english
         ? 'Welcome. Connect aServi or choose a third-party provider in settings.'
@@ -3667,6 +3669,22 @@ permalink: /
         label.setAttribute('aria-label',label.title);
       }
       label.classList.remove('hidden');
+      const branchButton=$('branchParentButton');
+      const parent=activeChat?.branchParentChatId?chats.find(item=>item.id===activeChat.branchParentChatId):null;
+      const parentIndex=activeChat?.branchParentMessageIndex;
+      if(branchButton&&parent&&Number.isSafeInteger(parentIndex)&&parentIndex>=0&&parentIndex<parent.messages.length) {
+        const text=english?'↩ Return to source chat':'↩ К исходному чату';
+        branchButton.textContent=text;
+        branchButton.setAttribute('aria-label',english?'Return to source chat':'Вернуться к исходному чату');
+        branchButton.title=english?'Return to the original conversation at the edited turn':'Вернуться к исходному диалогу к изменённому сообщению';
+        branchButton.dataset.parentChatId=parent.id;
+        branchButton.dataset.parentMessageIndex=String(parentIndex);
+        branchButton.classList.remove('hidden');
+      } else if(branchButton) {
+        branchButton.classList.add('hidden');
+        delete branchButton.dataset.parentChatId;
+        delete branchButton.dataset.parentMessageIndex;
+      }
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
@@ -3687,10 +3705,12 @@ permalink: /
         return;
       }
       const fragment = document.createDocumentFragment();
-      chat.messages.forEach((message) => {
+      chat.messages.forEach((message,index) => {
         if (message.role === 'tool') return;
         if (message.role === 'assistant' && !message.content && !message.tool_calls) return;
-        fragment.appendChild(renderMessage(message));
+        const row=renderMessage(message);
+        row.dataset.messageIndex=String(index);
+        fragment.appendChild(row);
       });
       box.appendChild(fragment);
       scrollToBottom(true);
@@ -10368,6 +10388,24 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
           case 'copy-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
            case 'edit-message': await editChatMessage(Number(control.dataset.messageIndex)); break;
+          case 'return-to-branch-parent': {
+            const parentId=control.dataset.parentChatId,parentIndex=Number(control.dataset.parentMessageIndex);
+            const parent=chats.find(item=>item.id===parentId);
+            if(!parent||!Number.isSafeInteger(parentIndex)||parentIndex<0||parentIndex>=parent.messages.length) {
+              showToast(getUiLanguage()==='en'?'The original chat is no longer available.':'Исходный чат больше недоступен.','error');
+              updateActiveChatHeader(getCurrentChat());
+              break;
+            }
+            switchChat(parentId);
+            requestAnimationFrame(()=>{
+              const box=$('chatBox'),target=box?.querySelector('[data-message-index="'+parentIndex+'"]');
+              if(!box||!target)return;
+              const boxRect=box.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
+              box.scrollTo({top:Math.max(0,box.scrollTop+targetRect.top-boxRect.top-box.clientHeight/2),behavior:'auto'});
+              updateJumpToLatest();
+            });
+            break;
+          }
           case 'view-message': showMessageViewer(control.dataset.messageRole, control.dataset.messageText || ''); break;
           case 'copy-viewer-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
           case 'speak-viewer-message': await playAssistantMessage(control.dataset.messageText || ''); break;
