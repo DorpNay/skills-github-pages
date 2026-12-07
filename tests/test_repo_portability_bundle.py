@@ -124,6 +124,24 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
                     self.assertTrue(link.is_symlink())
                     self.assertFalse(target.exists())
 
+    def test_gitlink_entries_are_rejected_without_gitmodules_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            repo = base / "repo"
+            make_repo(repo)
+            git(repo, "update-index", "--add", "--cacheinfo", "160000", "f" * 40, "vendor/external")
+            git(repo, "commit", "-m", "add gitlink without .gitmodules")
+            self.assertFalse((repo / ".gitmodules").exists())
+            bundle = base / "gitlink.bundle"
+            result = subprocess.run(
+                ["bash", str(SCRIPT), str(bundle)],
+                cwd=repo, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(result.returncode, 4, result.stderr or result.stdout)
+            self.assertIn("repository uses Git submodules", result.stderr)
+            self.assertIn("vendor/external", result.stderr)
+            self.assertFalse(bundle.exists())
+
     def test_dirty_worktree_is_rejected_without_creating_bundle(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)

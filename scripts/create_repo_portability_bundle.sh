@@ -49,8 +49,10 @@ elif grep -R -n 'filter=lfs' --include='.gitattributes' . 2>/dev/null; then
   exit 4
 fi
 
-if [[ -f .gitmodules ]]; then
+submodule_gitlinks="$(git ls-files --stage | awk '$1 == "160000" { print $4 }')"
+if [[ -f .gitmodules || -n "$submodule_gitlinks" ]]; then
   echo "ERROR: this repository uses Git submodules. A Git bundle preserves gitlinks, not the submodule object databases; create and verify a separate bundle for each submodule before migration." >&2
+  if [[ -n "$submodule_gitlinks" ]]; then printf '%s\\n' "$submodule_gitlinks" >&2; fi
   exit 4
 fi
 
