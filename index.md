@@ -2975,6 +2975,12 @@ permalink: /
       document.querySelectorAll('[data-i18n]').forEach(node=>{const value=text[node.dataset.i18n];if(typeof value==='string')node.textContent=value;});
       document.querySelectorAll('[data-i18n-placeholder]').forEach(node=>{const value=text[node.dataset.i18nPlaceholder];if(typeof value==='string')node.placeholder=value;});
       syncComposerPlaceholder();
+      const jumpToLatest=$('jumpToLatest');
+      if(jumpToLatest){
+        const label=lang==='en'?'Jump to latest message':'Перейти к последнему сообщению';
+        jumpToLatest.setAttribute('aria-label',label);
+        jumpToLatest.title=lang==='en'?'Jump to latest':'В конец чата';
+      }
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);

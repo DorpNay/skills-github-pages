@@ -4232,6 +4232,16 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
   await page.locator('#chatBox').evaluate(el => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')); });
   const jumpToLatest = page.locator('#jumpToLatest');
   await expect(jumpToLatest).toBeVisible();
+  await expect(jumpToLatest).toHaveAccessibleName('Перейти к последнему сообщению');
+  await expect(jumpToLatest).toHaveAttribute('title', 'В конец чата');
+  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(jumpToLatest).toHaveAccessibleName('Jump to latest message');
+  await expect(jumpToLatest).toHaveAttribute('title', 'Jump to latest');
+  await page.locator('#uiLanguage').selectOption('ru');
+  await expect(jumpToLatest).toHaveAccessibleName('Перейти к последнему сообщению');
+  await expect(jumpToLatest).toHaveAttribute('title', 'В конец чата');
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
   const jumpTarget = await jumpToLatest.boundingBox();
   expect(jumpTarget?.width || 0).toBeGreaterThanOrEqual(44);
   expect(jumpTarget?.height || 0).toBeGreaterThanOrEqual(44);
