@@ -3503,11 +3503,12 @@ permalink: /
         for(const model of message.comparison.models){
           const pane=document.createElement('section');pane.className='comparison-pane';
           const identity=document.createElement('div');identity.className='flex flex-wrap items-center gap-2 mb-2';
-          const badge=document.createElement('span');badge.className='model-name-badge';badge.textContent=model.model;
+          const badge=document.createElement('h3');badge.className='model-name-badge';badge.textContent=model.model;
           const provider=document.createElement('span');provider.className='model-provider-label';provider.textContent=model.providerLabel;
+          identity.setAttribute('role','group');identity.setAttribute('aria-label',getUiLanguage()==='en'?'Model identity':'Идентификация модели');
           identity.append(badge,provider);
           const content=document.createElement('div');content.className='comparison-pane-content';content.dataset.comparisonContent=model.slot;content.innerHTML=safeMarkdown(model.content||'');
-          const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.textContent=comparisonStatusLabel(model.state,model.failureType);
+          const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType);
           pane.append(identity,content,status);grid.appendChild(pane);
         }
         bubble.classList.add('comparison-bubble');bubble.appendChild(grid);
@@ -3765,7 +3766,7 @@ permalink: /
       const provider=safeGet(STORAGE.provider)||'alandi',primary=safeGet(STORAGE.model)||DEFAULT_MODEL;
       const models=getApiCandidates(primary).filter(item=>item.provider===provider).map(item=>item.model).filter((value,index,array)=>value&&value!==primary&&array.indexOf(value)===index);
       const selected=typeof chat.comparisonModel==='string'&&models.includes(chat.comparisonModel)?chat.comparisonModel:(models[0]||'');
-      if(chat.comparisonModel!==selected&&selected)chat.comparisonModel=selected;
+      if(chat.comparisonModel!==selected&&selected){chat.comparisonModel=selected;persistChats();}
       select.replaceChildren();
       for(const model of models){const option=document.createElement('option');option.value=model;option.textContent=model;select.appendChild(option);}
       if(selected)select.value=selected;
