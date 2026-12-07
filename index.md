@@ -10578,6 +10578,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       autoResizeTextarea($('userInput'));
       scheduleComposerDraftSave();
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persistComposerDraft(currentChatId);
+    });
     window.addEventListener('pagehide', () => persistComposerDraft(currentChatId));
     const showVoiceMenu=()=>{closeComposerPopovers();$('voiceMenu').classList.remove('hidden');$('voiceUnavailableButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();$('voiceMenu').querySelector('button:not([disabled])')?.focus({preventScroll:true});});};
     const hideVoiceMenu=()=>{$('voiceMenu').classList.add('hidden');$('voiceMenu').style.maxHeight='';$('voiceMenu').style.overflowY='';$('voiceMenu').style.overscrollBehavior='';$('voiceUnavailableButton').setAttribute('aria-expanded','false');syncComposerPopoverScrim();};
