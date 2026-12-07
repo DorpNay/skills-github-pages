@@ -3482,6 +3482,7 @@ permalink: /
       button.classList.toggle('hidden', distance < 220 || box.scrollHeight <= box.clientHeight + 40);
     }
     function renderMessage(message) {
+      const isComparison=message.role==='assistant'&&message.comparison&&Array.isArray(message.comparison.models);
       const isUser = message.role === 'user';
       const row = document.createElement('div');
       row.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
@@ -3490,11 +3491,25 @@ permalink: /
       bubble.className = `chat-bubble ${isUser
         ? 'bg-blue-600 text-white px-3 py-2 rounded-xl rounded-tr-sm max-w-[88%] whitespace-pre-wrap'
         : 'assistant-content bg-gray-800 text-gray-100 px-3 py-2.5 rounded-xl rounded-tl-sm max-w-[96%] border border-gray-700'}`;
-
+      if(isComparison){row.className='flex flex-col items-stretch comparison-message';row.dataset.comparisonId=String(message.id||'');}
       if (message.role === 'tool') return row;
       if (isUser) {
         bubble.textContent = message.content || '';
         if (Array.isArray(message.content)) bubble.textContent = messageTextForCopy(message);
+      }
+      else if(isComparison) {
+        const grid=document.createElement('div');grid.className='comparison-grid';
+        for(const model of message.comparison.models){
+          const pane=document.createElement('section');pane.className='comparison-pane';
+          const identity=document.createElement('div');identity.className='flex flex-wrap items-center gap-2 mb-2';
+          const badge=document.createElement('span');badge.className='model-name-badge';badge.textContent=model.model;
+          const provider=document.createElement('span');provider.className='model-provider-label';provider.textContent=model.providerLabel;
+          identity.append(badge,provider);
+          const content=document.createElement('div');content.className='comparison-pane-content';content.dataset.comparisonContent=model.slot;content.innerHTML=safeMarkdown(model.content||'');
+          const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.textContent=comparisonStatusLabel(model.state,model.failureType);
+          pane.append(identity,content,status);grid.appendChild(pane);
+        }
+        bubble.classList.add('comparison-bubble');bubble.appendChild(grid);
       }
       else {
         if (Array.isArray(message.tool_calls) && message.tool_calls.length) {
@@ -3725,12 +3740,55 @@ permalink: /
         delete branchButton.dataset.parentMessageIndex;
       }
     }
+    function comparisonStatusLabel(state,failureType='') {
+      const english=getUiLanguage()==='en';
+      if(state==='running')return english?'Generating…':'Формирую ответ…';
+      if(state==='succeeded')return english?'Completed':'Готово';
+      if(state==='cancelled')return english?'Cancelled · partial text kept':'Остановлено · частичный текст сохранён';
+      if(state==='failed')return english?'Failed · '+String(failureType||'request error'):'Ошибка · '+String(failureType||'ошибка запроса');
+      return english?'Waiting':'Ожидание';
+    }
+    function refreshComparisonMessage(message) {
+      const row=[...$('chatBox').querySelectorAll('.comparison-message')].find(node=>node.dataset.comparisonId===String(message.id));
+      if(!row)return;
+      for(const model of message.comparison.models){
+        const content=row.querySelector('[data-comparison-content="'+model.slot+'"]');
+        const status=row.querySelector('[data-comparison-status="'+model.slot+'"]');
+        if(content)content.innerHTML=safeMarkdown(model.content||'');
+        if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType);
+      }
+    }
+    function renderTwoModelToolbar() {
+      const chat=getCurrentChat(),english=getUiLanguage()==='en',toggle=$('twoModelToggle'),select=$('twoModelSelect'),label=$('twoModelSelectLabel'),hint=$('twoModelHint');
+      if(!chat||!toggle||!select||!label||!hint)return;
+      const provider=safeGet(STORAGE.provider)||'alandi',primary=safeGet(STORAGE.model)||DEFAULT_MODEL;
+      const models=getApiCandidates(primary).filter(item=>item.provider===provider).map(item=>item.model).filter((value,index,array)=>value&&value!==primary&&array.indexOf(value)===index);
+      const selected=typeof chat.comparisonModel==='string'&&models.includes(chat.comparisonModel)?chat.comparisonModel:(models[0]||'');
+      if(chat.comparisonModel!==selected&&selected)chat.comparisonModel=selected;
+      select.replaceChildren();
+      for(const model of models){const option=document.createElement('option');option.value=model;option.textContent=model;select.appendChild(option);}
+      if(selected)select.value=selected;
+      const enabled=chat.twoModelMode===true;
+      toggle.setAttribute('aria-pressed',String(enabled));
+      toggle.textContent=english?(enabled?'⇄ Two-model mode · ON':'⇄ Compare two models'):(enabled?'⇄ Две модели · ВКЛ':'⇄ Две модели');
+      label.classList.toggle('hidden',!enabled);label.classList.toggle('flex',enabled);
+      select.disabled=!models.length||isGenerating;
+      toggle.disabled=isGenerating||models.length===0;
+      hint.textContent=!models.length
+        ?(english?'No second model is available for this provider. Refresh its catalog in Settings.':'У провайдера нет второй модели. Обнови каталог в настройках.')
+        :enabled
+          ?(english?'Same provider · text/history only · no tools or fallback':'Один провайдер · только текст и история · без инструментов и fallback')
+          :(english?'One prompt · two separately attributed answers':'Один запрос · два отдельно атрибутированных ответа');
+      $('twoModelSelectCaption').textContent=english?'Second model':'Вторая модель';
+      select.setAttribute('aria-label',english?'Second model':'Вторая модель');
+    }
     function renderActiveChat() {
       const chat = getCurrentChat();
       if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
       $('activeChatTitle').textContent = chat.title || 'Новый чат';
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
       updateActiveChatHeader(chat);
+      renderTwoModelToolbar();
       const box = $('chatBox');
       box.replaceChildren();
       renderAgentRunChatStatus();
@@ -8924,6 +8982,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         showToast(getUiLanguage()==='en'?'Configure your gateway URL in settings before sending.':'Сначала укажи адрес собственного gateway в настройках.','error');toggleSettings(true);return;
       }
       const selectedModel=safeGet(STORAGE.model)||(PROVIDERS[selectedProvider]?.models?.[0]?.[0]||DEFAULT_MODEL);
+      if(activeChatForPrivacy?.twoModelMode===true&&(chosenAttachments.length||requestProjectIds.length||activeChatForPrivacy.projectId||activeChatForPrivacy.privateMemoryUsed||activeChatForPrivacy.projectMemoryEnabled||activeChatForPrivacy.executionMode==='agent'||activeChatForPrivacy.deepResearchMethod!=='none'||$('toggleSearch').checked)){
+        showToast(getUiLanguage()==='en'
+          ?'Two-model mode currently supports Direct text-only chats without attachments, project context, personal memory, AgentRun or web research. Your draft was not sent.'
+          :'Режим двух моделей пока поддерживает только текстовые Direct-чаты без вложений, контекста проектов, личной памяти, AgentRun и веб-исследований. Черновик не отправлен.','warning');
+        return;
+      }
       if(selectedProvider!=='kilo'&&!apiKey&&!getApiCandidates(selectedModel).length){
         showToast(getUiLanguage()==='en'?'Add an API key or connect your aLandi gateway in settings.':'Добавь API-ключ или подключи свой gateway в настройках.','error');toggleSettings(true);return;
       }
@@ -9065,7 +9129,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
-        await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
+        if(chat.twoModelMode===true)await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel);
+        else await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
         await clearPersistedComposerAttachments(chat.id);
         composerAttachmentsByChat.delete(chat.id);
         syncSettingsToActualRoute(lastSuccessfulRoute);
@@ -9123,6 +9188,73 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);$('userInput').focus();
         }
       }
+    }
+    async function requestPinnedComparisonModel(body,signal,candidate,requestScope,askConsent,onDelta) {
+      throwIfAborted(signal);
+      const currentProvider=safeGet(STORAGE.provider)||'alandi';
+      if(candidate.provider!==currentProvider)throw new Error('comparison_provider_mismatch');
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData)throw new Error('comparison_private_scope');
+      const systemMessages=body.messages.filter(message=>message.role==='system');
+      const history=body.messages.filter(message=>message.role!=='system');
+      const systemChars=systemMessages.reduce((total,message)=>total+(typeof message.content==='string'?message.content.length:0),0);
+      const outgoingBody=JSON.stringify({...body,messages:[...systemMessages,...buildHistory(history,systemChars,candidate.provider,candidate.model)],model:candidate.model,stream:true});
+      if(askConsent){
+        const binding=await createRouteConsentBinding(outgoingBody,candidate,requestScope);
+        if(!binding)throw new Error('comparison_consent_unavailable');
+        const english=getUiLanguage()==='en';
+        const approved=window.confirm(english
+          ?'Send this chat history and system instructions to a second model at the same provider?\n\nProvider: '+(PROVIDERS[candidate.provider]?.label||candidate.provider)+'\nModel: '+candidate.model+'\nData: chat text/history and configured system instructions only. No attachments, project context or personal memory.\nCost: UNKNOWN. Provider quota or paid credits may be used. Approval applies once.'
+          :'Отправить историю чата и системные инструкции второй модели у того же провайдера?\n\nПровайдер: '+(PROVIDERS[candidate.provider]?.label||candidate.provider)+'\nМодель: '+candidate.model+'\nДанные: только текст/история чата и системные инструкции. Без вложений, проектов и личной памяти.\nСтоимость: НЕИЗВЕСТНА. Может расходоваться квота или платные средства. Разрешение одноразовое.');
+        const verified=await createRouteConsentBinding(outgoingBody,candidate,requestScope);
+        if(!approved||!verified||!isRouteConsentGrantValid({requestDigest:binding.requestDigest,destination:binding.destination,dataScope:binding.dataScope,grantedAt:Date.now()},verified)){
+          const error=new Error('comparison_consent_denied');error.name='AbortError';throw error;
+        }
+      }
+      const headers={'Content-Type':'application/json'};
+      if(candidate.key)headers.Authorization='Bearer '+candidate.key;
+      const started=Date.now();
+      const response=await fetch(buildApiUrl(candidate.baseUrl),{method:'POST',headers,body:outgoingBody,signal,cache:'no-store',redirect:'error'});
+      if(!response.ok){const error=new Error('request_failed');error.status=response.status;throw error;}
+      const data=await readChatCompletionStream(response,signal,onDelta);
+      return {provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,model:typeof data?.model==='string'&&data.model.trim()?data.model:candidate.model,elapsedMs:Date.now()-started};
+    }
+    async function runTwoModelComparison(chat,signal,provider,primaryModel,secondModel) {
+      const english=getUiLanguage()==='en';
+      const allowedMessages=chat.messages.filter(message=>['user','assistant'].includes(message.role)&&!message.comparison&&!message.error&&typeof message.content==='string').slice(-32);
+      const configuredPrompt=normalizeUserSystemPrompt(safeGet(STORAGE.systemPrompt)||'');
+      const messages=[...(configuredPrompt?[{role:'system',content:configuredPrompt}]:[]),...allowedMessages.map(message=>({role:message.role,content:message.content}))];
+      const body={model:primaryModel,messages,stream:true};
+      const requestScope=getRequestDataScope(body,chat);
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData)throw new Error('comparison_private_scope');
+      const candidates=getApiCandidates(primaryModel).filter(item=>item.provider===provider);
+      const primary=candidates.find(item=>item.model===primaryModel),secondary=candidates.find(item=>item.model===secondModel);
+      if(!primary||!secondary||primary.model===secondary.model)throw new Error('comparison_route_unavailable');
+      const message={id:'comparison-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),role:'assistant',content:'',comparison:{schemaVersion:1,models:[
+        {slot:'primary',provider,providerLabel:PROVIDERS[provider]?.label||provider,model:primary.model,content:'',state:'running'},
+        {slot:'secondary',provider,providerLabel:PROVIDERS[provider]?.label||provider,model:secondary.model,content:'',state:'running'}
+      ]}};
+      chat.messages.push(message);renderActiveChat();updateState([...chats]);
+      const updateText=()=>{message.content=message.comparison.models.map(item=>item.providerLabel+' · '+item.model+'\n'+item.content).join('\n\n---\n\n');};
+      const execute=async(candidate,slot,askConsent)=>{
+        const item=message.comparison.models.find(model=>model.slot===slot);
+        try{
+          const result=await requestPinnedComparisonModel(body,signal,candidate,requestScope,askConsent,delta=>{
+            item.content+=String(delta||'');updateText();refreshComparisonMessage(message);
+          });
+          item.model=result.model;item.elapsedMs=result.elapsedMs;item.state='succeeded';
+        }catch(error){
+          item.state=error?.name==='AbortError'?'cancelled':'failed';
+          item.failureType=error?.message==='comparison_consent_denied'?'consent-denied':Number.isInteger(error?.status)?'HTTP '+error.status:'network-or-stream-error';
+          if(error?.name!=='AbortError'&&!item.content)item.content=english?'No response received. Check this provider and model.':'Ответ не получен. Проверь провайдера и модель.';
+        }
+        updateText();refreshComparisonMessage(message);
+      };
+      await Promise.all([execute(primary,'primary',false),execute(secondary,'secondary',true)]);
+      if(signal.aborted)message.comparison.models.forEach(item=>{if(item.state==='running')item.state='cancelled';});
+      updateText();refreshComparisonMessage(message);updateState([...chats]);
+      const succeeded=message.comparison.models.some(item=>item.state==='succeeded');
+      if(!succeeded)showToast(english?'Both model requests failed. Review each pane before trying again.':'Оба запроса завершились ошибкой. Проверь статусы моделей перед повтором.','error');
+      announceChatUpdate(succeeded?'complete':'error');
     }
     function syncSettingsToActualRoute(route) {
       if(!route||!PROVIDERS[route.provider]||route.provider==='cache')return;
@@ -10538,6 +10670,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'download-recovery-backup': downloadRecoveryBackup(); break;
         case 'download-project-recovery-backup': downloadProjectRecoveryBackup(); break;
           case 'send': await sendMessage(false); break;
+          case 'toggle-two-model': {
+            const chat=getCurrentChat(),english=getUiLanguage()==='en';if(!chat)break;
+            const next=chat.twoModelMode!==true;
+            if(next&&chat.executionMode==='agent'){showToast(english?'Switch to Direct Chat before enabling two-model mode.':'Переключись на Direct Chat перед включением двух моделей.','warning');break;}
+            chat.twoModelMode=next;
+            if(!persistChats()){chat.twoModelMode=!next;showToast(english?'Could not save this chat mode.':'Не удалось сохранить режим чата.','error');break;}
+            renderTwoModelToolbar();showToast(next?(english?'Two-model mode enabled for this chat.':'Режим двух моделей включён для этого чата.'):(english?'Two-model mode disabled.':'Режим двух моделей выключен.'));
+            break;
+          }
           case 'stop': stopGeneration(); break;
           case 'retry': await retryLastMessage(); break;
           case 'copy-code': case 'download-code': case 'run-python': await handleCodeAction(control); break;
@@ -10614,7 +10755,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     // Escape is handled centrally so every modal shares the same close and focus-return path.
     $('modelPreset').addEventListener('change',()=>{const value=$('modelPreset').value;if(value!=='__custom__')$('modelName').value=value;safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();});
     $('modelName').addEventListener('input',()=>{safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
-    $('modelName').addEventListener('change',()=>populateModelPresets(currentProvider(),$('modelName').value));
+    $('modelName').addEventListener('change',()=>{populateModelPresets(currentProvider(),$('modelName').value);renderTwoModelToolbar();});
+    $('twoModelSelect').addEventListener('change',()=>{const chat=getCurrentChat();if(!chat)return;chat.comparisonModel=$('twoModelSelect').value;if(!persistChats())showToast(getUiLanguage()==='en'?'Could not save the second model selection.':'Не удалось сохранить выбор второй модели.','error');});
+    $('providerPreset').addEventListener('change',()=>requestAnimationFrame(renderTwoModelToolbar));
     $('modeFast').addEventListener('click', () => setProcessingMode('fast'));
     $('modeDeep').addEventListener('click', () => setProcessingMode('deep'));
     $('toggleSearch').addEventListener('change', event => setSearchMode(event.target.checked ? 'normal' : 'offline'));
