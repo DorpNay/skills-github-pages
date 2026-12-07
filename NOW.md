@@ -1,14 +1,14 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Functional code SHA:** `6c570a493a2dbfbe864a6e176f8148260a6514cc`; current main documentation/checkpoint SHA: `7ff96121ed39552a73937b71875e508864b45de7`.
+- **Functional code SHA:** `0ee78bf2f738c14d4534bab418425ab8d3803da8`; current main documentation/checkpoint SHA: `7c18c7e05824d2beb61aea822f3a112d94a97897`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Latest implementation — P2 import continuity:** chat import now preserves bounded draft, validated execution/agent/Skill/research profile, team settings and the private-memory-used barrier. Invalid/oversized values produce partial-import status. RU/EN Playwright regressions cover reload persistence and malformed profile recovery; exact-head Quality #47790363688 is pending.
-- **Functional code/test SHA `6c570a493a2dbfbe864a6e176f8148260a6514cc`:** Quality Sentinels #47790363688 — PENDING; Graphify #47790363936 — IN_PROGRESS. Previous functional parent `f9c7682...`: Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Earlier Quality #47788713033 remained in Chromium and #47790145103 was pending; neither establishes acceptance for this latest SHA. No exact-head browser verification is claimed.
+- **Latest implementation — P2 chat continuity:** import preserves bounded draft, validated execution/agent/Skill/research profile, team settings and private-memory barrier; malformed/oversized fields report partial recovery. Composer flushes immediately when the page becomes hidden, before its debounce. RU/EN Playwright regressions cover import/reload and background flush; exact-head Quality #47790704727 is pending.
+- **Functional code/test SHA `0ee78bf2f738c14d4534bab418425ab8d3803da8`:** Quality Sentinels #47790704727 — PENDING. Previous functional parent `f9c7682...`: Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Quality #47788713033 and #47790145103 did not complete exact-head acceptance in the retrieved evidence; no browser verification is claimed.
 - **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
@@ -49,6 +49,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Inspect Quality Sentinels #47790363688 for exact code/test SHA `6c570a4...`; predecessor Chromium runs have not established a completed acceptance result. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
-2. Fix any genuine RU/EN chat-import/profile regression failure without weakening assertions; retain the P2 partial status until exact-head CI passes.
+1. Inspect Quality Sentinels #47790704727 for exact code/test SHA `0ee78bf...`; no exact-head browser result is available yet. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
+2. Fix any genuine RU/EN import/profile/background-draft regression failure without weakening assertions; retain P2 partial status until exact-head CI passes.
 3. Continue P0/P2/P5 implementation independently; support-assets remain staging only, not Offline Core mini, and owner-only host/device/deployment gates remain BLOCKED.
