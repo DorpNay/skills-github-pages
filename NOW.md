@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `b30b0f276a531d6da7cfba59fbeed2fd9f82dca3` (verification pending); documentation checkpoint parent before this update: `9d0b2e3aa76525fc87d147e1e6927801221d6e5e`.
+- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c` (verification pending); documentation checkpoint parent before this update: `9d0b2e3aa76525fc87d147e1e6927801221d6e5e`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -66,7 +66,7 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## P2.17 model identity hierarchy
-- **IMPLEMENTED, exact-head verification PENDING:** `b30b0f276a531d6da7cfba59fbeed2fd9f82dca3` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; `tests/e2e/app.spec.mjs` asserts badge/provider hierarchy and model prominence. Server Release Pack #47922169491 is QUEUED; no browser verification is claimed.
+- **IMPLEMENTED, exact-head verification PENDING:** `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; `tests/e2e/app.spec.mjs` asserts badge/provider hierarchy and model prominence, including RU → EN → RU refresh. On predecessor code SHA `b30b0f2`, Server Release Pack #47922169491 completed SUCCESS; Quality Sentinels #47922169621 has Chromium IN_PROGRESS, but its run is not evidence for the current SHA after the test-only follow-up. No exact-head browser verification is claimed yet.
 
 ## P3.12 from-scratch training candidate
 - `karpathy/nanochat` pinned at `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`, MIT; ADAPT candidate only. Full source/dependency/security/dataset-license review and isolated trial remain open. Reference GPT-2 run targets 8×H100; no compute purchase, dataset download or execution occurred. TorchTitan DEFER.
