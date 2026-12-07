@@ -1,15 +1,16 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Functional code SHA:** `8db590cd258fef548d25cc37a2ab2e778bd915e5`; current main documentation/checkpoint parent SHA: `8db590cd258fef548d25cc37a2ab2e778bd915e5`.
+- **Functional code/test SHA:** `2a1b1f50e8ee44354f30ed8a4da182474541af49`; current main documentation/checkpoint parent SHA: `2a1b1f50e8ee44354f30ed8a4da182474541af49`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
-- **Latest implementation — P0.26 accessibility localization:** jump-to-latest control now updates its accessible name and title for RU/EN; the Playwright regression exercises RU → EN → RU while the control remains available. IMPLEMENTED on `8db590cd258fef548d25cc37a2ab2e778bd915e5`; exact-head Quality #47795308415 is pending.
-- **P2 chat continuity:** import preserves bounded draft, validated execution/agent/Skill/research profile, team settings and private-memory barrier; malformed/oversized fields report partial recovery. Composer flushes immediately when the page becomes hidden, before its debounce. RU/EN Playwright regressions cover import/reload and background flush. The prior exact-head Quality run #47790704727 on `0ee78bf...` remains in progress and does not verify the newer SHA.
-- **Exact functional code/test SHA `8db590cd258fef548d25cc37a2ab2e778bd915e5`:** Quality Sentinels #47795308415 — PENDING; Graphify #47795308450 — IN_PROGRESS; Server Release Pack #47795308365 — PASS; Pages build/deployment #47795307812 — PASS. No exact-head browser verification is claimed.
+- **Latest implementation — P5.12 Git bundle restore regression:** the portability test now creates a secondary branch and tag, builds/verifies the bundle, clones it into a clean target and checks main, remote-tracking branch, tag and file content. A matching isolated Git fixture command passed locally; the exact repository test is running in Server Release Pack #47795991651 on `2a1b1f50e8ee44354f30ed8a4da182474541af49`. This proves local bundle restore only, not cross-host/server relocation.
+- **P0.26 accessibility localization:** jump-to-latest updates accessible name/title in RU/EN; RU → EN → RU Playwright regression is integrated on code/test SHA `8db590cd258fef548d25cc37a2ab2e778bd915e5`. Quality Sentinels #47795308415 remains PENDING behind the older main run #47790704727, whose Chromium job is still IN_PROGRESS. No browser acceptance is claimed.
+- **P2 chat continuity:** import preserves bounded draft, validated execution/agent/Skill/research profile, team settings and private-memory barrier; malformed/oversized fields report partial recovery. Composer flushes immediately when the page becomes hidden, before its debounce. RU/EN Playwright regressions cover import/reload and background flush.
+- **Exact code/test SHA `2a1b1f50e8ee44354f30ed8a4da182474541af49`:** Server Release Pack #47795991651 — IN_PROGRESS; Pages build/deployment #47795991871 — IN_PROGRESS. Previous functional SHA `8db590c...`: Graphify #47795308450 — PASS; Server Release Pack #47795308365 — PASS; Pages #47795307812 — PASS. No exact-head P0 Chromium verification is claimed.
 - **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
@@ -50,6 +51,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Inspect Quality Sentinels #47795308415 for exact code/test SHA `8db590c...`; do not mark P0/P2 browser acceptance VERIFIED until built-app and published-site stages finish.
-2. Fix only a reproduced RU/EN regression; retain P0.26/P2 partial status until exact-head checks pass.
-3. Continue the next independent P2 composer/context acceptance slice; Offline Core remains candidate-only and owner host/device/deployment gates remain BLOCKED.
+1. Inspect Server Release Pack #47795991651 on exact SHA `2a1b1f5...` for the Git bundle restore regression; retain P5.12 partial status until the workflow passes.
+2. Inspect Quality Sentinels #47795308415 / predecessor #47790704727 for P0.26 RU/EN browser acceptance; retain P0/P2 partial status until exact-head Chromium and published-site stages pass.
+3. Continue the next independent P2 composer/context slice; Offline Core remains candidate-only and owner host/device/deployment gates remain BLOCKED.
