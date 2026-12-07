@@ -9105,3 +9105,36 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#userInput')).toHaveValue(draft);
   });
 }
+
+
+test('chat import reports malformed or oversized profile fields as partial recovery', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#importFile').setInputFiles({
+    name: 'alandi-chat-partial-profile.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify([{
+      id: 'imported-partial-profile',
+      title: 'Partial profile',
+      draft: { invalid: true },
+      processingMode: 'unknown',
+      searchMode: 'unknown',
+      executionMode: 'shell',
+      agentRuntimeStrategy: 'untrusted',
+      messages: []
+    }]))
+  });
+
+  await expect(page.locator('#toast')).toContainText('Импорт завершён частично');
+  const imported = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats.find(chat => chat.id === 'imported-partial-profile');
+  });
+  expect(imported).toMatchObject({
+    draft: '',
+    processingMode: 'fast',
+    searchMode: 'offline',
+    executionMode: 'direct',
+    agentRuntimeStrategy: 'single'
+  });
+});
