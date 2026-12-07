@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Functional code/test SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; current main documentation/checkpoint parent SHA: `4d574f2350f5e6dd3853fcdcd958116dc852f9e3`.
+- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `b30b0f276a531d6da7cfba59fbeed2fd9f82dca3` (verification pending); documentation checkpoint parent before this update: `9d0b2e3aa76525fc87d147e1e6927801221d6e5e`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -65,5 +65,12 @@
 - Hosting policy revalidation is recorded in P8.0/INTEL; GitHub Pages remains preview/dev, Cloudflare Pages is a candidate only. No migration, signup, DNS or paid-resource action.
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
+## P2.17 model identity hierarchy
+- **IMPLEMENTED, exact-head verification PENDING:** `b30b0f276a531d6da7cfba59fbeed2fd9f82dca3` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; `tests/e2e/app.spec.mjs` asserts badge/provider hierarchy and model prominence. Server Release Pack #47922169491 is QUEUED; no browser verification is claimed.
+
+## P3.12 from-scratch training candidate
+- `karpathy/nanochat` pinned at `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`, MIT; ADAPT candidate only. Full source/dependency/security/dataset-license review and isolated trial remain open. Reference GPT-2 run targets 8×H100; no compute purchase, dataset download or execution occurred. TorchTitan DEFER.
+- Training Studio and two-model dialogue are explicit P3/P2 acceptance extensions; not implemented yet.
+
 ## Next
-1. Complete Quality Sentinels #47806729261 on exact code/test SHA `18ab869...`; inspect the Chromium result and diagnostics, then obtain exact-head published-site evidence for P0.26. Keep native-device and live owner-server gates separate.
+1. Complete exact-head browser/Quality checks for `b30b0f276a531d6da7cfba59fbeed2fd9f82dca3`, then implement P2.22 two-model dialogue on the existing Direct Chat route and begin isolated nanochat worker adaptation only after full dependency/data-license review and hardware preflight.
