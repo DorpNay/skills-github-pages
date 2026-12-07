@@ -1968,6 +1968,9 @@ test('model-specific failure tries another model on the same provider first', as
   await expect(routeMeta).toHaveAttribute('data-requested-model', 'openai/gpt-oss-120b');
   await expect(routeMeta).toHaveAttribute('data-attempt-index', '2');
   await expect(routeMeta).toContainText('запрошено: Groq · openai/gpt-oss-120b');
+  await expect(routeMeta.locator('.model-name-badge')).toHaveText('qwen/qwen3.8-27b');
+  await expect(routeMeta.locator('.model-provider-label')).toHaveText('GROQ');
+  await expect(routeMeta.locator('.model-name-badge')).toHaveCSS('font-weight','850');
   await expect(routeMeta).toContainText(/ms|с/);
   await expect(routeMeta).toHaveAttribute('data-attempt-count', '2');
   const routeAttempts = page.locator('#chatBox .message-route-attempts').last();

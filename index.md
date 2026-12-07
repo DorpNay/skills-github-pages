@@ -70,7 +70,11 @@ permalink: /
     .advanced-field,.advanced-control { font-size:11px!important;padding:.42rem .55rem!important;min-height:30px; }
     #cloudStatus { margin:0;font-size:10px;line-height:1.2; }
     #cloudStatusDot { margin-top:0; }
-    .message-model-meta { color: var(--ui-text-muted); font-size: .67rem; line-height: 1.3; padding: .15rem .25rem; opacity: .9; }
+    .message-model-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; color:var(--ui-text-muted); font-size:.67rem; line-height:1.3; padding:.2rem .25rem; opacity:.96; }
+    .model-name-badge { display:inline-flex; align-items:center; max-width:min(100%,28rem); min-height:1.65rem; padding:.2rem .62rem; border:1px solid color-mix(in srgb,var(--ui-tiffany) 48%,var(--ui-border)); border-radius:999px; background:linear-gradient(135deg,color-mix(in srgb,var(--ui-tiffany) 19%,var(--ui-surface-raised)),color-mix(in srgb,var(--ui-primary) 12%,var(--ui-surface))); color:var(--ui-text); font-size:.76rem; font-weight:850; letter-spacing:.015em; line-height:1.2; overflow-wrap:anywhere; box-shadow:inset 0 1px rgb(255 255 255 / 5%),0 3px 12px color-mix(in srgb,var(--ui-tiffany) 10%,transparent); }
+    .model-provider-label { color:var(--ui-text-muted); font-size:.61rem; font-weight:750; letter-spacing:.085em; text-transform:uppercase; }
+    .model-runtime-details { color:var(--ui-text-muted); font-size:.62rem; overflow-wrap:anywhere; }
+    @media (max-width:420px){.model-name-badge{max-width:100%;font-size:.72rem}.message-model-meta{gap:.28rem}}
     .message-model-meta::before { content: "●"; display: inline-block; margin-right: .4rem; color: #4ade80; font-size: .58rem; text-shadow: 0 0 8px rgb(74 222 128 / 45%); }
     #thinkingTime { color: var(--ui-info); font-variant-numeric: tabular-nums; white-space: nowrap; }
     #statusText { color: var(--ui-info); }
@@ -2873,6 +2877,26 @@ permalink: /
         list.scrollTop=previousScrollTop;
       }
     }
+    function renderModelMetaIdentity(node,details='') {
+      if(!node)return;
+      const english=getUiLanguage()==='en';
+      const provider=node.dataset.providerLabel||node.dataset.provider||(english?'Unknown provider':'Провайдер неизвестен');
+      const model=node.dataset.modelName||(english?'Model not specified':'Модель не указана');
+      const badge=document.createElement('span');
+      badge.className='model-name-badge';
+      badge.textContent=model;
+      badge.title=(english?'Model: ':'Модель: ')+model;
+      const providerLabel=document.createElement('span');
+      providerLabel.className='model-provider-label';
+      providerLabel.textContent=provider;
+      node.replaceChildren(badge,providerLabel);
+      if(details) {
+        const detail=document.createElement('span');
+        detail.className='model-runtime-details';
+        detail.textContent=details;
+        node.appendChild(detail);
+      }
+    }
     function refreshLocalizedChatSurface() {
       const english=getUiLanguage()==='en',chat=getCurrentChat();
       const title=$('activeChatTitle');
@@ -2899,7 +2923,7 @@ permalink: /
           ? (english?' (requested ':' (запрошена ')+node.dataset.requestedModel+')':'';
         const cache=node.dataset.provider==='alandi'&&node.dataset.cacheStatus
           ? (english?' · cache ':' · кэш ')+node.dataset.cacheStatus:'';
-        node.textContent=provider+' · '+model+requested+cache;
+        renderModelMetaIdentity(node,requested+cache);
       });
       const routeFailureLabels={
         'model-unavailable':english?'model unavailable':'модель недоступна',
@@ -3567,7 +3591,7 @@ permalink: /
         };
         const failure=r.failureType?(english?' · failure: ':' · сбой: ')+(failureLabels[r.failureType]||r.failureType):'';
         const status=Number.isInteger(r.status)?' · HTTP '+r.status:'';
-        meta.textContent=provider+' · '+model+requested+elapsed+attempt+cache+failure+status;
+        renderModelMetaIdentity(meta,requested+elapsed+attempt+cache+failure+status);
         row.className+=' flex-col items-start';row.appendChild(meta);
         const routeAttempts=Array.isArray(r.attempts)?r.attempts:[];
         if(routeAttempts.length>1){
