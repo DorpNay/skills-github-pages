@@ -928,8 +928,7 @@ for (const language of ['ru', 'en']) {
     expect(JSON.stringify(turnPosts)).not.toContain('First tab request.');
     expect(JSON.stringify(turnPosts)).not.toContain('Cross-tab status stays content-free.');
     await secondTab.close();
-    });
-  }
+  });
 }
 
 
@@ -1480,7 +1479,8 @@ for (const language of ['ru', 'en']) {
     expect(turnPosts).toHaveLength(0);
     await expect.poll(() => page.evaluate((chatId) => localStorage.getItem('alandi:chat:direct-turn:' + chatId), originalChatId)).toBeNull();
     await secondTab.close();
-  });
+    });
+  }
 }
 
 for (const language of ['ru', 'en']) {
