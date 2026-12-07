@@ -9297,6 +9297,19 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           return chat.id.length>128
             || (typeof chat.title==='string'&&chat.title.length>160)
             || (chat.draft!==undefined&&(typeof chat.draft!=='string'||chat.draft.length>MAX_CHAT_DRAFT_CHARS))
+            || (chat.executionMode!==undefined&&!['direct','agent'].includes(chat.executionMode))
+            || (chat.agentRuntimeStrategy!==undefined&&!['single','team_review','coder_review'].includes(chat.agentRuntimeStrategy))
+            || (chat.skillPreset!==undefined&&!['auto','planning','research','code-review','data-analysis','agent-systems','multimodal','custom'].includes(chat.skillPreset))
+            || (chat.customSkillName!==undefined&&(typeof chat.customSkillName!=='string'||chat.customSkillName.length>80))
+            || (chat.customSkillInstructions!==undefined&&(typeof chat.customSkillInstructions!=='string'||chat.customSkillInstructions.length>3000))
+            || (chat.customSkillOutput!==undefined&&(typeof chat.customSkillOutput!=='string'||chat.customSkillOutput.length>500))
+            || (chat.skillGoal!==undefined&&!['planning','research','code-review','data-analysis','agent-systems','multimodal','custom'].includes(chat.skillGoal))
+            || (chat.skillOutputMode!==undefined&&!['summary','checklist','steps','table','report','custom'].includes(chat.skillOutputMode))
+            || (chat.agentTeamSize!==undefined&&(!Number.isInteger(chat.agentTeamSize)||chat.agentTeamSize<1||chat.agentTeamSize>50))
+            || (chat.agentTeamScenario!==undefined&&!['general','research','software','product','due-diligence','custom'].includes(chat.agentTeamScenario))
+            || (chat.agentTeamCustomScenario!==undefined&&(typeof chat.agentTeamCustomScenario!=='string'||chat.agentTeamCustomScenario.length>1000))
+            || (chat.agentRolePreset!==undefined&&!['balanced','research','software','product','custom'].includes(chat.agentRolePreset))
+            || (chat.agentCustomRoles!==undefined&&(typeof chat.agentCustomRoles!=='string'||chat.agentCustomRoles.length>1500))
             || (typeof chat.projectId==='string'&&!projects.some(project=>project.id===chat.projectId))
             || chat.messages.length>10000
             || validMessages.length!==chat.messages.length
