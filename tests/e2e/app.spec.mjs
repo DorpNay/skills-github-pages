@@ -9103,6 +9103,11 @@ for (const language of ['ru', 'en']) {
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('#userInput')).toHaveValue(draft);
+    await expect.poll(() => page.evaluate(id => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      const chat = chats.find(item => item.id === id);
+      return chat ? { executionMode: chat.executionMode, agentRuntimeStrategy: chat.agentRuntimeStrategy, privateMemoryUsed: chat.privateMemoryUsed, customSkillName: chat.customSkillName, agentTeamSize: chat.agentTeamSize } : null;
+    }, 'imported-draft-' + language)).toEqual({ executionMode: 'agent', agentRuntimeStrategy: 'team_review', privateMemoryUsed: true, customSkillName: 'Imported custom skill', agentTeamSize: 7 });
   });
 }
 
