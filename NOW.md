@@ -1,14 +1,14 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Functional code SHA:** `f9c7682291b763f02becb4fe7ceb1cfddcf5fe6c`; current main documentation/checkpoint SHA: `df17ad87b79b3f249922bde0585bfd114b58592f`.
+- **Functional code SHA:** `6e7899f436ee5dc8de7f9947f13e5556d71d6158`; current main documentation/checkpoint SHA: `fa6d9c1074c79a16347efaa9b07ebaa6d8a6bd55`.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
 
 ## Exact evidence
 - **Latest implementation — P2 import continuity:** chat import now preserves bounded draft, validated execution/agent/Skill/research profile, team settings and the private-memory-used barrier. Invalid/oversized values produce partial-import status. RU/EN Playwright regression added; exact-head Quality is queued.
-- **Functional code SHA `f9c7682291b763f02becb4fe7ceb1cfddcf5fe6c`:** Quality Sentinels #47789688602 — PENDING (queued behind #47788713033, whose built-app Chromium job remains IN_PROGRESS); Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Docs-only current main SHA `df17ad87b79b3f249922bde0585bfd114b58592f`: Server Release Pack #47789840476 — IN_PROGRESS. No exact-head browser verification is claimed.
+- **Functional code SHA `6e7899f436ee5dc8de7f9947f13e5556d71d6158`:** Quality Sentinels #47790145103 — PENDING; Graphify #47790145241 — IN_PROGRESS. Previous functional parent `f9c7682...`: Server Release Pack #47789688594 — PASS; Graphify #47789688628 — PASS. Earlier Quality runs #47788713033 (Chromium still IN_PROGRESS) and #47789688602 (queued) have not established browser acceptance. No exact-head browser verification is claimed.
 - **P2 context-manifest code `c9e1190...`:** Quality Sentinels #47668670666 ended with its Chromium job CANCELLED; no browser acceptance is claimed. Integrity, Security, Context, root boot and Jekyll build had passed.
 - **P2 browser change:** current-turn context manifest is cleared before digest generation; context source digest requires Web Crypto SHA-256; a digest failure cannot reuse a previous turn manifest or send a durable/legacy request. E2E regression first creates a valid prior manifest, then injects a digest failure on the next turn.
 - **P5 code `9f333e438d4a4b16b2d209ff21c97ae380162cef`:** Lite Gateway Tests #47669836668 — PASS on Python 3.12/3.13/3.14; each matrix leg reports 465 Gateway tests and 93 repository tests + 8 subtests. OpenAPI TypeScript generation and six-layer offline evaluation passed.
@@ -49,6 +49,6 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## Next
-1. Unblock/inspect Quality Sentinels #47789688602 for code SHA `f9c7682...`; predecessor #47788713033 remains in Chromium. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
-2. Inspect the new RU/EN chat-import/profile regression results and fix any genuine failure without weakening assertions.
-3. Continue the next independent P0/P2/P5 implementation slice; preserve P5 support-assets as staging only, not Offline Core mini, and keep owner-only host/device/deployment gates BLOCKED.
+1. Inspect Quality Sentinels #47790145103 for exact code SHA `6e7899f...`; predecessor Chromium runs are still pending/in progress. Do not mark browser acceptance VERIFIED until built-app and published-site stages finish.
+2. Fix any genuine RU/EN chat-import/profile regression failure without weakening assertions; retain the P2 partial status until exact-head CI passes.
+3. Continue P0/P2/P5 implementation independently; support-assets remain staging only, not Offline Core mini, and owner-only host/device/deployment gates remain BLOCKED.
