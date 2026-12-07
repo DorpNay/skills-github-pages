@@ -9296,6 +9296,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           const validMessages=chat.messages.filter(message=>message&&['user','assistant','tool'].includes(message.role));
           return chat.id.length>128
             || (typeof chat.title==='string'&&chat.title.length>160)
+            || (chat.draft!==undefined&&(typeof chat.draft!=='string'||chat.draft.length>MAX_CHAT_DRAFT_CHARS))
             || (typeof chat.projectId==='string'&&!projects.some(project=>project.id===chat.projectId))
             || chat.messages.length>10000
             || validMessages.length!==chat.messages.length
@@ -9308,6 +9309,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const seen=new Set(chats.map(chat=>chat.id));
         const clean=imported.map(chat=>({
           id:chat.id.slice(0,128),title:typeof chat.title==='string'?chat.title.slice(0,160):(en?'Imported chat':'Импортированный чат'),
+          draft:typeof chat.draft==='string'?chat.draft.slice(0,MAX_CHAT_DRAFT_CHARS):'',
           projectId:typeof chat.projectId==='string'&&projects.some(project=>project.id===chat.projectId)?chat.projectId:null,
           projectMemoryEnabled:chat.projectMemoryEnabled===true,
           processingMode:['fast','deep'].includes(chat.processingMode)?chat.processingMode:'fast',
