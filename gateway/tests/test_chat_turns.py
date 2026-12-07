@@ -493,6 +493,21 @@ def test_durable_direct_chat_classifies_error_in_final_unterminated_sse_frame(tm
         assert failures[-1]["metadata"]["error_code"] == "turn_failed"
         assert private_error not in events.text
 
+        # A reconnect after the terminal journal cursor must preserve the typed
+        # upstream failure instead of degrading it to a generic interruption.
+        terminal_cursor = status.json()["last_event_seq"]
+        resumed = client.get(
+            f"/v1/chat/turns/{turn_id}/stream?after_event_seq={terminal_cursor}",
+            headers={"Authorization": f"Bearer {API_KEY}", "Accept": "text/event-stream"},
+        )
+        assert resumed.status_code == 200
+        resumed_frames = [
+            json.loads(frame.split("data: ", 1)[1])
+            for frame in resumed.text.split("\\n\\n")
+            if "data: " in frame and "[DONE]" not in frame
+        ]
+        assert resumed_frames[-1]["error"]["code"] == "upstream_rejected"
+
 
 
 @pytest.mark.parametrize("status_code", [401, 429, 503])

@@ -3333,6 +3333,21 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                     return
                 if current["state"] in {"failed", "cancelled", "budget_exhausted"}:
                     code = "turn_cancelled" if current["state"] == "cancelled" else "turn_interrupted"
+                    last_event_seq = current.get("last_event_seq")
+                    if isinstance(last_event_seq, int) and last_event_seq > 0:
+                        try:
+                            terminal_event = store.get_event(run_id=turn_id, event_seq=last_event_seq)
+                        except AgentRunError:
+                            terminal_event = None
+                        if terminal_event is not None:
+                            terminal_type = terminal_event.get("event_type")
+                            terminal_metadata = terminal_event.get("metadata") or {}
+                            if terminal_type in {"turn_failed", "turn_interrupted"}:
+                                candidate = terminal_metadata.get("error_code")
+                                if isinstance(candidate, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", candidate):
+                                    code = candidate
+                            elif terminal_type == "run_cancelled":
+                                code = "turn_cancelled"
                     yield direct_chat_event_frame(current.get("last_event_seq", cursor), {"error": {
                         "message": code, "code": code, "type": "turn_error", "terminal": True,
                     }})
