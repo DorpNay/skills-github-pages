@@ -503,7 +503,7 @@ def test_durable_direct_chat_classifies_error_in_final_unterminated_sse_frame(tm
         assert resumed.status_code == 200
         resumed_frames = [
             json.loads(frame.split("data: ", 1)[1])
-            for frame in resumed.text.split("\\n\\n")
+            for frame in resumed.text.split("\n\n")
             if "data: " in frame and "[DONE]" not in frame
         ]
         assert resumed_frames[-1]["error"]["code"] == "upstream_rejected"
