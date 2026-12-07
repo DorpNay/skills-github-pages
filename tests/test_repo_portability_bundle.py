@@ -76,6 +76,34 @@ class RepositoryPortabilityBundleTests(unittest.TestCase):
             self.assertEqual((restored / "README.md").read_text(encoding="utf-8"), "portable repository fixture\n")
             self.assertEqual(git(restored, "show", "refs/remotes/origin/portable/secondary:SECONDARY.md"), "secondary ref survives bundle restore")
 
+            bare_target = base / "independent-host.git"
+            initialized = subprocess.run(
+                ["git", "init", "--bare", "--initial-branch=main", str(bare_target)],
+                cwd=base, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(initialized.returncode, 0, initialized.stderr or initialized.stdout)
+            imported = subprocess.run(
+                [
+                    "git", "--git-dir", str(bare_target), "fetch", "--quiet", str(bundle),
+                    "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*",
+                ],
+                cwd=base, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(imported.returncode, 0, imported.stderr or imported.stdout)
+            self.assertEqual(git(bare_target, "rev-parse", "refs/heads/main"), manifest["main_commit"])
+            self.assertEqual(git(bare_target, "rev-parse", "refs/heads/portable/secondary"), secondary_sha)
+            self.assertTrue(git(bare_target, "show-ref", "--verify", "refs/tags/v1.0.0"))
+
+            bare_clone = base / "bare-target-clone"
+            cloned_bare = subprocess.run(
+                ["git", "clone", "--quiet", str(bare_target), str(bare_clone)],
+                cwd=base, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(cloned_bare.returncode, 0, cloned_bare.stderr or cloned_bare.stdout)
+            self.assertEqual(git(bare_clone, "rev-parse", "refs/heads/main"), manifest["main_commit"])
+            self.assertEqual(git(bare_clone, "rev-parse", "refs/remotes/origin/portable/secondary"), secondary_sha)
+            self.assertEqual(git(bare_clone, "show", "refs/remotes/origin/portable/secondary:SECONDARY.md"), "secondary ref survives bundle restore")
+
     def test_dangling_output_sidecar_symlinks_are_rejected_without_following_them(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
