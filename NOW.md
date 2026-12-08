@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Current live main HEAD:** `0e1b0e1de4ee6ea07cbdcf1abdbf235c538895b1` (documentation child of verified functional SHA `6e8246777768fdd84e510c7fba065082a18d5b80`). **Last verified functional SHA:** `6e8246777768fdd84e510c7fba065082a18d5b80` — P3.12 metadata-only preflight and P5.6 installer-integrity sub-slices only; do not infer full P3/P5 completion.
+- **Current live main HEAD:** `984368539a1e50121c23e9a1e63c6d3447ad3b4b` (documentation child of verified functional SHA `6e8246777768fdd84e510c7fba065082a18d5b80`). **Last verified functional SHA:** `6e8246777768fdd84e510c7fba065082a18d5b80` — P3.12 metadata-only preflight and P5.6 installer-integrity sub-slices only; do not infer full P3/P5 completion.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -35,7 +35,7 @@
 - **Graphify:** #47669836857 — PASS on P5 code SHA `9f333e4...`; code-only graph, no model calls.
 - **P3.12 metadata-only training preflight VERIFIED:** exact code/test SHA `c13c5994e0de82174c294916629858c5215386bc`; Lite Gateway Tests #48053712327 — PASS, 485 tests on each CPython 3.12.16/3.13.18/3.14.10, plus 107 repository tests and 11 subtests; OpenAPI TypeScript generation PASS. Server Release Pack #48053712357, Graphify #48053712394 and Pages build/deploy #48053711008 — SUCCESS. No worker, model training, GPU probe or measured duration is claimed.
 - **P5.6 Ollama registry installer integrity VERIFIED:** same exact SHA; pinned model ID, raw manifest digest, config/layer descriptors and symlink-safe package/destination path checks are covered by the Gateway/repository regression suite above. No model was installed on the owner host; no Ollama restart, activation or inference occurred.
-- **Gateway exact-head checks:** SHA `6e8246777768fdd84e510c7fba065082a18d5b80`; Lite Gateway Tests #48055061253 — PASS (485 tests on each CPython 3.12.16/3.13.18/3.14.10; 107 repository tests + 11 subtests; OpenAPI TypeScript generation PASS). Server Release Pack #48055505610 and Pages build/deploy #48055503707 — SUCCESS on docs-only main SHA `0e1b0e1de4ee6ea07cbdcf1abdbf235c538895b1`. Published-site browser contract was skipped; workflow success is not live-site acceptance.
+- **Gateway exact-head checks:** SHA `6e8246777768fdd84e510c7fba065082a18d5b80`; Lite Gateway Tests #48055061253 — PASS (485 tests on each CPython 3.12.16/3.13.18/3.14.10; 107 repository tests + 11 subtests; OpenAPI TypeScript generation PASS). Server Release Pack #48055505610 and Pages build/deploy #48055503707 — SUCCESS on docs-only SHA `0e1b0e1de4ee6ea07cbdcf1abdbf235c538895b1`. Latest docs SHA `984368539a1e50121c23e9a1e63c6d3447ad3b4b`: Server Release Pack #48056003276 and Pages build/deploy #48056002087 are IN_PROGRESS. Published-site browser contract was skipped; workflow success is not live-site acceptance.
 - **UI browser verification OPEN:** Quality Sentinels #48054936191 is IN_PROGRESS on exact UI code/test SHA `5e09018ed308af41faae6ff30bac63bdbeb9fb8b`; it includes P2.17 model identity and the new P2.22 partial-stream cancellation/reload regression. Chromium is the remaining active job; no browser pass is claimed.
 
 ## P0 — responsive header and UI acceptance
@@ -68,6 +68,7 @@
 - `docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md` has a current registration/download/launch route and labels old VPS commands as historical.
 - Hosting policy revalidation is recorded in P8.0/INTEL; GitHub Pages remains preview/dev, Cloudflare Pages is a candidate only. No migration, signup, DNS or paid-resource action.
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
+- Active ruleset 28710692 enforces Copilot review and deletion protection only, with five integration bypass actors set to always; classic branch-protection API returned 403, so combined protection is BLOCKED for owner-side verification. No settings changed.
 
 ## P2.17 model identity hierarchy
 - **IMPLEMENTED, browser verification PENDING:** `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; Playwright asserts badge/provider hierarchy and RU → EN → RU refresh. Current Quality Sentinels #48054936191 on UI code/test SHA `5e09018ed308af41faae6ff30bac63bdbeb9fb8b` includes this slice; Chromium remains in progress.
