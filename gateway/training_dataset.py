@@ -94,8 +94,15 @@ def prepare_training_dataset(
     output = Path(os.path.abspath(os.fspath(output_path)))
     _reject_symlink_components(source)
     _reject_symlink_components(output)
-    if not source.is_file():
-        raise TrainingDatasetError("source dataset must be an existing regular file")
+    if output.exists():
+        raise TrainingDatasetError("output path already exists; refusing to overwrite it")
+    parent = output.parent
+    if not parent.is_dir():
+        raise TrainingDatasetError("output parent directory must already exist")
+    source_real = source.resolve(strict=True)
+    output_real = output.resolve(strict=False)
+    if source_real == output_real or source_real in output_real.parents or output_real in source_real.parents:
+        raise TrainingDatasetError("source and output paths must not overlap")
     source_flags = os.O_RDONLY
     if hasattr(os, "O_NOFOLLOW"):
         source_flags |= os.O_NOFOLLOW
@@ -107,15 +114,6 @@ def prepare_training_dataset(
     if not stat.S_ISREG(source_stat.st_mode) or source_stat.st_size <= 0 or source_stat.st_size > MAX_DATASET_BYTES:
         os.close(source_fd)
         raise TrainingDatasetError("source dataset must be a non-empty regular file within the 512 MiB limit")
-    if output.exists():
-        raise TrainingDatasetError("output path already exists; refusing to overwrite it")
-    parent = output.parent
-    if not parent.is_dir():
-        raise TrainingDatasetError("output parent directory must already exist")
-    source_real = source.resolve(strict=True)
-    output_real = output.resolve(strict=False)
-    if source_real == output_real or source_real in output_real.parents or output_real in source_real.parents:
-        raise TrainingDatasetError("source and output paths must not overlap")
 
     stage = Path(tempfile.mkdtemp(prefix=".alandi-training-dataset-", dir=parent))
     os.chmod(stage, 0o700)
