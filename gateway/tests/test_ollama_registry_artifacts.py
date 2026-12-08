@@ -88,7 +88,7 @@ def test_acquire_model_records_registry_manifest_and_all_layer_hashes(tmp_path, 
     assert all(item["status"] == "downloaded-and-verified" for item in results)
 
 
-def make_fixture_package(root: Path, *, tamper_model: bool = False) -> tuple[Path, Path, bytes, bytes]:
+def make_fixture_package(root: Path, *, tamper_model: bool = False) -> tuple[Path, dict, bytes, bytes, Path]:
     package = root / "fixture_qwen"
     (package / "manifest").mkdir(parents=True)
     (package / "config").mkdir()
@@ -130,14 +130,21 @@ def make_fixture_package(root: Path, *, tamper_model: bool = False) -> tuple[Pat
         },
     }
     (package / "metadata" / "package-metadata.json").write_text(json.dumps(metadata))
-    return package, manifest, config_bytes, model_bytes
+    registry_pin = root / "registry-pins.json"
+    registry_pin.write_text(json.dumps({"schema_version": 1, "models": [{
+        "id": "fixture_qwen", "namespace": "library", "model": "qwen3.5", "tag": "4b",
+        "manifest_sha256": hashlib.sha256(raw).hexdigest(),
+        "config": {"media_type": manifest["config"]["mediaType"], "digest": manifest["config"]["digest"], "size_bytes": manifest["config"]["size"]},
+        "layers": [{"media_type": item["mediaType"], "digest": item["digest"], "size_bytes": item["size"]} for item in manifest["layers"]],
+    }]}))
+    return package, manifest, config_bytes, model_bytes, registry_pin
 
 
 def test_offline_installer_populates_ollama_blob_store_and_manifest(tmp_path):
-    package, manifest, config_bytes, model_bytes = make_fixture_package(tmp_path)
+    package, manifest, config_bytes, model_bytes, registry_pin = make_fixture_package(tmp_path)
     models_dir = tmp_path / "ollama-models"
 
-    tag = installer.install(package, models_dir)
+    tag = installer.install(package, models_dir, registry_pin)
 
     assert tag == "qwen3.5:4b"
     config_digest = manifest["config"]["digest"].split(":", 1)[1]
@@ -149,9 +156,9 @@ def test_offline_installer_populates_ollama_blob_store_and_manifest(tmp_path):
 
 
 def test_offline_installer_rejects_tampered_model_blob(tmp_path):
-    package, _, _, _ = make_fixture_package(tmp_path, tamper_model=True)
+    package, _, _, _, registry_pin = make_fixture_package(tmp_path, tamper_model=True)
     with pytest.raises(installer.InstallError, match="SHA-256 or size verification"):
-        installer.install(package, tmp_path / "ollama-models")
+        installer.install(package, tmp_path / "ollama-models", registry_pin)
 
 
 def test_fetch_manifest_checks_raw_sha256_and_registry_url(monkeypatch):
