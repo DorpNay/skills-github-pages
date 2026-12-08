@@ -23,6 +23,15 @@ def write_dataset(path: Path, count: int = 40) -> list[dict[str, str]]:
     return rows
 
 
+def write_preference_dataset(path: Path, count: int = 40) -> list[dict[str, str]]:
+    rows = [
+        {"id": f"preference-{index}", "prompt": f"Question {index}", "chosen": f"Preferred answer {index}", "rejected": f"Rejected answer {index}"}
+        for index in range(count)
+    ]
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    return rows
+
+
 def prepare(source: Path, output: Path, **overrides):
     values = {
         "license_id": "CC-BY-4.0",
@@ -259,3 +268,55 @@ def test_local_cli_refuses_to_prepare_without_explicit_consent(tmp_path, capsys)
     assert result == 2
     assert "attestation is required" in capsys.readouterr().err
     assert not output.exists()
+
+
+
+def test_preference_dataset_preparation_and_verification_require_distinct_pairs(tmp_path):
+    source = tmp_path / "preferences.jsonl"
+    rows = write_preference_dataset(source, 40)
+    output = tmp_path / "preference-prepared"
+    manifest = prepare(source, output, dataset_format="preference")
+    assert manifest["format"] == "jsonl-preference-pairs-v1"
+    assert manifest["records"] == len(rows)
+    assert verify_prepared_training_dataset(output)["status"] == "integrity_verified"
+    for split in manifest["splits"].values():
+        records = [json.loads(line) for line in (output / split["filename"]).read_text(encoding="utf-8").splitlines()]
+        assert all(set(record) == {"id", "prompt", "chosen", "rejected"} for record in records)
+        assert all(record["chosen"] != record["rejected"] for record in records)
+
+
+def test_preference_dataset_rejects_identical_chosen_and_rejected_responses(tmp_path):
+    source = tmp_path / "preferences.jsonl"
+    rows = write_preference_dataset(source, 3)
+    rows[1]["rejected"] = rows[1]["chosen"]
+    source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="identical chosen/rejected"):
+        prepare(source, tmp_path / "out", dataset_format="preference")
+    assert not (tmp_path / "out").exists()
+
+
+def test_preference_dataset_format_is_bound_into_dataset_identity(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    sft = prepare(source, tmp_path / "sft")
+    preference_source = tmp_path / "preferences.jsonl"
+    write_preference_dataset(preference_source, 12)
+    preference = prepare(preference_source, tmp_path / "preference", dataset_format="preference")
+    assert sft["dataset_id"] != preference["dataset_id"]
+
+
+def test_cli_can_prepare_pairwise_preference_dataset(tmp_path, capsys):
+    source = tmp_path / "preferences.jsonl"
+    write_preference_dataset(source, 12)
+    output = tmp_path / "prepared"
+    assert main([
+        "prepare", str(source), str(output),
+        "--license-id", "CC-BY-4.0",
+        "--license-evidence", "Owner-supplied preference dataset license record",
+        "--consent-attested",
+        "--split-seed", "preference-cli-v1",
+        "--format", "preference",
+    ]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "prepared"
+    assert verify_prepared_training_dataset(output)["status"] == "integrity_verified"
