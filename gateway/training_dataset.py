@@ -40,6 +40,15 @@ def _reject_symlink_components(path: Path) -> None:
             raise TrainingDatasetError("dataset path cannot be inspected safely") from exc
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON object key")
+        result[key] = value
+    return result
+
+
 def _canonical_json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
@@ -85,8 +94,8 @@ def prepare_training_dataset(
     if not isinstance(split_seed, str) or not SEED_RE.fullmatch(split_seed):
         raise TrainingDatasetError("split_seed must be a bounded stable identifier")
     for name, value in (("validation_percent", validation_percent), ("test_percent", test_percent)):
-        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 20:
-            raise TrainingDatasetError(f"{name} must be an integer from 1 to 20")
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 49:
+            raise TrainingDatasetError(f"{name} must be an integer from 1 to 49")
     if validation_percent + test_percent >= 50:
         raise TrainingDatasetError("validation and test percentages must total less than 50")
 
@@ -132,7 +141,12 @@ def prepare_training_dataset(
             count = 0
             bytes_read = 0
             with os.fdopen(source_fd, "rb") as handle:
-                for line_number, raw in enumerate(handle, 1):
+                line_number = 0
+                while True:
+                    raw = handle.readline(MAX_LINE_BYTES + 1)
+                    if not raw:
+                        break
+                    line_number += 1
                     bytes_read += len(raw)
                     if bytes_read > MAX_DATASET_BYTES:
                         raise TrainingDatasetError("source dataset grew beyond the 512 MiB limit while reading")
@@ -142,9 +156,9 @@ def prepare_training_dataset(
                     if not raw.strip():
                         continue
                     try:
-                        record = json.loads(raw.decode("utf-8"))
-                    except (UnicodeDecodeError, json.JSONDecodeError):
-                        raise TrainingDatasetError(f"line {line_number} is not valid UTF-8 JSON") from None
+                        record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
+                    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                        raise TrainingDatasetError(f"line {line_number} is not valid UTF-8 JSON with unique keys") from None
                     if not isinstance(record, dict) or set(record) != RECORD_KEYS:
                         raise TrainingDatasetError(f"line {line_number} must contain exactly id, prompt and completion")
                     identity = record["id"]
