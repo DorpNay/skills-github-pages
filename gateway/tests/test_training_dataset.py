@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import gateway.training_dataset as training_dataset
 from gateway.training_dataset import (
     TrainingDatasetError,
     main,
@@ -222,6 +223,16 @@ def test_prepared_dataset_verifier_checks_all_split_hashes_and_counts(tmp_path):
     assert result["training_started"] is False
     assert result["network_accessed"] is False
     assert sum(item["records"] for item in result["splits"].values()) == 40
+
+
+def test_prepared_dataset_verifier_enforces_global_record_limit(tmp_path, monkeypatch):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    output = tmp_path / "prepared"
+    prepare(source, output)
+    monkeypatch.setattr(training_dataset, "MAX_RECORDS", 10)
+    with pytest.raises(TrainingDatasetError, match="record count is invalid or exceeds"):
+        verify_prepared_training_dataset(output)
 
 
 def test_prepared_dataset_verifier_rejects_tampered_split(tmp_path):
