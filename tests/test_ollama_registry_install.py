@@ -156,3 +156,27 @@ def test_install_rejects_symlinked_models_root(tmp_path: Path):
     with pytest.raises(InstallError, match="symlink"):
         install(package, models_link, registry_pin)
     assert list(outside.iterdir()) == []
+
+
+
+def test_install_preflights_all_layer_hashes_before_publishing_any_blob(tmp_path: Path):
+    package, registry_pin, *_ = make_package(tmp_path)
+    (package / "model" / "model.gguf").write_bytes(b"tampered model layer")
+    models_dir = tmp_path / "ollama-models"
+    with pytest.raises(InstallError, match="source blob failed SHA-256"):
+        install(package, models_dir, registry_pin)
+    assert not (models_dir / "blobs").exists()
+    assert not (models_dir / "manifests").exists()
+
+
+def test_install_preflights_all_layer_paths_before_publishing_any_blob(tmp_path: Path):
+    package, registry_pin, *_ = make_package(tmp_path)
+    metadata_path = package / "metadata" / "package-metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    del metadata["files"]["license"]
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    models_dir = tmp_path / "ollama-models"
+    with pytest.raises(InstallError, match="missing Ollama layer media type"):
+        install(package, models_dir, registry_pin)
+    assert not (models_dir / "blobs").exists()
+    assert not (models_dir / "manifests").exists()
