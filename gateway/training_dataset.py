@@ -439,10 +439,16 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
     if not isinstance(splits, dict) or set(splits) != {"train", "validation", "test"}:
         raise TrainingDatasetError("dataset manifest must declare train/validation/test splits")
     declared_records = manifest.get("records")
-    if isinstance(declared_records, bool) or not isinstance(declared_records, int) or declared_records < 3:
-        raise TrainingDatasetError("dataset manifest record count is invalid")
+    if (
+        isinstance(declared_records, bool)
+        or not isinstance(declared_records, int)
+        or not 3 <= declared_records <= MAX_RECORDS
+    ):
+        raise TrainingDatasetError("dataset manifest record count is invalid or exceeds the 1,000,000 record limit")
 
     split_results: dict[str, dict[str, Any]] = {}
+    total_records = 0
+    total_bytes = 0
     with tempfile.TemporaryDirectory(prefix="alandi-training-verify-") as temp_dir:
         db = sqlite3.connect(Path(temp_dir) / "seen.sqlite3")
         try:
@@ -464,10 +470,14 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                     raise TrainingDatasetError(f"{name} split cannot be opened safely") from exc
                 digest = hashlib.sha256()
                 count = 0
+                split_bytes = 0
                 with os.fdopen(fd, "rb") as handle:
                     file_stat = os.fstat(handle.fileno())
                     if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_size <= 0 or file_stat.st_size > MAX_DATASET_BYTES:
                         raise TrainingDatasetError(f"{name} split must be a bounded regular file")
+                    total_bytes += file_stat.st_size
+                    if total_bytes > MAX_DATASET_BYTES:
+                        raise TrainingDatasetError("combined train/validation/test data exceeds the 512 MiB limit")
                     if os.name == "posix" and stat.S_IMODE(file_stat.st_mode) & 0o077:
                         raise TrainingDatasetError(f"{name} split permissions must be private (0600)")
                     while True:
@@ -476,6 +486,9 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                             break
                         if len(raw) > MAX_LINE_BYTES:
                             raise TrainingDatasetError(f"{name} split contains an oversized record")
+                        split_bytes += len(raw)
+                        if split_bytes > MAX_DATASET_BYTES:
+                            raise TrainingDatasetError(f"{name} split grew beyond the 512 MiB limit while being verified")
                         digest.update(raw)
                         try:
                             record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
@@ -505,6 +518,17 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                         except sqlite3.IntegrityError:
                             raise TrainingDatasetError("dataset splits contain duplicate ids, prompts or examples") from None
                         count += 1
+                        total_records += 1
+                        if total_records > MAX_RECORDS:
+                            raise TrainingDatasetError("combined train/validation/test data exceeds the 1,000,000 record limit")
+                    final_stat = os.fstat(handle.fileno())
+                    if (
+                        split_bytes != file_stat.st_size
+                        or final_stat.st_size != file_stat.st_size
+                        or final_stat.st_mtime_ns != file_stat.st_mtime_ns
+                        or final_stat.st_ctime_ns != file_stat.st_ctime_ns
+                    ):
+                        raise TrainingDatasetError(f"{name} split changed while it was being verified")
                 if digest.hexdigest() != expected_hash or count != expected_count:
                     raise TrainingDatasetError(f"{name} split checksum or record count does not match manifest")
                 split_results[name] = {"records": count, "sha256": digest.hexdigest()}
