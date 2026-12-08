@@ -2119,12 +2119,12 @@ test('two-model pane cancellation stops only the selected model while preserving
   await expect.poll(() => secondaryRequestStarted).toBe(true);
   await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
   await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено']);
   await expect(comparison).toContainText('Independent answer from openai/gpt-oss-120b');
   await expect(comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="primary"]')).toBeHidden();
   await page.reload({ waitUntil: 'domcontentloaded' });
   const restored = page.locator('#chatBox .comparison-message');
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено']);
 });
 
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {

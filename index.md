@@ -3525,7 +3525,7 @@ permalink: /
           const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=isGenerating;retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
           const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.dataset.action='cancel-comparison-pane';cancelButton.dataset.comparisonId=String(message.id||'');cancelButton.dataset.comparisonSlot=model.slot;cancelButton.className='message-action-icon';cancelButton.textContent=getUiLanguage()==='en'?'Stop this model':'Остановить модель';cancelButton.hidden=model.state!=='running';cancelButton.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить только '+model.model);
           const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(retryButton,cancelButton);
-          const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType);
+          const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
           pane.append(identity,content,previous,status,paneActions);renderComparisonPreviousAttempts(previous,model);grid.appendChild(pane);
         }
         bubble.classList.add('comparison-bubble');bubble.appendChild(grid);
@@ -3759,11 +3759,11 @@ permalink: /
         delete branchButton.dataset.parentMessageIndex;
       }
     }
-    function comparisonStatusLabel(state,failureType='') {
+    function comparisonStatusLabel(state,failureType='',hasPartialText=false) {
       const english=getUiLanguage()==='en';
       if(state==='running')return english?'Generating…':'Формирую ответ…';
       if(state==='succeeded')return english?'Completed':'Готово';
-      if(state==='cancelled')return english?'Cancelled · partial text kept':'Остановлено · частичный текст сохранён';
+      if(state==='cancelled')return hasPartialText?(english?'Cancelled · partial text kept':'Остановлено · частичный текст сохранён'):(english?'Cancelled':'Остановлено');
       if(state==='failed')return english?'Failed · '+String(failureType||'request error'):'Ошибка · '+String(failureType||'ошибка запроса');
       return english?'Waiting':'Ожидание';
     }
@@ -3792,7 +3792,7 @@ permalink: /
         const cancel=pane?.querySelector('[data-action="cancel-comparison-pane"]');
         const previous=pane?.querySelector('.comparison-previous-attempts');
         if(content)content.innerHTML=safeMarkdown(model.content||'');
-        if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType);
+        if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
         if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=isGenerating;retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
         if(cancel){cancel.hidden=model.state!=='running';cancel.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить только '+model.model);}
         renderComparisonPreviousAttempts(previous,model);
