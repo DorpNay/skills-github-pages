@@ -94,15 +94,15 @@ def prepare_training_dataset(
     output = Path(os.path.abspath(os.fspath(output_path)))
     _reject_symlink_components(source)
     _reject_symlink_components(output)
+    source_real = source.resolve(strict=True)
+    output_real = output.resolve(strict=False)
+    if source_real == output_real or source_real in output_real.parents or output_real in source_real.parents:
+        raise TrainingDatasetError("source and output paths must not overlap")
     if output.exists():
         raise TrainingDatasetError("output path already exists; refusing to overwrite it")
     parent = output.parent
     if not parent.is_dir():
         raise TrainingDatasetError("output parent directory must already exist")
-    source_real = source.resolve(strict=True)
-    output_real = output.resolve(strict=False)
-    if source_real == output_real or source_real in output_real.parents or output_real in source_real.parents:
-        raise TrainingDatasetError("source and output paths must not overlap")
     source_flags = os.O_RDONLY
     if hasattr(os, "O_NOFOLLOW"):
         source_flags |= os.O_NOFOLLOW
@@ -115,19 +115,27 @@ def prepare_training_dataset(
         os.close(source_fd)
         raise TrainingDatasetError("source dataset must be a non-empty regular file within the 512 MiB limit")
 
-    stage = Path(tempfile.mkdtemp(prefix=".alandi-training-dataset-", dir=parent))
-    os.chmod(stage, 0o700)
+    try:
+        stage = Path(tempfile.mkdtemp(prefix=".alandi-training-dataset-", dir=parent))
+    except Exception:
+        os.close(source_fd)
+        raise
     database = stage / "records.sqlite3"
     source_digest = hashlib.sha256()
     try:
+        os.chmod(stage, 0o700)
         db = sqlite3.connect(database)
         try:
             db.execute("PRAGMA journal_mode=DELETE")
             db.execute("PRAGMA secure_delete=ON")
             db.execute("CREATE TABLE records (id TEXT PRIMARY KEY, example_hash TEXT UNIQUE NOT NULL, sort_key TEXT NOT NULL, payload BLOB NOT NULL)")
             count = 0
+            bytes_read = 0
             with os.fdopen(source_fd, "rb") as handle:
                 for line_number, raw in enumerate(handle, 1):
+                    bytes_read += len(raw)
+                    if bytes_read > MAX_DATASET_BYTES:
+                        raise TrainingDatasetError("source dataset grew beyond the 512 MiB limit while reading")
                     if len(raw) > MAX_LINE_BYTES:
                         raise TrainingDatasetError(f"line {line_number} exceeds the 1 MiB record limit")
                     source_digest.update(raw)
@@ -162,6 +170,14 @@ def prepare_training_dataset(
                     count += 1
                     if count > MAX_RECORDS:
                         raise TrainingDatasetError("dataset exceeds the 1,000,000 record limit")
+                final_stat = os.fstat(handle.fileno())
+                if (
+                    bytes_read != source_stat.st_size
+                    or final_stat.st_size != source_stat.st_size
+                    or final_stat.st_mtime_ns != source_stat.st_mtime_ns
+                    or final_stat.st_ctime_ns != source_stat.st_ctime_ns
+                ):
+                    raise TrainingDatasetError("source dataset changed while it was being prepared")
             if count < 3:
                 raise TrainingDatasetError("at least three unique examples are required for train/validation/test")
             db.commit()
@@ -244,3 +260,8 @@ def prepare_training_dataset(
         if stage.exists():
             shutil.rmtree(stage, ignore_errors=True)
         raise
+    finally:
+        try:
+            os.close(source_fd)
+        except OSError:
+            pass
