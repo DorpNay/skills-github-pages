@@ -278,6 +278,8 @@ def test_local_cli_refuses_to_prepare_without_explicit_consent(tmp_path, capsys)
         "--license-id", "CC-BY-4.0",
         "--license-evidence", "Owner-supplied license record",
         "--split-seed", "cli-v1",
+        "--tokenizer-id", "gpt2",
+        "--tokenizer-revision", "a" * 64,
     ])
     assert result == 2
     assert "attestation is required" in capsys.readouterr().err
