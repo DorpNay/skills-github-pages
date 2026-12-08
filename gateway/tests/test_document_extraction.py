@@ -1,5 +1,6 @@
 import asyncio
 import io
+import stat
 import zipfile
 
 import httpx
@@ -333,6 +334,74 @@ def test_rejects_docx_doctype_and_entity_declarations(xml):
     with client(config(document_extraction_enabled=True)) as app:
         response = app.post("/v1/documents/extract?filename=hostile.docx", content=body, headers=AUTH)
     assert response.status_code == 400
+
+def test_rejects_zip_symlink_and_special_file_entries():
+    for mode in (stat.S_IFLNK | 0o777, stat.S_IFIFO | 0o600):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(
+                "[Content_Types].xml",
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+            )
+            entry = zipfile.ZipInfo("word/document.xml")
+            entry.create_system = 3
+            entry.external_attr = mode << 16
+            archive.writestr(entry, "<document/>")
+        with client(config(document_extraction_enabled=True)) as app:
+            response = app.post(
+                "/v1/documents/extract?filename=hostile.docx",
+                content=buffer.getvalue(),
+                headers=AUTH,
+            )
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Document archive contains a symlink or unsupported file type"
+
+
+def test_rejects_zip_member_nested_beneath_regular_file_in_either_order():
+    for ordered_names in (
+        ("word", "word/document.xml"),
+        ("word/document.xml", "word"),
+    ):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name in ordered_names:
+                archive.writestr(name, "<document/>")
+        with client(config(document_extraction_enabled=True)) as app:
+            response = app.post(
+                "/v1/documents/extract?filename=conflicting.docx",
+                content=buffer.getvalue(),
+                headers=AUTH,
+            )
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Document archive contains a member nested beneath a regular file"
+
+
+def test_rejects_noncanonical_zip_paths_and_file_directory_collisions():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word//document.xml", "<document/>")
+    with client(config(document_extraction_enabled=True)) as app:
+        noncanonical = app.post(
+            "/v1/documents/extract?filename=hostile.docx",
+            content=buffer.getvalue(),
+            headers=AUTH,
+        )
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/", "")
+        archive.writestr("word", "not a directory")
+    with client(config(document_extraction_enabled=True)) as app:
+        collision = app.post(
+            "/v1/documents/extract?filename=collision.docx",
+            content=buffer.getvalue(),
+            headers=AUTH,
+        )
+    assert noncanonical.status_code == 400
+    assert noncanonical.json()["detail"] == "Document archive contains a non-canonical path"
+    assert collision.status_code == 400
+    assert collision.json()["detail"] == "Document archive contains duplicate or colliding entry names"
+
 
 def test_rejects_duplicate_zip_entry_names():
     buffer = io.BytesIO()

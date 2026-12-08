@@ -19,6 +19,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+import stat
 import tempfile
 import time
 import zipfile
@@ -908,17 +909,31 @@ def _bounded_zip_entries(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfil
         raise HTTPException(413, "Document archive has too many entries")
     total = 0
     indexed: dict[str, zipfile.ZipInfo] = {}
+    member_kinds: dict[str, bool] = {}
     for entry in entries:
         name = entry.filename
         if name.startswith("/") or "\\" in name or any(part == ".." for part in name.split("/")):
             archive.close()
             raise HTTPException(400, "Document archive contains an unsafe path")
+        normalized = posixpath.normpath(name)
+        if normalized in {"", ".", ".."} or normalized.startswith("../") or normalized != name.rstrip("/"):
+            archive.close()
+            raise HTTPException(400, "Document archive contains a non-canonical path")
         if entry.flag_bits & 0x1:
             archive.close()
             raise HTTPException(400, "Encrypted document archives are not supported")
-        if name in indexed:
+        mode = entry.external_attr >> 16
+        file_type = stat.S_IFMT(mode)
+        if file_type not in {0, stat.S_IFREG, stat.S_IFDIR}:
             archive.close()
-            raise HTTPException(400, "Document archive contains duplicate entry names")
+            raise HTTPException(400, "Document archive contains a symlink or unsupported file type")
+        is_directory = entry.is_dir()
+        if (file_type == stat.S_IFDIR and not is_directory) or (file_type == stat.S_IFREG and is_directory):
+            archive.close()
+            raise HTTPException(400, "Document archive member type does not match its path")
+        if normalized in indexed:
+            archive.close()
+            raise HTTPException(400, "Document archive contains duplicate or colliding entry names")
         total += entry.file_size
         if total > DOCUMENT_MAX_EXPANDED_BYTES:
             archive.close()
@@ -927,7 +942,18 @@ def _bounded_zip_entries(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfil
                 and entry.file_size > max(entry.compress_size, 1) * DOCUMENT_MAX_COMPRESSION_RATIO):
             archive.close()
             raise HTTPException(413, "Document archive compression ratio is too high")
-        indexed[name] = entry
+        indexed[normalized] = entry
+        member_kinds[normalized] = not is_directory
+
+    # A ZIP entry named "word" cannot be a regular file and also contain
+    # "word/document.xml". Reject this before reading any selected XML part.
+    for member_path in member_kinds:
+        parts = member_path.split("/")
+        for depth in range(1, len(parts)):
+            parent_path = "/".join(parts[:depth])
+            if member_kinds.get(parent_path) is True:
+                archive.close()
+                raise HTTPException(400, "Document archive contains a member nested beneath a regular file")
     return archive, indexed
 
 
