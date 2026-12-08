@@ -130,6 +130,13 @@ This is still an opt-in code path. Install the exact model tag locally before co
 
 
 
+## Training preflight — metadata-only (prototype, disabled)
+
+- Enable only with ALANDI_TRAINING_PREFLIGHT_ENABLED=true; default is false. The authenticated POST /v1/training/preflight accepts a versioned plan containing architecture/resource metadata only. It rejects unknown fields, including dataset paths.
+- The preflight reads coarse host CPU, available RAM and free disk metadata. GPU memory remains explicitly unverified; CUDA plans fail closed until a supported probe is implemented.
+- Memory/disk figures are conservative planning envelopes, not measured training performance. Duration remains unavailable until a per-model/per-device throughput benchmark is recorded.
+- This endpoint never opens datasets, downloads models, starts a process or launches training. can_start and launch_enabled are always false. A worker, dataset lifecycle, checkpoint/evaluation pipeline and Training Studio UI are not implemented.
+
 ## Durable Direct Chat turns
 
 ALANDI_CHAT_TURNS_ENABLED defaults to true only when a safe ALANDI_API_KEY (32+ characters) is configured. Set it to false to disable the feature. Direct no-tool text turns use:

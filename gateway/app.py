@@ -49,6 +49,11 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import ValidationError
 
 try:
+    from .training_preflight import TrainingPreflightRequestV1, build_training_preflight, probe_host_resources
+except ImportError:  # supports "uvicorn app:app" from the gateway directory
+    from training_preflight import TrainingPreflightRequestV1, build_training_preflight, probe_host_resources
+
+try:
     from .contracts import (
         AgentRunAcceptedV1, AgentRunCapabilityCatalogV1, AgentRunCancelV1,
         AgentRunEventPageV1, AgentRunRequestV1, AgentRunSnapshotV1,
@@ -265,6 +270,7 @@ class Settings:
     github_app_allowed_repositories: tuple[str, ...] = ()
     chat_turns_enabled: bool = False
     agent_runs_enabled: bool = False
+    training_preflight_enabled: bool = False
     agent_runs_path: str = "/var/lib/alandi-gateway/agent-runs.sqlite3"
     agent_runs_encryption_key: str = field(default="", repr=False)
     agent_runs_retention_seconds: int = 604800
@@ -412,6 +418,7 @@ class Settings:
         api_key = os.getenv("ALANDI_API_KEY", "").strip()
         chat_turns_enabled = bool_env("ALANDI_CHAT_TURNS_ENABLED", True) and is_configured_api_key(api_key)
         agent_runs_enabled = bool_env("ALANDI_AGENT_RUNS_ENABLED", False)
+        training_preflight_enabled = bool_env("ALANDI_TRAINING_PREFLIGHT_ENABLED", False)
         agent_runs_path = os.getenv(
             "ALANDI_AGENT_RUNS_PATH", "/var/lib/alandi-gateway/agent-runs.sqlite3"
         ).strip() or "/var/lib/alandi-gateway/agent-runs.sqlite3"
@@ -512,6 +519,7 @@ class Settings:
             github_app_private_key=github_app_private_key,
             github_app_allowed_repositories=github_app_allowed_repositories,
             agent_runs_enabled=agent_runs_enabled,
+            training_preflight_enabled=training_preflight_enabled,
             agent_runs_path=agent_runs_path,
             agent_runs_encryption_key=agent_runs_encryption_key,
             agent_runs_retention_seconds=agent_runs_retention_seconds,
@@ -1723,6 +1731,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 "storage": "agent_run_journal+encrypted_payload_vault" if config.chat_turns_enabled else "unavailable",
                 "retention_seconds": config.agent_runs_retention_seconds,
             },
+            "training": {"preflight": config.training_preflight_enabled, "launch": False},
             "agent_runs": {"enabled": config.agent_runs_enabled, "worker_concurrency": 1, "tools_enabled": False},
         }, headers={"Cache-Control": "no-store"})
 
@@ -1751,6 +1760,22 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
              "context_length": config.model_context_length_tokens}
             for model in available_models
         ]})
+
+    @app.post("/v1/training/preflight")
+    async def training_preflight(request: Request,
+                                 authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        if not config.training_preflight_enabled:
+            raise HTTPException(503, "Training preflight is disabled")
+        body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
+        try:
+            plan = TrainingPreflightRequestV1.model_validate_json(body)
+        except ValidationError:
+            raise HTTPException(400, "Request body does not match the Training Preflight v1 contract") from None
+        storage_path = os.path.dirname(os.path.abspath(config.agent_runs_path)) or "."
+        host = probe_host_resources(storage_path)
+        result = build_training_preflight(plan, host)
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/agent-runs/profiles")
     async def agent_run_profiles(request: Request,
