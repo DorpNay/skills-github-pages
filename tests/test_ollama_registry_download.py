@@ -47,6 +47,7 @@ def make_model():
         }],
         "total_bytes": len(config) + len(weights),
     }
+    model["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
     return model, raw, manifest, {config_digest: config, weights_digest: weights}
 
 
@@ -72,6 +73,63 @@ def patch_network(monkeypatch, raw, manifest, payloads, *, fail_digest=None):
         )
 
     monkeypatch.setattr(downloader, "download_blob", fake_download)
+
+
+def test_fetch_manifest_requires_pinned_raw_manifest_digest_before_network(tmp_path, monkeypatch):
+    model, _raw, _manifest, _payloads = make_model()
+    model.pop("manifest_sha256")
+    monkeypatch.setattr(
+        downloader,
+        "opener",
+        lambda: pytest.fail("must reject a missing manifest digest before network access"),
+    )
+
+    with pytest.raises(downloader.DownloadError, match="SHA-256 is missing or malformed"):
+        downloader.fetch_manifest(model, timeout=10)
+
+
+def test_fetch_manifest_rejects_raw_manifest_digest_mismatch(monkeypatch):
+    model, raw, _manifest, _payloads = make_model()
+    model["manifest_sha256"] = "0" * 64
+
+    class Response:
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def geturl(self):
+            return model["registry_manifest_url"]
+
+        def read(self, _limit):
+            return raw
+
+    class FakeOpener:
+        def open(self, _request, timeout):
+            assert timeout == 10
+            return Response()
+
+    monkeypatch.setattr(downloader, "opener", lambda: FakeOpener())
+
+    with pytest.raises(downloader.DownloadError, match="registry manifest SHA-256 mismatch"):
+        downloader.fetch_manifest(model, timeout=10)
+
+
+def test_acquire_model_rejects_duplicate_layer_media_types_before_network(tmp_path, monkeypatch):
+    model, _raw, _manifest, _payloads = make_model()
+    model["layers"].append(dict(model["layers"][0]))
+    monkeypatch.setattr(
+        downloader,
+        "fetch_manifest",
+        lambda *_args: pytest.fail("must reject duplicate layer types before network access"),
+    )
+
+    with pytest.raises(downloader.DownloadError, match="duplicate pinned layer media types"):
+        downloader.acquire_model(model, tmp_path, timeout=10)
+    assert not list(tmp_path.iterdir())
 
 
 def test_acquire_model_publishes_complete_package_atomically(tmp_path, monkeypatch):

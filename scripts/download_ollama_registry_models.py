@@ -108,6 +108,9 @@ def fetch_manifest(model: dict[str, Any], timeout: int) -> tuple[bytes, dict[str
     expected_url = "https://registry.ollama.ai/v2/" + model["namespace"] + "/" + model["model"] + "/manifests/" + model["tag"]
     if url != expected_url:
         raise DownloadError("registry manifest URL does not match the pinned namespace/model/tag")
+    expected_manifest_sha256 = model.get("manifest_sha256")
+    if not isinstance(expected_manifest_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256):
+        raise DownloadError("pinned raw registry manifest SHA-256 is missing or malformed for " + model["id"])
     validate_url(url)
     request = urllib.request.Request(url, headers={
         "User-Agent": "aLandi-ollama-registry-acquirer/1.0",
@@ -122,8 +125,7 @@ def fetch_manifest(model: dict[str, Any], timeout: int) -> tuple[bytes, dict[str
         if len(raw) > MAX_MANIFEST_BYTES:
             raise DownloadError("registry manifest exceeds 2 MiB")
     digest = hashlib.sha256(raw).hexdigest()
-    expected_manifest_sha256 = model.get("manifest_sha256")
-    if expected_manifest_sha256 and digest != expected_manifest_sha256:
+    if digest != expected_manifest_sha256:
         raise DownloadError("registry manifest SHA-256 mismatch for " + model["id"])
     manifest = json.loads(raw)
     if manifest.get("schemaVersion") != 2:
@@ -210,6 +212,16 @@ def acquire_model(model: dict[str, Any], output_root: Path, timeout: int) -> lis
     namespace = safe_component(model["namespace"], "namespace")
     model_name = safe_component(model["model"], "model name")
     tag = safe_component(model["tag"], "tag")
+    layers = model.get("layers")
+    if not isinstance(layers, list):
+        raise DownloadError(model_id + ": pinned layer list is invalid")
+    layer_media_types = []
+    for entry in layers:
+        if not isinstance(entry, dict) or entry.get("media_type") not in MEDIA_FILES:
+            raise DownloadError(model_id + ": pinned layer media type is unsupported")
+        layer_media_types.append(entry["media_type"])
+    if len(layer_media_types) != len(set(layer_media_types)):
+        raise DownloadError(model_id + ": duplicate pinned layer media types are not allowed")
     output_root = ensure_real_directory(output_root, create=True)
     package_target = output_root / model_id
     if package_target.exists() or package_target.is_symlink():
