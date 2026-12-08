@@ -257,7 +257,9 @@ def test_verify_installed_cli_is_read_only_and_uses_registry_pin(tmp_path: Path,
         "--registry-manifest", str(registry_pin),
         "--verify-installed-model-id", "test_model",
     ]) == 0
-    result = json.loads(capsys.readouterr().out)
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
     assert result["status"] == "verified"
     assert result["model_tag"] == "tiny:test"
     assert result["runtime_started"] is False
+    assert "does not restart Ollama" in captured.err
