@@ -226,14 +226,6 @@ def install(package_dir: Path, models_dir: Path, registry_manifest_path: Path = 
             raise InstallError("unsafe model namespace/name/tag")
 
     config = manifest["config"]
-    config_path = safe_relative(package_root, files.get("config", ""))
-    copy_blob(
-        config_path,
-        models_root / "blobs" / ("sha256-" + config["digest"].split(":", 1)[1]),
-        config["digest"],
-        config["size"],
-    )
-
     layer_names = {
         "application/vnd.ollama.image.model": "model",
         "application/vnd.ollama.image.projector": "projector",
@@ -241,17 +233,28 @@ def install(package_dir: Path, models_dir: Path, registry_manifest_path: Path = 
         "application/vnd.ollama.image.license": "license",
         "application/vnd.ollama.image.params": "params",
     }
+
+    # Resolve and verify the complete package before writing any blob. The
+    # manifest is the commit marker, so corrupt later layers must not leave a
+    # partially installed set of otherwise valid blobs.
+    blob_jobs: list[tuple[Path, Path, str, int]] = []
+    config_path = safe_relative(package_root, files.get("config", ""))
+    config_target = models_root / "blobs" / ("sha256-" + config["digest"].split(":", 1)[1])
+    blob_jobs.append((config_path, config_target, config["digest"], config["size"]))
+    seen_layer_names: set[str] = set()
     for descriptor in manifest["layers"]:
         layer_name = layer_names.get(descriptor["mediaType"])
-        if not layer_name or layer_name not in files:
-            raise InstallError("unexpected or missing Ollama layer media type")
+        if not layer_name or layer_name not in files or layer_name in seen_layer_names:
+            raise InstallError("unexpected, duplicate or missing Ollama layer media type")
+        seen_layer_names.add(layer_name)
         source = safe_relative(package_root, files[layer_name])
-        copy_blob(
-            source,
-            models_root / "blobs" / ("sha256-" + descriptor["digest"].split(":", 1)[1]),
-            descriptor["digest"],
-            descriptor["size"],
-        )
+        target = models_root / "blobs" / ("sha256-" + descriptor["digest"].split(":", 1)[1])
+        blob_jobs.append((source, target, descriptor["digest"], descriptor["size"]))
+
+    for source, _target, expected_digest, expected_size in blob_jobs:
+        actual_hash, actual_size = sha256_file(source)
+        if actual_hash != expected_digest.split(":", 1)[1] or actual_size != expected_size:
+            raise InstallError("source blob failed SHA-256 or size verification: " + source.name)
 
     manifest_parent = ensure_real_directory(
         models_root / "manifests" / "registry.ollama.ai" / namespace / model, create=True
@@ -259,13 +262,34 @@ def install(package_dir: Path, models_dir: Path, registry_manifest_path: Path = 
     manifest_target = manifest_parent / tag
     if manifest_target.is_symlink():
         raise InstallError("existing Ollama manifest path is a symlink")
-    if manifest_target.exists():
+    publish_manifest = not manifest_target.exists()
+    if not publish_manifest:
         if not manifest_target.is_file():
             raise InstallError("existing Ollama manifest path is not a file")
-        existing = manifest_target.read_bytes()
-        if hashlib.sha256(existing).hexdigest() != manifest_hash:
+        if manifest_target.stat().st_size != len(raw_manifest):
             raise InstallError("existing Ollama tag points to a different manifest; refusing to overwrite")
-    else:
+        existing_hash, existing_size = sha256_file(manifest_target)
+        if existing_hash != manifest_hash or existing_size != len(raw_manifest):
+            raise InstallError("existing Ollama tag points to a different manifest; refusing to overwrite")
+
+    # Validate every existing destination blob before publishing any missing
+    # one, avoiding a half-install caused by a later conflicting digest path.
+    for _source, target, expected_digest, expected_size in blob_jobs:
+        target_parent = ensure_real_directory(target.parent, create=True)
+        target = target_parent / target.name
+        if target.is_symlink():
+            raise InstallError("existing Ollama blob path is a symlink: " + target.name)
+        if target.exists():
+            if not target.is_file():
+                raise InstallError("existing Ollama blob path is not a file: " + target.name)
+            existing_hash, existing_size = sha256_file(target)
+            if existing_hash != expected_digest.split(":", 1)[1] or existing_size != expected_size:
+                raise InstallError("existing Ollama blob conflicts with expected digest: " + target.name)
+
+    for source, target, expected_digest, expected_size in blob_jobs:
+        copy_blob(source, target, expected_digest, expected_size)
+
+    if publish_manifest:
         fd, temp_name = tempfile.mkstemp(prefix=".alandi-manifest-", dir=manifest_parent)
         os.close(fd)
         temp = Path(temp_name)
