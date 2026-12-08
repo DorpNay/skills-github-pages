@@ -7,6 +7,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -63,6 +65,34 @@ def digests(path: Path) -> tuple[str, str, int]:
             sha256.update(chunk)
             sha1.update(chunk)
     return sha256.hexdigest(), sha1.hexdigest(), size
+
+
+def ensure_real_directory(path: Path, *, create: bool) -> Path:
+    """Walk an absolute output path without following symlink components."""
+    target = Path(os.path.abspath(os.fspath(path)))
+    current = Path(target.anchor)
+    for part in target.parts[1:]:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            if not create:
+                raise DownloadError("required output directory does not exist: " + str(current))
+            try:
+                current.mkdir(mode=0o700)
+            except FileExistsError:
+                pass
+            try:
+                info = current.lstat()
+            except OSError as exc:
+                raise DownloadError("cannot inspect output directory: " + str(current)) from exc
+        except OSError as exc:
+            raise DownloadError("cannot inspect output directory: " + str(current)) from exc
+        if stat.S_ISLNK(info.st_mode):
+            raise DownloadError("output path contains a symlink: " + str(current))
+        if not stat.S_ISDIR(info.st_mode):
+            raise DownloadError("output path component is not a directory: " + str(current))
+    return target
 
 
 def safe_component(value: str, label: str) -> str:
@@ -180,97 +210,127 @@ def acquire_model(model: dict[str, Any], output_root: Path, timeout: int) -> lis
     namespace = safe_component(model["namespace"], "namespace")
     model_name = safe_component(model["model"], "model name")
     tag = safe_component(model["tag"], "tag")
-    raw, registry_manifest, manifest_sha = fetch_manifest(model, timeout)
+    output_root = ensure_real_directory(output_root, create=True)
+    package_target = output_root / model_id
+    if package_target.exists() or package_target.is_symlink():
+        raise DownloadError(model_id + ": output package already exists; refusing to overwrite")
 
-    config_expected = model["config"]
-    config_desc = registry_manifest.get("config", {})
-    if (config_desc.get("digest") != config_expected["digest"]
-            or config_desc.get("size") != config_expected["size_bytes"]
-            or config_desc.get("mediaType") != config_expected["media_type"]):
-        raise DownloadError(model_id + ": registry config descriptor differs from pinned manifest")
+    lock_path = output_root / ("." + model_id + ".acquire.lock")
+    try:
+        lock_fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except FileExistsError:
+        raise DownloadError(model_id + ": another acquisition is already in progress") from None
+    stage: Path | None = None
+    try:
+        raw, registry_manifest, manifest_sha = fetch_manifest(model, timeout)
 
-    expected_layers = {entry["media_type"]: entry for entry in model["layers"]}
-    actual_layers = registry_manifest.get("layers", [])
-    if not isinstance(actual_layers, list) or len(actual_layers) != len(expected_layers):
-        raise DownloadError(model_id + ": registry layer count differs from pinned manifest")
-    for desc in actual_layers:
-        expected = expected_layers.get(desc.get("mediaType"))
-        if expected is None or desc.get("digest") != expected["digest"] or desc.get("size") != expected["size_bytes"]:
-            raise DownloadError(model_id + ": registry layer descriptor differs from pinned manifest")
+        config_expected = model["config"]
+        config_desc = registry_manifest.get("config", {})
+        if (config_desc.get("digest") != config_expected["digest"]
+                or config_desc.get("size") != config_expected["size_bytes"]
+                or config_desc.get("mediaType") != config_expected["media_type"]):
+            raise DownloadError(model_id + ": registry config descriptor differs from pinned manifest")
 
-    descriptors = [("config", config_expected)] + [
-        (MEDIA_FILES[item["media_type"]][0], item) for item in model["layers"]
-    ]
-    total_expected = config_expected["size_bytes"] + sum(x["size_bytes"] for x in model["layers"])
-    if total_expected != model["total_bytes"]:
-        raise DownloadError(model_id + ": local manifest total byte count is inconsistent")
+        expected_layers = {entry["media_type"]: entry for entry in model["layers"]}
+        actual_layers = registry_manifest.get("layers", [])
+        if not isinstance(actual_layers, list) or len(actual_layers) != len(expected_layers):
+            raise DownloadError(model_id + ": registry layer count differs from pinned manifest")
+        for desc in actual_layers:
+            expected = expected_layers.get(desc.get("mediaType"))
+            if expected is None or desc.get("digest") != expected["digest"] or desc.get("size") != expected["size_bytes"]:
+                raise DownloadError(model_id + ": registry layer descriptor differs from pinned manifest")
 
-    package_dir = output_root / model_id
-    package_dir.mkdir(parents=True, exist_ok=True)
-    manifest_dir = package_dir / "manifest"
-    manifest_dir.mkdir(parents=True, exist_ok=True)
-    manifest_file = manifest_dir / "manifest.json"
-    manifest_file.write_bytes(raw)
-    manifest_sha1 = hashlib.sha1(raw, usedforsecurity=False).hexdigest()  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- sidecar compatibility metadata; SHA-256 is the integrity digest.
-    results = [write_file_record(
-        model_id, "registry_manifest", manifest_file, model["registry_manifest_url"],
-        manifest_sha, manifest_sha1, len(raw), "sha256:" + manifest_sha,
-        "application/vnd.docker.distribution.manifest.v2+json",
-    )]
+        descriptors = [("config", config_expected)] + [
+            (MEDIA_FILES[item["media_type"]][0], item) for item in model["layers"]
+        ]
+        total_expected = config_expected["size_bytes"] + sum(x["size_bytes"] for x in model["layers"])
+        if total_expected != model["total_bytes"]:
+            raise DownloadError(model_id + ": local manifest total byte count is inconsistent")
 
-    files = {"registry_manifest": str(manifest_file.relative_to(package_dir))}
-    for layer_name, expected in descriptors:
-        if layer_name == "config":
-            filename = config_expected["filename"]
-            media_type = config_expected["media_type"]
-        else:
-            media_type = expected["media_type"]
-            filename = MEDIA_FILES[media_type][1]
-        target = package_dir / layer_name / safe_component(filename, "layer filename")
-        sha256, sha1, size = download_blob(
-            namespace, model_name, expected["digest"], expected["size_bytes"], target, timeout
-        )
-        blob_url = "https://registry.ollama.ai/v2/" + namespace + "/" + model_name + "/blobs/" + expected["digest"]
+        stage = Path(tempfile.mkdtemp(prefix="." + model_id + ".staging-", dir=output_root))
+        package_dir = stage
+        manifest_dir = package_dir / "manifest"
+        manifest_dir.mkdir(mode=0o700)
+        manifest_file = manifest_dir / "manifest.json"
+        manifest_file.write_bytes(raw)
+        manifest_sha1 = hashlib.sha1(raw, usedforsecurity=False).hexdigest()  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1 -- sidecar compatibility metadata; SHA-256 is the integrity digest.
+        results = [write_file_record(
+            model_id, "registry_manifest", manifest_file, model["registry_manifest_url"],
+            manifest_sha, manifest_sha1, len(raw), "sha256:" + manifest_sha,
+            "application/vnd.docker.distribution.manifest.v2+json",
+        )]
+
+        files = {"registry_manifest": str(manifest_file.relative_to(package_dir))}
+        for layer_name, expected in descriptors:
+            if layer_name == "config":
+                filename = config_expected["filename"]
+                media_type = config_expected["media_type"]
+            else:
+                media_type = expected["media_type"]
+                filename = MEDIA_FILES[media_type][1]
+            target = package_dir / layer_name / safe_component(filename, "layer filename")
+            sha256, sha1, size = download_blob(
+                namespace, model_name, expected["digest"], expected["size_bytes"], target, timeout
+            )
+            blob_url = "https://registry.ollama.ai/v2/" + namespace + "/" + model_name + "/blobs/" + expected["digest"]
+            results.append(write_file_record(
+                model_id, layer_name, target, blob_url, sha256, sha1, size,
+                expected["digest"], media_type,
+            ))
+            files[layer_name] = str(target.relative_to(package_dir))
+
+        package_metadata = {
+            "schema_version": 1,
+            "id": model_id,
+            "model": model_name,
+            "namespace": namespace,
+            "tag": tag,
+            "source_url": model["source_url"],
+            "registry_manifest_url": model["registry_manifest_url"],
+            "registry_manifest_digest": "sha256:" + manifest_sha,
+            "registry_manifest_digest_prefix": model.get("model_page_short_digest"),
+            "architecture": model.get("architecture"),
+            "parameters": model.get("parameters"),
+            "quantization": model.get("quantization"),
+            "context_tokens": model.get("context_tokens"),
+            "capabilities": model.get("capabilities", []),
+            "license": model.get("license"),
+            "total_bytes": total_expected,
+            "files": files,
+            "acquired_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "notes": model.get("notes"),
+        }
+        metadata_dir = package_dir / "metadata"
+        metadata_dir.mkdir(mode=0o700)
+        metadata_file = metadata_dir / "package-metadata.json"
+        metadata_file.write_text(json.dumps(package_metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        meta_sha, meta_sha1, meta_size = digests(metadata_file)
         results.append(write_file_record(
-            model_id, layer_name, target, blob_url, sha256, sha1, size,
-            expected["digest"], media_type,
+            model_id, "package_metadata", metadata_file, model["registry_manifest_url"],
+            meta_sha, meta_sha1, meta_size, "sha256:" + meta_sha, "application/json",
         ))
-        files[layer_name] = str(target.relative_to(package_dir))
 
-    package_metadata = {
-        "schema_version": 1,
-        "id": model_id,
-        "model": model_name,
-        "namespace": namespace,
-        "tag": tag,
-        "source_url": model["source_url"],
-        "registry_manifest_url": model["registry_manifest_url"],
-        "registry_manifest_digest": "sha256:" + manifest_sha,
-        "registry_manifest_digest_prefix": model.get("model_page_short_digest"),
-        "architecture": model.get("architecture"),
-        "parameters": model.get("parameters"),
-        "quantization": model.get("quantization"),
-        "context_tokens": model.get("context_tokens"),
-        "capabilities": model.get("capabilities", []),
-        "license": model.get("license"),
-        "total_bytes": total_expected,
-        "files": files,
-        "acquired_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "notes": model.get("notes"),
-    }
-    metadata_dir = package_dir / "metadata"
-    metadata_dir.mkdir(parents=True, exist_ok=True)
-    metadata_file = metadata_dir / "package-metadata.json"
-    metadata_file.write_text(json.dumps(package_metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    meta_sha, meta_sha1, meta_size = digests(metadata_file)
-    results.append(write_file_record(
-        model_id, "package_metadata", metadata_file, model["registry_manifest_url"],
-        meta_sha, meta_sha1, meta_size, "sha256:" + meta_sha, "application/json",
-    ))
-    print(model_id + ": " + str(total_expected) + " bytes; registry manifest sha256:" + manifest_sha)
-    for result in results:
-        print("  " + result["id"] + ": " + str(result["size_bytes"]) + " bytes sha256:" + result["sha256"])
-    return results
+        if package_target.exists() or package_target.is_symlink():
+            raise DownloadError(model_id + ": output package appeared during acquisition; refusing to overwrite")
+        os.rename(stage, package_target)
+        stage = None
+        root_fd = os.open(output_root, os.O_RDONLY)
+        try:
+            os.fsync(root_fd)
+        finally:
+            os.close(root_fd)
+
+        print(model_id + ": " + str(total_expected) + " bytes; registry manifest sha256:" + manifest_sha)
+        for result in results:
+            print("  " + result["id"] + ": " + str(result["size_bytes"]) + " bytes sha256:" + result["sha256"])
+        return results
+    except Exception:
+        if stage is not None:
+            shutil.rmtree(stage, ignore_errors=True)
+        raise
+    finally:
+        os.close(lock_fd)
+        lock_path.unlink(missing_ok=True)
 
 
 def main() -> int:
