@@ -370,7 +370,7 @@ def verify_installed(
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-dir", type=Path)
     parser.add_argument("--verify-installed-model-id",
@@ -379,7 +379,7 @@ def main() -> int:
                         help="exact directory configured by Ollama's OLLAMA_MODELS")
     parser.add_argument("--registry-manifest", type=Path, default=DEFAULT_REGISTRY_MANIFEST,
                         help="local immutable model registry manifest used to verify the package")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.verify_installed_model_id:
             if args.package_dir is not None:
