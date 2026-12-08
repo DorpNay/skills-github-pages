@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: pending new commit; this checkpoint must be advanced with the exact commit and workflow evidence before any VERIFIED claim.
+- **Current live main HEAD:** `ad2d27721a495d6dbf1b00ad49120ddcf0ec4ff3` (documentation child of verified functional SHA `c13c5994e0de82174c294916629858c5215386bc`). **Last verified functional SHA:** `c13c5994e0de82174c294916629858c5215386bc` — P3.12 metadata-only preflight and P5.6 registry-installer integrity sub-slices only; do not infer full P3/P5 completion.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -33,6 +33,10 @@
 - **Support-assets run #47669836692** on `9f333e4...`: all three package artifacts uploaded and all jobs report success; the overall Actions run has not yet finalized its conclusion. Runtime/speech artifact: 8,726,702,763 bytes, SHA-256 `df9296e34761b1cea19e76e7b09257d23e9cf2449d8f1fd5f52a8014bc27fe62`; helper/server artifact: 5,157,355,796 bytes, SHA-256 `15b7e585986bf07726d0e17b1d83372506aed4126c8679b46c240a6699a438ef`; bootstrap: 193,350 bytes, SHA-256 `9e8a9eaad997f6baa70690ec61bd72590d3719bd3caf65d07143b26e2346b59f`. These are staging assets from an older code SHA, not Offline Core mini.
 - **Support-assets run #47670467891** on code parent `43b2a31...` — COMPLETED / SUCCESS. Bootstrap artifact: 221,383 bytes, SHA-256 `f4350360183d5dbc1cda23d59bef25d8f18ac5401240ae203c6dbb6e54612194`; runtime/speech: 8,726,702,688 bytes, artifact digest `93df32d61fbb1d104f690e0f42aaf999af261818212348836f4e8e90bd9deb06`; helpers/server: 5,157,355,796 bytes, artifact digest `7c35c50f33a94eb1e98693a4d5597ad63838324c2795346a9f36c7ad020ec0cb`. These are support-assets only, not Offline Core mini.
 - **Graphify:** #47669836857 — PASS on P5 code SHA `9f333e4...`; code-only graph, no model calls.
+- **P3.12 metadata-only training preflight VERIFIED:** exact code/test SHA `c13c5994e0de82174c294916629858c5215386bc`; Lite Gateway Tests #48053712327 — PASS, 485 tests on each CPython 3.12.16/3.13.18/3.14.10, plus 107 repository tests and 11 subtests; OpenAPI TypeScript generation PASS. Server Release Pack #48053712357, Graphify #48053712394 and Pages build/deploy #48053711008 — SUCCESS. No worker, model training, GPU probe or measured duration is claimed.
+- **P5.6 Ollama registry installer integrity VERIFIED:** same exact SHA; pinned model ID, raw manifest digest, config/layer descriptors and symlink-safe package/destination path checks are covered by the Gateway/repository regression suite above. No model was installed on the owner host; no Ollama restart, activation or inference occurred.
+- **UI browser verification OPEN:** P2.17 code/test SHA `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` — Quality Sentinels #47924991651 attempt 2 PENDING after retrying the cancelled Chromium job; no jobs visible yet. P2.22 code/test SHA `541490e95820b02f0a5f033570302da2bcade86d` — Quality Sentinels #48051651850 CANCELLED before jobs. Neither browser slice is VERIFIED.
+- **Current docs-child checks:** SHA `ad2d27721a495d6dbf1b00ad49120ddcf0ec4ff3`; Gateway #48054244558 QUEUED, Server Release Pack #48054244381 IN_PROGRESS and Pages build/deploy #48054240715 IN_PROGRESS at checkpoint time.
 
 ## P0 — responsive header and UI acceptance
 - The 320 px overflow was measured at 1.86 px and fixed by reducing only the narrow-header preference gap; four direct header controls retain 44×44 px.
@@ -66,20 +70,20 @@
 - Target VPS OS/architecture/RAM/disk/Ollama/auth/Caddy/ingress and native voice devices remain uninspected.
 
 ## P2.17 model identity hierarchy
-- **IMPLEMENTED, exact-head verification PENDING:** `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; `tests/e2e/app.spec.mjs` asserts badge/provider hierarchy and model prominence, including RU → EN → RU refresh. On predecessor code SHA `b30b0f2`, Server Release Pack #47922169491 completed SUCCESS; its Quality Sentinels run #47922169621 is stale for the current test SHA. Exact code/test SHA `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c`: Independent Quality Sentinels #47922487627 is PENDING (push); no exact-head browser verification is claimed yet.
+- **IMPLEMENTED, exact browser verification PENDING:** `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; Playwright asserts badge/provider hierarchy and RU → EN → RU refresh. Quality Sentinels #47924991651 attempt 2 is PENDING on this exact code/test SHA after the cancelled Chromium job was explicitly retried; no browser pass is claimed.
 
 ## P3.12 from-scratch training candidate
 - `karpathy/nanochat` pinned at `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`, MIT; **DEFER** while pinned PyTorch 2.9.1, unsafe checkpoint/tokenizer deserialization, remote bootstrap, W&B and dataset-egress surfaces remain unresolved. See INTEL.md. No compute purchase, dataset download or execution occurred.
-- Training Studio / isolated worker remain unimplemented.
+- Authenticated metadata-only preflight is IMPLEMENTED and VERIFIED on `c13c5994e0de82174c294916629858c5215386bc`; cgroup-aware RAM, VRAM fail-closed, gradient/optimizer/checkpoint envelopes are covered. Training worker, dataset lifecycle, held-out evaluation, checkpoints, throughput benchmark and Training Studio remain unimplemented.
 
 ## P2.22 — two-model Direct Chat
-- **IMPLEMENTED, verification pending:** latest slice adds per-pane retry after reload, request/history/system-prompt/route fingerprint binding, bounded previous-attempt preservation and fail-closed scope checks. Regression asserts the successful pane is not resent and the failed pane alone is retried.
+- **IMPLEMENTED, browser verification PENDING:** per-pane retry after reload binds request/history/system-prompt/route fingerprints, preserves bounded previous attempts and fails closed on scope changes. The pane-cancellation regression preserves the sibling answer. Quality Sentinels #48051651850 was CANCELLED before jobs on exact code/test SHA `541490e95820b02f0a5f033570302da2bcade86d`; rerun is still required.
 - **Boundaries:** same provider only; text-only Direct chats only. Attachments, project context, personal memory, AgentRun and web research fail closed. Cross-provider routes, durable paired-turn/replay and owner Gateway acceptance remain open.
 
 ## P3.12 — nanochat source/security review
 - Upstream `master` still pins `torch==2.9.1`; PyTorch GHSA-63cw-57p8-fm3p / CVE-2026-24747 affects <=2.9.1 and is fixed in >=2.10.0. Upstream checkpoint manager uses `torch.load` and tokenizer uses `pickle.load`; never ingest untrusted checkpoints. Dataset downloads, remote `curl | sh`, W&B and model-generated Python subprocess surfaces are excluded. See INTEL.md. Candidate now DEFER pending patched dependency lock, full security closure and isolated trial.
 - ClimbMix MIT metadata (~600 GB) and FineWeb-EDU ODC-By 1.0 (~171 GB) recorded; no datasets or compute downloaded/purchased.
-- Training Worker / Training Studio not integrated; no training job is available yet.
+- Metadata-only preflight is VERIFIED on `c13c5994e0de82174c294916629858c5215386bc`; training worker, dataset preparation/validation, held-out eval, checkpoint lineage, duration benchmark and Training Studio are not integrated; no training job is available.
 
 ## Next
-1. Complete Quality Sentinels on exact code/test SHA `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8`; fix any regression before moving to Training Studio's authenticated preflight API and isolated worker contract.
+1. Finish exact-SHA browser verification for P2.17 (Quality Sentinels #47924991651 attempt 2, SHA `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8`), then rerun P2.22 browser verification (cancelled run #48051651850, SHA `541490e95820b02f0a5f033570302da2bcade86d`); only after browser evidence return to the isolated Training Worker contract.
