@@ -105,6 +105,7 @@ def test_install_rejects_symlinked_package_subdirectory(tmp_path: Path):
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "config.json").write_text("attacker controlled", encoding="utf-8")
+    (package / "config" / "config.json").unlink()
     (package / "config").rmdir()
     (package / "config").symlink_to(outside, target_is_directory=True)
     with pytest.raises(InstallError, match="symlink"):
