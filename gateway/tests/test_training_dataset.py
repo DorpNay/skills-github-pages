@@ -147,7 +147,7 @@ def test_symlinked_source_and_output_components_are_rejected(tmp_path):
         prepare(source, parent_link / "out")
 
 
-def test_source_and_output_must_not_overlap(tmp_path):
+def test_source_and_nested_output_must_not_overlap(tmp_path):
     source = tmp_path / "source.jsonl"
     write_dataset(source, 3)
     with pytest.raises(TrainingDatasetError, match="must not overlap"):
