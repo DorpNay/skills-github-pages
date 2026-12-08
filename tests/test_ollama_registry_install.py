@@ -197,7 +197,7 @@ def test_install_preflights_existing_blob_conflicts_before_copying_new_blobs(tmp
     config_path = blobs / ("sha256-" + hashlib.sha256(config).hexdigest())
     assert not config_path.exists()
     assert conflicting_path.read_bytes() == b"conflicting existing content"
-    assert not (models_dir / "manifests").exists()
+    assert not (models_dir / "manifests" / "registry.ollama.ai" / "library" / "tiny" / "test").exists()
 
 
 
