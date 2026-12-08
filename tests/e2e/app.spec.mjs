@@ -2118,10 +2118,10 @@ test('two-model pane cancellation stops only the selected model while preserving
   const comparison = page.locator('#chatBox .comparison-message');
   await expect.poll(() => secondaryRequestStarted).toBe(true);
   await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
-  await comparison.locator('[data-comparison-slot="secondary"] [data-action="cancel-comparison-pane"]').click();
+  await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
   await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
   await expect(comparison).toContainText('Independent answer from openai/gpt-oss-120b');
-  await expect(comparison.locator('[data-comparison-slot="primary"] [data-action="cancel-comparison-pane"]')).toBeHidden();
+  await expect(comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="primary"]')).toBeHidden();
   await page.reload({ waitUntil: 'domcontentloaded' });
   const restored = page.locator('#chatBox .comparison-message');
   await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
