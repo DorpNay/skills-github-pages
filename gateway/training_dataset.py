@@ -100,7 +100,7 @@ def prepare_training_dataset(
             raise TrainingDatasetError(f"{name} must be an integer from 1 to 49")
     if validation_percent + test_percent >= 50:
         raise TrainingDatasetError("validation and test percentages must total less than 50")
-    if dataset_format not in {"sft", "preference"}:
+    if not isinstance(dataset_format, str) or dataset_format not in {"sft", "preference"}:
         raise TrainingDatasetError("dataset_format must be sft or preference")
     record_keys = SFT_RECORD_KEYS if dataset_format == "sft" else PREFERENCE_RECORD_KEYS
 
