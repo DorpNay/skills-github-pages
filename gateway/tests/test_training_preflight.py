@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from gateway.app import Settings, create_app
-from gateway.training_preflight import HostResources, TrainingPreflightRequestV1, build_training_preflight
+from gateway.training_preflight import HostResources, TrainingPreflightRequestV1, build_training_preflight, probe_host_resources
 
 API_KEY = "a" * 64
 
@@ -123,3 +123,80 @@ def test_training_preflight_endpoint_rejects_unknown_fields():
             json=payload,
         )
     assert response.status_code == 400
+
+
+
+def test_preflight_accounts_for_gradients_and_full_checkpoint_state():
+    result = build_training_preflight(plan(), HostResources(8, 128_000_000_000, 500_000_000_000))
+    estimates = result["estimates"]
+    assert estimates["model_weight_bytes"] == 200_000_000
+    assert estimates["gradient_bytes"] == 200_000_000
+    assert estimates["optimizer_state_bytes"] == 1_200_000_000
+    assert estimates["checkpoint_bytes"] == 1_400_000_000
+    assert estimates["required_memory_bytes"] >= int(
+        (estimates["model_weight_bytes"] + estimates["gradient_bytes"]
+         + estimates["optimizer_state_bytes"] + estimates["activation_envelope_bytes"]) * 1.25
+    )
+
+
+def test_qlora_estimate_includes_adapter_weights_gradients_and_optimizer_state():
+    result = build_training_preflight(
+        plan(method="qlora", precision="nf4", trainable_parameter_count=1_000_000),
+        HostResources(8, 128_000_000_000, 500_000_000_000),
+    )
+    estimates = result["estimates"]
+    assert estimates["model_weight_bytes"] == 102_000_000
+    assert estimates["gradient_bytes"] == 2_000_000
+    assert estimates["optimizer_state_bytes"] == 12_000_000
+    assert estimates["checkpoint_bytes"] == 114_000_000
+
+
+def test_cuda_memory_fit_uses_gpu_memory_not_host_ram():
+    result = build_training_preflight(
+        plan(accelerator="cuda"),
+        HostResources(8, 256_000_000_000, 500_000_000_000, gpu_memory_available_bytes=1),
+    )
+    assert result["resource_fit"]["memory"] is False
+    assert "gpu_memory_insufficient" in result["blockers"]
+
+
+def test_probe_host_resources_uses_remaining_cgroup_v2_memory(tmp_path, monkeypatch):
+    from gateway import training_preflight as module
+
+    storage = tmp_path / "storage"
+    storage.mkdir()
+    cgroup = tmp_path / "cgroup"
+    cgroup.mkdir()
+    (cgroup / "memory.max").write_text(str(2 * 1024**3), encoding="ascii")
+    (cgroup / "memory.current").write_text(str(1536 * 1024**2), encoding="ascii")
+    monkeypatch.setattr(module.os, "sysconf", lambda name: 4096 if name == "SC_PAGE_SIZE" else 4_000_000)
+    host = probe_host_resources(str(storage), cgroup_root=cgroup)
+    assert host.memory_available_bytes == 512 * 1024**2
+
+
+def test_probe_host_resources_uses_remaining_cgroup_v1_memory(tmp_path, monkeypatch):
+    from gateway import training_preflight as module
+
+    storage = tmp_path / "storage"
+    storage.mkdir()
+    cgroup = tmp_path / "cgroup"
+    memory = cgroup / "memory"
+    memory.mkdir(parents=True)
+    (memory / "memory.limit_in_bytes").write_text("1000000000", encoding="ascii")
+    (memory / "memory.usage_in_bytes").write_text("400000000", encoding="ascii")
+    monkeypatch.setattr(module.os, "sysconf", lambda name: 4096 if name == "SC_PAGE_SIZE" else 4_000_000)
+    host = probe_host_resources(str(storage), cgroup_root=cgroup)
+    assert host.memory_available_bytes == 600_000_000
+
+
+def test_probe_host_resources_fails_closed_when_cgroup_usage_is_unreadable(tmp_path, monkeypatch):
+    from gateway import training_preflight as module
+
+    storage = tmp_path / "storage"
+    storage.mkdir()
+    cgroup = tmp_path / "cgroup"
+    cgroup.mkdir()
+    (cgroup / "memory.max").write_text("1000000000", encoding="ascii")
+    monkeypatch.setattr(module.os, "sysconf", lambda name: 4096 if name == "SC_PAGE_SIZE" else 4_000_000)
+    host = probe_host_resources(str(storage), cgroup_root=cgroup)
+    assert host.memory_available_bytes == 0
