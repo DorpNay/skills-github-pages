@@ -297,6 +297,47 @@ class ServerPackTests(unittest.TestCase):
             with self.assertRaisesRegex(server_pack.PackError, "outside the release root"):
                 server_pack.verify_archive(archive)
 
+    def test_archive_rejects_members_nested_beneath_a_regular_file_in_either_order(self):
+        entries = (
+            (
+                (f"{server_pack.PACK_ROOT_NAME}/conflict", b"file"),
+                (f"{server_pack.PACK_ROOT_NAME}/conflict/child", b"nested"),
+            ),
+            (
+                (f"{server_pack.PACK_ROOT_NAME}/conflict/child", b"nested"),
+                (f"{server_pack.PACK_ROOT_NAME}/conflict", b"file"),
+            ),
+        )
+        for ordered_entries in entries:
+            with self.subTest(order=ordered_entries):
+                with tempfile.TemporaryDirectory() as temporary:
+                    archive = Path(temporary) / "conflicting-paths.tar.gz"
+                    with tarfile.open(archive, "w:gz") as bundle:
+                        root = tarfile.TarInfo(server_pack.PACK_ROOT_NAME)
+                        root.type = tarfile.DIRTYPE
+                        bundle.addfile(root)
+                        for name, payload in ordered_entries:
+                            member = tarfile.TarInfo(name)
+                            member.size = len(payload)
+                            bundle.addfile(member, io.BytesIO(payload))
+                    with self.assertRaisesRegex(server_pack.PackError, "nested beneath a regular file"):
+                        server_pack.verify_archive(archive)
+
+    def test_archive_rejects_backslash_paths_for_cross_platform_safety(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / "backslash-path.tar.gz"
+            with tarfile.open(archive, "w:gz") as bundle:
+                root = tarfile.TarInfo(server_pack.PACK_ROOT_NAME)
+                root.type = tarfile.DIRTYPE
+                bundle.addfile(root)
+                name = f"{server_pack.PACK_ROOT_NAME}/..\\outside.txt"
+                member = tarfile.TarInfo(name)
+                payload = b"outside"
+                member.size = len(payload)
+                bundle.addfile(member, io.BytesIO(payload))
+            with self.assertRaisesRegex(server_pack.PackError, "Unsafe archive member path"):
+                server_pack.verify_archive(archive)
+
     def test_archive_round_trip_is_verified_against_exact_sha(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)

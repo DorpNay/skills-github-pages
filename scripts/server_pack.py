@@ -355,10 +355,13 @@ def verify_archive(archive_path: Path, expected_sha: str | None = None) -> dict:
         with tarfile.open(archive_path, "r:gz") as archive:
             members = archive.getmembers()
             seen: set[str] = set()
+            member_kinds: dict[str, bool] = {}
             expanded_bytes = 0
             if len(members) > 100_000:
                 raise PackError("Archive contains too many members")
             for member in members:
+                if "\\" in member.name:
+                    raise PackError(f"Unsafe archive member path: {member.name}")
                 name = PurePosixPath(member.name)
                 if name.is_absolute() or ".." in name.parts or not name.parts:
                     raise PackError(f"Unsafe archive member: {member.name}")
@@ -370,10 +373,22 @@ def verify_archive(archive_path: Path, expected_sha: str | None = None) -> dict:
                 seen.add(normalized)
                 if not (member.isdir() or member.isfile()):
                     raise PackError(f"Unsupported archive member type: {member.name}")
+                member_kinds[normalized] = member.isfile()
                 if member.isfile():
                     expanded_bytes += member.size
                     if member.size < 0 or expanded_bytes > 2_000_000_000:
                         raise PackError("Archive exceeds the 2 GB expanded-size safety limit")
+
+            # Validate path topology before extracting any member. An archive
+            # must not place a child beneath a regular-file member, regardless
+            # of member order; otherwise extraction can fail after partial writes.
+            for member_path in member_kinds:
+                for parent_path in PurePosixPath(member_path).parents:
+                    if member_kinds.get(parent_path.as_posix()) is True:
+                        raise PackError(
+                            f"Archive member is nested beneath a regular file: {member_path}"
+                        )
+
             for member in members:
                 target = destination.joinpath(*PurePosixPath(member.name).parts)
                 if member.isdir():
