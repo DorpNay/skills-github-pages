@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from gateway.training_dataset import TrainingDatasetError, prepare_training_dataset
+
+
+def write_dataset(path: Path, count: int = 40) -> list[dict[str, str]]:
+    rows = [
+        {"id": f"example-{index}", "prompt": f"Question {index}", "completion": f"Answer {index}"}
+        for index in range(count)
+    ]
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    return rows
+
+
+def prepare(source: Path, output: Path, **overrides):
+    values = {
+        "license_id": "CC-BY-4.0",
+        "license_evidence": "Owner-supplied dataset license record",
+        "consent_attested": True,
+        "split_seed": "alandi-test-v1",
+    }
+    values.update(overrides)
+    return prepare_training_dataset(source, output, **values)
+
+
+def test_dataset_preparation_is_deterministic_content_addressed_and_atomic(tmp_path):
+    source = tmp_path / "source.jsonl"
+    rows = write_dataset(source)
+    output = tmp_path / "prepared"
+    manifest = prepare(source, output)
+
+    assert manifest["records"] == len(rows)
+    assert sum(item["records"] for item in manifest["splits"].values()) == len(rows)
+    assert all(item["records"] > 0 for item in manifest["splits"].values())
+    assert manifest["license"]["status"] == "OWNER_ATTESTED_NOT_LEGALLY_VERIFIED"
+    assert manifest["preparation"]["network_accessed"] is False
+    assert manifest["preparation"]["training_started"] is False
+    assert sorted(item.name for item in output.iterdir()) == [
+        "dataset.manifest.json", "test.jsonl", "train.jsonl", "validation.jsonl"
+    ]
+    for name, entry in manifest["splits"].items():
+        payload = (output / entry["filename"]).read_bytes()
+        assert hashlib.sha256(payload).hexdigest() == entry["sha256"]
+        assert len(payload.splitlines()) == entry["records"]
+        assert (output / entry["filename"]).stat().st_mode & 0o777 == 0o600
+
+    second = tmp_path / "prepared-again"
+    second_manifest = prepare(source, second)
+    assert {
+        name: entry["sha256"] for name, entry in manifest["splits"].items()
+    } == {
+        name: entry["sha256"] for name, entry in second_manifest["splits"].items()
+    }
+    assert manifest["dataset_id"] == second_manifest["dataset_id"]
+
+
+def test_no_duplicate_ids_or_examples_can_cross_splits(tmp_path):
+    source = tmp_path / "source.jsonl"
+    rows = write_dataset(source, 12)
+    rows[-1]["id"] = rows[0]["id"]
+    source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="duplicates an id or training example"):
+        prepare(source, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_duplicate_prompt_completion_pair_is_rejected_even_with_new_id(tmp_path):
+    source = tmp_path / "source.jsonl"
+    rows = write_dataset(source, 12)
+    rows[-1]["prompt"] = rows[0]["prompt"]
+    rows[-1]["completion"] = rows[0]["completion"]
+    source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="duplicates an id or training example"):
+        prepare(source, tmp_path / "out")
+
+
+@pytest.mark.parametrize("attestation", [False, None, "true", 1])
+def test_consent_attestation_must_be_explicit_boolean_true(tmp_path, attestation):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    with pytest.raises(TrainingDatasetError, match="attestation is required"):
+        prepare(source, tmp_path / "out", consent_attested=attestation)
+
+
+def test_license_and_provenance_are_required_and_bounded(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    with pytest.raises(TrainingDatasetError, match="license identifier"):
+        prepare(source, tmp_path / "out", license_id="")
+    with pytest.raises(TrainingDatasetError, match="license provenance"):
+        prepare(source, tmp_path / "out", license_evidence=" ")
+
+
+@pytest.mark.parametrize("line", [
+    b'{"id":"x","prompt":"p","completion":"c","private":"extra"}\n',
+    b'{"id":"x","prompt":"p","completion":3}\n',
+    b'not-json\n',
+    b'\xff\n',
+])
+def test_invalid_jsonl_records_fail_closed_without_publishing(tmp_path, line):
+    source = tmp_path / "source.jsonl"
+    source.write_bytes(line)
+    with pytest.raises(TrainingDatasetError):
+        prepare(source, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+    assert not list(tmp_path.glob(".alandi-training-dataset-*"))
+
+
+def test_too_small_or_blank_dataset_is_rejected(tmp_path):
+    source = tmp_path / "source.jsonl"
+    source.write_text("\n" + json.dumps({"id": "one", "prompt": "p", "completion": "c"}) + "\n", encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="at least three"):
+        prepare(source, tmp_path / "out")
+
+
+def test_existing_output_is_never_overwritten(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    output = tmp_path / "out"
+    output.mkdir()
+    marker = output / "keep.txt"
+    marker.write_text("preserve", encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="refusing to overwrite"):
+        prepare(source, output)
+    assert marker.read_text(encoding="utf-8") == "preserve"
+
+
+def test_symlinked_source_and_output_components_are_rejected(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    source_link = tmp_path / "source-link.jsonl"
+    source_link.symlink_to(source)
+    with pytest.raises(TrainingDatasetError, match="symlinks"):
+        prepare(source_link, tmp_path / "out")
+
+    real_parent = tmp_path / "real"
+    real_parent.mkdir()
+    parent_link = tmp_path / "linked"
+    parent_link.symlink_to(real_parent, target_is_directory=True)
+    with pytest.raises(TrainingDatasetError, match="symlinks"):
+        prepare(source, parent_link / "out")
+
+
+def test_source_and_output_must_not_overlap(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    with pytest.raises(TrainingDatasetError, match="must not overlap"):
+        prepare(source, source / "nested")
+
+
+def test_split_percentages_and_seed_are_bounded(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 20)
+    with pytest.raises(TrainingDatasetError, match="total less than 50"):
+        prepare(source, tmp_path / "out", validation_percent=25, test_percent=25)
+    with pytest.raises(TrainingDatasetError, match="stable identifier"):
+        prepare(source, tmp_path / "out", split_seed="../bad")
+
+
+def test_manifest_never_contains_prompt_or_completion_text(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 8)
+    output = tmp_path / "out"
+    prepare(source, output)
+    manifest_text = (output / "dataset.manifest.json").read_text(encoding="utf-8")
+    assert "Question 0" not in manifest_text
+    assert "Answer 0" not in manifest_text
+    assert str(source) not in manifest_text
+    assert json.loads(manifest_text)["source"]["filename"] == source.name
