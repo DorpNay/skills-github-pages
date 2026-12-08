@@ -357,8 +357,7 @@ def main() -> int:
             parser.error("unknown model id(s): " + ", ".join(sorted(wanted - known)))
         models = [item for item in models if item["id"] in wanted]
 
-    output_root = Path(args.output_dir).resolve()
-    output_root.mkdir(parents=True, exist_ok=True)
+    output_root = ensure_real_directory(Path(args.output_dir), create=True)
     results, failures = [], []
     for model in models:
         try:
