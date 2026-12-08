@@ -2134,6 +2134,7 @@ test('two-model pane cancellation retains partial streamed output after reload',
     window.__secondaryStreamOpen = false;
     window.__secondarySignalBound = false;
     window.__secondaryAbortObserved = false;
+    window.__primaryModel = null;
     window.fetch = async (input, init = {}) => {
       const requestUrl = typeof input === 'string' ? input : input?.url;
       if (requestUrl !== 'https://api.groq.com/openai/v1/chat/completions') {
@@ -2141,6 +2142,7 @@ test('two-model pane cancellation retains partial streamed output after reload',
       }
       const payload = JSON.parse(init.body || '{}');
       const model = payload.model;
+      if (model !== 'qwen/qwen3.8-27b') window.__primaryModel = model;
       const encoder = new TextEncoder();
       const encodeFrame = frame => encoder.encode('data: ' + JSON.stringify(frame) + '\n\n');
       const body = new ReadableStream({
@@ -2192,6 +2194,8 @@ test('two-model pane cancellation retains partial streamed output after reload',
   await expect.poll(() => page.evaluate(() => window.__secondarySignalBound)).toBe(true);
   await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
   await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
+  const primaryModel = await page.evaluate(() => window.__primaryModel);
+  await expect(comparison.locator('.comparison-pane-content').first()).toContainText('Complete answer from ' + primaryModel);
 
   await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
   await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
@@ -2202,6 +2206,7 @@ test('two-model pane cancellation retains partial streamed output after reload',
   const restored = page.locator('#chatBox .comparison-message');
   await expect(restored.locator('.comparison-pane-status')).toHaveText(['Completed', 'Cancelled · partial text kept']);
   await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
+  await expect(restored.locator('.comparison-pane-content').first()).toContainText('Complete answer from ' + primaryModel);
 });
 
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
