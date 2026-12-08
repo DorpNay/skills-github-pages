@@ -142,7 +142,7 @@ def prepare_training_dataset(
         try:
             db.execute("PRAGMA journal_mode=DELETE")
             db.execute("PRAGMA secure_delete=ON")
-            db.execute("CREATE TABLE records (id TEXT PRIMARY KEY, example_hash TEXT UNIQUE NOT NULL, sort_key TEXT NOT NULL, payload BLOB NOT NULL)")
+            db.execute("CREATE TABLE records (id TEXT PRIMARY KEY, prompt_hash TEXT UNIQUE NOT NULL, example_hash TEXT UNIQUE NOT NULL, sort_key TEXT NOT NULL, payload BLOB NOT NULL)")
             count = 0
             bytes_read = 0
             with os.fdopen(source_fd, "rb") as handle:
@@ -190,15 +190,16 @@ def prepare_training_dataset(
                         normalized = {"id": identity, "prompt": prompt, "chosen": chosen, "rejected": rejected}
                         example_payload = {"prompt": prompt, "chosen": chosen, "rejected": rejected}
                     payload = _canonical_json(normalized)
+                    prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
                     example_hash = hashlib.sha256(_canonical_json(example_payload)).hexdigest()
                     sort_key = hashlib.sha256((split_seed + "\0" + identity).encode("utf-8")).hexdigest()
                     try:
                         db.execute(
-                            "INSERT INTO records(id,example_hash,sort_key,payload) VALUES(?,?,?,?)",
-                            (identity, example_hash, sort_key, payload),
+                            "INSERT INTO records(id,prompt_hash,example_hash,sort_key,payload) VALUES(?,?,?,?,?)",
+                            (identity, prompt_hash, example_hash, sort_key, payload),
                         )
                     except sqlite3.IntegrityError:
-                        raise TrainingDatasetError(f"line {line_number} duplicates an id or training example") from None
+                        raise TrainingDatasetError(f"line {line_number} duplicates an id, prompt or training example") from None
                     count += 1
                     if count > MAX_RECORDS:
                         raise TrainingDatasetError("dataset exceeds the 1,000,000 record limit")
@@ -418,7 +419,7 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
     with tempfile.TemporaryDirectory(prefix="alandi-training-verify-") as temp_dir:
         db = sqlite3.connect(Path(temp_dir) / "seen.sqlite3")
         try:
-            db.execute("CREATE TABLE seen (id TEXT PRIMARY KEY, example_hash TEXT UNIQUE NOT NULL)")
+            db.execute("CREATE TABLE seen (id TEXT PRIMARY KEY, prompt_hash TEXT UNIQUE NOT NULL, example_hash TEXT UNIQUE NOT NULL)")
             for name in ("train", "validation", "test"):
                 entry = splits[name]
                 if not isinstance(entry, dict) or entry.get("filename") != f"{name}.jsonl":
@@ -470,11 +471,12 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                             raise TrainingDatasetError(f"{name} split target fields are invalid")
                         if dataset_format == "preference" and record["chosen"] == record["rejected"]:
                             raise TrainingDatasetError(f"{name} split chosen/rejected responses must differ")
+                        prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
                         example_hash = hashlib.sha256(_canonical_json(example_payload)).hexdigest()
                         try:
-                            db.execute("INSERT INTO seen(id,example_hash) VALUES(?,?)", (identity, example_hash))
+                            db.execute("INSERT INTO seen(id,prompt_hash,example_hash) VALUES(?,?,?)", (identity, prompt_hash, example_hash))
                         except sqlite3.IntegrityError:
-                            raise TrainingDatasetError("dataset splits contain duplicate ids or examples") from None
+                            raise TrainingDatasetError("dataset splits contain duplicate ids, prompts or examples") from None
                         count += 1
                 if digest.hexdigest() != expected_hash or count != expected_count:
                     raise TrainingDatasetError(f"{name} split checksum or record count does not match manifest")
