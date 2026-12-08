@@ -4,10 +4,11 @@ on:
   push:
     branches:
       - "main"
+    # Large model acquisition is triggered by a registry-pin change or
+    # explicit workflow_dispatch, never by downloader-code/CI-only changes.
+    # The downloader itself is covered by the lightweight Server Release Pack.
     paths:
       - "models/manifest-ollama-registry.json"
-      - "scripts/download_ollama_registry_models.py"
-      - ".github/workflows/acquire-ollama-helper-models.yml"
   workflow_dispatch:
 
 permissions:
