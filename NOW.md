@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Current live main HEAD:** `ad2d27721a495d6dbf1b00ad49120ddcf0ec4ff3` (documentation child of verified functional SHA `c13c5994e0de82174c294916629858c5215386bc`). **Last verified functional SHA:** `c13c5994e0de82174c294916629858c5215386bc` — P3.12 metadata-only preflight and P5.6 registry-installer integrity sub-slices only; do not infer full P3/P5 completion.
+- **Current live main HEAD:** `ae4455728051ee864a39dde8cb95739af7c22700` (documentation child of verified functional SHA `c13c5994e0de82174c294916629858c5215386bc`). **Last verified functional SHA:** `c13c5994e0de82174c294916629858c5215386bc` — P3.12 metadata-only preflight and P5.6 registry-installer integrity sub-slices only; do not infer full P3/P5 completion.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -36,7 +36,7 @@
 - **P3.12 metadata-only training preflight VERIFIED:** exact code/test SHA `c13c5994e0de82174c294916629858c5215386bc`; Lite Gateway Tests #48053712327 — PASS, 485 tests on each CPython 3.12.16/3.13.18/3.14.10, plus 107 repository tests and 11 subtests; OpenAPI TypeScript generation PASS. Server Release Pack #48053712357, Graphify #48053712394 and Pages build/deploy #48053711008 — SUCCESS. No worker, model training, GPU probe or measured duration is claimed.
 - **P5.6 Ollama registry installer integrity VERIFIED:** same exact SHA; pinned model ID, raw manifest digest, config/layer descriptors and symlink-safe package/destination path checks are covered by the Gateway/repository regression suite above. No model was installed on the owner host; no Ollama restart, activation or inference occurred.
 - **UI browser verification OPEN:** P2.17 code/test SHA `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` — Quality Sentinels #47924991651 attempt 2 PENDING after retrying the cancelled Chromium job; no jobs visible yet. P2.22 code/test SHA `541490e95820b02f0a5f033570302da2bcade86d` — Quality Sentinels #48051651850 CANCELLED before jobs. Neither browser slice is VERIFIED.
-- **Current docs-child checks:** SHA `ad2d27721a495d6dbf1b00ad49120ddcf0ec4ff3`; Gateway #48054244558 QUEUED, Server Release Pack #48054244381 IN_PROGRESS and Pages build/deploy #48054240715 IN_PROGRESS at checkpoint time.
+- **Current docs-child check:** Server Release Pack #48054411891 — SUCCESS on exact HEAD `ae4455728051ee864a39dde8cb95739af7c22700`. The preceding documentation child `ad2d27721a495d6dbf1b00ad49120ddcf0ec4ff3` had Gateway #48054244558 queued and Server Release Pack #48054244381 / Pages build #48054240715 in progress at its checkpoint; do not treat those as current-head evidence.
 
 ## P0 — responsive header and UI acceptance
 - The 320 px overflow was measured at 1.86 px and fixed by reducing only the narrow-header preference gap; four direct header controls retain 44×44 px.
