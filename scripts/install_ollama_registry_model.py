@@ -400,8 +400,8 @@ def main() -> int:
         return 2
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     if result["status"] == "installed":
-        print("Next: run the read-only --verify-installed-model-id check, then a separately approved smoke test.")
-    print("This script does not restart Ollama, change service ownership, or run model inference.")
+        print("Next: run the read-only --verify-installed-model-id check, then a separately approved smoke test.", file=sys.stderr)
+    print("This script does not restart Ollama, change service ownership, or run model inference.", file=sys.stderr)
     return 0
 
 
