@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.install_ollama_registry_model import InstallError, install
+from scripts.install_ollama_registry_model import InstallError, install, main, verify_installed
 
 
 def _digest(data: bytes) -> str:
@@ -198,3 +198,66 @@ def test_install_preflights_existing_blob_conflicts_before_copying_new_blobs(tmp
     assert not config_path.exists()
     assert conflicting_path.read_bytes() == b"conflicting existing content"
     assert not (models_dir / "manifests").exists()
+
+
+
+def test_verify_installed_checks_pinned_manifest_and_every_blob_without_mutation(tmp_path: Path):
+    package, registry_pin, *_ = make_package(tmp_path)
+    models_dir = tmp_path / "ollama-models"
+    install(package, models_dir, registry_pin)
+    before = sorted(
+        (str(path.relative_to(models_dir)), hashlib.sha256(path.read_bytes()).hexdigest())
+        for path in models_dir.rglob("*") if path.is_file()
+    )
+
+    result = verify_installed(models_dir, registry_pin, "test_model")
+
+    after = sorted(
+        (str(path.relative_to(models_dir)), hashlib.sha256(path.read_bytes()).hexdigest())
+        for path in models_dir.rglob("*") if path.is_file()
+    )
+    assert result["status"] == "verified"
+    assert result["model_tag"] == "tiny:test"
+    assert result["blob_count"] == 3
+    assert result["runtime_started"] is False
+    assert result["inference_run"] is False
+    assert before == after
+
+
+def test_verify_installed_rejects_tampered_blob(tmp_path: Path):
+    package, registry_pin, *_ = make_package(tmp_path)
+    models_dir = tmp_path / "ollama-models"
+    install(package, models_dir, registry_pin)
+    model_digest = hashlib.sha256(b"pinned model layer").hexdigest()
+    (models_dir / "blobs" / ("sha256-" + model_digest)).write_bytes(b"tampered")
+    with pytest.raises(InstallError, match="failed SHA-256 or size verification"):
+        verify_installed(models_dir, registry_pin, "test_model")
+
+
+def test_verify_installed_rejects_symlinked_blob(tmp_path: Path):
+    package, registry_pin, *_ = make_package(tmp_path)
+    models_dir = tmp_path / "ollama-models"
+    install(package, models_dir, registry_pin)
+    model_digest = hashlib.sha256(b"pinned model layer").hexdigest()
+    blob = models_dir / "blobs" / ("sha256-" + model_digest)
+    outside = tmp_path / "outside-blob"
+    outside.write_bytes(b"pinned model layer")
+    blob.unlink()
+    blob.symlink_to(outside)
+    with pytest.raises(InstallError, match="symlink"):
+        verify_installed(models_dir, registry_pin, "test_model")
+
+
+def test_verify_installed_cli_is_read_only_and_uses_registry_pin(tmp_path: Path, capsys):
+    package, registry_pin, *_ = make_package(tmp_path)
+    models_dir = tmp_path / "ollama-models"
+    install(package, models_dir, registry_pin)
+    assert main([
+        "--models-dir", str(models_dir),
+        "--registry-manifest", str(registry_pin),
+        "--verify-installed-model-id", "test_model",
+    ]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "verified"
+    assert result["model_tag"] == "tiny:test"
+    assert result["runtime_started"] is False
