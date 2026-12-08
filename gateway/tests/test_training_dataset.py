@@ -320,3 +320,11 @@ def test_cli_can_prepare_pairwise_preference_dataset(tmp_path, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "prepared"
     assert verify_prepared_training_dataset(output)["status"] == "integrity_verified"
+
+
+
+def test_dataset_format_must_be_a_supported_string(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    with pytest.raises(TrainingDatasetError, match="dataset_format must be sft or preference"):
+        prepare(source, tmp_path / "out", dataset_format=[])
