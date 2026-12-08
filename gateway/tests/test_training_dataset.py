@@ -81,7 +81,7 @@ def test_no_duplicate_ids_or_examples_can_cross_splits(tmp_path):
     rows = write_dataset(source, 12)
     rows[-1]["id"] = rows[0]["id"]
     source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    with pytest.raises(TrainingDatasetError, match="duplicates an id or training example"):
+    with pytest.raises(TrainingDatasetError, match="duplicates an id, prompt or training example"):
         prepare(source, tmp_path / "out")
     assert not (tmp_path / "out").exists()
 
@@ -92,7 +92,17 @@ def test_duplicate_prompt_completion_pair_is_rejected_even_with_new_id(tmp_path)
     rows[-1]["prompt"] = rows[0]["prompt"]
     rows[-1]["completion"] = rows[0]["completion"]
     source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    with pytest.raises(TrainingDatasetError, match="duplicates an id or training example"):
+    with pytest.raises(TrainingDatasetError, match="duplicates an id, prompt or training example"):
+        prepare(source, tmp_path / "out")
+
+
+def test_same_prompt_with_different_answer_cannot_leak_into_held_out_splits(tmp_path):
+    source = tmp_path / "source.jsonl"
+    rows = write_dataset(source, 12)
+    rows[-1]["prompt"] = rows[0]["prompt"]
+    rows[-1]["completion"] = "A different answer to the same prompt"
+    source.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="duplicates an id, prompt or training example"):
         prepare(source, tmp_path / "out")
 
 
