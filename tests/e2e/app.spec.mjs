@@ -2056,7 +2056,9 @@ test('two-model retry replays only the failed pane after reload and preserves it
     const frames = [
       { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
       { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
+    expect(frames).toContain('\n\n');
+    expect(frames).not.toContain('\\n');
     await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -2100,7 +2102,9 @@ test('two-model pane cancellation stops only the selected model while preserving
     const frames = [
       { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
       { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
+    expect(frames).toContain('\n\n');
+    expect(frames).not.toContain('\\n');
     try { await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames }); } catch (_) { /* The browser may already have cancelled this route. */ }
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
