@@ -22,6 +22,8 @@ MAX_LINE_BYTES = 1_048_576
 MAX_TEXT_CHARS = 32_000
 LICENSE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+() -]{0,127}$")
 SEED_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+TOKENIZER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,179}$")
+TOKENIZER_REVISION_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 SFT_RECORD_KEYS = frozenset({"id", "prompt", "completion"})
 PREFERENCE_RECORD_KEYS = frozenset({"id", "prompt", "chosen", "rejected"})
 
@@ -76,6 +78,8 @@ def prepare_training_dataset(
     license_evidence: str,
     consent_attested: bool,
     split_seed: str,
+    tokenizer_id: str,
+    tokenizer_revision: str,
     dataset_format: str = "sft",
     validation_percent: int = 5,
     test_percent: int = 5,
@@ -103,6 +107,10 @@ def prepare_training_dataset(
     if not isinstance(dataset_format, str) or dataset_format not in {"sft", "preference"}:
         raise TrainingDatasetError("dataset_format must be sft or preference")
     record_keys = SFT_RECORD_KEYS if dataset_format == "sft" else PREFERENCE_RECORD_KEYS
+    if not isinstance(tokenizer_id, str) or not TOKENIZER_ID_RE.fullmatch(tokenizer_id):
+        raise TrainingDatasetError("tokenizer_id must be a bounded immutable artifact identifier")
+    if not isinstance(tokenizer_revision, str) or not TOKENIZER_REVISION_RE.fullmatch(tokenizer_revision):
+        raise TrainingDatasetError("tokenizer_revision must be a 40-character commit or 64-character SHA-256")
 
     source = Path(os.path.abspath(os.fspath(source_path)))
     output = Path(os.path.abspath(os.fspath(output_path)))
@@ -258,8 +266,15 @@ def prepare_training_dataset(
                 "validation_percent": validation_percent,
                 "test_percent": test_percent,
                 "dataset_format": dataset_format,
+                "tokenizer_id": tokenizer_id,
+                "tokenizer_revision": tokenizer_revision,
             })).hexdigest(),
             "format": "jsonl-instruction-pairs-v1" if dataset_format == "sft" else "jsonl-preference-pairs-v1",
+            "tokenizer": {
+                "id": tokenizer_id,
+                "revision": tokenizer_revision,
+                "status": "OWNER_PINNED_NOT_FETCHED_OR_VERIFIED",
+            },
             "source": {"filename": source.name, "size_bytes": source_stat.st_size, "sha256": source_digest.hexdigest()},
             "records": count,
             "split_seed": split_seed,
@@ -392,6 +407,16 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         or len(license_info["evidence"]) > 500
     ):
         raise TrainingDatasetError("dataset split or license provenance metadata is invalid")
+    tokenizer = manifest.get("tokenizer")
+    if (
+        not isinstance(tokenizer, dict)
+        or not isinstance(tokenizer.get("id"), str)
+        or not TOKENIZER_ID_RE.fullmatch(tokenizer["id"])
+        or not isinstance(tokenizer.get("revision"), str)
+        or not TOKENIZER_REVISION_RE.fullmatch(tokenizer["revision"])
+        or tokenizer.get("status") != "OWNER_PINNED_NOT_FETCHED_OR_VERIFIED"
+    ):
+        raise TrainingDatasetError("tokenizer provenance must contain a pinned id/revision")
     expected_id = hashlib.sha256(_canonical_json({
         "source_sha256": source_info["sha256"],
         "license_id": license_info["identifier"],
@@ -400,6 +425,8 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         "validation_percent": split_percentages["validation"],
         "test_percent": split_percentages["test"],
         "dataset_format": dataset_format,
+        "tokenizer_id": tokenizer["id"],
+        "tokenizer_revision": tokenizer["revision"],
     })).hexdigest()
     if dataset_id != expected_id:
         raise TrainingDatasetError("dataset_id does not match source/license/split provenance")
@@ -511,6 +538,8 @@ def main(argv: list[str] | None = None) -> int:
     prepare.add_argument("--license-evidence", required=True)
     prepare.add_argument("--consent-attested", action="store_true")
     prepare.add_argument("--split-seed", required=True)
+    prepare.add_argument("--tokenizer-id", required=True)
+    prepare.add_argument("--tokenizer-revision", required=True)
     prepare.add_argument("--format", dest="dataset_format", choices=("sft", "preference"), default="sft")
     prepare.add_argument("--validation-percent", type=int, default=5)
     prepare.add_argument("--test-percent", type=int, default=5)
@@ -525,6 +554,8 @@ def main(argv: list[str] | None = None) -> int:
                 license_evidence=args.license_evidence,
                 consent_attested=args.consent_attested,
                 split_seed=args.split_seed,
+                tokenizer_id=args.tokenizer_id,
+                tokenizer_revision=args.tokenizer_revision,
                 dataset_format=args.dataset_format,
                 validation_percent=args.validation_percent,
                 test_percent=args.test_percent,
