@@ -112,6 +112,13 @@ def test_invalid_jsonl_records_fail_closed_without_publishing(tmp_path, line):
     assert not list(tmp_path.glob(".alandi-training-dataset-*"))
 
 
+def test_duplicate_json_object_keys_are_rejected(tmp_path):
+    source = tmp_path / "source.jsonl"
+    source.write_text('{"id":"first","id":"second","prompt":"p","completion":"c"}\n', encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="unique keys"):
+        prepare(source, tmp_path / "out")
+
+
 def test_too_small_or_blank_dataset_is_rejected(tmp_path):
     source = tmp_path / "source.jsonl"
     source.write_text("\n" + json.dumps({"id": "one", "prompt": "p", "completion": "c"}) + "\n", encoding="utf-8")
