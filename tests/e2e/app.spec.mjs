@@ -2191,10 +2191,10 @@ test('two-model pane cancellation retains partial streamed output after reload',
   await expect.poll(() => page.evaluate(() => window.__secondaryStreamOpen)).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__secondarySignalBound)).toBe(true);
   await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
-  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Completed');
+  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
 
   await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Completed', 'Cancelled · partial text kept']);
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
   await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
   await expect.poll(() => page.evaluate(() => window.__secondaryAbortObserved)).toBe(true);
 
