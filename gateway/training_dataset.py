@@ -279,3 +279,207 @@ def prepare_training_dataset(
             os.close(source_fd)
         except OSError:
             pass
+
+
+def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]:
+    """Verify a prepared dataset's manifest, file hashes, schema and split isolation.
+
+    This is an integrity check against the committed manifest, not a signature
+    or legal review. It never starts training or contacts a remote service.
+    """
+    directory = Path(os.path.abspath(os.fspath(dataset_path)))
+    _reject_symlink_components(directory)
+    if not directory.is_dir() or directory.is_symlink():
+        raise TrainingDatasetError("prepared dataset must be a regular directory")
+    if os.name == "posix" and stat.S_IMODE(directory.stat().st_mode) & 0o077:
+        raise TrainingDatasetError("prepared dataset directory permissions must be private (0700)")
+    expected_names = {"dataset.manifest.json", "train.jsonl", "validation.jsonl", "test.jsonl"}
+    try:
+        if {item.name for item in directory.iterdir()} != expected_names:
+            raise TrainingDatasetError("prepared dataset contains missing or unexpected files")
+    except OSError as exc:
+        raise TrainingDatasetError("prepared dataset directory cannot be inspected") from exc
+
+    manifest_path = directory / "dataset.manifest.json"
+    flags = os.O_RDONLY | (getattr(os, "O_NOFOLLOW", 0))
+    try:
+        manifest_fd = os.open(manifest_path, flags)
+    except OSError as exc:
+        raise TrainingDatasetError("dataset manifest cannot be opened safely") from exc
+    with os.fdopen(manifest_fd, "rb") as handle:
+        raw_manifest = handle.read(1_048_577)
+    if len(raw_manifest) > 1_048_576:
+        raise TrainingDatasetError("dataset manifest exceeds the 1 MiB limit")
+    try:
+        manifest = json.loads(raw_manifest.decode("utf-8"), object_pairs_hook=_unique_json_object)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        raise TrainingDatasetError("dataset manifest is not valid UTF-8 JSON with unique keys") from None
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != "1.0" or manifest.get("format") != "jsonl-instruction-pairs-v1":
+        raise TrainingDatasetError("unsupported prepared dataset manifest contract")
+    license_info = manifest.get("license")
+    if (
+        not isinstance(license_info, dict)
+        or license_info.get("status") != "OWNER_ATTESTED_NOT_LEGALLY_VERIFIED"
+        or license_info.get("consent_attested") is not True
+        or not isinstance(license_info.get("identifier"), str)
+        or not LICENSE_ID_RE.fullmatch(license_info["identifier"])
+        or not isinstance(license_info.get("evidence"), str)
+        or not license_info["evidence"].strip()
+    ):
+        raise TrainingDatasetError("dataset license/consent provenance is incomplete")
+    source_info = manifest.get("source")
+    split_seed = manifest.get("split_seed")
+    dataset_id = manifest.get("dataset_id")
+    if (
+        not isinstance(source_info, dict)
+        or not isinstance(source_info.get("filename"), str)
+        or Path(source_info["filename"]).name != source_info["filename"]
+        or not isinstance(source_info.get("size_bytes"), int)
+        or source_info["size_bytes"] <= 0
+        or not isinstance(source_info.get("sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", source_info["sha256"])
+        or not isinstance(split_seed, str)
+        or not SEED_RE.fullmatch(split_seed)
+        or not isinstance(dataset_id, str)
+        or not re.fullmatch(r"[0-9a-f]{64}", dataset_id)
+    ):
+        raise TrainingDatasetError("dataset source provenance or identity is invalid")
+    expected_id = hashlib.sha256(
+        (source_info["sha256"] + "\0" + license_info["identifier"] + "\0" + split_seed).encode("utf-8")
+    ).hexdigest()
+    if dataset_id != expected_id:
+        raise TrainingDatasetError("dataset_id does not match source/license/split provenance")
+    if manifest.get("preparation", {}).get("network_accessed") is not False:
+        raise TrainingDatasetError("dataset manifest cannot claim network access")
+    if manifest.get("preparation", {}).get("training_started") is not False:
+        raise TrainingDatasetError("dataset preparation must not claim training was started")
+    splits = manifest.get("splits")
+    if not isinstance(splits, dict) or set(splits) != {"train", "validation", "test"}:
+        raise TrainingDatasetError("dataset manifest must declare train/validation/test splits")
+    declared_records = manifest.get("records")
+    if isinstance(declared_records, bool) or not isinstance(declared_records, int) or declared_records < 3:
+        raise TrainingDatasetError("dataset manifest record count is invalid")
+
+    split_results: dict[str, dict[str, Any]] = {}
+    with tempfile.TemporaryDirectory(prefix="alandi-training-verify-") as temp_dir:
+        db = sqlite3.connect(Path(temp_dir) / "seen.sqlite3")
+        try:
+            db.execute("CREATE TABLE seen (id TEXT PRIMARY KEY, example_hash TEXT UNIQUE NOT NULL)")
+            for name in ("train", "validation", "test"):
+                entry = splits[name]
+                if not isinstance(entry, dict) or entry.get("filename") != f"{name}.jsonl":
+                    raise TrainingDatasetError(f"{name} split filename is invalid")
+                expected_hash = entry.get("sha256")
+                expected_count = entry.get("records")
+                if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+                    raise TrainingDatasetError(f"{name} split SHA-256 is invalid")
+                if isinstance(expected_count, bool) or not isinstance(expected_count, int) or expected_count < 1:
+                    raise TrainingDatasetError(f"{name} split record count is invalid")
+                path = directory / entry["filename"]
+                try:
+                    fd = os.open(path, flags)
+                except OSError as exc:
+                    raise TrainingDatasetError(f"{name} split cannot be opened safely") from exc
+                digest = hashlib.sha256()
+                count = 0
+                with os.fdopen(fd, "rb") as handle:
+                    file_stat = os.fstat(handle.fileno())
+                    if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_size <= 0 or file_stat.st_size > MAX_DATASET_BYTES:
+                        raise TrainingDatasetError(f"{name} split must be a bounded regular file")
+                    if os.name == "posix" and stat.S_IMODE(file_stat.st_mode) & 0o077:
+                        raise TrainingDatasetError(f"{name} split permissions must be private (0600)")
+                    while True:
+                        raw = handle.readline(MAX_LINE_BYTES + 1)
+                        if not raw:
+                            break
+                        if len(raw) > MAX_LINE_BYTES:
+                            raise TrainingDatasetError(f"{name} split contains an oversized record")
+                        digest.update(raw)
+                        try:
+                            record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
+                        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+                            raise TrainingDatasetError(f"{name} split contains invalid JSON") from None
+                        if not isinstance(record, dict) or set(record) != RECORD_KEYS:
+                            raise TrainingDatasetError(f"{name} split record schema is invalid")
+                        identity, prompt, completion = record["id"], record["prompt"], record["completion"]
+                        if (
+                            not isinstance(identity, str) or not identity.strip() or len(identity) > 128
+                            or not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_TEXT_CHARS
+                            or not isinstance(completion, str) or not completion.strip() or len(completion) > MAX_TEXT_CHARS
+                        ):
+                            raise TrainingDatasetError(f"{name} split record fields are invalid")
+                        example_hash = hashlib.sha256(_canonical_json({"prompt": prompt, "completion": completion})).hexdigest()
+                        try:
+                            db.execute("INSERT INTO seen(id,example_hash) VALUES(?,?)", (identity, example_hash))
+                        except sqlite3.IntegrityError:
+                            raise TrainingDatasetError("dataset splits contain duplicate ids or examples") from None
+                        count += 1
+                if digest.hexdigest() != expected_hash or count != expected_count:
+                    raise TrainingDatasetError(f"{name} split checksum or record count does not match manifest")
+                split_results[name] = {"records": count, "sha256": digest.hexdigest()}
+            db.commit()
+        finally:
+            db.close()
+    if sum(item["records"] for item in split_results.values()) != declared_records:
+        raise TrainingDatasetError("split record totals do not match the dataset manifest")
+    return {
+        "status": "integrity_verified",
+        "dataset_id": dataset_id,
+        "records": declared_records,
+        "splits": split_results,
+        "license_status": license_info["status"],
+        "training_started": False,
+        "network_accessed": False,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point: python -m gateway.training_dataset {prepare|verify}."""
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description="Prepare and verify local aLandi training datasets (no network/training).")
+    commands = parser.add_subparsers(dest="command", required=True)
+    prepare = commands.add_parser("prepare", help="validate JSONL and atomically create train/validation/test splits")
+    prepare.add_argument("source", type=Path)
+    prepare.add_argument("output", type=Path)
+    prepare.add_argument("--license-id", required=True)
+    prepare.add_argument("--license-evidence", required=True)
+    prepare.add_argument("--consent-attested", action="store_true")
+    prepare.add_argument("--split-seed", required=True)
+    prepare.add_argument("--validation-percent", type=int, default=5)
+    prepare.add_argument("--test-percent", type=int, default=5)
+    verify = commands.add_parser("verify", help="verify split hashes, schema, provenance and cross-split uniqueness")
+    verify.add_argument("dataset", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "prepare":
+            manifest = prepare_training_dataset(
+                args.source, args.output,
+                license_id=args.license_id,
+                license_evidence=args.license_evidence,
+                consent_attested=args.consent_attested,
+                split_seed=args.split_seed,
+                validation_percent=args.validation_percent,
+                test_percent=args.test_percent,
+            )
+            result = {
+                "status": "prepared",
+                "dataset_id": manifest["dataset_id"],
+                "records": manifest["records"],
+                "splits": {name: item["records"] for name, item in manifest["splits"].items()},
+                "license_status": manifest["license"]["status"],
+                "training_started": False,
+                "network_accessed": False,
+            }
+        else:
+            result = verify_prepared_training_dataset(args.dataset)
+    except (TrainingDatasetError, OSError, sqlite3.Error) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
