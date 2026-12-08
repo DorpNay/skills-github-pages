@@ -1,14 +1,9 @@
 name: Acquire all auxiliary Ollama model packages (primary main model excluded)
 
 on:
-  push:
-    branches:
-      - "main"
-    # Large model acquisition is triggered by a registry-pin change or
-    # explicit workflow_dispatch, never by downloader-code/CI-only changes.
-    # The downloader itself is covered by the lightweight Server Release Pack.
-    paths:
-      - "models/manifest-ollama-registry.json"
+  # Multi-gigabyte helper packages are acquired only on an explicit owner action.
+  # Downloader and pin changes are covered by lightweight tests; they must not
+  # silently consume hosted-runner minutes or artifact storage.
   workflow_dispatch:
 
 permissions:
