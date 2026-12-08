@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+import scripts.download_ollama_registry_models as downloader
+
+
+def make_model():
+    config = b'{"architecture":"test"}'
+    weights = b"pinned test model layer"
+    config_type = "application/vnd.docker.container.image.v1+json"
+    model_type = "application/vnd.ollama.image.model"
+
+    def digest(payload: bytes) -> str:
+        return "sha256:" + hashlib.sha256(payload).hexdigest()
+
+    config_digest = digest(config)
+    weights_digest = digest(weights)
+    manifest = {
+        "schemaVersion": 2,
+        "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+        "config": {"mediaType": config_type, "digest": config_digest, "size": len(config)},
+        "layers": [{"mediaType": model_type, "digest": weights_digest, "size": len(weights)}],
+    }
+    raw = json.dumps(manifest, sort_keys=True).encode("utf-8")
+    model = {
+        "id": "tiny_model",
+        "namespace": "library",
+        "model": "tiny",
+        "tag": "test",
+        "source_url": "https://ollama.com/library/tiny",
+        "registry_manifest_url": "https://registry.ollama.ai/v2/library/tiny/manifests/test",
+        "config": {
+            "digest": config_digest,
+            "size_bytes": len(config),
+            "media_type": config_type,
+            "filename": "config.json",
+        },
+        "layers": [{
+            "media_type": model_type,
+            "digest": weights_digest,
+            "size_bytes": len(weights),
+        }],
+        "total_bytes": len(config) + len(weights),
+    }
+    return model, raw, manifest, {config_digest: config, weights_digest: weights}
+
+
+def patch_network(monkeypatch, raw, manifest, payloads, *, fail_digest=None):
+    manifest_sha = hashlib.sha256(raw).hexdigest()
+    monkeypatch.setattr(
+        downloader,
+        "fetch_manifest",
+        lambda _model, _timeout: (raw, manifest, manifest_sha),
+    )
+
+    def fake_download(_namespace, _model_name, digest, expected_size, target, _timeout):
+        if digest == fail_digest:
+            raise downloader.DownloadError("injected blob transfer failure")
+        payload = payloads[digest]
+        assert len(payload) == expected_size
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+        return (
+            hashlib.sha256(payload).hexdigest(),
+            hashlib.sha1(payload, usedforsecurity=False).hexdigest(),
+            len(payload),
+        )
+
+    monkeypatch.setattr(downloader, "download_blob", fake_download)
+
+
+def test_acquire_model_publishes_complete_package_atomically(tmp_path, monkeypatch):
+    model, raw, manifest, payloads = make_model()
+    patch_network(monkeypatch, raw, manifest, payloads)
+
+    results = downloader.acquire_model(model, tmp_path, timeout=10)
+
+    package = tmp_path / "tiny_model"
+    assert package.is_dir()
+    assert (package / "manifest" / "manifest.json").read_bytes() == raw
+    assert (package / "config" / "config.json").read_bytes() == payloads[model["config"]["digest"]]
+    assert (package / "model" / "model.gguf").read_bytes() == payloads[model["layers"][0]["digest"]]
+    metadata = json.loads((package / "metadata" / "package-metadata.json").read_text(encoding="utf-8"))
+    assert metadata["registry_manifest_digest"] == "sha256:" + hashlib.sha256(raw).hexdigest()
+    assert len(results) == 4
+    assert not list(tmp_path.glob(".tiny_model.staging-*"))
+    assert not (tmp_path / ".tiny_model.acquire.lock").exists()
+
+
+def test_failed_later_blob_leaves_no_partial_package_or_staging_residue(tmp_path, monkeypatch):
+    model, raw, manifest, payloads = make_model()
+    failed_digest = model["layers"][0]["digest"]
+    patch_network(monkeypatch, raw, manifest, payloads, fail_digest=failed_digest)
+
+    with pytest.raises(downloader.DownloadError, match="injected blob transfer failure"):
+        downloader.acquire_model(model, tmp_path, timeout=10)
+
+    assert not (tmp_path / "tiny_model").exists()
+    assert not list(tmp_path.glob(".tiny_model.staging-*"))
+    assert not (tmp_path / ".tiny_model.acquire.lock").exists()
+
+
+def test_existing_package_is_never_overwritten_or_reused_as_staging(tmp_path, monkeypatch):
+    model, _raw, _manifest, _payloads = make_model()
+    package = tmp_path / "tiny_model"
+    package.mkdir()
+    sentinel = package / "keep.txt"
+    sentinel.write_text("preserve", encoding="utf-8")
+    monkeypatch.setattr(
+        downloader, "fetch_manifest",
+        lambda *_args: pytest.fail("must reject an existing package before network access"),
+    )
+
+    with pytest.raises(downloader.DownloadError, match="already exists"):
+        downloader.acquire_model(model, tmp_path, timeout=10)
+
+    assert sentinel.read_text(encoding="utf-8") == "preserve"
+
+
+def test_acquisition_rejects_symlinked_output_root(tmp_path, monkeypatch):
+    model, _raw, _manifest, _payloads = make_model()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    output_link = tmp_path / "output-link"
+    output_link.symlink_to(outside, target_is_directory=True)
+    monkeypatch.setattr(
+        downloader, "fetch_manifest",
+        lambda *_args: pytest.fail("must reject output symlink before network access"),
+    )
+
+    with pytest.raises(downloader.DownloadError, match="symlink"):
+        downloader.acquire_model(model, output_link, timeout=10)
+    assert list(outside.iterdir()) == []
+
+
+def test_concurrent_acquisition_lock_fails_closed(tmp_path, monkeypatch):
+    model, _raw, _manifest, _payloads = make_model()
+    (tmp_path / ".tiny_model.acquire.lock").write_text("active", encoding="utf-8")
+    monkeypatch.setattr(
+        downloader, "fetch_manifest",
+        lambda *_args: pytest.fail("must respect an existing acquisition lock"),
+    )
+
+    with pytest.raises(downloader.DownloadError, match="already in progress"):
+        downloader.acquire_model(model, tmp_path, timeout=10)
+    assert not (tmp_path / "tiny_model").exists()
