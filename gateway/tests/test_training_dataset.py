@@ -63,6 +63,8 @@ def test_dataset_preparation_is_deterministic_content_addressed_and_atomic(tmp_p
         name: entry["sha256"] for name, entry in second_manifest["splits"].items()
     }
     assert manifest["dataset_id"] == second_manifest["dataset_id"]
+    third_manifest = prepare(source, tmp_path / "prepared-third", validation_percent=10)
+    assert manifest["dataset_id"] != third_manifest["dataset_id"]
 
 
 def test_no_duplicate_ids_or_examples_can_cross_splits(tmp_path):
