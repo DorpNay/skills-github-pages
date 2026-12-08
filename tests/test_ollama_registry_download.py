@@ -138,6 +138,64 @@ def test_acquisition_rejects_symlinked_output_root(tmp_path, monkeypatch):
     assert list(outside.iterdir()) == []
 
 
+def test_artifacts_lock_path_rejects_symlinks_without_touching_target(tmp_path):
+    output_root = tmp_path / "artifacts"
+    output_root.mkdir()
+    external = tmp_path / "external.json"
+    external.write_text("preserve", encoding="utf-8")
+    lock_path = output_root / "artifacts-lock.json"
+    lock_path.symlink_to(external)
+
+    with pytest.raises(downloader.DownloadError, match="must not be a symlink"):
+        downloader.validate_artifacts_lock_target(output_root)
+    with pytest.raises(downloader.DownloadError, match="must not be a symlink"):
+        downloader.write_artifacts_lock(output_root, {"results": [], "failures": []})
+
+    assert external.read_text(encoding="utf-8") == "preserve"
+    assert lock_path.is_symlink()
+    assert not list(output_root.glob(".artifacts-lock.*.tmp"))
+
+
+def test_main_rejects_symlinked_artifacts_lock_before_model_download(tmp_path, monkeypatch):
+    output_root = tmp_path / "artifacts"
+    output_root.mkdir()
+    external = tmp_path / "external.json"
+    external.write_text("preserve", encoding="utf-8")
+    (output_root / "artifacts-lock.json").symlink_to(external)
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({
+        "schema_version": 1,
+        "models": [{"id": "tiny_model"}],
+    }), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["download_ollama_registry_models.py", "--manifest", str(manifest),
+         "--output-dir", str(output_root)],
+    )
+    monkeypatch.setattr(
+        downloader,
+        "acquire_model",
+        lambda *_args, **_kwargs: pytest.fail("must refuse the lock symlink before downloading"),
+    )
+
+    assert downloader.main() == 2
+    assert external.read_text(encoding="utf-8") == "preserve"
+    assert (output_root / "artifacts-lock.json").is_symlink()
+
+
+def test_write_artifacts_lock_atomically_replaces_regular_file(tmp_path):
+    output_root = tmp_path / "artifacts"
+    output_root.mkdir()
+    target = output_root / "artifacts-lock.json"
+    target.write_text('{"old": true}\n', encoding="utf-8")
+    expected = {"schema_version": 1, "results": [{"id": "tiny_model"}], "failures": []}
+
+    downloader.write_artifacts_lock(output_root, expected)
+
+    assert json.loads(target.read_text(encoding="utf-8")) == expected
+    assert not list(output_root.glob(".artifacts-lock.*.tmp"))
+
+
 def test_concurrent_acquisition_lock_fails_closed(tmp_path, monkeypatch):
     model, _raw, _manifest, _payloads = make_model()
     (tmp_path / ".tiny_model.acquire.lock").write_text("active", encoding="utf-8")

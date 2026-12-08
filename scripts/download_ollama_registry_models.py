@@ -333,6 +333,48 @@ def acquire_model(model: dict[str, Any], output_root: Path, timeout: int) -> lis
         lock_path.unlink(missing_ok=True)
 
 
+
+def validate_artifacts_lock_target(output_root: Path) -> Path:
+    root = ensure_real_directory(output_root, create=False)
+    target = root / "artifacts-lock.json"
+    try:
+        info = target.lstat()
+    except FileNotFoundError:
+        return target
+    except OSError as exc:
+        raise DownloadError("cannot inspect artifacts lock path: " + str(exc)) from exc
+    if stat.S_ISLNK(info.st_mode):
+        raise DownloadError("artifacts lock path must not be a symlink")
+    if not stat.S_ISREG(info.st_mode):
+        raise DownloadError("artifacts lock path must be a regular file")
+    return target
+
+
+def write_artifacts_lock(output_root: Path, lock: dict[str, Any]) -> None:
+    target = validate_artifacts_lock_target(output_root)
+    temporary: Path | None = None
+    try:
+        fd, temp_name = tempfile.mkstemp(prefix=".artifacts-lock.", suffix=".tmp", dir=target.parent)
+        temporary = Path(temp_name)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(lock, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        # os.replace replaces a raced-in symlink itself; it never follows its
+        # destination. The earlier lstat also fails closed on pre-existing links.
+        os.replace(temporary, target)
+        root_fd = os.open(target.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(root_fd)
+        finally:
+            os.close(root_fd)
+    except OSError as exc:
+        raise DownloadError("cannot publish artifacts lock: " + str(exc)) from exc
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", default="models/manifest-ollama-registry.json")
@@ -358,6 +400,12 @@ def main() -> int:
         models = [item for item in models if item["id"] in wanted]
 
     output_root = ensure_real_directory(Path(args.output_dir), create=True)
+    try:
+        validate_artifacts_lock_target(output_root)
+    except DownloadError as exc:
+        print("FAILED artifacts-lock: " + str(exc), file=sys.stderr)
+        return 2
+
     results, failures = [], []
     for model in models:
         try:
@@ -371,7 +419,11 @@ def main() -> int:
         "results": sorted(results, key=lambda row: row["id"]),
         "failures": sorted(failures),
     }
-    (output_root / "artifacts-lock.json").write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    try:
+        write_artifacts_lock(output_root, lock)
+    except DownloadError as exc:
+        print("FAILED artifacts-lock: " + str(exc), file=sys.stderr)
+        return 1
     if failures:
         print("\n".join(failures), file=sys.stderr)
         return 1
