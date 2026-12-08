@@ -2127,6 +2127,83 @@ test('two-model pane cancellation stops only the selected model while preserving
   await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено']);
 });
 
+
+test('two-model pane cancellation retains partial streamed output after reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    window.__secondaryStreamOpen = false;
+    window.__secondarySignalBound = false;
+    window.__secondaryAbortObserved = false;
+    window.fetch = async (input, init = {}) => {
+      const requestUrl = typeof input === 'string' ? input : input?.url;
+      if (requestUrl !== 'https://api.groq.com/openai/v1/chat/completions') {
+        return nativeFetch(input, init);
+      }
+      const payload = JSON.parse(init.body || '{}');
+      const model = payload.model;
+      const encoder = new TextEncoder();
+      const encodeFrame = frame => encoder.encode('data: ' + JSON.stringify(frame) + '\n\n');
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encodeFrame({
+            id: 'comparison-partial-' + model,
+            model,
+            choices: [{ index: 0, delta: { role: 'assistant', content: model === 'qwen/qwen3.8-27b' ? 'Partial answer from ' + model : 'Complete answer from ' + model }, finish_reason: null }]
+          }));
+          if (model === 'qwen/qwen3.8-27b') {
+            window.__secondaryStreamOpen = true;
+            window.__secondarySignalBound = Boolean(init.signal);
+            init.signal?.addEventListener('abort', () => {
+              window.__secondaryAbortObserved = true;
+              try { controller.error(new DOMException('The operation was aborted', 'AbortError')); } catch (_) { /* stream already closed */ }
+            }, { once: true });
+            return;
+          }
+          controller.enqueue(encodeFrame({
+            id: 'comparison-partial-' + model,
+            model,
+            choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+          }));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        }
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' }
+      });
+    };
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('not-a-real-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#twoModelToggle').click();
+  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#userInput').fill('Preserve partial output when cancelling one model');
+  await page.locator('#sendBtn').click();
+
+  const comparison = page.locator('#chatBox .comparison-message');
+  await expect.poll(() => page.evaluate(() => window.__secondaryStreamOpen)).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__secondarySignalBound)).toBe(true);
+  await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
+  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Completed');
+
+  await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Completed', 'Cancelled · partial text kept']);
+  await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
+  await expect.poll(() => page.evaluate(() => window.__secondaryAbortObserved)).toBe(true);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const restored = page.locator('#chatBox .comparison-message');
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Completed', 'Cancelled · partial text kept']);
+  await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
+});
+
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
   const attemptedModels = [];
   let catalogEnabled = false;
