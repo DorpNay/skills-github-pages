@@ -231,9 +231,14 @@ def prepare_training_dataset(
         database.unlink(missing_ok=True)
         manifest = {
             "schema_version": "1.0",
-            "dataset_id": hashlib.sha256(
-                (source_digest.hexdigest() + "\0" + license_id.strip() + "\0" + split_seed).encode("utf-8")
-            ).hexdigest(),
+            "dataset_id": hashlib.sha256(_canonical_json({
+                "source_sha256": source_digest.hexdigest(),
+                "license_id": license_id.strip(),
+                "license_evidence": license_evidence.strip(),
+                "split_seed": split_seed,
+                "validation_percent": validation_percent,
+                "test_percent": test_percent,
+            })).hexdigest(),
             "format": "jsonl-instruction-pairs-v1",
             "source": {"filename": source.name, "size_bytes": source_stat.st_size, "sha256": source_digest.hexdigest()},
             "records": count,
@@ -301,12 +306,17 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         raise TrainingDatasetError("prepared dataset directory cannot be inspected") from exc
 
     manifest_path = directory / "dataset.manifest.json"
-    flags = os.O_RDONLY | (getattr(os, "O_NOFOLLOW", 0))
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         manifest_fd = os.open(manifest_path, flags)
     except OSError as exc:
         raise TrainingDatasetError("dataset manifest cannot be opened safely") from exc
     with os.fdopen(manifest_fd, "rb") as handle:
+        manifest_stat = os.fstat(handle.fileno())
+        if not stat.S_ISREG(manifest_stat.st_mode) or manifest_stat.st_size > 1_048_576:
+            raise TrainingDatasetError("dataset manifest must be a regular file within the 1 MiB limit")
+        if os.name == "posix" and stat.S_IMODE(manifest_stat.st_mode) & 0o077:
+            raise TrainingDatasetError("dataset manifest permissions must be private (0600)")
         raw_manifest = handle.read(1_048_577)
     if len(raw_manifest) > 1_048_576:
         raise TrainingDatasetError("dataset manifest exceeds the 1 MiB limit")
@@ -334,8 +344,10 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         not isinstance(source_info, dict)
         or not isinstance(source_info.get("filename"), str)
         or Path(source_info["filename"]).name != source_info["filename"]
+        or isinstance(source_info.get("size_bytes"), bool)
         or not isinstance(source_info.get("size_bytes"), int)
         or source_info["size_bytes"] <= 0
+        or source_info["size_bytes"] > MAX_DATASET_BYTES
         or not isinstance(source_info.get("sha256"), str)
         or not re.fullmatch(r"[0-9a-f]{64}", source_info["sha256"])
         or not isinstance(split_seed, str)
@@ -344,14 +356,29 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         or not re.fullmatch(r"[0-9a-f]{64}", dataset_id)
     ):
         raise TrainingDatasetError("dataset source provenance or identity is invalid")
-    expected_id = hashlib.sha256(
-        (source_info["sha256"] + "\0" + license_info["identifier"] + "\0" + split_seed).encode("utf-8")
-    ).hexdigest()
+    split_percentages = manifest.get("split_percentages")
+    if (
+        not isinstance(split_percentages, dict)
+        or set(split_percentages) != {"validation", "test"}
+        or any(isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 49 for value in split_percentages.values())
+        or split_percentages["validation"] + split_percentages["test"] >= 50
+        or len(license_info["evidence"]) > 500
+    ):
+        raise TrainingDatasetError("dataset split or license provenance metadata is invalid")
+    expected_id = hashlib.sha256(_canonical_json({
+        "source_sha256": source_info["sha256"],
+        "license_id": license_info["identifier"],
+        "license_evidence": license_info["evidence"],
+        "split_seed": split_seed,
+        "validation_percent": split_percentages["validation"],
+        "test_percent": split_percentages["test"],
+    })).hexdigest()
     if dataset_id != expected_id:
         raise TrainingDatasetError("dataset_id does not match source/license/split provenance")
-    if manifest.get("preparation", {}).get("network_accessed") is not False:
+    preparation = manifest.get("preparation")
+    if not isinstance(preparation, dict) or preparation.get("network_accessed") is not False:
         raise TrainingDatasetError("dataset manifest cannot claim network access")
-    if manifest.get("preparation", {}).get("training_started") is not False:
+    if preparation.get("training_started") is not False:
         raise TrainingDatasetError("dataset preparation must not claim training was started")
     splits = manifest.get("splits")
     if not isinstance(splits, dict) or set(splits) != {"train", "validation", "test"}:
