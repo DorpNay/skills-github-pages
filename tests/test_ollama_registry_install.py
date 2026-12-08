@@ -180,3 +180,21 @@ def test_install_preflights_all_layer_paths_before_publishing_any_blob(tmp_path:
         install(package, models_dir, registry_pin)
     assert not (models_dir / "blobs").exists()
     assert not (models_dir / "manifests").exists()
+
+
+
+def test_install_preflights_existing_blob_conflicts_before_copying_new_blobs(tmp_path: Path):
+    package, registry_pin, config, model, _license_text = make_package(tmp_path)
+    models_dir = tmp_path / "ollama-models"
+    blobs = models_dir / "blobs"
+    blobs.mkdir(parents=True)
+    conflicting_path = blobs / ("sha256-" + hashlib.sha256(model).hexdigest())
+    conflicting_path.write_bytes(b"conflicting existing content")
+
+    with pytest.raises(InstallError, match="existing Ollama blob conflicts"):
+        install(package, models_dir, registry_pin)
+
+    config_path = blobs / ("sha256-" + hashlib.sha256(config).hexdigest())
+    assert not config_path.exists()
+    assert conflicting_path.read_bytes() == b"conflicting existing content"
+    assert not (models_dir / "manifests").exists()
