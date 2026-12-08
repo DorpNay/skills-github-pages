@@ -1540,6 +1540,14 @@ permalink: /
     let activeController = null;
     let activeChatId = null;
     let isGenerating = false;
+    const comparisonPaneControllers = new Map();
+    function comparisonPaneControllerKey(messageId,slot){return String(messageId)+'::'+String(slot);}
+    function cancelComparisonPane(messageId,slot){
+      const controller=comparisonPaneControllers.get(comparisonPaneControllerKey(messageId,slot));
+      if(!controller||controller.signal.aborted)return false;
+      controller.abort();
+      return true;
+    }
     let isPreparingDocumentAttachments = false;
     let isTestingProviderConnection = false;
     let providerAutoConnectTimer = null;
@@ -3515,7 +3523,8 @@ permalink: /
           const content=document.createElement('div');content.className='comparison-pane-content';content.dataset.comparisonContent=model.slot;content.innerHTML=safeMarkdown(model.content||'');
           const previous=document.createElement('details');previous.className='comparison-previous-attempts';previous.hidden=!Array.isArray(model.previousAttempts)||!model.previousAttempts.length;
           const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=isGenerating;retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
-          const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.appendChild(retryButton);
+          const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.dataset.action='cancel-comparison-pane';cancelButton.dataset.comparisonId=String(message.id||'');cancelButton.dataset.comparisonSlot=model.slot;cancelButton.className='message-action-icon';cancelButton.textContent=getUiLanguage()==='en'?'Stop this model':'Остановить модель';cancelButton.hidden=model.state!=='running';cancelButton.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить только '+model.model);
+          const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(retryButton,cancelButton);
           const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType);
           pane.append(identity,content,previous,status,paneActions);renderComparisonPreviousAttempts(previous,model);grid.appendChild(pane);
         }
@@ -3780,10 +3789,12 @@ permalink: /
         const pane=content?.closest('.comparison-pane');
         const status=row.querySelector('[data-comparison-status="'+model.slot+'"]');
         const retry=pane?.querySelector('[data-action="retry-comparison-pane"]');
+        const cancel=pane?.querySelector('[data-action="cancel-comparison-pane"]');
         const previous=pane?.querySelector('.comparison-previous-attempts');
         if(content)content.innerHTML=safeMarkdown(model.content||'');
         if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType);
         if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=isGenerating;retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
+        if(cancel){cancel.hidden=model.state!=='running';cancel.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить только '+model.model);}
         renderComparisonPreviousAttempts(previous,model);
       }
     }
@@ -9267,8 +9278,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const updateText=()=>{message.content=message.comparison.models.map(item=>item.providerLabel+' · '+item.model+'\n'+item.content).join('\n\n---\n\n');};
       const execute=async(candidate,slot,askConsent)=>{
         const item=message.comparison.models.find(model=>model.slot===slot);
+        const paneController=new AbortController(),controllerKey=comparisonPaneControllerKey(message.id,slot);
+        const abortWithParent=()=>paneController.abort();
+        if(signal.aborted)paneController.abort();else signal.addEventListener('abort',abortWithParent,{once:true});
+        comparisonPaneControllers.set(controllerKey,paneController);
         try{
-          const result=await requestPinnedComparisonModel(body,signal,candidate,requestScope,askConsent,delta=>{
+          const result=await requestPinnedComparisonModel(body,paneController.signal,candidate,requestScope,askConsent,delta=>{
             item.content+=String(delta||'');updateText();refreshComparisonMessage(message);
           });
           item.model=result.model;item.elapsedMs=result.elapsedMs;item.state='succeeded';
@@ -9276,6 +9291,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           item.state=error?.name==='AbortError'?'cancelled':'failed';
           item.failureType=error?.message==='comparison_consent_denied'?'consent-denied':Number.isInteger(error?.status)?'HTTP '+error.status:'network-or-stream-error';
           if(error?.name!=='AbortError'&&!item.content)item.content=english?'No response received. Check this provider and model.':'Ответ не получен. Проверь провайдера и модель.';
+        }finally{
+          signal.removeEventListener('abort',abortWithParent);
+          if(comparisonPaneControllers.get(controllerKey)===paneController)comparisonPaneControllers.delete(controllerKey);
         }
         updateText();refreshComparisonMessage(message);
       };
@@ -9326,6 +9344,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         item.previousAttempts=item.previousAttempts.slice(-3);
       }
       item.content='';item.state='running';delete item.failureType;delete item.elapsedMs;
+      const controllerKey=comparisonPaneControllerKey(message.id,slot);
+      comparisonPaneControllers.set(controllerKey,controller);
       refreshComparisonMessage(message);updateState([...chats]);
       try{
         const result=await requestPinnedComparisonModel(body,controller.signal,candidate,requestScope,slot==='secondary',delta=>{
@@ -9337,6 +9357,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         item.failureType=error?.message==='comparison_consent_denied'?'consent-denied':Number.isInteger(error?.status)?'HTTP '+error.status:'network-or-stream-error';
         if(error?.name!=='AbortError'&&!item.content)item.content=english?'No response received. Check this provider and model.':'Ответ не получен. Проверь провайдера и модель.';
       }finally{
+        if(comparisonPaneControllers.get(controllerKey)===controller)comparisonPaneControllers.delete(controllerKey);
         message.content=message.comparison.models.map(model=>model.providerLabel+' · '+model.model+'\\n'+model.content).join('\\n\\n---\\n\\n');
         refreshComparisonMessage(message);updateState([...chats]);
         if(activeController===controller){
@@ -10551,7 +10572,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const isCodeAction = ['copy-code','download-code','run-python'].includes(action) && control.classList.contains('code-action') && control.closest('.code-block');
         const isRetryAction = action === 'retry' && control.classList.contains('retry-action');
         const isTraceAction = ['open-trace','copy-trace-link','download-trace','download-trace-json','close-trace'].includes(action);
-        const isMessageAction = ['copy-message','speak-message','view-message','retry-comparison-pane'].includes(action);
+        const isMessageAction = ['copy-message','speak-message','view-message','retry-comparison-pane','cancel-comparison-pane'].includes(action);
         if (!isCodeAction && !isRetryAction && !isTraceAction && !isMessageAction) return;
       }
       try {
@@ -10772,6 +10793,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'stop': stopGeneration(); break;
           case 'retry': await retryLastMessage(); break;
           case 'retry-comparison-pane': await retryComparisonPane(control.dataset.comparisonId,control.dataset.comparisonSlot); break;
+          case 'cancel-comparison-pane': cancelComparisonPane(control.dataset.comparisonId,control.dataset.comparisonSlot); break;
           case 'copy-code': case 'download-code': case 'run-python': await handleCodeAction(control); break;
           case 'open-trace': { const raw=safeGet('ai_research_trace_'+control.dataset.traceId); if(!raw) throw new Error(getUiLanguage()==='en'?'Research trace not found. Local data may have been cleared.':'Журнал не найден: возможно, локальные данные очищены.'); showTrace(JSON.parse(raw)); break; }
           case 'persist-trace-evidence': await persistTraceEvidence(control); break;

@@ -2087,6 +2087,46 @@ test('two-model retry replays only the failed pane after reload and preserves it
   expect(attemptedModels.filter(model => model === 'qwen/qwen3.8-27b')).toHaveLength(2);
 });
 
+
+test('two-model pane cancellation stops only the selected model while preserving its sibling answer', async ({ page }) => {
+  let secondaryRequestStarted = false;
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    const model = route.request().postDataJSON().model;
+    if (model === 'qwen/qwen3.8-27b') {
+      secondaryRequestStarted = true;
+      await new Promise(resolve => setTimeout(resolve, 1800));
+    }
+    const content = 'Independent answer from ' + model;
+    const frames = [
+      { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
+      { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+    ].map(frame => 'data: ' + JSON.stringify(frame) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    try { await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames }); } catch (_) { /* The browser may already have cancelled this route. */ }
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('not-a-real-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#twoModelToggle').click();
+  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#userInput').fill('Cancel one model without cancelling its sibling');
+  await page.locator('#sendBtn').click();
+  const comparison = page.locator('#chatBox .comparison-message');
+  await expect.poll(() => secondaryRequestStarted).toBe(true);
+  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
+  await comparison.locator('[data-comparison-slot="secondary"] [data-action="cancel-comparison-pane"]').click();
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
+  await expect(comparison).toContainText('Independent answer from openai/gpt-oss-120b');
+  await expect(comparison.locator('[data-comparison-slot="primary"] [data-action="cancel-comparison-pane"]')).toBeHidden();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const restored = page.locator('#chatBox .comparison-message');
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
+});
+
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
   const attemptedModels = [];
   let catalogEnabled = false;
