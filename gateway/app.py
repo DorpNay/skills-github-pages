@@ -932,7 +932,10 @@ def _bounded_zip_entries(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfil
             archive.close()
             raise HTTPException(400, "Document archive member type does not match its path")
         if normalized in indexed:
+            prior_name = indexed[normalized].filename
             archive.close()
+            if prior_name == name:
+                raise HTTPException(400, "Document archive contains duplicate entry names")
             raise HTTPException(400, "Document archive contains duplicate or colliding entry names")
         total += entry.file_size
         if total > DOCUMENT_MAX_EXPANDED_BYTES:
