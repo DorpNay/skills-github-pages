@@ -22,7 +22,8 @@ MAX_LINE_BYTES = 1_048_576
 MAX_TEXT_CHARS = 32_000
 LICENSE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+() -]{0,127}$")
 SEED_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
-RECORD_KEYS = frozenset({"id", "prompt", "completion"})
+SFT_RECORD_KEYS = frozenset({"id", "prompt", "completion"})
+PREFERENCE_RECORD_KEYS = frozenset({"id", "prompt", "chosen", "rejected"})
 
 
 class TrainingDatasetError(ValueError):
@@ -75,10 +76,11 @@ def prepare_training_dataset(
     license_evidence: str,
     consent_attested: bool,
     split_seed: str,
+    dataset_format: str = "sft",
     validation_percent: int = 5,
     test_percent: int = 5,
 ) -> dict[str, Any]:
-    """Validate and atomically split JSONL {id,prompt,completion} records offline.
+    """Validate and atomically split SFT or pairwise-preference JSONL offline.
 
     License/consent fields are owner attestations, not legal verification.
     Raw records are written only into a private temporary SQLite spool and
@@ -98,6 +100,9 @@ def prepare_training_dataset(
             raise TrainingDatasetError(f"{name} must be an integer from 1 to 49")
     if validation_percent + test_percent >= 50:
         raise TrainingDatasetError("validation and test percentages must total less than 50")
+    if dataset_format not in {"sft", "preference"}:
+        raise TrainingDatasetError("dataset_format must be sft or preference")
+    record_keys = SFT_RECORD_KEYS if dataset_format == "sft" else PREFERENCE_RECORD_KEYS
 
     source = Path(os.path.abspath(os.fspath(source_path)))
     output = Path(os.path.abspath(os.fspath(output_path)))
@@ -159,20 +164,33 @@ def prepare_training_dataset(
                         record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
                     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                         raise TrainingDatasetError(f"line {line_number} is not valid UTF-8 JSON with unique keys") from None
-                    if not isinstance(record, dict) or set(record) != RECORD_KEYS:
-                        raise TrainingDatasetError(f"line {line_number} must contain exactly id, prompt and completion")
+                    if not isinstance(record, dict) or set(record) != record_keys:
+                        expected_fields = "id, prompt, completion" if dataset_format == "sft" else "id, prompt, chosen, rejected"
+                        raise TrainingDatasetError(f"line {line_number} must contain exactly {expected_fields}")
                     identity = record["id"]
                     prompt = record["prompt"]
-                    completion = record["completion"]
                     if not isinstance(identity, str) or not identity.strip() or len(identity) > 128:
                         raise TrainingDatasetError(f"line {line_number} has an invalid id")
                     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_TEXT_CHARS:
                         raise TrainingDatasetError(f"line {line_number} has an invalid prompt")
-                    if not isinstance(completion, str) or not completion.strip() or len(completion) > MAX_TEXT_CHARS:
-                        raise TrainingDatasetError(f"line {line_number} has an invalid completion")
-                    normalized = {"id": identity, "prompt": prompt, "completion": completion}
+                    if dataset_format == "sft":
+                        completion = record["completion"]
+                        if not isinstance(completion, str) or not completion.strip() or len(completion) > MAX_TEXT_CHARS:
+                            raise TrainingDatasetError(f"line {line_number} has an invalid completion")
+                        normalized = {"id": identity, "prompt": prompt, "completion": completion}
+                        example_payload = {"prompt": prompt, "completion": completion}
+                    else:
+                        chosen, rejected = record["chosen"], record["rejected"]
+                        if (
+                            not isinstance(chosen, str) or not chosen.strip() or len(chosen) > MAX_TEXT_CHARS
+                            or not isinstance(rejected, str) or not rejected.strip() or len(rejected) > MAX_TEXT_CHARS
+                            or chosen == rejected
+                        ):
+                            raise TrainingDatasetError(f"line {line_number} has invalid or identical chosen/rejected responses")
+                        normalized = {"id": identity, "prompt": prompt, "chosen": chosen, "rejected": rejected}
+                        example_payload = {"prompt": prompt, "chosen": chosen, "rejected": rejected}
                     payload = _canonical_json(normalized)
-                    example_hash = hashlib.sha256(_canonical_json({"prompt": prompt, "completion": completion})).hexdigest()
+                    example_hash = hashlib.sha256(_canonical_json(example_payload)).hexdigest()
                     sort_key = hashlib.sha256((split_seed + "\0" + identity).encode("utf-8")).hexdigest()
                     try:
                         db.execute(
@@ -238,8 +256,9 @@ def prepare_training_dataset(
                 "split_seed": split_seed,
                 "validation_percent": validation_percent,
                 "test_percent": test_percent,
+                "dataset_format": dataset_format,
             })).hexdigest(),
-            "format": "jsonl-instruction-pairs-v1",
+            "format": "jsonl-instruction-pairs-v1" if dataset_format == "sft" else "jsonl-preference-pairs-v1",
             "source": {"filename": source.name, "size_bytes": source_stat.st_size, "sha256": source_digest.hexdigest()},
             "records": count,
             "split_seed": split_seed,
@@ -256,7 +275,7 @@ def prepare_training_dataset(
             },
             "preparation": {
                 "duplicate_ids": "rejected",
-                "duplicate_prompt_completion_pairs": "rejected",
+                "duplicate_examples": "rejected",
                 "split_assignment": "sha256_seeded_stable_order",
                 "network_accessed": False,
                 "training_started": False,
@@ -324,8 +343,15 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         manifest = json.loads(raw_manifest.decode("utf-8"), object_pairs_hook=_unique_json_object)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
         raise TrainingDatasetError("dataset manifest is not valid UTF-8 JSON with unique keys") from None
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != "1.0" or manifest.get("format") != "jsonl-instruction-pairs-v1":
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != "1.0":
         raise TrainingDatasetError("unsupported prepared dataset manifest contract")
+    format_id = manifest.get("format")
+    if format_id == "jsonl-instruction-pairs-v1":
+        dataset_format, record_keys = "sft", SFT_RECORD_KEYS
+    elif format_id == "jsonl-preference-pairs-v1":
+        dataset_format, record_keys = "preference", PREFERENCE_RECORD_KEYS
+    else:
+        raise TrainingDatasetError("unsupported prepared dataset format")
     license_info = manifest.get("license")
     if (
         not isinstance(license_info, dict)
@@ -372,6 +398,7 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
         "split_seed": split_seed,
         "validation_percent": split_percentages["validation"],
         "test_percent": split_percentages["test"],
+        "dataset_format": dataset_format,
     })).hexdigest()
     if dataset_id != expected_id:
         raise TrainingDatasetError("dataset_id does not match source/license/split provenance")
@@ -426,16 +453,24 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                             record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
                         except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                             raise TrainingDatasetError(f"{name} split contains invalid JSON") from None
-                        if not isinstance(record, dict) or set(record) != RECORD_KEYS:
+                        if not isinstance(record, dict) or set(record) != record_keys:
                             raise TrainingDatasetError(f"{name} split record schema is invalid")
-                        identity, prompt, completion = record["id"], record["prompt"], record["completion"]
+                        identity, prompt = record["id"], record["prompt"]
                         if (
                             not isinstance(identity, str) or not identity.strip() or len(identity) > 128
                             or not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_TEXT_CHARS
-                            or not isinstance(completion, str) or not completion.strip() or len(completion) > MAX_TEXT_CHARS
                         ):
                             raise TrainingDatasetError(f"{name} split record fields are invalid")
-                        example_hash = hashlib.sha256(_canonical_json({"prompt": prompt, "completion": completion})).hexdigest()
+                        example_payload = {key: value for key, value in record.items() if key != "id"}
+                        targets = (
+                            [record["completion"]] if dataset_format == "sft"
+                            else [record["chosen"], record["rejected"]]
+                        )
+                        if any(not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT_CHARS for value in targets):
+                            raise TrainingDatasetError(f"{name} split target fields are invalid")
+                        if dataset_format == "preference" and record["chosen"] == record["rejected"]:
+                            raise TrainingDatasetError(f"{name} split chosen/rejected responses must differ")
+                        example_hash = hashlib.sha256(_canonical_json(example_payload)).hexdigest()
                         try:
                             db.execute("INSERT INTO seen(id,example_hash) VALUES(?,?)", (identity, example_hash))
                         except sqlite3.IntegrityError:
@@ -474,6 +509,7 @@ def main(argv: list[str] | None = None) -> int:
     prepare.add_argument("--license-evidence", required=True)
     prepare.add_argument("--consent-attested", action="store_true")
     prepare.add_argument("--split-seed", required=True)
+    prepare.add_argument("--format", dest="dataset_format", choices=("sft", "preference"), default="sft")
     prepare.add_argument("--validation-percent", type=int, default=5)
     prepare.add_argument("--test-percent", type=int, default=5)
     verify = commands.add_parser("verify", help="verify split hashes, schema, provenance and cross-split uniqueness")
@@ -487,6 +523,7 @@ def main(argv: list[str] | None = None) -> int:
                 license_evidence=args.license_evidence,
                 consent_attested=args.consent_attested,
                 split_seed=args.split_seed,
+                dataset_format=args.dataset_format,
                 validation_percent=args.validation_percent,
                 test_percent=args.test_percent,
             )
