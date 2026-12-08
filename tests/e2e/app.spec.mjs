@@ -2204,7 +2204,7 @@ test('two-model pane cancellation retains partial streamed output after reload',
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   const restored = page.locator('#chatBox .comparison-message');
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Completed', 'Cancelled · partial text kept']);
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
   await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
   await expect(restored.locator('.comparison-pane-content').first()).toContainText('Complete answer from ' + primaryModel);
 });
