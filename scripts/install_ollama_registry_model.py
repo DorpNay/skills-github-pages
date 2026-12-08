@@ -302,21 +302,105 @@ def install(package_dir: Path, models_dir: Path, registry_manifest_path: Path = 
     return model + ":" + tag
 
 
+def verify_installed(
+    models_dir: Path, registry_manifest_path: Path, model_id: str
+) -> dict[str, Any]:
+    """Verify a previously installed pinned Ollama manifest and every referenced blob."""
+    models_root = ensure_real_directory(models_dir, create=False)
+    pinned = load_pinned_registry_entry(registry_manifest_path, model_id)
+    namespace, model, tag = pinned.get("namespace"), pinned.get("model"), pinned.get("tag")
+    for value in (namespace, model, tag):
+        if not isinstance(value, str) or not value or value in {".", ".."} or "/" in value or "\\" in value or ".." in value:
+            raise InstallError("unsafe model namespace/name/tag")
+
+    manifest_parent = ensure_real_directory(
+        models_root / "manifests" / "registry.ollama.ai" / namespace / model, create=False
+    )
+    manifest_path = manifest_parent / tag
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise InstallError("installed Ollama manifest is missing or is not a regular file")
+    if manifest_path.stat().st_size > MAX_REGISTRY_MANIFEST_BYTES:
+        raise InstallError("installed Ollama manifest exceeds the size limit")
+    try:
+        raw_manifest = manifest_path.read_bytes()
+        if len(raw_manifest) > MAX_REGISTRY_MANIFEST_BYTES:
+            raise InstallError("installed Ollama manifest exceeds the size limit")
+        manifest = json.loads(raw_manifest)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise InstallError("installed Ollama manifest is not valid UTF-8 JSON") from exc
+    if not isinstance(manifest, dict):
+        raise InstallError("installed Ollama manifest must contain a JSON object")
+    manifest_hash = hashlib.sha256(raw_manifest).hexdigest()
+    metadata = {
+        "id": model_id,
+        "namespace": namespace,
+        "model": model,
+        "tag": tag,
+        "registry_manifest_digest": "sha256:" + manifest_hash,
+    }
+    validate_registry_manifest(metadata, manifest, manifest_hash, pinned)
+
+    blobs_root = ensure_real_directory(models_root / "blobs", create=False)
+    descriptors = [manifest["config"], *manifest["layers"]]
+    verified: list[dict[str, Any]] = []
+    total_bytes = 0
+    for descriptor in descriptors:
+        digest = descriptor.get("digest")
+        size = descriptor.get("size")
+        if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise InstallError("installed manifest contains an invalid blob digest")
+        if type(size) is not int or size < 0:
+            raise InstallError("installed manifest contains an invalid blob size")
+        blob_path = safe_relative(blobs_root, "sha256-" + digest.split(":", 1)[1])
+        actual_hash, actual_size = sha256_file(blob_path)
+        if actual_hash != digest.split(":", 1)[1] or actual_size != size:
+            raise InstallError("installed Ollama blob failed SHA-256 or size verification: " + blob_path.name)
+        total_bytes += actual_size
+        verified.append({"digest": digest, "size_bytes": actual_size})
+    return {
+        "status": "verified",
+        "model_id": model_id,
+        "model_tag": model + ":" + tag,
+        "manifest_sha256": manifest_hash,
+        "blob_count": len(verified),
+        "total_blob_bytes": total_bytes,
+        "blobs": verified,
+        "runtime_started": False,
+        "inference_run": False,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package-dir", required=True, type=Path)
+    parser.add_argument("--package-dir", type=Path)
+    parser.add_argument("--verify-installed-model-id",
+                        help="verify an installed model against the immutable registry pin without modifying it")
     parser.add_argument("--models-dir", required=True, type=Path,
                         help="exact directory configured by Ollama's OLLAMA_MODELS")
     parser.add_argument("--registry-manifest", type=Path, default=DEFAULT_REGISTRY_MANIFEST,
                         help="local immutable model registry manifest used to verify the package")
     args = parser.parse_args()
     try:
-        model_tag = install(args.package_dir, args.models_dir, args.registry_manifest)
+        if args.verify_installed_model_id:
+            if args.package_dir is not None:
+                raise InstallError("--package-dir cannot be combined with --verify-installed-model-id")
+            result = verify_installed(args.models_dir, args.registry_manifest, args.verify_installed_model_id)
+        else:
+            if args.package_dir is None:
+                parser.error("--package-dir is required unless --verify-installed-model-id is supplied")
+            model_tag = install(args.package_dir, args.models_dir, args.registry_manifest)
+            result = {
+                "status": "installed",
+                "model_tag": model_tag,
+                "runtime_started": False,
+                "inference_run": False,
+            }
     except InstallError as exc:
         print("Install refused: " + str(exc), file=sys.stderr)
         return 2
-    print("Installed verified Ollama package metadata for " + model_tag)
-    print("Next: run 'ollama show " + model_tag + "' and a read-only smoke test.")
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    if result["status"] == "installed":
+        print("Next: run the read-only --verify-installed-model-id check, then a separately approved smoke test.")
     print("This script does not restart Ollama, change service ownership, or run model inference.")
     return 0
 
