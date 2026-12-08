@@ -96,8 +96,16 @@ def prepare_training_dataset(
     _reject_symlink_components(output)
     if not source.is_file():
         raise TrainingDatasetError("source dataset must be an existing regular file")
-    source_stat = source.stat()
+    source_flags = os.O_RDONLY
+    if hasattr(os, "O_NOFOLLOW"):
+        source_flags |= os.O_NOFOLLOW
+    try:
+        source_fd = os.open(source, source_flags)
+    except OSError as exc:
+        raise TrainingDatasetError("source dataset cannot be opened without following symlinks") from exc
+    source_stat = os.fstat(source_fd)
     if not stat.S_ISREG(source_stat.st_mode) or source_stat.st_size <= 0 or source_stat.st_size > MAX_DATASET_BYTES:
+        os.close(source_fd)
         raise TrainingDatasetError("source dataset must be a non-empty regular file within the 512 MiB limit")
     if output.exists():
         raise TrainingDatasetError("output path already exists; refusing to overwrite it")
@@ -120,7 +128,7 @@ def prepare_training_dataset(
             db.execute("PRAGMA secure_delete=ON")
             db.execute("CREATE TABLE records (id TEXT PRIMARY KEY, example_hash TEXT UNIQUE NOT NULL, sort_key TEXT NOT NULL, payload BLOB NOT NULL)")
             count = 0
-            with source.open("rb") as handle:
+            with os.fdopen(source_fd, "rb") as handle:
                 for line_number, raw in enumerate(handle, 1):
                     if len(raw) > MAX_LINE_BYTES:
                         raise TrainingDatasetError(f"line {line_number} exceeds the 1 MiB record limit")
