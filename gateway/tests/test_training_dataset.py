@@ -38,6 +38,8 @@ def prepare(source: Path, output: Path, **overrides):
         "license_evidence": "Owner-supplied dataset license record",
         "consent_attested": True,
         "split_seed": "alandi-test-v1",
+        "tokenizer_id": "gpt2",
+        "tokenizer_revision": "a" * 64,
     }
     values.update(overrides)
     return prepare_training_dataset(source, output, **values)
@@ -253,6 +255,8 @@ def test_local_cli_prepares_and_verifies_without_exposing_training_controls(tmp_
         "--license-evidence", "Owner-supplied license record",
         "--consent-attested",
         "--split-seed", "cli-v1",
+        "--tokenizer-id", "gpt2",
+        "--tokenizer-revision", "a" * 64,
     ]) == 0
     prepared = json.loads(capsys.readouterr().out)
     assert prepared["status"] == "prepared"
@@ -325,6 +329,8 @@ def test_cli_can_prepare_pairwise_preference_dataset(tmp_path, capsys):
         "--license-evidence", "Owner-supplied preference dataset license record",
         "--consent-attested",
         "--split-seed", "preference-cli-v1",
+        "--tokenizer-id", "gpt2",
+        "--tokenizer-revision", "a" * 64,
         "--format", "preference",
     ]) == 0
     result = json.loads(capsys.readouterr().out)
@@ -338,3 +344,28 @@ def test_dataset_format_must_be_a_supported_string(tmp_path):
     write_dataset(source, 3)
     with pytest.raises(TrainingDatasetError, match="dataset_format must be sft or preference"):
         prepare(source, tmp_path / "out", dataset_format=[])
+
+
+
+def test_tokenizer_revision_is_required_pinned_and_bound_to_dataset_identity(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    first = prepare(source, tmp_path / "first")
+    second = prepare(source, tmp_path / "second", tokenizer_revision="b" * 64)
+    assert first["dataset_id"] != second["dataset_id"]
+    assert first["tokenizer"]["status"] == "OWNER_PINNED_NOT_FETCHED_OR_VERIFIED"
+
+    changed = tmp_path / "second" / "dataset.manifest.json"
+    manifest = json.loads(changed.read_text(encoding="utf-8"))
+    manifest["tokenizer"]["revision"] = "c" * 64
+    changed.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="dataset_id does not match"):
+        verify_prepared_training_dataset(tmp_path / "second")
+
+
+@pytest.mark.parametrize("revision", ["", "latest", "g" * 40, "a" * 39, "a" * 65])
+def test_tokenizer_revision_rejects_mutable_or_invalid_references(tmp_path, revision):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    with pytest.raises(TrainingDatasetError, match="tokenizer_revision"):
+        prepare(source, tmp_path / "out", tokenizer_revision=revision)
