@@ -2042,6 +2042,51 @@ test('two-model mode streams independently attributed answers in a responsive co
   await expect(comparison.locator('.comparison-grid')).toHaveCSS('grid-template-columns', /minmax\(0px, 1fr\)/);
 });
 
+test('two-model retry replays only the failed pane after reload and preserves its prior attempt', async ({ page }) => {
+  const attemptedModels = [];
+  let secondaryAttempts = 0;
+  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
+    const model = route.request().postDataJSON().model;
+    attemptedModels.push(model);
+    if (model === 'qwen/qwen3.8-27b' && ++secondaryAttempts === 1) {
+      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: 'temporary provider failure' } }) });
+      return;
+    }
+    const content = 'Recovered answer from ' + model;
+    const frames = [
+      { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
+      { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+    ].map(frame => 'data: ' + JSON.stringify(frame) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
+    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('not-a-real-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#twoModelToggle').click();
+  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+  page.on('dialog', dialog => dialog.accept());
+  await page.locator('#userInput').fill('Retry only the model that failed');
+  await page.locator('#sendBtn').click();
+  const comparison = page.locator('#chatBox .comparison-message');
+  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Ошибка · HTTP 503']);
+  await expect(comparison.locator('[data-comparison-slot="primary"]')).toBeHidden();
+  await expect(comparison.locator('[data-comparison-slot="secondary"]')).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const restored = page.locator('#chatBox .comparison-message');
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Ошибка · HTTP 503']);
+  await restored.locator('[data-comparison-slot="secondary"]').click();
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Готово']);
+  await expect(restored).toContainText('Recovered answer from qwen/qwen3.8-27b');
+  await expect(restored.locator('.comparison-previous-attempts')).toBeVisible();
+  await expect(restored.locator('.comparison-previous-attempts')).toContainText('HTTP 503');
+  expect(attemptedModels.filter(model => model === 'openai/gpt-oss-120b')).toHaveLength(1);
+  expect(attemptedModels.filter(model => model === 'qwen/qwen3.8-27b')).toHaveLength(2);
+});
+
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
   const attemptedModels = [];
   let catalogEnabled = false;

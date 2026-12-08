@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 ## Repository and authority
-- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` (verification pending); documentation checkpoint parent before this update: `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8`.
+- **Last verified functional SHA:** `b8eed8e245ac0d61d83c39ede497606220297a2b`; latest UI code/test SHA: pending new commit; this checkpoint must be advanced with the exact commit and workflow evidence before any VERIFIED claim.
 - **Authority:** root `AGENTS.md` v6.0; `docs/ALANDI_MASTER_PLAN_RU.md` remains the sole P0–P8 acceptance registry; `INTEL.md` records external provenance and reuse verdicts.
 - **Queue:** 0 open PRs. Open issues #111 (release), #197 (Offline Core/portability), #198 (Direct Chat).
 - **Owner gates unchanged:** no VPS/SSH/SCP, DNS/Tunnel/Access, firewall, secrets, permissions, billing, primary-model download, host changes, manual deployment or Pages workflow/settings changes.
@@ -69,12 +69,12 @@
 - **IMPLEMENTED, exact-head verification PENDING:** `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8` renders the resolved model as a prominent badge, provider as secondary label and route details as tertiary text. RU/EN locale refresh rebuilds the structured attribution; `tests/e2e/app.spec.mjs` asserts badge/provider hierarchy and model prominence, including RU → EN → RU refresh. On predecessor code SHA `b30b0f2`, Server Release Pack #47922169491 completed SUCCESS; its Quality Sentinels run #47922169621 is stale for the current test SHA. Exact code/test SHA `62b1dfd4a8e3a9821bbe8fbb812ac23c5bdc0a2c`: Independent Quality Sentinels #47922487627 is PENDING (push); no exact-head browser verification is claimed yet.
 
 ## P3.12 from-scratch training candidate
-- `karpathy/nanochat` pinned at `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`, MIT; ADAPT candidate only. Full source/dependency/security/dataset-license review and isolated trial remain open. Reference GPT-2 run targets 8×H100; no compute purchase, dataset download or execution occurred. TorchTitan DEFER.
-- Training Studio and two-model dialogue are explicit P3/P2 acceptance extensions; not implemented yet.
+- `karpathy/nanochat` pinned at `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`, MIT; **DEFER** while pinned PyTorch 2.9.1, unsafe checkpoint/tokenizer deserialization, remote bootstrap, W&B and dataset-egress surfaces remain unresolved. See INTEL.md. No compute purchase, dataset download or execution occurred.
+- Training Studio / isolated worker remain unimplemented.
 
 ## P2.22 — two-model Direct Chat
-- **IMPLEMENTED, verification pending:** exact code/test SHA `3690ed43d9a30e1dbeaa7b2a6680b128498a2de8`. Chat-scoped toggle, same-provider second-model selector, independent concurrent SSE streams, split responsive panes, separate model/provider attribution, status/error/cancel and one-request secondary-route consent. No fallback. Playwright covers paired results, labels, statuses, 390 px layout and RU/EN.
-- **Boundaries:** same provider only; text-only Direct chats only. Attachments, project context, personal memory, AgentRun and web research fail closed. Cross-provider routes, per-pane retry, durable paired-turn/replay and owner Gateway acceptance remain open. Quality Sentinels pending.
+- **IMPLEMENTED, verification pending:** latest slice adds per-pane retry after reload, request/history/system-prompt/route fingerprint binding, bounded previous-attempt preservation and fail-closed scope checks. Regression asserts the successful pane is not resent and the failed pane alone is retried.
+- **Boundaries:** same provider only; text-only Direct chats only. Attachments, project context, personal memory, AgentRun and web research fail closed. Cross-provider routes, durable paired-turn/replay and owner Gateway acceptance remain open.
 
 ## P3.12 — nanochat source/security review
 - Upstream `master` still pins `torch==2.9.1`; PyTorch GHSA-63cw-57p8-fm3p / CVE-2026-24747 affects <=2.9.1 and is fixed in >=2.10.0. Upstream checkpoint manager uses `torch.load` and tokenizer uses `pickle.load`; never ingest untrusted checkpoints. Dataset downloads, remote `curl | sh`, W&B and model-generated Python subprocess surfaces are excluded. See INTEL.md. Candidate now DEFER pending patched dependency lock, full security closure and isolated trial.
