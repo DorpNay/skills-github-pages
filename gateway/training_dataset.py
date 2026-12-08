@@ -449,6 +449,7 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
     split_results: dict[str, dict[str, Any]] = {}
     total_records = 0
     total_bytes = 0
+    total_bytes_read = 0
     with tempfile.TemporaryDirectory(prefix="alandi-training-verify-") as temp_dir:
         db = sqlite3.connect(Path(temp_dir) / "seen.sqlite3")
         try:
@@ -487,8 +488,11 @@ def verify_prepared_training_dataset(dataset_path: str | Path) -> dict[str, Any]
                         if len(raw) > MAX_LINE_BYTES:
                             raise TrainingDatasetError(f"{name} split contains an oversized record")
                         split_bytes += len(raw)
+                        total_bytes_read += len(raw)
                         if split_bytes > MAX_DATASET_BYTES:
                             raise TrainingDatasetError(f"{name} split grew beyond the 512 MiB limit while being verified")
+                        if total_bytes_read > MAX_DATASET_BYTES:
+                            raise TrainingDatasetError("combined train/validation/test data grew beyond the 512 MiB limit while being verified")
                         digest.update(raw)
                         try:
                             record = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json_object)
