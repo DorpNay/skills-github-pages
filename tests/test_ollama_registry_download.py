@@ -149,3 +149,57 @@ def test_concurrent_acquisition_lock_fails_closed(tmp_path, monkeypatch):
     with pytest.raises(downloader.DownloadError, match="already in progress"):
         downloader.acquire_model(model, tmp_path, timeout=10)
     assert not (tmp_path / "tiny_model").exists()
+
+
+
+class FakeManifestResponse:
+    def __init__(self, raw: bytes, url: str):
+        self._raw = raw
+        self._url = url
+        self.headers = {"Content-Length": str(len(raw))}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return None
+
+    def geturl(self):
+        return self._url
+
+    def read(self, _limit: int):
+        return self._raw
+
+
+class FakeManifestOpener:
+    def __init__(self, raw: bytes, url: str):
+        self._raw = raw
+        self._url = url
+
+    def open(self, _request, timeout: int):
+        assert timeout == 10
+        return FakeManifestResponse(self._raw, self._url)
+
+
+def test_fetch_manifest_enforces_captured_raw_manifest_sha256_pin(monkeypatch):
+    model, raw, _manifest, _payloads = make_model()
+    model["manifest_sha256"] = "0" * 64
+    monkeypatch.setattr(
+        downloader, "opener",
+        lambda: FakeManifestOpener(raw, model["registry_manifest_url"]),
+    )
+    with pytest.raises(downloader.DownloadError, match="manifest SHA-256 mismatch"):
+        downloader.fetch_manifest(model, timeout=10)
+
+
+def test_fetch_manifest_accepts_exact_captured_raw_manifest_sha256_pin(monkeypatch):
+    model, raw, manifest, _payloads = make_model()
+    model["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
+    monkeypatch.setattr(
+        downloader, "opener",
+        lambda: FakeManifestOpener(raw, model["registry_manifest_url"]),
+    )
+    returned_raw, returned_manifest, digest = downloader.fetch_manifest(model, timeout=10)
+    assert returned_raw == raw
+    assert returned_manifest == manifest
+    assert digest == model["manifest_sha256"]
