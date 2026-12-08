@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from gateway.training_dataset import TrainingDatasetError, prepare_training_dataset
+from gateway.training_dataset import (
+    TrainingDatasetError,
+    main,
+    prepare_training_dataset,
+    verify_prepared_training_dataset,
+)
 
 
 def write_dataset(path: Path, count: int = 40) -> list[dict[str, str]]:
@@ -180,3 +185,75 @@ def test_manifest_never_contains_prompt_or_completion_text(tmp_path):
     assert "Answer 0" not in manifest_text
     assert str(source) not in manifest_text
     assert json.loads(manifest_text)["source"]["filename"] == source.name
+
+
+
+def test_prepared_dataset_verifier_checks_all_split_hashes_and_counts(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 40)
+    output = tmp_path / "prepared"
+    prepare(source, output)
+    result = verify_prepared_training_dataset(output)
+    assert result["status"] == "integrity_verified"
+    assert result["records"] == 40
+    assert result["training_started"] is False
+    assert result["network_accessed"] is False
+    assert sum(item["records"] for item in result["splits"].values()) == 40
+
+
+def test_prepared_dataset_verifier_rejects_tampered_split(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    output = tmp_path / "prepared"
+    prepare(source, output)
+    with (output / "train.jsonl").open("ab") as handle:
+        handle.write(b'{"id":"tampered","prompt":"p","completion":"c"}\n')
+    with pytest.raises(TrainingDatasetError, match="checksum or record count"):
+        verify_prepared_training_dataset(output)
+
+
+def test_prepared_dataset_verifier_rejects_unexpected_files(tmp_path):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    output = tmp_path / "prepared"
+    prepare(source, output)
+    (output / "unexpected.txt").write_text("not part of manifest", encoding="utf-8")
+    with pytest.raises(TrainingDatasetError, match="unexpected files"):
+        verify_prepared_training_dataset(output)
+
+
+def test_local_cli_prepares_and_verifies_without_exposing_training_controls(tmp_path, capsys):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 12)
+    output = tmp_path / "prepared"
+    assert main([
+        "prepare", str(source), str(output),
+        "--license-id", "CC-BY-4.0",
+        "--license-evidence", "Owner-supplied license record",
+        "--consent-attested",
+        "--split-seed", "cli-v1",
+    ]) == 0
+    prepared = json.loads(capsys.readouterr().out)
+    assert prepared["status"] == "prepared"
+    assert prepared["training_started"] is False
+    assert "prompt" not in prepared
+
+    assert main(["verify", str(output)]) == 0
+    verified = json.loads(capsys.readouterr().out)
+    assert verified["status"] == "integrity_verified"
+    assert verified["dataset_id"] == prepared["dataset_id"]
+
+
+def test_local_cli_refuses_to_prepare_without_explicit_consent(tmp_path, capsys):
+    source = tmp_path / "source.jsonl"
+    write_dataset(source, 3)
+    output = tmp_path / "prepared"
+    result = main([
+        "prepare", str(source), str(output),
+        "--license-id", "CC-BY-4.0",
+        "--license-evidence", "Owner-supplied license record",
+        "--split-seed", "cli-v1",
+    ])
+    assert result == 2
+    assert "attestation is required" in capsys.readouterr().err
+    assert not output.exists()
