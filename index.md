@@ -8348,7 +8348,16 @@ let agentRuntimeRefreshPromise = null;
       const privateMemories=selectedProviderForMemory==='alandi'?await MemoryDB.getAll():[];
       const memories = globalMemoryEnabled ? await SharedMemoryDB.getAll() : [];
       const projectInstructions=activeProject?.instructions?.trim()||'';
-      const projectMemories=chat.projectMemoryEnabled&&activeProject&&Array.isArray(activeProject.memory)?activeProject.memory.slice(0,20):[];
+      const projectMemories=[];
+      let projectMemoryChars=0;
+      if(chat.projectMemoryEnabled&&activeProject&&Array.isArray(activeProject.memory)){
+        for(const item of activeProject.memory){
+          if(projectMemories.length>=8)break;
+          const fact=String(item?.text||'').trim().slice(0,240);
+          if(!fact||projectMemoryChars+fact.length>1800)continue;
+          projectMemories.push({...item,text:fact});projectMemoryChars+=fact.length;
+        }
+      }
       const latestUserMessage = [...chat.messages].reverse().find((message) => message.role === 'user')?.content || '';
       const stopWords = new Set(['который', 'которая', 'которые', 'чтобы', 'также', 'пожалуйста', 'можно', 'нужно', 'этого', 'этот', 'есть', 'быть', 'после', 'перед', 'через', 'если', 'когда', 'почему', 'какой', 'какая', 'какие', 'сделай', 'найди', 'расскажи', 'помоги', 'please', 'which', 'would', 'could', 'about', 'with', 'from', 'that', 'this', 'have', 'what']);
       const queryTerms = new Set((latestUserMessage.toLocaleLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []).filter((term) => !stopWords.has(term)));

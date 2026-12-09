@@ -593,6 +593,59 @@ test('accepting external project-context disclosure sends the named project cont
   expect(body).toContain('private project memory sentinel');
 });
 
+test('opted-in project memory is bounded before it enters a model prompt', async ({ page }) => {
+  const outbound = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_api_provider', 'gemini');
+    localStorage.setItem('ai_api_key', 'synthetic-e2e-key');
+    localStorage.setItem('ai_projects_v1', JSON.stringify([{
+      id: 'bounded-memory-project',
+      name: 'Bounded memory project',
+      instructions: '',
+      memoryScope: 'project-only',
+      memory: Array.from({ length: 12 }, (_, index) => ({
+        id: 'bounded-memory-' + index,
+        text: 'PROJECT_MEMORY_FACT_' + index + ' ' + 'x'.repeat(400)
+      }))
+    }]));
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: 'bounded-memory-chat',
+      title: 'Bounded memory chat',
+      messages: [],
+      projectId: 'bounded-memory-project',
+      projectMemoryEnabled: true,
+      privateMemoryUsed: false,
+      executionMode: 'direct',
+      processingMode: 'fast',
+      searchMode: 'offline',
+      deepResearchMethod: 'none',
+      multiAgentEnabled: false
+    }]));
+    localStorage.setItem('ai_current_chat_v87', 'bounded-memory-chat');
+  });
+  await page.route(/https:\/\/generativelanguage\.googleapis\.com\/.*\/chat\/completions(?:\?.*)?$/i, async route => {
+    outbound.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Bounded project context verified.' } }] })
+    });
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await page.goto('/');
+  await page.locator('#userInput').fill('Use the enabled project memory for this turn.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Bounded project context verified.');
+  expect(outbound).toHaveLength(1);
+  const system = outbound[0].messages.find(message => message.role === 'system')?.content || '';
+  expect(system).toContain('PROJECT_MEMORY_FACT_0');
+  expect(system).toContain('PROJECT_MEMORY_FACT_7');
+  expect(system).not.toContain('PROJECT_MEMORY_FACT_8');
+  expect(system.match(/PROJECT_MEMORY_FACT_/g) || []).toHaveLength(8);
+  const section = system.split('Факты памяти проекта')[1] || '';
+  expect(section.length).toBeLessThanOrEqual(1900);
+});
+
 test('project-only scope blocks shared-memory facts even when global memory is enabled', async ({ page }) => {
   const outboundBodies = [];
   await page.addInitScript(() => {
