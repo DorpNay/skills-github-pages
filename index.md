@@ -9211,8 +9211,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
-        if(chat.twoModelMode===true)await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel);
-        else await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
+        await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
         await clearPersistedComposerAttachments(chat.id);
         composerAttachmentsByChat.delete(chat.id);
         syncSettingsToActualRoute(lastSuccessfulRoute);
