@@ -218,6 +218,38 @@ test('project title leads into a fixed clock while the chat title crosses beneat
   }
 });
 
+test('sidebar uses compact section geometry and gives expanded chats the remaining space', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#appSidebarToggle').click();
+  const projectToggle = page.locator('#projectNavToggle');
+  const chatToggle = page.locator('#chatNavToggle');
+  await expect(projectToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(chatToggle).toHaveAttribute('aria-expanded', 'true');
+  const metrics = await page.evaluate(() => {
+    const box = selector => {
+      const el = document.querySelector(selector);
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { width:r.width,height:r.height,flexGrow:style.flexGrow,overflowY:style.overflowY };
+    };
+    return {
+      project:box('#projectPanel'),chats:box('#chatSection'),chatList:box('#chatList'),
+      projectToggle:box('#projectNavToggle'),chatToggle:box('#chatNavToggle'),
+      projectCreate:box('.project-create-row'),chatCreate:box('.chat-create-row')
+    };
+  });
+  expect(metrics.projectToggle.height).toBeLessThanOrEqual(34);
+  expect(metrics.chatToggle.height).toBeLessThanOrEqual(34);
+  expect(metrics.projectCreate.width).toBeLessThanOrEqual(34);
+  expect(metrics.chatCreate.width).toBeLessThanOrEqual(34);
+  expect(metrics.chats.flexGrow).toBe('1');
+  expect(metrics.chatList.overflowY).toBe('auto');
+  await projectToggle.click();
+  await expect(projectToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#projectNavigationList')).toBeVisible();
+  expect((await page.locator('#projectNavigationList').evaluate(el=>getComputedStyle(el).overflowY))).toBe('auto');
+});
+
 test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#appSidebarToggle').click();
