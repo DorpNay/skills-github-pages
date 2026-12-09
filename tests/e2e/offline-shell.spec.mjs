@@ -57,8 +57,20 @@ test('app shell is available offline after its first successful visit', async ({
   const cacheNames = await page.evaluate(() => caches.keys());
   expect(cacheNames).toContain(cacheUpgrade.oldCache);
   expect(cacheNames).toContain(cacheUpgrade.nextCache);
+  await page.close();
+  const upgradedPage = await context.newPage();
+  await upgradedPage.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => upgradedPage.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.active ? new URL(registration.active.scriptURL).searchParams.get('v') : null;
+  })).toBe('offline-upgrade-test');
+  await expect.poll(() => upgradedPage.evaluate(() => navigator.serviceWorker.controller
+    ? new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v') : null)).toBe('offline-upgrade-test');
+  const retainedShellCaches = await upgradedPage.evaluate(async () =>
+    (await caches.keys()).filter(name => name.startsWith('alandi-shell-')).sort());
+  expect(retainedShellCaches).toEqual([cacheUpgrade.oldCache, cacheUpgrade.nextCache].sort());
   await context.setOffline(true);
-  const legacyBody = await page.evaluate(async url => (await fetch(url)).text(), cacheUpgrade.legacyAsset);
+  const legacyBody = await upgradedPage.evaluate(async url => (await fetch(url)).text(), cacheUpgrade.legacyAsset);
   expect(legacyBody).toBe('legacy-asset-from-previous-shell');
   await context.setOffline(false);
 });
