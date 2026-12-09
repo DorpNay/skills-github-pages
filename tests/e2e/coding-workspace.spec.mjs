@@ -360,3 +360,23 @@ test('Coding Workspace activity stores only starter template metadata, never tem
   });
   expect(details).toEqual({templateId:'static-web',templateVersion:'1.0.0',count:5});
 });
+
+
+test('aCodingi capability registry distinguishes implemented, deferred and unavailable tools', async ({ page }) => {
+  await page.goto('/workspace/');
+  const catalog=page.locator('#codingCapabilityCatalog');
+  await expect(catalog).toBeVisible();
+  expect(await catalog.evaluate(element=>element.open)).toBe(false);
+  await catalog.locator('summary').click();
+  const rows=page.locator('#codingCapabilityList .capability-row');
+  await expect(rows).toHaveCount(11);
+  await expect(rows.filter({has:page.getByText('Syntax editor and completion')})).toContainText('1.45.2');
+  await expect(rows.filter({has:page.getByText('Workbox InjectManifest')})).toContainText('DEFER');
+  await expect(rows.filter({has:page.getByText('Run, build and debug')})).toContainText('Unavailable');
+  const data=await page.evaluate(()=>window.AlandiCodingCapabilities.list().map(item=>({id:item.id,status:item.status,verdict:item.verdict,url:item.url||null})));
+  expect(data.find(item=>item.id==='syntax-editor')).toMatchObject({status:'available',verdict:'ADAPT'});
+  expect(data.find(item=>item.id==='workbox-inject-manifest')).toMatchObject({status:'deferred',verdict:'DEFER'});
+  expect(data.find(item=>item.id==='runtime-execution')).toMatchObject({status:'unavailable',verdict:'UNAVAILABLE'});
+  const link=page.locator('#codingCapabilityList a[href*="ajaxorg/ace-builds"]');
+  await expect(link).toHaveAttribute('rel','noopener noreferrer');
+});

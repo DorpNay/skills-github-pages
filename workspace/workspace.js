@@ -101,7 +101,7 @@
     }catch(error){$('reauthorizeFolder').hidden=false;status(tr('Не удалось автоматически восстановить папку. Подтверди доступ или выбери её заново. ','Could not restore the folder automatically. Re-authorize access or choose it again. ')+error.message,'');}
   }
   async function initializeWorkspace(){
-    localizeWorkspace();populateStarterTemplates();renderCodingProjectContext();
+    localizeWorkspace();populateStarterTemplates();renderCodingCapabilities();renderCodingProjectContext();
     if(codingProjectId&&codingProject&&codingStore){
       try{await codingStore.ensureWorkspace(codingProjectId);await recordWorkspaceEvent('workspace_opened');await restoreCodingProjectFolder();}
       catch(error){status(tr('Локальное хранилище workspace недоступно: ','Local workspace storage is unavailable: ')+error.message,'error');}
@@ -556,7 +556,38 @@
     boxes.forEach(box => { box.checked = shouldCheck; });
     updateControls();
   });
-    function populateStarterTemplates() {
+    function renderCodingCapabilities() {
+    const root=$('codingCapabilityList');
+    const registry=window.AlandiCodingCapabilities;
+    if(!root||!registry)return;
+    root.replaceChildren();
+    const labels={available:tr('Доступно','Available'),deferred:tr('Отложено','Deferred'),unavailable:tr('Не включено','Unavailable')};
+    for(const item of registry.list()) {
+      const row=document.createElement('div');
+      row.className='capability-row';
+      row.dataset.capabilityId=item.id;
+      const title=document.createElement('span');
+      title.textContent=tr(item.label.ru,item.label.en);
+      const state=document.createElement('span');
+      state.className='capability-status status-'+item.status;
+      state.textContent=labels[item.status]||item.status;
+      const meta=document.createElement('small');
+      meta.textContent=[item.source,item.version,item.license,item.verdict].filter(Boolean).join(' · ');
+      const note=document.createElement('small');
+      note.textContent=tr(item.note.ru,item.note.en);
+      row.append(title,state,meta,note);
+      if(item.url) {
+        const link=document.createElement('a');
+        link.href=item.url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent=tr('Источник','Source');
+        row.append(link);
+      }
+      root.append(row);
+    }
+  }
+  function populateStarterTemplates() {
     const select=$('starterTemplate');
     if(!select||!window.AlandiCodingStarters)return;
     select.replaceChildren();
