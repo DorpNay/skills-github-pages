@@ -436,6 +436,29 @@ for (const language of ['ru', 'en']) {
   });
 }
 
+for (const language of ['ru', 'en']) {
+  test('opening aServi resets the selected external provider without sending data (' + language + ')', async ({ page }) => {
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('[data-action="toggle-settings"]').click();
+    const aservi = page.locator('#aserviSettingsGroup');
+    const thirdParty = page.locator('#legacyProviderSettings');
+    const provider = page.locator('#providerPreset');
+    if (!(await thirdParty.evaluate(element => element.open))) {
+      await thirdParty.locator(':scope > summary').click();
+    }
+    await provider.selectOption('gemini');
+    await expect(provider).toHaveValue('gemini');
+    if (!(await aservi.evaluate(element => element.open))) {
+      await aservi.locator(':scope > summary').click();
+    }
+    await expect(aservi).toHaveAttribute('open', '');
+    await expect(thirdParty).not.toHaveAttribute('open', '');
+    await expect(provider).toHaveValue('');
+  });
+}
+
 test('aServi and third-party settings disclosures are mutually exclusive', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
