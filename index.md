@@ -888,6 +888,36 @@ permalink: /
     @media(max-width:520px) { .research-pipeline { grid-template-columns:repeat(2,minmax(0,1fr)); } .research-roadmap-list,.agent-topology-grid { grid-template-columns:1fr; } }
 
 
+    /* Owner-directed compact UI: established header + floating AgentRun observer. */
+    .agent-work-dock{position:fixed!important;z-index:72;top:auto!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 88px)!important;left:12px!important}
+    .agent-work-dock #agentWorkSummary{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border:1px solid color-mix(in srgb,var(--ui-tiffany) 34%,var(--ui-border));border-radius:10px;background:color-mix(in srgb,var(--ui-surface) 62%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 16px rgb(0 0 0 / 14%)}
+    .agent-work-dock #agentWorkGlyph{font-size:14px!important}
+    .agent-work-dock .agent-work-menu-panel{position:absolute!important;top:auto!important;bottom:calc(100% + 8px)!important;left:0!important;right:auto!important;width:min(92vw,420px);max-height:min(66dvh,520px);overflow-y:auto}
+    .app-header{gap:4px!important;padding-block:4px!important}
+    .app-header .header-icon{position:relative;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:2px!important;font-size:13px!important;border-radius:8px!important}
+    .app-header .header-icon::before,.app-header .header-language::before{content:"";position:absolute;inset:-7px}
+    .app-header .header-language{position:relative}
+    .app-header .header-language-select{width:36px!important;min-width:36px!important;height:30px!important;min-height:30px!important;padding:0 2px!important;font-size:9px!important;border-radius:8px!important}
+    .app-header .clock-face{width:42px!important;height:42px!important}
+    .app-header .brand-wordmark{font-size:14px!important}
+    .app-header .header-chat-title{padding:2px 5px!important}
+    .app-header #activeProjectTitle{font-size:9px!important}
+    .app-header #activeChatTitle{font-size:11px!important}
+    .message-actions{gap:2px!important;min-height:22px!important}
+    .message-actions button,.message-viewer-actions button{position:relative;width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important;padding:2px!important;border:0!important;border-radius:7px!important;background:transparent!important;font-size:13px!important}
+    .message-actions button::before{content:"";position:absolute;inset:-8px}
+    #projectSettingsModal > section{gap:7px!important;padding:10px!important}
+    #projectSettingsModal .settings-group{padding:8px!important;gap:5px!important;border-radius:10px!important}
+    #projectSettingsModal .settings-group h3{font-size:11px!important;line-height:1.35!important}
+    #projectSettingsModal .settings-group>summary,#projectSettingsModal .settings-context-disclosure>summary{min-height:32px!important;padding:7px 9px!important;font-size:10px!important;line-height:1.35!important;font-weight:700!important}
+    #projectSettingsModal .settings-context-content{padding:8px!important;gap:6px!important}
+    #projectSettingsModal .settings-group label{font-size:10px!important;line-height:1.4!important}
+    #projectSettingsModal .settings-group input:not([type=checkbox]),#projectSettingsModal .settings-group select,#projectSettingsModal .settings-group textarea{font-size:11px!important;padding:7px 8px!important}
+    #projectSettingsModal .settings-group button:not([data-action="delete-project"]){min-height:30px!important;padding:6px 8px!important;font-size:10px!important;border-radius:8px!important}
+    @media(pointer:coarse){.agent-work-dock #agentWorkSummary::before{content:"";position:absolute;inset:-7px}}
+    @media(max-width:420px){.agent-work-dock{left:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important}.agent-work-dock .agent-work-menu-panel{width:min(94vw,380px)}.app-header{gap:3px!important;padding-inline:5px!important}.app-header .clock-face{width:38px!important;height:38px!important}.app-header .brand-wordmark{font-size:13px!important}.app-header .header-preferences{gap:1px!important}}
+
+
     /* aLandi final compact shell correction: smaller visual controls, stable touch access. */
     .app-header { min-height:44px;gap:4px!important;padding:4px 8px!important; }
     .app-header .header-icon { width:30px;height:30px;min-width:30px;min-height:30px;padding:0;font-size:13px; }
@@ -1052,18 +1082,7 @@ permalink: /
               <textarea id="projectInstructionsInput" rows="3" maxlength="6000" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs resize-y" placeholder="Цель, стиль, ограничения и критерии результата"></textarea>
               <button id="saveProjectSubmit" type="button" data-action="save-project" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="saveProject">Сохранить изменения</button>
               </section>
-              <details id="projectContextGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectContextGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectContextGroup">Контекст чата и проекта</summary><div class="settings-context-content p-3 space-y-2">
-                <label for="currentProjectSelect" class="block text-[11px] text-gray-400" data-i18n="currentProjectLabel">Проект текущего чата</label>
-              <p id="projectSettingsStatus" class="text-[10px] text-gray-500">Проект не выбран — создай его ниже.</p>
-              <select id="currentProjectSelect" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs"><option value="">Без проекта · личный чат</option></select>
-              <label for="projectMemoryScopeSelect" data-i18n="projectMemoryScopeLabel" class="block text-[11px] text-gray-400">Режим памяти проекта</label>
-              <select id="projectMemoryScopeSelect" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs">
-                <option value="project-only" data-i18n="projectMemoryScopeOnly">Память только внутри проекта</option>
-                <option value="project-and-global" data-i18n="projectMemoryScopeGlobal">Память проекта + общая память (если разрешена)</option>
-              </select>
-              <label class="flex items-start gap-2 text-[11px] text-gray-400"><input id="projectMemoryToggle" type="checkbox" class="mt-0.5"><span data-i18n="projectMemoryOptIn">Использовать память выбранного проекта в этом чате</span></label>
-              <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
-              </div></details>
+              
               <details id="projectMemoryGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectMemoryGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectMemoryGroup">Память проекта</summary><div class="settings-context-content p-3 space-y-2">
               <label for="projectMemoryInput" class="block text-[11px] text-gray-400" data-i18n="projectMemoryLabel">Добавить факт в память проекта</label>
               <div class="flex gap-1"><input id="projectMemoryInput" type="text" maxlength="600" class="min-w-0 flex-1 bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs" placeholder="Факт, решение или ограничение"><button type="button" data-action="add-project-memory" class="rounded-lg border border-gray-700 px-2 text-xs" aria-label="Добавить факт">＋</button></div>
@@ -1105,6 +1124,18 @@ permalink: /
               <input type="file" id="importProjectFile" class="hidden" accept="application/json,.json">
               <button type="button" data-action="detach-current-chat" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="detachChat">Извлечь чат из проекта</button>
               <button type="button" data-action="delete-project" class="w-full bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 rounded-lg py-2 text-xs text-red-200" data-i18n="deleteProject">Удалить проект и его чаты</button>
+              </div></details>
+              <details id="projectContextGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectContextGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectContextGroup">Контекст чата и проекта</summary><div class="settings-context-content p-3 space-y-2">
+                <label for="currentProjectSelect" class="block text-[11px] text-gray-400" data-i18n="currentProjectLabel">Проект текущего чата</label>
+              <p id="projectSettingsStatus" class="text-[10px] text-gray-500">Проект не выбран — создай его ниже.</p>
+              <select id="currentProjectSelect" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs"><option value="">Без проекта · личный чат</option></select>
+              <label for="projectMemoryScopeSelect" data-i18n="projectMemoryScopeLabel" class="block text-[11px] text-gray-400">Режим памяти проекта</label>
+              <select id="projectMemoryScopeSelect" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs">
+                <option value="project-only" data-i18n="projectMemoryScopeOnly">Память только внутри проекта</option>
+                <option value="project-and-global" data-i18n="projectMemoryScopeGlobal">Память проекта + общая память (если разрешена)</option>
+              </select>
+              <label class="flex items-start gap-2 text-[11px] text-gray-400"><input id="projectMemoryToggle" type="checkbox" class="mt-0.5"><span data-i18n="projectMemoryOptIn">Использовать память выбранного проекта в этом чате</span></label>
+              <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
               </div></details>
             </div>
           </details>
