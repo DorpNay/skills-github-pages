@@ -357,6 +357,59 @@ def test_rejects_zip_symlink_and_special_file_entries():
         assert response.json()["detail"] == "Document archive contains a symlink or unsupported file type"
 
 
+def test_rejects_document_archives_over_the_entry_count_limit():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+        for index in range(501):
+            archive.writestr(f"word/part-{index:03d}.xml", b"<part/>")
+
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post(
+            "/v1/documents/extract?filename=too-many.docx",
+            content=buffer.getvalue(),
+            headers=AUTH,
+        )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Document archive has too many entries"
+
+
+def test_rejects_document_archives_over_expanded_size_limit():
+    expanded = b"x" * (20 * 1024 * 1024 + 1)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr("word/document.xml", expanded)
+
+    with client(config(
+        document_extraction_enabled=True,
+        document_extraction_max_bytes=24 * 1024 * 1024,
+    )) as app:
+        response = app.post(
+            "/v1/documents/extract?filename=expanded.docx",
+            content=buffer.getvalue(),
+            headers=AUTH,
+        )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Expanded document archive exceeds the permitted size"
+
+
+def test_rejects_document_archives_with_excessive_member_compression_ratio():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        archive.writestr("word/document.xml", b"0" * (2 * 1024 * 1024))
+
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post(
+            "/v1/documents/extract?filename=compressed.docx",
+            content=buffer.getvalue(),
+            headers=AUTH,
+        )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Document archive compression ratio is too high"
+
+
 def test_rejects_zip_member_nested_beneath_regular_file_in_either_order():
     for ordered_names in (
         ("word", "word/document.xml"),
