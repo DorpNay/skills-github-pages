@@ -173,7 +173,7 @@
       size.textContent = formatBytes(file.size);
       const actions = document.createElement('div');
       actions.className = 'file-row-actions';
-      const canOperate = Boolean(provider.rootHandle) && !pending && !editorIsDirty(file.path) && !pendingTouchesPath(file.path);
+      const canOperate = Boolean(provider.rootHandle) && !pending && !editorIsDirty(file.path) && !pendingTouchesPath(file.path) && !window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(file.path);
       const rename = document.createElement('button');
       rename.type = 'button';
       rename.className = 'small-action';
@@ -244,12 +244,13 @@
   function validateWorkspacePath(value) {
     const normalized = window.AlandiBrowserLocalProvider.normalizePath(value);
     const parts = normalized.split('/');
-    if (!normalized || normalized.length > 512 || parts.some(part => !part || part === '.' || part === '..'))
+    if (!normalized || normalized.length > 512 || parts.some(part => !part || part === '.' || part === '..') || window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(normalized))
       throw new Error(tr('Укажи безопасный относительный путь внутри workspace.','Enter a safe workspace-relative path.'));
     return normalized;
   }
   function openRenameDialog(path) {
     if (!provider.rootHandle) { status(tr('Для переименования выбери корневую папку.','Choose the workspace root folder before renaming.'),'error'); return; }
+    if (window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(path)) { status(tr('Защищённые системные и секретные файлы недоступны.','Protected system and secret files are not available.'),'error'); return; }
     if (editorIsDirty(path)) { status(tr('Сначала сохрани или отмени черновик этого файла.','Save or discard this file draft before renaming it.'),'error'); return; }
     if (pendingTouchesPath(path)) { status(tr('Для этого файла уже подготовлена операция.','A file operation is already staged for this path.'),'error'); return; }
     renameTargetPath = path;
@@ -283,6 +284,7 @@
   function stageDelete(path) {
     try {
       if (!provider.rootHandle) throw new Error(tr('Для удаления выбери корневую папку workspace.','Choose the workspace root folder before deleting files.'));
+      if (window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(path)) throw new Error(tr('Защищённые системные и секретные файлы недоступны.','Protected system and secret files are not available.'));
       if (editorIsDirty(path)) throw new Error(tr('Сначала сохрани или отмени черновик этого файла.','Save or discard this file draft before deleting it.'));
       if (pendingTouchesPath(path)) throw new Error(tr('Для этого файла уже подготовлена операция.','A file operation is already staged for this path.'));
       pendingFileOperations.push({operation:'delete',path});

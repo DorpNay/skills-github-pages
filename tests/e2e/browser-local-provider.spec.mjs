@@ -573,3 +573,34 @@ test('Browser Local refuses to delete a file changed after the reviewed diff', a
   expect(result.content).toBe('changed elsewhere');
   expect(result.stillPresent).toBe(true);
 });
+
+
+test('Browser Local excludes secret, VCS and dependency paths from enumeration', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.addScriptTag({ url: '/assets/js/browser-local-provider.js' });
+  const result = await page.evaluate(async () => {
+    const makeFile=(name,content)=>({kind:'file',name,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){return new File([this.content],this.name,{type:'text/plain'});}});
+    const makeDir=name=>({kind:'directory',name,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDir(key));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,''));}return this.children.get(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    });
+    const root=makeDir('project'),git=makeDir('.git'),deps=makeDir('node_modules'),src=makeDir('src');
+    git.children.set('config',makeFile('config','token=private'));
+    deps.children.set('library.js',makeFile('library.js','module'));
+    src.children.set('main.js',makeFile('main.js','export {};'));
+    root.children.set('.env',makeFile('.env','SECRET=private'));
+    root.children.set('.env.example',makeFile('.env.example','PUBLIC=example'));
+    root.children.set('.npmrc',makeFile('.npmrc','//registry/:_authToken=private'));
+    root.children.set('.git',git);root.children.set('node_modules',deps);root.children.set('src',src);
+    const provider=new BrowserLocalProvider();provider.rootHandle=root;
+    const files=await provider.listFiles();
+    let secretReadRejected=false;
+    try{await provider.readFiles(['.env']);}catch(error){secretReadRejected=true;}
+    return {paths:files.map(file=>file.path),secretReadRejected};
+  });
+  expect(result).toEqual({paths:['.env.example','src/main.js'],secretReadRejected:true});
+});

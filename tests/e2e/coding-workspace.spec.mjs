@@ -226,12 +226,14 @@ test('workspace file tree search, rename, delete and recovery stay local until a
     src.children.set('main.js',makeFile('main.js','export const value = 1;'));
     root.children.set('src',src);
     root.children.set('README.md',makeFile('README.md','# local project'));
+    root.children.set('.env',makeFile('.env','SECRET=private'));
     window.__workspaceRoot=root;
     window.showDirectoryPicker=async()=>root;
   });
   await page.goto('/workspace/');
   await page.locator('#chooseFolder').click();
   await expect(page.locator('#fileList .tree-folder summary')).toContainText('src');
+  await expect(page.locator('#fileList')).not.toContainText('.env');
   await page.locator('#fileSearch').fill('main.js');
   await expect(page.locator('#fileList .file-row')).toHaveCount(1);
   await page.locator('[data-action="rename-file"][data-path="src/main.js"]').click();

@@ -17,6 +17,23 @@
       'Invalid workspace-relative path.');
     return parts.join('/');
   }
+  function isProtectedWorkspacePath(value) {
+    const path = normalizePath(value);
+    const segments = path.split('/').map(segment => segment.toLowerCase());
+    const base = segments[segments.length - 1];
+    const protectedDirectories = new Set([
+      '.git', '.hg', '.svn', 'node_modules', '.venv', 'venv', '__pycache__',
+      '.ssh', '.aws', '.azure', '.kube', '.gnupg', '.docker'
+    ]);
+    const protectedFiles = new Set([
+      '.npmrc', '.pypirc', '.netrc', 'id_rsa', 'id_ed25519', 'id_ecdsa',
+      'credentials', 'credentials.json', 'service-account.json', 'service-account-key.json'
+    ]);
+    return segments.some(segment => protectedDirectories.has(segment))
+      || segments.some((segment, index) => segment === '.config' && segments[index + 1] === 'gcloud')
+      || base === '.env' || (base.startsWith('.env.') && !base.endsWith('.example'))
+      || protectedFiles.has(base) || /\.(pem|key|p12|pfx)$/i.test(base);
+  }
   async function hashText(value) {
     const bytes = new TextEncoder().encode(value);
     const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -146,6 +163,7 @@
           assert(name && name !== '.' && name !== '..' && !name.includes('/') && !name.includes('\\'),
             'Folder contains an invalid entry name.');
           const path = prefix ? prefix + '/' + name : name;
+          if (isProtectedWorkspacePath(path)) continue;
           if (handle.kind === 'directory') await visit(handle, path, depth + 1);
           else if (handle.kind === 'file') {
             const file = await handle.getFile();
@@ -164,6 +182,7 @@
       assert(unique.length <= this.limits.maxFiles, 'Too many files selected.');
       const result = [];
       for (const path of unique) {
+        assert(!isProtectedWorkspacePath(path), 'Protected secret and system paths are not available in Browser Local.');
         const handle = this.fileHandles.get(path);
         assert(handle, 'File is not in the current user selection: ' + path);
         await this.ensurePermission(handle, 'read');
@@ -187,10 +206,7 @@
       for (const change of changes) {
         const path = normalizePath(change.path);
         assert(path.length <= 512 && !/[\u0000-\u001f]/.test(path), 'Workspace path is too long or contains control characters.');
-        const segments = path.split('/');
-        assert(!segments.includes('.git') && !(segments[segments.length - 1] === '.env')
-          && !(segments[segments.length - 1].startsWith('.env.') && segments[segments.length - 1] !== '.env.example'),
-          'Protected repository metadata and secret-bearing .env files cannot be changed by the browser workspace.');
+        assert(!isProtectedWorkspacePath(path), 'Protected secret and system paths cannot be changed by Browser Local.');
         assert(!seen.has(path), 'Duplicate file in change set: ' + path);
         seen.add(path);
         const operation = change.operation === 'create' ? 'create' : change.operation === 'delete' ? 'delete' : 'edit';
@@ -217,7 +233,8 @@
           }
         } else {
           handle = change.handle || this.fileHandles.get(path);
-          assert(handle && handle.kind === 'file' && typeof handle.getFile === 'function',
+          assert(handle && handle.kind === 'file' && typeof handle.getFile === 'function'
+            && (operation === 'delete' || typeof handle.createWritable === 'function'),
             'No selected file handle for ' + path);
           await this.ensurePermission(handle, 'readwrite', true);
           const file = await handle.getFile();
@@ -387,7 +404,7 @@
       }
       this.prepared.delete(preparedId);
       return {
-        snapshotId: snapshot.id, filesWritten: attempted.length,
+        snapshotId: snapshot.id, createdAt: snapshot.createdAt, filesWritten: attempted.length,
         createdFiles: attempted.filter(item => item.operation === 'create').map(item => item.path),
         deletedFiles: attempted.filter(item => item.operation === 'delete').map(item => item.path)
       };
@@ -581,6 +598,6 @@
   }
 
   globalThis.AlandiBrowserLocalProvider = Object.freeze({
-    BrowserLocalProvider, normalizePath, diffText
+    BrowserLocalProvider, normalizePath, isProtectedWorkspacePath, diffText
   });
 })();
