@@ -301,3 +301,62 @@ test('workspace file tree search, rename, delete and recovery stay local until a
   const restored=await page.evaluate(()=>window.__workspaceRoot.children.get('README.md').content);
   expect(restored).toBe('# local project');
 });
+
+
+test('aCodingi stages first-party starter templates locally and writes only after diff approval', async ({ page }) => {
+  await page.addInitScript(() => {
+    const makeFile=(name,parent,content)=>({kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){const value=this.content;return {size:new TextEncoder().encode(value).length,type:'text/plain',lastModified:0,async arrayBuffer(){return new TextEncoder().encode(value).buffer;}};},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}});
+    const makeDir=(name,parent=null)=>({kind:'directory',name,parent,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDir(key,this));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,this,''));}return this.children.get(key);},
+      async removeEntry(key){if(!this.children.has(key)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    });
+    window.__starterRoot=makeDir('project');
+    window.showDirectoryPicker=async()=>window.__starterRoot;
+  });
+  await page.goto('/workspace/');
+  await page.locator('#chooseFolder').click();
+  await page.locator('#starterTemplate').selectOption('static-web');
+  await page.locator('#stageStarter').click();
+  await expect(page.locator('#editors .editor')).toHaveCount(5);
+  expect(await page.evaluate(()=>window.__starterRoot.children.size)).toBe(0);
+  await page.locator('#previewChanges').click();
+  await expect(page.locator('#diffPanel')).toBeVisible();
+  await expect(page.locator('#diffList')).toContainText('src/main.js');
+  await page.locator('#recoveryConsent').check();
+  await page.locator('#writeChanges').click();
+  await expect(page.locator('#approvalDialog')).toBeVisible();
+  await page.locator('#approveAction').click();
+  const result=await page.evaluate(async()=>{
+    const root=window.__starterRoot;
+    const read=async path=>{
+      const parts=path.split('/');
+      let dir=root;
+      for(const part of parts.slice(0,-1))dir=await dir.getDirectoryHandle(part);
+      return (await dir.getFileHandle(parts.at(-1))).content;
+    };
+    return {files:root.children.size,readme:await read('README.md'),script:await read('src/main.js')};
+  });
+  expect(result.files).toBe(3);
+  expect(result.readme).toContain('No build step');
+  expect(result.script).toContain('Edit src/main.js');
+});
+
+test('Coding Workspace activity stores only starter template metadata, never template contents', async ({ page }) => {
+  await page.goto('/workspace/');
+  const details=await page.evaluate(async()=>{
+    const store=window.AlandiCodingWorkspaceStore;
+    await store.ensureWorkspace('starter-metadata-test');
+    await store.recordEvent('starter-metadata-test','starter_template_staged',{
+      templateId:'static-web',templateVersion:'1.0.0',count:5,content:'private source must not persist'
+    });
+    const events=await store.listEvents('starter-metadata-test');
+    return events.at(-1).details;
+  });
+  expect(details).toEqual({templateId:'static-web',templateVersion:'1.0.0',count:5});
+});

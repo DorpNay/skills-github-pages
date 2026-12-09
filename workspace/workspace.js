@@ -53,7 +53,7 @@
     host.replaceChildren();
     try{
       const events=await codingStore.listEvents(codingProjectId);
-      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_changed:tr('Файлы изменены','Files changed'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),workspace_history_imported:tr('История перенесена','Workspace history imported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
+      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),starter_template_staged:tr('Стартовый шаблон подготовлен','Starter template staged'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_changed:tr('Файлы изменены','Files changed'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),workspace_history_imported:tr('История перенесена','Workspace history imported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
       for(const event of events.slice(-20).reverse()){
         const item=document.createElement('li'),title=document.createElement('span'),meta=document.createElement('small');
         const detail=event.details||{},label=labels[event.type]||tr('Событие workspace','Workspace event');
@@ -101,7 +101,7 @@
     }catch(error){$('reauthorizeFolder').hidden=false;status(tr('Не удалось автоматически восстановить папку. Подтверди доступ или выбери её заново. ','Could not restore the folder automatically. Re-authorize access or choose it again. ')+error.message,'');}
   }
   async function initializeWorkspace(){
-    localizeWorkspace();renderCodingProjectContext();
+    localizeWorkspace();populateStarterTemplates();renderCodingProjectContext();
     if(codingProjectId&&codingProject&&codingStore){
       try{await codingStore.ensureWorkspace(codingProjectId);await recordWorkspaceEvent('workspace_opened');await restoreCodingProjectFolder();}
       catch(error){status(tr('Локальное хранилище workspace недоступно: ','Local workspace storage is unavailable: ')+error.message,'error');}
@@ -253,6 +253,8 @@
     $('loadSelected').disabled = !hasSelection;
     $('previewChanges').disabled = !hasDrafts || (editors.some(item => item.isNew) && !provider.rootHandle);
     $('addNewFile').disabled = !provider.rootHandle;
+    $('starterTemplate').disabled = !provider.rootHandle;
+    $('stageStarter').disabled = !provider.rootHandle || !$('starterTemplate').value;
     $('discardChanges').disabled = !hasDrafts;
     $('writeChanges').disabled = !prepared || !$('recoveryConsent').checked;
     document.querySelectorAll('#fileList .file-row').forEach(row => {
@@ -554,7 +556,47 @@
     boxes.forEach(box => { box.checked = shouldCheck; });
     updateControls();
   });
-  $('addNewFile').addEventListener('click',()=>{
+    function populateStarterTemplates() {
+    const select=$('starterTemplate');
+    if(!select||!window.AlandiCodingStarters)return;
+    select.replaceChildren();
+    const placeholder=document.createElement('option');
+    placeholder.value='';
+    placeholder.textContent=tr('Выбрать шаблон…','Choose a starter…');
+    select.append(placeholder);
+    for(const template of window.AlandiCodingStarters.list()) {
+      const option=document.createElement('option');
+      option.value=template.id;
+      option.textContent=tr(template.label.ru,template.label.en);
+      select.append(option);
+    }
+  }
+  async function stageStarterTemplate() {
+    try {
+      if(!provider.rootHandle)throw new Error(tr('Сначала выбери корневую папку workspace.','Choose the workspace root folder first.'));
+      const templateId=$('starterTemplate').value;
+      const template=window.AlandiCodingStarters?.get(templateId);
+      if(!template||!Array.isArray(template.files)||!template.files.length||template.files.length>20)
+        throw new Error(tr('Выбери доступный стартовый шаблон.','Choose an available starter template.'));
+      const existing=new Set([
+        ...availableFiles.map(file=>file.path),
+        ...editors.map(item=>item.path),
+        ...pendingFileOperations.flatMap(item=>item.operation==='rename'?[item.from,item.to]:[item.path])
+      ]);
+      const files=template.files.map(file=>({path:validateWorkspacePath(file.path),content:String(file.content??'')}));
+      for(const file of files) {
+        if(existing.has(file.path))throw new Error(tr('Шаблон пересекается с существующим или открытым файлом: ','Starter conflicts with an existing or open file: ')+file.path);
+        if(new TextEncoder().encode(file.content).byteLength>2097152)throw new Error(tr('Файл шаблона превышает лимит размера.','A starter file exceeds the size limit.'));
+        existing.add(file.path);
+      }
+      for(const file of files)editors.push({path:file.path,original:'',text:file.content,handle:null,isNew:true});
+      $('starterTemplate').value='';
+      renderEditors();
+      status(tr('Шаблон подготовлен: ','Starter staged: ')+tr(template.label.ru,template.label.en)+tr('. Просмотри diff перед записью.','. Review the diff before writing.'),'success');
+      await recordWorkspaceEvent('starter_template_staged',{templateId:template.id,templateVersion:template.version,count:files.length});
+    } catch(error) { status(error.message||String(error),'error'); }
+  }
+$('addNewFile').addEventListener('click',()=>{
     try{
       if(!provider.rootHandle)throw new Error(tr('Сначала выбери корневую папку workspace.','Choose the workspace root folder first.'));
       const path=$('newFilePath').value.trim();
@@ -569,6 +611,8 @@
     }catch(error){status(error.message,'error');}
   });
   $('newFilePath').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('addNewFile').click();}});
+  $('starterTemplate').addEventListener('change',updateControls);
+  $('stageStarter').addEventListener('click',()=>{void stageStarterTemplate();});
   $('fileSearch').addEventListener('input',renderFiles);
   $('confirmRename').addEventListener('click',confirmRename);
   $('cancelRename').addEventListener('click',()=>{renameTargetPath='';$('renameDialog').close();});
