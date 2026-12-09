@@ -930,7 +930,84 @@ permalink: /
     @media(pointer:coarse){.agent-work-dock #agentWorkSummary::before{content:"";position:absolute;inset:-7px}}
     @media(max-width:420px){.agent-work-dock{left:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important}.agent-work-dock .agent-work-menu-panel{width:min(94vw,380px)}.app-header{gap:3px!important;padding-inline:5px!important}.app-header .clock-face{width:38px!important;height:38px!important}.app-header .brand-wordmark{font-size:13px!important}.app-header .header-preferences{gap:1px!important}}
 
-</style>
+
+    /* Owner-directed ergonomic shell: compact visual controls, stable project/clock row,
+       and a continuous chat-title lane passing behind the clock. */
+    .app-header{position:relative!important;min-height:58px!important;gap:5px!important;padding:6px 8px!important;overflow:visible!important}
+    .app-header .header-icon{position:relative!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:13px!important;border-radius:8px!important}
+    .app-header .header-icon::before,.app-header .header-language::before{content:"";position:absolute;inset:-7px}
+    .app-header .header-chat-title{position:static!important;display:flex!important;flex:1 1 auto!important;flex-direction:column!important;justify-content:flex-start!important;align-self:stretch!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important}
+    .app-header #activeProjectTitle{display:block!important;align-self:flex-start!important;max-width:100%!important;min-width:0!important;height:17px!important;margin:1px 0 0!important;padding:0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;font-size:11px!important;font-weight:800!important;line-height:16px!important;letter-spacing:.045em!important;text-transform:uppercase!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+    .app-header #activeChatTitle{position:absolute!important;left:43px!important;right:108px!important;top:34px!important;z-index:3!important;display:block!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font-size:11px!important;font-weight:650!important;line-height:14px!important;white-space:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;text-overflow:clip!important;mix-blend-mode:difference!important;scrollbar-width:none!important;outline-offset:2px!important}
+    .app-header #activeChatTitle::-webkit-scrollbar{display:none}
+    .app-header #aLandiClock{position:relative!important;z-index:auto!important;flex:0 0 42px!important;width:42px!important;height:42px!important;margin:0!important;pointer-events:none!important}
+    .app-header .clock-face{position:relative!important;width:42px!important;height:42px!important;background:transparent!important;overflow:visible!important}
+    .app-header .clock-face::before{z-index:0!important}
+    .app-header .clock-hand{z-index:2!important}
+    .app-header .clock-digital{z-index:4!important;font-size:9px!important}
+    .app-header .clock-pin{z-index:5!important}
+    .app-header #brandWordmark{display:none!important}
+    .app-header .header-preferences{position:relative!important;z-index:6!important;display:flex!important;flex:0 0 auto!important;gap:4px!important}
+    .app-header .header-language-select{position:relative!important;width:36px!important;min-width:36px!important;height:30px!important;min-height:30px!important;padding:0 2px!important;font-size:9px!important;border-radius:8px!important}
+    /* One compact visual scale for navigation, chat tools, menus and settings. */
+    #sidebar button,#sidebar summary,#modeToolbar button,#modeToolbar summary,
+    #settingsModal button,#settingsModal summary,#projectSettingsModal button,#projectSettingsModal summary,
+    #functionPanelModal button,#functionPanelModal summary,#chatActionModal button,#chatActionModal summary,
+    #traceModal button,#traceModal summary,.chat-row-menu-panel button,.language-menu-panel button,
+    #twoModelToolbar button,#twoModelToolbar select,.settings-header-actions button{
+      min-height:30px!important;padding:5px 8px!important;font-size:10px!important;line-height:1.25!important;border-radius:8px!important
+    }
+    #sidebar button,#sidebar summary,#settingsModal button,#projectSettingsModal button,#functionPanelModal button,
+    #chatActionModal button,#traceModal button,.chat-row-menu-panel button,.language-menu-panel button,
+    #modeToolbar button,#modeToolbar summary,.settings-header-actions button{position:relative}
+    #sidebar button::before,#sidebar summary::before,#settingsModal button::before,#projectSettingsModal button::before,
+    #functionPanelModal button::before,#chatActionModal button::before,#traceModal button::before,
+    .chat-row-menu-panel button::before,.language-menu-panel button::before,#modeToolbar button::before,
+    #modeToolbar summary::before,.settings-header-actions button::before{content:"";position:absolute;inset:-7px}
+    #sidebar .sidebar-section-create{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:15px!important}
+    #sidebar .chat-row-menu summary{width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;font-size:15px!important}
+    #inputArea{gap:5px!important}
+    #inputArea .composer-tool{position:relative!important;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:3px!important;font-size:13px!important;border-radius:8px!important}
+    #inputArea .composer-tool::before{content:"";position:absolute;inset:-6px}
+    #userInput{min-height:38px!important;padding:7px 9px!important;font-size:13px!important;line-height:1.4!important}
+    #settingsModal .settings-surface{padding:10px!important;gap:8px!important}
+    #settingsModal .settings-header{gap:6px!important;margin:-10px -10px 4px!important;padding:7px 10px!important}
+    #settingsModal .settings-header h2{font-size:13px!important}
+    #settingsModal .settings-subpanel>summary{padding:7px 9px!important;font-size:11px!important}
+    #settingsModal input:not([type=checkbox]),#settingsModal select,#settingsModal textarea,
+    #projectSettingsModal input:not([type=checkbox]),#projectSettingsModal select,#projectSettingsModal textarea{
+      min-height:32px!important;padding:6px 8px!important;font-size:11px!important;line-height:1.35!important
+    }
+    #settingsModal textarea,#projectSettingsModal textarea{min-height:64px!important}
+    #settingsModal .settings-surface p,#projectSettingsModal p,#functionPanelModal p,
+    #settingsModal .settings-surface .text-gray-400,#settingsModal .settings-surface .text-gray-500{
+      font-size:10px!important;line-height:1.4!important
+    }
+    .compact-explainer{margin-block:4px!important;border:1px solid var(--ui-border);border-radius:8px;background:color-mix(in srgb,var(--ui-surface) 76%,transparent)}
+    .compact-explainer>summary{padding:6px 8px!important;color:var(--ui-text-muted);font-size:10px!important;line-height:1.35!important;cursor:pointer}
+    .compact-explainer>p{margin:0!important;padding:0 8px 8px!important;font-size:10px!important;line-height:1.4!important}
+    @media(pointer:coarse){
+      #sidebar button::before,#sidebar summary::before,#settingsModal button::before,#projectSettingsModal button::before,
+      #functionPanelModal button::before,#chatActionModal button::before,#traceModal button::before,
+      .chat-row-menu-panel button::before,.language-menu-panel button::before,#modeToolbar button::before,
+      #modeToolbar summary::before,.settings-header-actions button::before{inset:-7px}
+      #inputArea .composer-tool::before{inset:-6px}
+    }
+    @media(max-width:420px){
+      .app-header{gap:3px!important;padding-inline:8px!important}
+      .app-header #activeChatTitle{left:41px!important;right:106px!important;top:33px!important;font-size:10px!important}
+      .app-header #aLandiClock,.app-header .clock-face{width:38px!important;height:38px!important;flex-basis:38px!important}
+      .app-header .header-preferences{gap:2px!important}
+      .app-header .header-language-select{width:34px!important;min-width:34px!important}
+      .app-header #activeProjectTitle{font-size:10px!important}
+    }
+    @media(max-width:360px){
+      .app-header{padding-inline:8px!important}
+      .app-header #activeChatTitle{left:41px!important;right:104px!important}
+    }
+    @media(max-width:640px){#userInput{font-size:16px!important;min-height:42px!important}}
+
+  </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -1175,19 +1252,19 @@ permalink: /
        <div class="prompt-editor"><textarea id="systemPromptInput" rows="4" readonly class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none resize-y" data-i18n-placeholder="systemPromptPlaceholder" placeholder="Свои правила для всех запросов"></textarea><button type="button" id="editSystemPrompt" data-action="edit-system-prompt" data-i18n-aria-label="editSystemPromptAria" class="prompt-pencil" aria-pressed="false" aria-label="Редактировать системный промпт" title="Редактировать">✎</button></div><p id="promptEditHint" class="sr-only" aria-live="polite"></p>
           </section>
           <section id="offlineCoreSettings" class="settings-group rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="offlineCoreSettingsTitle">
-            <div class="space-y-1"><h3 id="offlineCoreSettingsTitle" class="text-sm font-semibold" data-offline-ru="Offline Core · локальное хранилище" data-offline-en="Offline Core · on-device storage">Offline Core · локальное хранилище</h3><p class="text-xs leading-relaxed text-gray-400" data-offline-ru="Сведения только о текущем браузере и этом origin. Показатели квоты приблизительны; индикатор сети — подсказка браузера, а не проверка доступа в интернет." data-offline-en="Information about this browser and origin only. Quota figures are estimates; the network indicator is a browser hint, not an Internet connectivity test.">Сведения только о текущем браузере и этом origin. Показатели квоты приблизительны; индикатор сети — подсказка браузера, а не проверка доступа в интернет.</p></div>
+            <div class="space-y-1"><h3 id="offlineCoreSettingsTitle" class="text-sm font-semibold" data-offline-ru="Offline Core · локальное хранилище" data-offline-en="Offline Core · on-device storage">Offline Core · локальное хранилище</h3><details class="compact-explainer"><summary>Только этот браузер / This browser only</summary><p class="text-xs leading-relaxed text-gray-400" data-offline-ru="Сведения только о текущем браузере и этом origin. Показатели квоты приблизительны; индикатор сети — подсказка браузера, а не проверка доступа в интернет." data-offline-en="Information about this browser and origin only. Quota figures are estimates; the network indicator is a browser hint, not an Internet connectivity test.">Сведения только о текущем браузере и этом origin. Показатели квоты приблизительны; индикатор сети — подсказка браузера, а не проверка доступа в интернет.</p></details></div>
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"><div class="rounded-lg bg-gray-900/70 p-2"><dt class="text-gray-400" data-offline-ru="Сеть" data-offline-en="Network hint">Сеть</dt><dd id="offlineNetworkValue" class="mt-1 font-medium" aria-live="polite">Проверка…</dd></div><div class="rounded-lg bg-gray-900/70 p-2"><dt class="text-gray-400" data-offline-ru="Офлайн-оболочка" data-offline-en="Offline shell">Офлайн-оболочка</dt><dd id="offlineShellValue" class="mt-1 font-medium" aria-live="polite">Проверка…</dd></div><div class="rounded-lg bg-gray-900/70 p-2"><dt class="text-gray-400" data-offline-ru="Использование / квота" data-offline-en="Usage / quota">Использование / квота</dt><dd id="offlineStorageValue" class="mt-1 font-medium" aria-live="polite">Проверка…</dd></div><div class="rounded-lg bg-gray-900/70 p-2"><dt class="text-gray-400" data-offline-ru="Защита от вытеснения" data-offline-en="Storage persistence">Защита от вытеснения</dt><dd id="offlinePersistenceValue" class="mt-1 font-medium" aria-live="polite">Проверка…</dd></div></dl>
             <ul id="offlineShellMissingPaths" class="hidden max-h-28 space-y-1 overflow-y-auto rounded-lg border border-amber-800/50 bg-amber-950/20 p-2 font-mono text-[10px] text-amber-200" aria-label="Missing offline shell resources" hidden></ul>
             <button type="button" id="offlineCoreRepairButton" class="hidden w-full rounded-lg border border-amber-700/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-100 hover:bg-amber-900/40" data-offline-ru="Восстановить отсутствующие ресурсы оболочки" data-offline-en="Repair missing shell resources" hidden>Восстановить отсутствующие ресурсы оболочки</button>
             <button type="button" id="offlineCorePersistButton" class="w-full rounded-lg border border-gray-600 bg-gray-800 px-3 py-2 text-xs hover:bg-gray-700" data-offline-ru="Запросить постоянное хранение на этом устройстве" data-offline-en="Request persistent storage on this device">Запросить постоянное хранение на этом устройстве</button>
-            <p id="offlineCoreStatus" class="text-xs text-gray-400" role="status" aria-live="polite" data-offline-ru="Запрос persistent storage не выполняется автоматически. Даже при разрешении браузера отдельно экспортируй важные данные." data-offline-en="Persistent storage is never requested automatically. Even when granted, export important data separately.">Запрос persistent storage не выполняется автоматически. Даже при разрешении браузера отдельно экспортируй важные данные.</p>
+            <details class="compact-explainer"><summary>Хранилище — не резервная копия / Storage is not a backup</summary><details class="compact-explainer"><summary>Кэш содержит только публичную оболочку / Cache contains only the public shell</summary><p id="offlineCoreStatus" class="text-xs text-gray-400" role="status" aria-live="polite" data-offline-ru="Запрос persistent storage не выполняется автоматически. Даже при разрешении браузера отдельно экспортируй важные данные." data-offline-en="Persistent storage is never requested automatically. Even when granted, export important data separately.">Запрос persistent storage не выполняется автоматически. Даже при разрешении браузера отдельно экспортируй важные данные.</p></details></details>
             <p class="text-[11px] leading-relaxed text-gray-500" data-offline-ru="Кэш Service Worker содержит только публичную оболочку и закреплённые статические ресурсы. Он не кэширует приватные API-ответы, запросы, ключи или результаты веб-поиска. Локальная доступность не означает, что облачные модели и веб-поиск работают без сети." data-offline-en="The Service Worker cache contains only the public app shell and pinned static assets. It does not cache private API responses, prompts, keys, or web-search results. Local availability does not mean cloud models or web search work without a network connection.">Кэш Service Worker содержит только публичную оболочку и закреплённые статические ресурсы. Он не кэширует приватные API-ответы, запросы, ключи или результаты веб-поиска. Локальная доступность не означает, что облачные модели и веб-поиск работают без сети.</p>
           </section>
           <section class="settings-group rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="settingsPrivacyGroupTitle">
             <h3 id="settingsPrivacyGroupTitle" class="text-sm font-semibold" data-i18n="settingsPrivacyGroup">Приватность и резервирование</h3>
             <div id="crossProviderFallbackDisclosure" class="space-y-1 rounded-lg border border-amber-700/40 bg-amber-950/10 p-3 text-xs text-gray-300">
               <strong class="block" data-i18n="crossProviderFallbackTitle">Спрашивать перед резервом у другого провайдера</strong>
-              <p class="leading-relaxed text-amber-200/90" data-i18n="crossProviderFallbackWarning">После ошибки выбранного маршрута система покажет отдельный вопрос с назначением, причиной, классами данных и оценкой стоимости. Вложения и личная память не передаются резервному провайдеру.</p>
+              <details class="compact-explainer"><summary>Личные данные не передаются резервному маршруту / Private data never goes to fallback</summary><p class="leading-relaxed text-amber-200/90" data-i18n="crossProviderFallbackWarning">После ошибки выбранного маршрута система покажет отдельный вопрос с назначением, причиной, классами данных и оценкой стоимости. Вложения и личная память не передаются резервному провайдеру.</p></details>
               <p class="text-[11px] leading-relaxed text-gray-400" data-i18n="crossProviderFallbackStorageNotice">Согласие не сохраняется. Каждый переход требует отдельного подтверждения только для этого запроса.</p>
             </div>
           </section>
@@ -1407,7 +1484,7 @@ permalink: /
             <span class="function-panel-value px-2 py-1 text-[10px] font-semibold" data-i18n="researchMethodAvailable">Доступно</span>
           </div>
           <h3 class="text-sm font-semibold" data-i18n="researchMethodEvidenceTitle">Многоэтапный отчёт с доказательствами</h3>
-          <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="researchMethodEvidenceHelp">Планировщик → исследователь → критик → синтезатор выполняются последовательно на выбранной модели. Журнал собирает реальные источники и метаданные запуска. Это не независимая команда агентов.</p>
+          <details class="compact-explainer"><summary>Этапы выполняются последовательно / Stages run sequentially</summary><p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="researchMethodEvidenceHelp">Планировщик → исследователь → критик → синтезатор выполняются последовательно на выбранной модели. Журнал собирает реальные источники и метаданные запуска. Это не независимая команда агентов.</p></details>
           <ol class="research-pipeline" data-i18n-aria-label="researchPipelineAria" aria-label="Последовательность этапов исследования"><li><span>01</span><strong data-i18n="researchStagePlan">План</strong></li><li><span>02</span><strong data-i18n="researchStageGather">Источники</strong></li><li><span>03</span><strong data-i18n="researchStageCritique">Проверка</strong></li><li><span>04</span><strong data-i18n="researchStageSynthesis">Синтез</strong></li></ol>
           <p id="researchMethodStatus" class="function-panel-muted border-t border-gray-700 pt-2 text-[10px] leading-relaxed" role="status" aria-live="polite"></p>
         </div>
@@ -1417,7 +1494,7 @@ permalink: /
             <option value="none" data-i18n="researchMethodDisabled">Не применять Deep Research</option>
             <option value="multi_step_evidence_report" data-i18n="researchMethodEvidenceTitle">Многоэтапный отчёт с доказательствами</option>
           </select>
-          <p id="researchWorkflowHelp" class="function-panel-muted mt-2 text-[11px] leading-relaxed" data-i18n="researchWorkflowStatusHelp">Выбор действует только в этом чате и применяется к подходящим сложным запросам. Бюджет Быстро/Тщательно и веб-доступ остаются отдельными настройками чата; независимые агенты не создаются.</p>
+          <details class="compact-explainer"><summary>Workflow только для подходящих сложных запросов / Only suitable complex requests use this workflow</summary><p id="researchWorkflowHelp" class="function-panel-muted mt-2 text-[11px] leading-relaxed" data-i18n="researchWorkflowStatusHelp">Выбор действует только в этом чате и применяется к подходящим сложным запросам. Бюджет Быстро/Тщательно и веб-доступ остаются отдельными настройками чата; независимые агенты не создаются.</p></details>
         </div>
         <details id="researchMethodRoadmapDetails" class="function-panel-card">
           <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold">
@@ -1463,7 +1540,7 @@ permalink: /
   <label for="agentRuntimePrompt" id="agentRuntimePromptLabel" class="function-panel-muted block text-[11px]">Отдельный текст задания — передаётся worker напрямую
     <textarea id="agentRuntimePrompt" rows="3" maxlength="12000" class="function-panel-field mt-1 w-full resize-y rounded-lg border p-3 text-sm" placeholder="Задание для одного worker" disabled></textarea>
   </label>
-  <p id="agentRuntimeScopeNotice" class="function-panel-muted text-[10px] leading-relaxed">История чата, инструкции и память проекта, а также файлы автоматически не передаются. Проект/чат используется только как ссылка-метаданные запуска, не как разрешение на чтение данных.</p>
+  <details class="compact-explainer"><summary>Инструкции и память не читаются автоматически / Instructions and memory are not read automatically</summary><p id="agentRuntimeScopeNotice" class="function-panel-muted text-[10px] leading-relaxed">История чата, инструкции и память проекта, а также файлы автоматически не передаются. Проект/чат используется только как ссылка-метаданные запуска, не как разрешение на чтение данных.</p></details>
   <div class="grid grid-cols-2 gap-2">
     <button type="button" id="agentRuntimeStart" data-action="agent-run-start" class="function-panel-action function-panel-action-primary w-full" disabled>Запустить задачу</button>
     <button type="button" id="agentRuntimeCancel" data-action="agent-run-cancel" class="function-panel-action function-panel-action-secondary w-full" disabled>Отменить</button>
@@ -1499,7 +1576,7 @@ permalink: /
           <textarea id="agentTeamCustomScenario" maxlength="1000" rows="2" class="advanced-control function-panel-field w-full resize-y rounded-lg border" placeholder="Опиши сценарий команды"></textarea>
           <textarea id="agentCustomRoles" maxlength="1500" rows="3" class="advanced-control function-panel-field w-full resize-y rounded-lg border" placeholder="Роли и обязанности, по одной на строку"></textarea>
         </div>
-        <p class="function-panel-notice function-panel-notice-warning p-2 text-[10px] leading-relaxed function-panel-muted">Команда — сохраняемый blueprint, а не число активных workers. Обычные задачи выполняются напрямую; для подходящих сложных исследовательских запросов доступен ограниченный последовательный workflow. Это не параллельный рой; 50 независимых агентов не создаются.</p>
+        <details class="compact-explainer"><summary>Blueprint, не активные workers / Blueprint, not active workers</summary><p class="function-panel-notice function-panel-notice-warning p-2 text-[10px] leading-relaxed function-panel-muted">Команда — сохраняемый blueprint, а не число активных workers. Обычные задачи выполняются напрямую; для подходящих сложных исследовательских запросов доступен ограниченный последовательный workflow. Это не параллельный рой; 50 независимых агентов не создаются.</p></details>
           <p id="agentConfigSummary" class="function-panel-muted text-[10px]" aria-live="polite"></p>
         </section>
         <details id="agentTopologyRoadmapDetails" class="function-panel-card">
