@@ -241,7 +241,7 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
     return {
       project:box('#projectPanel'),chats:box('#chatSection'),chatList:box('#chatList'),
       projectToggle:box('#projectNavToggle'),chatToggle:box('#chatNavToggle'),
-      projectCreate:box('.project-create-row'),chatCreate:box('.chat-create-row')
+      projectCreate:box('#projectPanel [data-action="open-project-create"]'),chatCreate:box('#chatSection [data-action="new-chat"]')
     };
   });
   expect(metrics.projectToggle.height).toBeLessThanOrEqual(34);
