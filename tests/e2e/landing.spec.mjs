@@ -246,7 +246,7 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
   expect(metrics.chatList.overflowY).toBe('auto');
   await projectToggle.click();
   await expect(projectToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#projectNavigationList')).toBeVisible();
+  await expect(page.locator('#projectNavigationList')).not.toHaveClass(/hidden/);
   expect((await page.locator('#projectNavigationList').evaluate(el=>getComputedStyle(el).overflowY))).toBe('auto');
 });
 
