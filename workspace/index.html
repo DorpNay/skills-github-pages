@@ -22,7 +22,9 @@ permalink: /workspace/
     h1{font-size:1.35rem;margin:0 0 .3rem}h2{font-size:1rem;margin:0 0 .8rem}p{margin:.35rem 0;color:var(--muted)}.toolbar{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
     .status{min-height:1.5rem;color:var(--muted);font-size:.9rem}.status.error{color:var(--danger)}.status.success{color:var(--ok)}
     .columns{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.4fr);gap:1rem}
-    .file-list{display:grid;gap:.35rem;max-height:420px;overflow:auto}.file-row{display:flex;align-items:center;gap:.6rem;padding:.55rem;border:1px solid transparent;border-radius:9px;background:#0b1725}.file-row:hover{border-color:var(--line)}.file-row input{accent-color:var(--accent)}.file-name{min-width:0;overflow-wrap:anywhere;flex:1}.file-size{font-size:.75rem;color:var(--muted);white-space:nowrap}
+    .file-search{display:grid;gap:.25rem;margin:.55rem 0}.file-search label{font-size:.8rem;color:var(--muted)}.file-search input{width:100%;min-width:0;padding:.55rem .65rem;border:1px solid var(--line);border-radius:9px;background:#07111d;color:var(--text)}
+    .file-list{display:grid;gap:.35rem;max-height:420px;overflow:auto}.tree-folder{border:1px solid #20364b;border-radius:9px;background:#0b1725}.tree-folder>summary{padding:.4rem .55rem;color:var(--accent);cursor:pointer;font-weight:650}.tree-folder-children{display:grid;gap:.3rem;padding:.25rem .35rem .35rem .8rem}.file-row{display:flex;align-items:center;gap:.45rem;padding:.35rem .45rem;border:1px solid transparent;border-radius:9px;background:#0b1725;min-width:0}.file-row:hover{border-color:var(--line)}.file-row.is-pending-delete{opacity:.6}.file-select{display:flex;align-items:center;gap:.5rem;min-width:0;flex:1}.file-row input{accent-color:var(--accent)}.file-name{min-width:0;overflow-wrap:anywhere;flex:1}.file-size{font-size:.75rem;color:var(--muted);white-space:nowrap}.file-row-actions{display:flex;align-items:center;gap:.25rem}.small-action{padding:.25rem .45rem;font-size:.75rem;min-height:30px;border-radius:8px}.pending-file-operations{display:grid;gap:.35rem;margin:.5rem 0}.pending-file-operation{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.45rem .55rem;border:1px solid #765c35;border-radius:9px;background:#2b2418;font-size:.82rem;overflow-wrap:anywhere}
+    @media(max-width:760px){.small-action{min-height:44px}.file-row-actions{flex-wrap:wrap;justify-content:flex-end}}
     .editors{display:grid;gap:.75rem}.editor{border:1px solid var(--line);border-radius:12px;overflow:hidden}.editor label{display:block;padding:.5rem .7rem;background:#16283b;font-size:.85rem;overflow-wrap:anywhere}.editor textarea{display:block;width:100%;min-height:180px;resize:vertical;padding:.8rem;border:0;background:#07111d;color:#e7f1f8;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
     .diff-list{display:grid;gap:.8rem}.diff-card{border:1px solid var(--line);border-radius:12px;overflow:hidden}.diff-card h3{margin:0;padding:.55rem .75rem;background:#16283b;font-size:.85rem;overflow-wrap:anywhere}.diff-card pre{margin:0;padding:.8rem;overflow:auto;max-height:420px;background:#07111d;color:#dbe9f5;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
     .recovery-row{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.65rem 0;border-top:1px solid var(--line)}.recovery-row:first-child{border-top:0}.recovery-meta{min-width:0}.recovery-meta small{display:block;color:var(--muted);overflow-wrap:anywhere}
@@ -63,7 +65,7 @@ permalink: /workspace/
           <button id="selectAll" disabled data-copy-ru="Выбрать все" data-copy-en="Select all">Select all</button>
           <button id="loadSelected" class="primary" disabled data-copy-ru="Открыть выбранные" data-copy-en="Open selected">Open selected</button>
         </div>
-        <div id="fileList" class="file-list"><div class="empty" data-copy-ru="Сначала выберите папку или файлы." data-copy-en="Choose a folder or files first.">Choose a folder or files first.</div></div>
+        <div class="file-search"><label for="fileSearch" data-copy-ru="Поиск по имени или пути" data-copy-en="Search by file name or path">Search by file name or path</label><input id="fileSearch" type="search" maxlength="512" placeholder="src/main.js" ></div><div id="pendingFileOperations" class="pending-file-operations" aria-live="polite" hidden></div><div id="fileList" class="file-list"><div class="empty" data-copy-ru="Сначала выберите папку или файлы." data-copy-en="Choose a folder or files first.">Choose a folder or files first.</div></div>
       </section>
       <section class="panel">
         <h2 data-copy-ru="Редактор" data-copy-en="Editor">Editor</h2>
@@ -80,17 +82,17 @@ permalink: /workspace/
       <h2 data-copy-ru="Точный diff перед записью" data-copy-en="Review exact diff before writing">Review exact diff before writing</h2>
       <div id="diffList" class="diff-list"></div>
       <label class="consent"><input id="recoveryConsent" type="checkbox">
-        <span data-copy-ru="Создать локальную recovery-копию исходного содержимого в IndexedDB этого браузерного профиля. Эта копия остаётся локальной и не синхронизируется." data-copy-en="Create a local recovery copy of the original contents in this browser profile's IndexedDB. This copy stays local and is not synchronized.">Create a local recovery copy of the original contents in this browser profile's IndexedDB. This copy stays local and is not synchronized.</span>
+        <span data-copy-ru="Создать локальную recovery-копию исходного содержимого до записи или удаления. Копия хранится в IndexedDB этого браузерного профиля, остаётся локальной и не синхронизируется." data-copy-en="Create a local recovery copy of original contents before writing or deleting. It stays in this browser profile's IndexedDB and is not synchronized.">Create a local recovery copy of the original contents in this browser profile's IndexedDB. This copy stays local and is not synchronized.</span>
       </label>
       <div class="toolbar">
-        <button id="writeChanges" class="primary" disabled data-copy-ru="Подтвердить запись файлов" data-copy-en="Confirm file writes">Confirm file writes</button>
+        <button id="writeChanges" class="primary" disabled data-copy-ru="Подтвердить изменения файлов" data-copy-en="Confirm file changes">Confirm file changes</button>
         <button id="cancelPreview" data-copy-ru="Вернуться к редактору" data-copy-en="Return to editor">Return to editor</button>
       </div>
     </section>
 
     <section class="panel">
       <h2 data-copy-ru="Восстановление версий" data-copy-en="Version recovery">Version recovery</h2>
-      <p data-copy-ru="Снимки создаются только после явного согласия перед записью. Для восстановления нужно снова открыть исходную папку или те же файлы." data-copy-en="Snapshots are created only after explicit consent before writing. Reopen the original folder or select the same files to restore.">Snapshots are created only after explicit consent before writing. Reopen the original folder or select the same files to restore.</p>
+      <p data-copy-ru="Снимки создаются только после явного согласия перед записью. Для восстановления нужно снова открыть исходную папку или те же файлы." data-copy-en="Snapshots are created only after explicit consent before writes or deletions. Reopen the original folder or select the same files to restore.">Snapshots are created only after explicit consent before writing. Reopen the original folder or select the same files to restore.</p>
       <div id="recoveryList"><div class="empty" data-copy-ru="Локальных снимков пока нет." data-copy-en="No local snapshots yet.">No local snapshots yet.</div></div>
     </section>
   </main>
@@ -104,5 +106,6 @@ permalink: /workspace/
       <button id="rejectAction" data-copy-ru="Отмена" data-copy-en="Cancel">Cancel</button>
     </div>
   </dialog>
+<dialog id="renameDialog"><h2 data-copy-ru="Переименовать файл" data-copy-en="Rename file">Rename file</h2><p data-copy-ru="Переименование будет подготовлено как создание новой копии и удаление исходного файла. До просмотра diff и подтверждения оба действия остаются только черновиком." data-copy-en="Rename is staged as creating a new copy and deleting the original. Both remain drafts until you review the diff and approve.">Rename is staged as creating a new copy and deleting the original. Both remain drafts until you review the diff and approve.</p><label for="renameFilePath" data-copy-ru="Новый относительный путь" data-copy-en="New workspace-relative path">New workspace-relative path</label><input id="renameFilePath" type="text" maxlength="512" autocomplete="off" spellcheck="false"><div class="toolbar"><button id="confirmRename" class="primary" type="button" data-copy-ru="Подготовить переименование" data-copy-en="Stage rename">Stage rename</button><button id="cancelRename" type="button" data-copy-ru="Отмена" data-copy-en="Cancel">Cancel</button></div></dialog>
 </body>
 </html>

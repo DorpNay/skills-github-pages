@@ -204,3 +204,77 @@ test('aCodingi UI creates a new nested file after explicit diff and recovery app
   const updated=await page.evaluate(async()=>window.__aLandiMockWorkspaceRoot.getDirectoryHandle('src').then(dir=>dir.getFileHandle('index.js')).then(file=>file.content));
   expect(updated).toBe(source+'\\n// second edit');
 });
+
+
+test('workspace file tree search, rename, delete and recovery stay local until approval', async ({ page }) => {
+  await page.addInitScript(() => {
+    const makeFile = (name, content) => ({
+      kind:'file',name,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){return new File([this.content],this.name,{type:'text/plain'});},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
+    });
+    const makeDirectory = (name) => ({
+      kind:'directory',name,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDirectory(key));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,''));}return this.children.get(key);},
+      async removeEntry(key){if(!this.children.has(key)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    });
+    const root=makeDirectory('project'),src=makeDirectory('src');
+    src.children.set('main.js',makeFile('main.js','export const value = 1;'));
+    root.children.set('src',src);
+    root.children.set('README.md',makeFile('README.md','# local project'));
+    root.children.set('.env',makeFile('.env','SECRET=private'));
+    window.__workspaceRoot=root;
+    window.showDirectoryPicker=async()=>root;
+  });
+  await page.goto('/workspace/');
+  await page.locator('#chooseFolder').click();
+  await expect(page.locator('#fileList .tree-folder summary')).toContainText('src');
+  await expect(page.locator('#fileList')).not.toContainText('.env');
+  await page.locator('#fileSearch').fill('main.js');
+  await expect(page.locator('#fileList .file-row')).toHaveCount(1);
+  await page.locator('[data-action="rename-file"][data-path="src/main.js"]').click();
+  await expect(page.locator('#renameDialog')).toBeVisible();
+  await page.locator('#renameFilePath').fill('src/app.js');
+  await page.locator('#confirmRename').click();
+  await expect(page.locator('#pendingFileOperations')).toContainText('src/main.js');
+  await expect(page.locator('#pendingFileOperations')).toContainText('src/app.js');
+  const beforeRename = await page.evaluate(async () => {
+    const dir=await window.__workspaceRoot.getDirectoryHandle('src');
+    return {old:dir.children.has('main.js'),next:dir.children.has('app.js')};
+  });
+  expect(beforeRename).toEqual({old:true,next:false});
+  await page.locator('#previewChanges').click();
+  await expect(page.locator('#diffPanel')).toBeVisible();
+  await page.locator('#recoveryConsent').check();
+  await page.locator('#writeChanges').click();
+  await expect(page.locator('#approvalDialog')).toBeVisible();
+  await page.locator('#approveAction').click();
+  await expect.poll(()=>page.evaluate(async()=>{
+    const dir=await window.__workspaceRoot.getDirectoryHandle('src');
+    return {old:dir.children.has('main.js'),next:dir.children.get('app.js')?.content||''};
+  })).toEqual({old:false,next:'export const value = 1;'});
+
+  await page.locator('#fileSearch').fill('README.md');
+  await expect(page.locator('#fileList .file-row')).toHaveCount(1);
+  await page.locator('[data-action="delete-file"][data-path="README.md"]').click();
+  await expect(page.locator('#pendingFileOperations')).toContainText('README.md');
+  expect(await page.evaluate(()=>window.__workspaceRoot.children.has('README.md'))).toBe(true);
+  await page.locator('#previewChanges').click();
+  await page.locator('#recoveryConsent').check();
+  await page.locator('#writeChanges').click();
+  await expect(page.locator('#approvalDialog')).toBeVisible();
+  await page.locator('#approveAction').click();
+  await expect.poll(()=>page.evaluate(()=>window.__workspaceRoot.children.has('README.md'))).toBe(false);
+
+  const deleteSnapshot=page.locator('.recovery-row').filter({hasText:'README.md'}).first();
+  await deleteSnapshot.locator('button').click();
+  await expect(page.locator('#approvalDialog')).toBeVisible();
+  await page.locator('#approveAction').click();
+  await expect.poll(()=>page.evaluate(()=>window.__workspaceRoot.children.has('README.md'))).toBe(true);
+  const restored=await page.evaluate(()=>window.__workspaceRoot.children.get('README.md').content);
+  expect(restored).toBe('# local project');
+});
