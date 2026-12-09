@@ -2082,7 +2082,7 @@ test('two-model dialogue allows plain-text discussion of scope terms when those 
     const frames=[
       {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{role:'assistant',content:'Plain-text discussion is not project-scoped context.'},finish_reason:null}]},
       {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
-    ].map(frame=>'data: '+JSON.stringify(frame)+'\\n\\n').join('')+'data: [DONE]\\n\\n';
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\n\n').join('')+'data: [DONE]\n\n';
     await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
   });
   const prompt='Explain how shared memory differs from project context in a local-first workspace.';
