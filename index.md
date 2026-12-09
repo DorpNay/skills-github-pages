@@ -8353,7 +8353,7 @@ let agentRuntimeRefreshPromise = null;
       if(chat.projectMemoryEnabled&&activeProject&&Array.isArray(activeProject.memory)){
         for(const item of activeProject.memory){
           if(projectMemories.length>=8)break;
-          const fact=String(item?.text||'').trim().slice(0,240);
+          const fact=String(item?.text||'').trim().slice(0,220);
           if(!fact||projectMemoryChars+fact.length>1800)continue;
           projectMemories.push({...item,text:fact});projectMemoryChars+=fact.length;
         }
