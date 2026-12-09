@@ -6797,6 +6797,18 @@ test('project sources upload, deduplicate by SHA-256, preview and delete within 
   await expect(page.locator('[data-action="select-project-source-file"]')).toHaveCSS('min-height', '44px');
   await expect(page.locator('[data-action="refresh-project-sources"]')).toHaveCSS('min-height', '44px');
 
+  await expect(page.locator('#projectSourceFileInput')).toHaveAttribute('accept', /\\.html.*\\.epub/);
+  await page.locator('[data-action="select-project-source-file"]').click();
+  await page.locator('#projectSourceFileInput').setInputFiles([
+    { name: 'page.html', mimeType: 'text/html', buffer: Buffer.from('<html><body>HTML source</body></html>') },
+    { name: 'book.epub', mimeType: 'application/epub+zip', buffer: Buffer.from('EPUB staged bytes') }
+  ]);
+  await expect(page.locator('#projectSourceStagingList')).toContainText('page.html');
+  await expect(page.locator('#projectSourceStagingList')).toContainText('book.epub');
+  expect(ingestCount).toBe(0);
+  await page.locator('#projectSourcesClearButton').click();
+  await expect(page.locator('#projectSourceStagingList')).toBeEmpty();
+
   await page.locator('[data-action="select-project-source-file"]').click();
   await page.locator('#projectSourceFileInput').setInputFiles({
     name: 'project-notes.md', mimeType: 'text/markdown',

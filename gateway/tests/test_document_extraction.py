@@ -44,6 +44,17 @@ def zip_bytes(files):
     return buffer.getvalue()
 
 
+def epub_bytes(files):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        mimetype = zipfile.ZipInfo("mimetype")
+        mimetype.compress_type = zipfile.ZIP_STORED
+        archive.writestr(mimetype, b"application/epub+zip")
+        for name, value in files.items():
+            archive.writestr(name, value)
+    return buffer.getvalue()
+
+
 def pdf_bytes(text="PDF evidence"):
     writer = PdfWriter()
     page = writer.add_blank_page(width=300, height=300)
@@ -249,6 +260,82 @@ def test_extracts_docx_paragraphs_without_unzipping_to_disk():
     assert response.status_code == 200, response.text
     assert response.json()["text"] == "First paragraph\nSecond paragraph"
     assert response.json()["parser"] == "local-docx-xml"
+
+
+def test_extracts_html_text_without_active_content():
+    body = (
+        b"<!doctype html><html><head><title>HTML title</title>"
+        b"<style>hidden style text</style></head><body>"
+        b"<h1>Hello &amp; welcome</h1><script>secret script text</script>"
+        b"<p>Visible paragraph</p><noscript>hidden fallback</noscript>"
+        b"<svg><text>hidden vector text</text></svg></body></html>"
+    )
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post("/v1/documents/extract?filename=page.html", content=body, headers=AUTH)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert "HTML title" in payload["text"]
+    assert "Hello & welcome" in payload["text"]
+    assert "Visible paragraph" in payload["text"]
+    assert "hidden style text" not in payload["text"]
+    assert "secret script text" not in payload["text"]
+    assert "hidden fallback" not in payload["text"]
+    assert "hidden vector text" not in payload["text"]
+    assert payload["parser"] == "local-html-parser"
+
+
+def test_extracts_epub_spine_in_reading_order_without_unreferenced_content():
+    body = epub_bytes({
+        "META-INF/container.xml": (
+            '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/>'
+            '</rootfiles></container>'
+        ),
+        "OEBPS/book.opf": (
+            '<package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
+            '<manifest><item id="first" href="first.xhtml" media-type="application/xhtml+xml"/>'
+            '<item id="second" href="second.xhtml" media-type="application/xhtml+xml"/>'
+            '<item id="unused" href="unused.xhtml" media-type="application/xhtml+xml"/>'
+            '</manifest><spine><itemref idref="second"/><itemref idref="first"/></spine></package>'
+        ),
+        "OEBPS/first.xhtml": (
+            '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>First</title></head>'
+            '<body><h1>First chapter</h1><script>secret chapter code</script></body></html>'
+        ),
+        "OEBPS/second.xhtml": (
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Second chapter</p></body></html>'
+        ),
+        "OEBPS/unused.xhtml": (
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body>Not in the spine</body></html>'
+        ),
+    })
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post("/v1/documents/extract?filename=book.epub", content=body, headers=AUTH)
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["text"].index("Second chapter") < payload["text"].index("First chapter")
+    assert "Not in the spine" not in payload["text"]
+    assert "secret chapter code" not in payload["text"]
+    assert payload["parser"] == "local-epub-zip-html"
+
+
+def test_rejects_epub_spine_path_traversal():
+    body = epub_bytes({
+        "META-INF/container.xml": (
+            '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/>'
+            '</rootfiles></container>'
+        ),
+        "OEBPS/book.opf": (
+            '<package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
+            '<manifest><item id="outside" href="../../outside.xhtml" media-type="application/xhtml+xml"/>'
+            '</manifest><spine><itemref idref="outside"/></spine></package>'
+        ),
+    })
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post("/v1/documents/extract?filename=hostile.epub", content=body, headers=AUTH)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "EPUB contains a package path traversal"
 
 
 def test_extracts_xlsx_cells_and_sheet_names():
@@ -522,6 +609,8 @@ def test_document_capabilities_expose_verified_extraction_edges_and_unavailable_
             ".xlsx",
             "local-xlsx-xml",
         ),
+        "extract.html": ("text/html", ".html", "local-html-parser"),
+        "extract.epub": ("application/epub+zip", ".epub", "local-epub-zip-html"),
     }
     for capability_id, (input_format, extension, parser_id) in expected.items():
         item = formats[capability_id]
@@ -549,10 +638,10 @@ def test_document_capabilities_expose_verified_extraction_edges_and_unavailable_
     assert formats["extract.docx"]["engine_license"] == "PSF-2.0"
     assert formats["extract.docx"]["limits"]["max_archive_entries"] == 500
     assert formats["extract.xlsx"]["limits"]["max_sheets"] == 20
+    assert formats["extract.epub"]["limits"]["max_pages"] == 40
+    assert formats["extract.epub"]["limits"]["max_archive_entries"] == 500
 
     unavailable_ids = {
-        "extract.html",
-        "extract.epub",
         "extract.image_metadata",
         "extract.url_capture",
         "extract.image_ocr",
@@ -584,7 +673,7 @@ def test_document_capabilities_report_disabled_extraction_without_hiding_format_
     assert formats["extract.pdf"]["available"] is True
     assert formats["extract.pdf"]["status"] == "disabled"
     assert "disabled" in formats["extract.pdf"]["unavailable_reason"].lower()
-    assert formats["extract.epub"]["status"] == "unavailable"
+    assert formats["extract.epub"]["status"] == "disabled"
 
 
 def test_document_extraction_response_includes_adapter_provenance_without_changing_parser_id():
@@ -608,7 +697,7 @@ def test_document_extraction_response_includes_adapter_provenance_without_changi
 
 def test_unavailable_document_extensions_fail_with_the_registry_reason():
     with client(config(document_extraction_enabled=True)) as app:
-        for filename in ("page.html", "book.epub", "photo.png", "clip.mp4"):
+        for filename in ("photo.png", "clip.mp4"):
             response = app.post(
                 f"/v1/documents/extract?filename={filename}",
                 content=b"not-a-supported-extraction-format",

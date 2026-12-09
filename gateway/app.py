@@ -28,11 +28,12 @@ import xml.etree.ElementTree as ET  # nosec B405 -- custom parser below rejects 
 from contextlib import asynccontextmanager, closing
 from dataclasses import dataclass, field
 from functools import wraps
+from html.parser import HTMLParser
 from importlib.metadata import version as distribution_version
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, AsyncIterator, Callable, Mapping
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import httpx
 try:
@@ -621,6 +622,161 @@ class DocumentFormatCapability:
     adapter: DocumentExtractionAdapter | None = field(default=None, repr=False, compare=False)
 
 
+class _SafeHTMLTextParser(HTMLParser):
+    _SKIP = frozenset({"script", "style", "noscript", "template", "svg"})
+    _BLOCK = frozenset({"address", "article", "aside", "blockquote", "br", "div", "dl", "dt", "dd", "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "tr", "ul"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.skip_depth:
+            if tag in self._SKIP:
+                self.skip_depth += 1
+            return
+        if tag in self._SKIP:
+            self.skip_depth = 1
+        elif tag in self._BLOCK:
+            self.parts.append("\\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.skip_depth:
+            if tag in self._SKIP:
+                self.skip_depth -= 1
+            return
+        if tag in self._BLOCK:
+            self.parts.append("\\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip_depth and data:
+            self.parts.append(data)
+
+    def text(self) -> str:
+        return re.sub(r"[ \\t]+", " ", "".join(self.parts)).strip()
+
+
+def _extract_html_document(data: bytes, _max_chars: int) -> str:
+    try:
+        source = data.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError:
+        raise HTTPException(415, "HTML document must be UTF-8 encoded") from None
+    parser = _SafeHTMLTextParser()
+    try:
+        parser.feed(source)
+        parser.close()
+    except (AssertionError, ValueError):
+        raise HTTPException(400, "HTML document could not be parsed") from None
+    return parser.text()
+
+
+def _xml_text_content(root: ET.Element) -> str:
+    parts: list[str] = []
+    skipped = {"script", "style", "svg", "math"}
+
+    def visit(node: ET.Element, hidden: bool = False) -> None:
+        tag = node.tag.rsplit("}", 1)[-1].lower() if isinstance(node.tag, str) else ""
+        hidden = hidden or tag in skipped
+        if not hidden and node.text:
+            parts.append(node.text)
+        for child in node:
+            visit(child, hidden)
+            if not hidden and child.tail:
+                parts.append(child.tail)
+
+    visit(root)
+    return re.sub(r"[ \\t]+", " ", " ".join(parts)).strip()
+
+
+def _safe_epub_path(base: str, reference: str) -> str:
+    parsed = urlsplit(reference)
+    path = unquote(parsed.path)
+    if parsed.scheme or parsed.netloc or parsed.query or not path or path.startswith("/") or "\\\\" in path or "\\x00" in path:
+        raise HTTPException(400, "EPUB contains an unsafe package reference")
+    resolved = posixpath.normpath(posixpath.join(base, path))
+    if resolved in {"", ".", ".."} or resolved.startswith("../"):
+        raise HTTPException(400, "EPUB contains a package path traversal")
+    return resolved
+
+
+def _extract_epub(data: bytes) -> str:
+    archive, entries = _bounded_zip_entries(data)
+    try:
+        if not archive.infolist() or archive.infolist()[0].filename != "mimetype":
+            raise HTTPException(400, "EPUB package must begin with its mimetype entry")
+        mimetype = entries.get("mimetype")
+        if mimetype is None or mimetype.compress_type != zipfile.ZIP_STORED:
+            raise HTTPException(400, "EPUB mimetype entry must be stored without compression")
+        try:
+            if archive.read(mimetype) != b"application/epub+zip":
+                raise HTTPException(400, "EPUB mimetype entry is invalid")
+        except (zipfile.BadZipFile, OSError, zlib.error):
+            raise HTTPException(400, "EPUB mimetype entry is invalid") from None
+
+        if "META-INF/container.xml" not in entries:
+            raise HTTPException(400, "EPUB package is missing META-INF/container.xml")
+        container = _xml_from_archive(archive, entries, "META-INF/container.xml")
+        container_ns = "{urn:oasis:names:tc:opendocument:xmlns:container}"
+        rootfiles = [
+            node for node in container.iter(container_ns + "rootfile")
+            if node.attrib.get("media-type") == "application/oebps-package+xml"
+        ]
+        if not rootfiles:
+            raise HTTPException(400, "EPUB container has no supported package document")
+        opf_path = _safe_epub_path("", rootfiles[0].attrib.get("full-path", ""))
+        if opf_path not in entries:
+            raise HTTPException(400, "EPUB package document is missing")
+        package = _xml_from_archive(archive, entries, opf_path)
+        opf_ns = "{http://www.idpf.org/2007/opf}"
+        manifest: dict[str, ET.Element] = {}
+        for item in package.iter(opf_ns + "item"):
+            item_id = item.attrib.get("id", "")
+            if not item_id or item_id in manifest:
+                raise HTTPException(400, "EPUB manifest contains a missing or duplicate item ID")
+            manifest[item_id] = item
+        spine = package.find(opf_ns + "spine")
+        if spine is None:
+            raise HTTPException(400, "EPUB package has no reading-order spine")
+        base = posixpath.dirname(opf_path)
+        output: list[str] = []
+        chapter_count = 0
+        for itemref in spine.findall(opf_ns + "itemref"):
+            item = manifest.get(itemref.attrib.get("idref", ""))
+            if item is None:
+                raise HTTPException(400, "EPUB spine references an unknown manifest item")
+            media_type = item.attrib.get("media-type", "").lower()
+            if media_type not in {"application/xhtml+xml", "text/html"}:
+                continue
+            chapter_count += 1
+            if chapter_count > 40:
+                raise HTTPException(413, "EPUB exceeds the 40-chapter extraction limit")
+            chapter_path = _safe_epub_path(base, item.attrib.get("href", ""))
+            if chapter_path not in entries or entries[chapter_path].is_dir():
+                raise HTTPException(400, "EPUB spine references a missing chapter")
+            if media_type == "application/xhtml+xml":
+                chapter = _xml_from_archive(archive, entries, chapter_path)
+                chapter_text = _xml_text_content(chapter)
+            else:
+                try:
+                    raw = archive.read(entries[chapter_path])
+                    source = raw.decode("utf-8-sig", errors="strict")
+                except (UnicodeDecodeError, zipfile.BadZipFile, OSError, zlib.error):
+                    raise HTTPException(400, "EPUB HTML chapter is invalid") from None
+                parser = _SafeHTMLTextParser()
+                parser.feed(source)
+                parser.close()
+                chapter_text = parser.text()
+            if chapter_text:
+                title = item.attrib.get("id", f"Chapter {chapter_count}")
+                output.append("[Chapter: " + title + "]\\n" + chapter_text)
+        if not output:
+            raise HTTPException(422, "EPUB contains no extractable text in its reading order")
+        return "\\n\\n".join(output)
+    finally:
+        archive.close()
+
+
 def _extract_utf8_document(data: bytes, _max_chars: int) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise HTTPException(415, "Only UTF-8 text documents are supported")
@@ -777,9 +933,14 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
         ),
         available=True, adapter=_extract_xlsx_document,
     ),
-    _unavailable_document_capability(
-        "extract.html", "model_facing_extraction", "text/html", "text/plain; charset=utf-8",
-        (".html",), "HTML parsing/sanitization is not implemented by the local document extractor.",
+    DocumentFormatCapability(
+        id="extract.html", operation="model_facing_extraction", input_format="text/html",
+        output_format="text/plain; charset=utf-8", extensions=(".html",), parser_id="local-html-parser",
+        engine="python-html.parser", engine_version=_PYTHON_ENGINE_VERSION, engine_license="PSF-2.0",
+        engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=("https://docs.python.org/3/library/html.parser.html",),
+        fidelity="DOM text in document order; script, style, noscript, template and SVG content are omitted; layout, links, images and interactive content are not preserved.",
+        limits=DocumentResourceLimits(), available=True, adapter=_extract_html_document,
     ),
     _unavailable_document_capability(
         "extract.image_metadata", "media_metadata", "image/*", "application/json",
@@ -789,9 +950,21 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
         "extract.url_capture", "url_capture", "text/uri-list", "text/html",
         (), "No SSRF-guarded URL capture adapter is registered in the gateway.",
     ),
-    _unavailable_document_capability(
-        "extract.epub", "model_facing_extraction", "application/epub+zip", "text/plain; charset=utf-8",
-        (".epub",), "No EPUB/book parser is installed or fixture-verified.",
+    DocumentFormatCapability(
+        id="extract.epub", operation="model_facing_extraction", input_format="application/epub+zip",
+        output_format="text/plain; charset=utf-8", extensions=(".epub",), parser_id="local-epub-zip-html",
+        engine="python-zipfile-elementtree-html.parser", engine_version=_PYTHON_ENGINE_VERSION,
+        engine_license="PSF-2.0", engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=("https://docs.python.org/3/library/zipfile.html", "https://docs.python.org/3/library/xml.etree.elementtree.html", "https://docs.python.org/3/library/html.parser.html"),
+        fidelity="Up to 40 XHTML/HTML spine chapters in declared reading order; scripts, styles, SVG and math are omitted; images, layout, navigation, annotations and footnotes are not preserved.",
+        limits=DocumentResourceLimits(
+            max_pages=40,
+            max_archive_entries=DOCUMENT_MAX_ARCHIVE_ENTRIES,
+            max_expanded_archive_bytes=DOCUMENT_MAX_EXPANDED_BYTES,
+            max_compression_ratio=DOCUMENT_MAX_COMPRESSION_RATIO,
+            compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
+        ),
+        available=True, adapter=lambda data, _max_chars: _extract_epub(data),
     ),
     _unavailable_document_capability(
         "extract.image_ocr", "ocr", "image/*", "text/plain; charset=utf-8",
@@ -1066,7 +1239,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, XLSX, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, XLSX, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
