@@ -282,7 +282,7 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
     expect(box.width, selector + ' should remain visible and usable').toBeGreaterThanOrEqual(28);
   }
   const disclosures = page.locator('.compact-explainer');
-  await expect(disclosures).toHaveCount(7);
+  await expect(disclosures).toHaveCount(17);
   for (const disclosure of await disclosures.all()) {
     await expect(disclosure).not.toHaveAttribute('open', '');
     await expect(disclosure.locator('summary')).toBeVisible();
