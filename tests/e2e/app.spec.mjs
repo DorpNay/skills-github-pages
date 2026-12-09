@@ -2063,7 +2063,7 @@ test('two-model dialogue preserves the draft and sends nothing when shared memor
   await expect(page.locator('#globalMemoryToggle')).toBeChecked();
   await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
     requests.push(route.request().postDataJSON());
-    await route.fulfill({status:200,headers:{'content-type':'text/event-stream'},body:'data: [DONE]\\n\\n'});
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream'},body:'data: [DONE]\n\n'});
   });
   const draft='Keep this private until the dialogue supports shared-memory scope.';
   await page.locator('#userInput').fill(draft);
