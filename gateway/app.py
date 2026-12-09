@@ -647,7 +647,7 @@ class _SafeHTMLTextParser(HTMLParser):
                 self.skip_depth -= 1
             return
         if tag in self._BLOCK:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_data(self, data: str) -> None:
         if not self.skip_depth and data:
