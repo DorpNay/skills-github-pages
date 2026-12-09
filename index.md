@@ -831,7 +831,7 @@ permalink: /
     .header-chat-title { padding:3px 7px; }
     .clock-face { width:46px;height:46px; }
     .brand-wordmark { font-size:16px; }
-    .agent-work-dock { position:fixed;z-index:72;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px; }
+    .agent-work-dock { position:fixed;z-index:72;top:calc(env(safe-area-inset-top,0px) + 64px);right:10px; }
     .agent-work-dock #agentWorkMenu { position:relative; }
     .agent-work-dock #agentWorkSummary { width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--ui-border);border-radius:11px;background:color-mix(in srgb,var(--ui-surface) 82%,transparent);backdrop-filter:blur(16px);box-shadow:0 5px 20px rgb(0 0 0 / 18%); }
     .agent-work-dock #agentWorkGlyph { font-size:17px; }
@@ -860,7 +860,7 @@ permalink: /
       .app-header { padding-inline:8px!important; }
       .app-header .header-icon { min-width:40px;min-height:40px;width:40px;height:40px; }
       .header-language-select { min-width:40px;min-height:40px;height:40px; }
-      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 6px);right:8px; }
+      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 64px);right:8px; }
       .agent-work-dock #agentWorkSummary { width:40px;min-width:40px;height:40px;min-height:40px; }
       #projectSettingsModal .settings-group { padding:9px; }
     }
@@ -1261,7 +1261,7 @@ permalink: /
     <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
   </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
-    <div id="twoModelToolbar" aria-label="Диалог двух моделей">
+    <div id="twoModelToolbar" class="hidden" hidden aria-label="Диалог двух моделей">
       <button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Сравнить модели</button>
       <label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Вторая модель</span><select id="twoModelSelect" aria-label="Вторая модель"></select></label>
       <span id="twoModelHint" class="text-[10px] text-gray-500">Сравнение двух независимых ответов · один провайдер</span>

@@ -9,6 +9,7 @@ test('agent status is a compact floating dock outside the header and project con
   await expect(agent).toBeAttached();
   expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
+  await expect(page.locator('#twoModelToolbar')).toBeHidden();
   const context = page.locator('#projectContextGroup');
   await expect(context).toBeAttached();
   await expect(context).not.toHaveAttribute('open', '');
