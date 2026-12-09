@@ -974,6 +974,13 @@ permalink: /
     #settingsModal .settings-header{gap:6px!important;margin:-10px -10px 4px!important;padding:7px 10px!important}
     #settingsModal .settings-header h2{font-size:13px!important}
     #settingsModal .settings-subpanel>summary{padding:7px 9px!important;font-size:11px!important}
+    #settingsModal .settings-group>summary{display:flex!important;align-items:center!important;min-height:30px!important;padding:6px 8px!important;font-size:11px!important;line-height:1.3!important;font-weight:750!important;color:var(--ui-text)!important;border-radius:8px!important;cursor:pointer!important}
+    #settingsModal .settings-group>summary::marker{color:var(--ui-tiffany)}
+    #settingsModal .settings-group[open]>summary{margin-bottom:6px!important;border-bottom:1px solid var(--ui-border)!important}
+    #settingsModal .settings-group>summary:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:2px!important}
+    #settingsModal .settings-group h3{font-size:12px!important;line-height:1.35!important}
+    #settingsModal .settings-group label{font-size:10px!important;line-height:1.4!important}
+
     #sidebar button.w-11,#sidebar button.h-11{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
     #settingsModal .settings-header-actions button{min-width:30px!important;min-height:30px!important}
     #settingsModal input:not([type=checkbox]),#settingsModal select,#settingsModal textarea,
