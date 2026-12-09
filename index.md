@@ -9515,7 +9515,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       if(!primary||!secondary||primary.model===secondary.model)throw new Error('comparison_route_unavailable');
       const requestFingerprint=await makeCacheKey({provider,baseUrl:primary.baseUrl,primaryModel,secondModel,body});
       const round=chat.messages.filter(entry=>entry.comparison?.schemaVersion===2).length+1;
-      const message={id:'dialogue-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),role:'assistant',content:'',comparison:{schemaVersion:2,mode:'sequential',state:'running',round,turnBudget:2,contextMessageLimit:32,provider,primaryModel,secondModel,requestFingerprint,primaryOutputFingerprint:'',secondaryRequestFingerprint:'',conductorMessages:[],models:[
+      const message={id:'dialogue-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),role:'assistant',content:'',comparison:{schemaVersion:2,mode:'sequential',state:'running',round,turnBudget:2,contextMessageLimit:28,provider,primaryModel,secondModel,requestFingerprint,primaryOutputFingerprint:'',secondaryRequestFingerprint:'',conductorMessages:[],models:[
         {slot:'primary',turnIndex:1,provider,providerLabel:PROVIDERS[provider]?.label||provider,model:primary.model,requestedModel:primary.model,content:'',state:'running'},
         {slot:'secondary',turnIndex:2,provider,providerLabel:PROVIDERS[provider]?.label||provider,model:secondary.model,requestedModel:secondary.model,content:'',state:'queued'}
       ]}};
