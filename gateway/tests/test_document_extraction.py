@@ -314,18 +314,6 @@ def test_truncates_output_to_configured_character_limit():
         response = app.post("/v1/documents/extract?filename=notes.txt", content=b"hello", headers=AUTH)
         assert response.status_code == 503
 
-@pytest.mark.parametrize("xml", [
-    (
-        '<!DOCTYPE w:document [<!ENTITY injected "expanded text">]>'
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        '<w:body><w:p><w:r><w:t>&injected;</w:t></w:r></w:p></w:body></w:document>'
-    ),
-    (
-        '<!DOCTYPE w:document SYSTEM "file:///etc/passwd">'
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        '<w:body/></w:document>'
-    ),
-])
 def test_rejects_docx_member_with_corrupt_crc_without_leaking_server_error():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
@@ -350,6 +338,18 @@ def test_rejects_docx_member_with_corrupt_crc_without_leaking_server_error():
     assert response.json()["detail"] == "Document XML is invalid or uses a prohibited DTD"
 
 
+@pytest.mark.parametrize("xml", [
+    (
+        '<!DOCTYPE w:document [<!ENTITY injected "expanded text">]>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body><w:p><w:r><w:t>&injected;</w:t></w:r></w:p></w:body></w:document>'
+    ),
+    (
+        '<!DOCTYPE w:document SYSTEM "file:///etc/passwd">'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body/></w:document>'
+    ),
+])
 def test_rejects_docx_doctype_and_entity_declarations(xml):
     body = zip_bytes({
         "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
