@@ -296,6 +296,31 @@ test('compact explanatory disclosures stay collapsed and follow the selected UI 
   await page.locator('#uiLanguage').selectOption('ru');
   await expect(first).toHaveText('Личная память локальна и блокирует внешние маршруты');
 });
+test('voice popover scrim blocks background gestures and dismisses accessibly', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const trigger = page.locator('#voiceUnavailableButton');
+  const menu = page.locator('#voiceMenu');
+  const scrim = page.locator('#composerPopoverScrim');
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await expect(scrim).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  expect(await scrim.evaluate(el => getComputedStyle(el).touchAction)).toBe('none');
+  await expect(menu.locator('button').first()).toBeFocused();
+  await scrim.click({ position: { x: 20, y: 20 } });
+  await expect(menu).toBeHidden();
+  await expect(scrim).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(scrim).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeFocused();
+});
+
 test('settings prioritize layout and system prompt while advanced groups stay collapsed', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-action="toggle-settings"]').click();
