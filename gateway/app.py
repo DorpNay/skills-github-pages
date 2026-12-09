@@ -639,7 +639,7 @@ class _SafeHTMLTextParser(HTMLParser):
         if tag in self._SKIP:
             self.skip_depth = 1
         elif tag in self._BLOCK:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag: str) -> None:
         if self.skip_depth:
@@ -654,7 +654,7 @@ class _SafeHTMLTextParser(HTMLParser):
             self.parts.append(data)
 
     def text(self) -> str:
-        return re.sub(r"[ \\t]+", " ", "".join(self.parts)).strip()
+        return re.sub(r"[ \t]+", " ", "".join(self.parts)).strip()
 
 
 def _extract_html_document(data: bytes, _max_chars: int) -> str:
@@ -674,25 +674,27 @@ def _extract_html_document(data: bytes, _max_chars: int) -> str:
 def _xml_text_content(root: ET.Element) -> str:
     parts: list[str] = []
     skipped = {"script", "style", "svg", "math"}
-
-    def visit(node: ET.Element, hidden: bool = False) -> None:
+    stack: list[tuple[ET.Element, bool, bool]] = [(root, False, False)]
+    while stack:
+        node, parent_hidden, closing = stack.pop()
+        if closing:
+            if not parent_hidden and node.tail:
+                parts.append(node.tail)
+            continue
         tag = node.tag.rsplit("}", 1)[-1].lower() if isinstance(node.tag, str) else ""
-        hidden = hidden or tag in skipped
+        hidden = parent_hidden or tag in skipped
         if not hidden and node.text:
             parts.append(node.text)
-        for child in node:
-            visit(child, hidden)
-            if not hidden and child.tail:
-                parts.append(child.tail)
-
-    visit(root)
-    return re.sub(r"[ \\t]+", " ", " ".join(parts)).strip()
+        stack.append((node, parent_hidden, True))
+        for child in reversed(list(node)):
+            stack.append((child, hidden, False))
+    return re.sub(r"[ \t]+", " ", " ".join(parts)).strip()
 
 
 def _safe_epub_path(base: str, reference: str) -> str:
     parsed = urlsplit(reference)
     path = unquote(parsed.path)
-    if parsed.scheme or parsed.netloc or parsed.query or not path or path.startswith("/") or "\\\\" in path or "\\x00" in path:
+    if parsed.scheme or parsed.netloc or parsed.query or not path or path.startswith("/") or "\\" in path or "\x00" in path:
         raise HTTPException(400, "EPUB contains an unsafe package reference")
     resolved = posixpath.normpath(posixpath.join(base, path))
     if resolved in {"", ".", ".."} or resolved.startswith("../"):
@@ -706,7 +708,8 @@ def _extract_epub(data: bytes) -> str:
         if not archive.infolist() or archive.infolist()[0].filename != "mimetype":
             raise HTTPException(400, "EPUB package must begin with its mimetype entry")
         mimetype = entries.get("mimetype")
-        if mimetype is None or mimetype.compress_type != zipfile.ZIP_STORED:
+        if (mimetype is None or mimetype.file_size != len(b"application/epub+zip")
+                or mimetype.compress_type != zipfile.ZIP_STORED):
             raise HTTPException(400, "EPUB mimetype entry must be stored without compression")
         try:
             if archive.read(mimetype) != b"application/epub+zip":
@@ -769,12 +772,18 @@ def _extract_epub(data: bytes) -> str:
                 chapter_text = parser.text()
             if chapter_text:
                 title = item.attrib.get("id", f"Chapter {chapter_count}")
-                output.append("[Chapter: " + title + "]\\n" + chapter_text)
+                output.append("[Chapter: " + title + "]\n" + chapter_text)
         if not output:
             raise HTTPException(422, "EPUB contains no extractable text in its reading order")
-        return "\\n\\n".join(output)
+        return "\n\n".join(output)
     finally:
         archive.close()
+
+
+def _extract_epub_document(data: bytes, _max_chars: int) -> str:
+    if not data.startswith(b"PK"):
+        raise HTTPException(400, "EPUB archive signature is invalid")
+    return _extract_epub(data)
 
 
 def _extract_utf8_document(data: bytes, _max_chars: int) -> str:

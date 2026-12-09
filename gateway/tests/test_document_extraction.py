@@ -282,6 +282,7 @@ def test_extracts_html_text_without_active_content():
     assert "hidden fallback" not in payload["text"]
     assert "hidden vector text" not in payload["text"]
     assert payload["parser"] == "local-html-parser"
+    assert "\n" in payload["text"]
 
 
 def test_extracts_epub_spine_in_reading_order_without_unreferenced_content():
@@ -317,6 +318,7 @@ def test_extracts_epub_spine_in_reading_order_without_unreferenced_content():
     assert "Not in the spine" not in payload["text"]
     assert "secret chapter code" not in payload["text"]
     assert payload["parser"] == "local-epub-zip-html"
+    assert "\n" in payload["text"]
 
 
 def test_rejects_epub_spine_path_traversal():
