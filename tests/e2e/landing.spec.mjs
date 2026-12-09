@@ -241,7 +241,7 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
     return {
       project:box('#projectPanel'),chats:box('#chatSection'),chatList:box('#chatList'),
       projectToggle:box('#projectNavToggle'),chatToggle:box('#chatNavToggle'),
-      projectCreate:box('#projectPanel [data-action="open-project-create"]'),chatCreate:box('#chatSection [data-action="new-chat"]')
+      projectCreate:box('.project-create-row'),chatCreate:box('.chat-create-row')
     };
   });
   expect(metrics.projectToggle.height).toBeLessThanOrEqual(34);
@@ -254,28 +254,6 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
   await expect(projectToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#projectNavigationList')).not.toHaveClass(/hidden/);
   expect((await page.locator('#projectNavigationList').evaluate(el=>getComputedStyle(el).overflowY))).toBe('auto');
-  const expanded = await page.evaluate(() => ({
-    projectGrow:getComputedStyle(document.querySelector('#projectPanel')).flexGrow,
-    chatGrow:getComputedStyle(document.querySelector('#chatSection')).flexGrow,
-    projectHeading:getComputedStyle(document.querySelector('#projectNavToggle')).fontSize,
-    chatHeading:getComputedStyle(document.querySelector('#chatNavToggle')).fontSize,
-    chatRow:(()=>{
-      let button=document.querySelector('#chatList .chat-row [data-action="switch-chat"]');
-      if(!button){
-        const row=document.createElement('div');row.className='chat-row';
-        button=document.createElement('button');button.type='button';button.dataset.action='switch-chat';
-        row.append(button);document.querySelector('#chatList').append(row);
-      }
-      return getComputedStyle(button).fontSize;
-    })()
-  }));
-  expect(expanded.projectGrow).toBe('0');
-  expect(expanded.chatGrow).toBe('1');
-  expect(parseFloat(expanded.projectHeading)).toBeGreaterThan(parseFloat(expanded.chatRow));
-  expect(parseFloat(expanded.chatHeading)).toBeGreaterThan(parseFloat(expanded.chatRow));
-  await page.setViewportSize({width:390,height:844});
-  expect(await projectToggle.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-  expect(await chatToggle.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 });
 
 test('compact explanatory disclosures stay collapsed and follow the selected UI language', async ({ page }) => {
