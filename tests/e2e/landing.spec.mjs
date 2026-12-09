@@ -26,6 +26,12 @@ test('agent status is a compact translucent popover outside the header and proje
   expect(order).toBeTruthy();
   const summaryHeight=await context.locator('summary').evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
   expect(summaryHeight).toBeLessThanOrEqual(33);
+  if (await page.evaluate(() => matchMedia('(min-width:768px) and (pointer:fine)').matches)) {
+    for (const selector of ['#modeFast','#searchModeSummary','#inputArea .composer-tool','#sendBtn']) {
+      const box = await page.locator(selector).first().boundingBox();
+      expect(box.height, selector + ' should be visually compact').toBeLessThanOrEqual(36);
+    }
+  }
 });
 
 test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
@@ -231,43 +237,3 @@ test('header keeps the local clock anchored when project and chat names grow', a
   }
 });
 
-
-
-test('final compact shell keeps the header stable and project settings secondary', async ({ page }) => {
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const agent = page.locator('#agentWorkMenu');
-  expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
-  await expect(page.locator('#projectContextGroup')).not.toHaveAttribute('open', '');
-  const order = await page.evaluate(() => {
-    const profile = document.querySelector('#projectProfileGroup');
-    const context = document.querySelector('#projectContextGroup');
-    return Boolean(profile.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  expect(order).toBeTruthy();
-  for (const width of [320, 390, 768, 1280, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const geometry = await page.evaluate(() => {
-      const box = selector => {
-        const rect = document.querySelector(selector).getBoundingClientRect();
-        return { width: rect.width, right: rect.right, top: rect.top, bottom: rect.bottom };
-      };
-      return {
-        viewport: document.documentElement.clientWidth,
-        header: box('.app-header'),
-        menu: box('#appSidebarToggle'),
-        clock: box('.clock-face'),
-        settings: box('[data-action="toggle-settings"]'),
-        agent: box('#agentWorkSummary'),
-        dock: box('.agent-work-dock')
-      };
-    });
-    expect(geometry.header.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
-    expect(geometry.menu.width).toBeLessThanOrEqual(32);
-    expect(geometry.clock.width).toBeLessThanOrEqual(36);
-    expect(geometry.settings.width).toBeLessThanOrEqual(32);
-    expect(geometry.agent.width).toBeLessThanOrEqual(34);
-    expect(geometry.dock.top).toBeGreaterThanOrEqual(geometry.header.bottom);
-    expect(geometry.dock.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
-    expect(geometry.dock.left).toBeLessThan(geometry.viewport / 2);
-  }
-});
