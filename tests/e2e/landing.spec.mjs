@@ -269,6 +269,33 @@ test('compact explanatory disclosures stay collapsed and follow the selected UI 
   await page.locator('#uiLanguage').selectOption('ru');
   await expect(first).toHaveText('Личная память локальна и блокирует внешние маршруты');
 });
+test('settings prioritize layout and system prompt while advanced groups stay collapsed', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-action="toggle-settings"]').click();
+  const primary = page.locator('#additionalSettings');
+  await expect(primary).toHaveAttribute('open', '');
+  await expect(page.locator('#layoutFeaturesGroup')).toBeVisible();
+  await expect(page.locator('#composerPosition')).toBeVisible();
+  await expect(page.locator('#systemPromptInput')).toBeVisible();
+  for (const selector of [
+    '#offlineCoreSettings',
+    '#settingsPrivacyGroup',
+    '#settingsTransferGroup',
+    '#aserviSettingsGroup',
+    '#legacyProviderSettings',
+    '#settingsAppearanceGroup'
+  ]) {
+    await expect(page.locator(selector)).not.toHaveAttribute('open', '');
+  }
+  const order = await page.evaluate(() => {
+    const root = document.querySelector('#settingsModal .settings-surface');
+    const ids = ['additionalSettings','aserviSettingsGroup','legacyProviderSettings','settingsAppearanceGroup'];
+    return ids.map(id => [...root.children].findIndex(el => el.id === id));
+  });
+  expect(order.every(index => index >= 0)).toBeTruthy();
+  expect(order).toEqual([...order].sort((a,b)=>a-b));
+});
+
 test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#appSidebarToggle').click();
