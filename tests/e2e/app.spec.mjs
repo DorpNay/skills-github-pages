@@ -2138,7 +2138,7 @@ test('cancelled model B retains partial streamed output after reload', async ({ 
         controller.enqueue(frame('Complete response from model A'));
         controller.enqueue(frame('', 'stop'));controller.enqueue(encoder.encode('data: [DONE]\n\n'));controller.close();
       }});
-      return new Response(body,{status:200,headers:{'content-type':'text/event-stream; charset=utf-8'});
+      return new Response(body,{status:200,headers:{'content-type':'text/event-stream; charset=utf-8'}});
     };
   });
   await configureTwoModelChat(page);
