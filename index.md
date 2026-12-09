@@ -979,6 +979,9 @@ permalink: /
       .message-actions button::before,.message-viewer-actions button::before,
       .comparison-pane-actions button::before,.comparison-conductor-actions button::before,
       .comparison-continue-button::before { content:"";position:absolute;inset:-7px; }
+      .message-actions button::before,.message-viewer-actions button::before { inset:-10px; }
+      .comparison-pane-actions button::before,.comparison-conductor-actions button::before,.comparison-continue-button::before { inset:-8px; }
+      #projectSettingsModal .settings-group button::before,#projectSettingsModal > section > header button::before { content:"";position:absolute;inset:-7px; }
     }
     @media (max-width:640px) {
       .app-header { min-height:42px;padding:4px 6px!important;gap:3px!important; }
@@ -3694,13 +3697,13 @@ permalink: /
           identity.setAttribute('role','group');identity.setAttribute('aria-label',getUiLanguage()==='en'?'Model identity':'Идентификация модели');identity.append(turn,badge,provider);
           const content=document.createElement('div');content.className='comparison-pane-content';content.dataset.comparisonContent=model.slot;content.innerHTML=safeMarkdown(model.content||'');
           const previous=document.createElement('details');previous.className='comparison-previous-attempts';previous.hidden=!Array.isArray(model.previousAttempts)||!model.previousAttempts.length;
-          const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent='↻';retryButton.title=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=isGenerating;retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
+          const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent='↻';retryButton.title=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=model.state==='running';retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
           const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.dataset.action='cancel-comparison-pane';cancelButton.dataset.comparisonId=String(message.id||'');cancelButton.dataset.comparisonSlot=model.slot;cancelButton.className='message-action-icon';cancelButton.textContent='■';cancelButton.title=getUiLanguage()==='en'?'Stop this model':'Остановить модель';cancelButton.hidden=model.state!=='running';cancelButton.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить '+model.model);
           const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(retryButton,cancelButton);
           const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
           pane.append(identity,content,previous,status,paneActions);renderComparisonPreviousAttempts(previous,model);grid.appendChild(pane);
         }
-        const continueButton=document.createElement('button');continueButton.type='button';continueButton.className='comparison-continue-button';continueButton.dataset.action='continue-two-model-dialogue';continueButton.dataset.comparisonId=String(message.id||'');continueButton.textContent=getUiLanguage()==='en'?'Pass the turn to model B':'Передать ход модели B';continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=isGenerating;
+        const continueButton=document.createElement('button');continueButton.type='button';continueButton.className='comparison-continue-button';continueButton.dataset.action='continue-two-model-dialogue';continueButton.dataset.comparisonId=String(message.id||'');continueButton.textContent=getUiLanguage()==='en'?'Pass the turn to model B':'Передать ход модели B';continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=message.comparison.state==='running';
         const directives=document.createElement('div');directives.className='comparison-conductor-actions';directives.hidden=message.comparison.state!=='completed';
         for(const [kind,label] of [['continue',getUiLanguage()==='en'?'Continue':'Продолжить'],['critique',getUiLanguage()==='en'?'Critique':'Критика'],['rebuttal',getUiLanguage()==='en'?'Rebuttal':'Возражение'],['refine',getUiLanguage()==='en'?'Refine':'Уточнить'],['synthesis',getUiLanguage()==='en'?'Synthesis':'Синтез']]){
           const button=document.createElement('button');button.type='button';button.dataset.action='two-model-directive';button.dataset.directive=kind;button.textContent=label;button.setAttribute('aria-label',getUiLanguage()==='en'?'Prepare '+label+' direction':'Подготовить направление: '+label);directives.appendChild(button);
@@ -3967,12 +3970,12 @@ permalink: /
         const previous=pane?.querySelector('.comparison-previous-attempts');
         if(content)content.innerHTML=safeMarkdown(model.content||'');
         if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
-        if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=isGenerating;retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
+        if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=model.state==='running';retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
         if(cancel){cancel.hidden=model.state!=='running';cancel.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить '+model.model);}
         renderComparisonPreviousAttempts(previous,model);
       }
       const continueButton=row.querySelector('[data-action="continue-two-model-dialogue"]');
-      if(continueButton){continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=isGenerating;}
+      if(continueButton){continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=message.comparison.state==='running';}
       const directives=row.querySelector('.comparison-conductor-actions');
       if(directives)directives.hidden=message.comparison.state!=='completed';
     }
@@ -9465,7 +9468,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
         if(entry.role==='assistant'&&!entry.error&&typeof entry.content==='string')history.push({role:'assistant',content:entry.content});
       }
-      return history.slice(-32);
+      return history.slice(-28);
     }
     function comparisonMessageText(message) {
       const sections=[];

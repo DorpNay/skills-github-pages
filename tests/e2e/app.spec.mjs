@@ -2042,6 +2042,7 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   await expect.poll(()=>requests.length).toBe(2);
   expect(requests[0].model).toBe('openai/gpt-oss-120b');
   expect(requests[1].model).toBe('qwen/qwen3.8-27b');
+  expect(requests[1].messages.length).toBeLessThanOrEqual(32);
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'assistant',content:expect.stringContaining('First model argues that explicit state improves reliability.')}));
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'user',content:direction}));
   await expect(dialogue).toContainText('Second model critiques the first argument and proposes a refinement.');
@@ -2052,7 +2053,7 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   await dialogue.locator('[data-directive="critique"]').click();
   await expect(page.locator('#userInput')).toHaveValue(/Критически оцени аргументы/);
   await page.setViewportSize({width:390,height:844});
-  await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns',/minmax\\(0px, 1fr\\)/);
+  await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns',/minmax\(0px, 1fr\)/);
 });
 
 test('two-model dialogue retries only the failed second turn after reload and preserves the previous attempt', async ({ page }) => {
