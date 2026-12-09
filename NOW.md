@@ -2,36 +2,31 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages, branch main.
-- Current live HEAD before this checkpoint: 758f72df7ad8c7835b3a8226115e56544b843ee5.
-- Open PRs: 0. Open Issues: #111, #197, #198.
+- Main HEAD before this checkpoint refresh: a8bd09df3c0a08a477efb59dae8437a66ba96990.
+- Last functional code SHA: 2026bede63810075af33d7e39759bae8c26a216f.
+- Regression-test integration SHA: 87ecbdd6409a69ca419a1287b985d0f957b73b2e.
+- Open PRs: #201 (P0 shell + P2.22 dialogue), #202 (P1.5 local workspace), #203 (P5.7 offline-shell regression). All target main at base 327cca207e28a8770712d52b725c1e8e47240af4 and are not mergeable. #202 and #203 were built on top of #201's candidate work; do not merge them independently or lose their useful changes.
+- Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
-## P0 owner-directed compact UI — IMPLEMENTED; exact-head browser acceptance pending
-- Functional UI commit: a4595aba1060d41460e9325f437ac9b0ffd19c3f.
-- AgentRun observer moved to a compact translucent floating popover at the lower-left edge, outside the header, opening upward.
-- Header visual controls are 30px; message action icons are 24px with expanded pointer hit regions. Existing header hierarchy and keyboard-focusable chat title remain.
-- Project Settings order: Profile → Project Memory → Sources → Data → Chat/Project Context. Context remains collapsed.
-- Project Settings, mode toolbar and composer controls compacted; mobile touch targets remain usable.
-- Regression tests cover dock position, settings order/collapse, compact action geometry, header overflow and keyboard title access.
-- Superseded PR #200 closed after verifying its useful changes were represented on main. No branch deleted.
+## P0 ergonomic shell — PARTIAL IMPLEMENTED; exact-head browser acceptance open
+- Header hierarchy on main: compact project label before the fixed clock; chat title starts at the same left edge and crosses the transparent clock face using difference blending; digital time and pin stay above the title; redundant wordmark is hidden.
+- Global compact scale covers navigation, nested menus, composer, message actions, settings and dialogs. Visual controls retain enlarged pointer/touch hit regions; text fields remain readable.
+- Seven long explanatory paragraphs are behind short bilingual native disclosures, initially collapsed. Compact disclosure and RU/EN regressions exist.
+- P0.35.6 integrated on main: project navigation is content-sized and bounded; Chats receives the remaining sidebar height; collapsed sections do not reserve space; active project/chat feedback and visible keyboard focus are improved.
+- Settings IA partially tightened: layout and system prompt are prioritized; advanced Offline Core/privacy/transfer/provider/appearance sections remain collapsed until opened.
+- P0.35.5, P0.35.6, P0.35.7 and P0.35.8 remain PARTIAL; see the exact open criteria in docs/ALANDI_MASTER_PLAN_RU.md. Do not claim VERIFIED.
 
-## P2.22 — SPECIFIED; implementation OPEN
-- Added a test-first Playwright acceptance for sequential model dialogue, conductor input, per-turn transcript context, same-provider route and responsive transcript on 2026-12-09 (commit 758f72df7ad8c7835b3a8226115e56544b843ee5).
-- Existing comparison implementation still uses parallel Promise.all and is not an acceptable dialogue implementation. Do not expose it as a completed feature.
-- Required next slice: sequential turns, one speaker at a time, conductor Continue/Critique/Refine/Synthesis controls, transcript continuity, request-scoped second-model consent, pause/stop/retry, bounded turns and exact route attribution.
-- No claim of P2.22 implementation or verification.
+## P2.22 — SPECIFIED on main; implementation remains on PR candidate
+- Main still does not contain the sequential conductor-led two-model dialogue.
+- PR #201 candidate describes sequential model A → conductor handoff → model B with request-scoped consent, same-provider restriction, pause/stop/retry and bounded transcript context. It is not accepted or merged.
+- PR #201 Quality Sentinels run #48296015164 was CANCELLED; Graphify run #48296015169 succeeded on its head c3d0468408e9df7644425f2f96bcc05c3a1ee0cd. Cancellation is not a pass.
 
 ## Verification
-- Pages build/deployment: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263304775).
-- Graphify Code-Only Architecture Pilot: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305191).
-- Independent Quality Sentinels: PENDING on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305279). Earlier UI Quality run 48262037097 targets a4595aba... and is not exact-head evidence.
-- Server Release Pack: SUCCESS on functional UI SHA a4595aba1060d41460e9325f437ac9b0ffd19c3f (run 48262037036).
-- Open PRs: 0. Push and PR workflows are distinct; no PR checks are currently required.
-
-## Acceptance
-- P0.1/P0.4/P0.5: IMPLEMENTED; exact-head Chromium/browser, accessibility and full responsive verification pending.
-- P2.22: SPECIFIED; test added, implementation and verification open.
-- No P0–P8 phase is declared complete. Remaining acceptance is tracked only in docs/ALANDI_MASTER_PLAN_RU.md.
+- Server Release Pack #48264110396 succeeded on older main SHA 327cca207e28a8770712d52b725c1e8e47240af4; it is not exact-head evidence for current main.
+- Server Release Pack #48304390175 was pending on main SHA a8bd09df3c0a08a477efb59dae8437a66ba96990 at checkpoint time.
+- No exact-head browser/accessibility/device verification is claimed for the P0 ergonomic changes.
+- No manual deployment or Pages workflow/settings modification was performed.
 
 ## Next
-1. Implement the P2.22 sequential conductor-led dialogue in the existing Direct Chat route; replace the parallel comparison path without introducing a second chat runtime.
+1. Finish the P0.35.6/P0.35.8 responsive, RU/EN, keyboard and settings-state acceptance on current main; then reconcile PR #201–#203 without creating additional PRs or discarding their useful work.
