@@ -2,32 +2,42 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages, branch main.
-- Current live HEAD before this checkpoint: e935f87a46939577cdb06a946c2f5b2373c03414.
-- Latest UI implementation commits: 714b9a1c (compact shell/navigation), d89ed46f (RU/EN labels and header regression contract).
+- Current live HEAD before this checkpoint: 95d894b0c3658b4f27d484124580936b01983a70.
+- Latest UI commits: 714b9a1c (compact shell/navigation), d89ed46f (RU/EN UI regression), e4e13fc9 (acceptance/checkpoint update).
+- Latest prompt-scope commits: 56ce8e9f and 51bd2b1d (opted-in project-memory size bound + regression).
 - Open PRs: 0. Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
-## Current owner-directed UI slice
-- aNoteBooki duplicate sidebar entry removed; Notebook remains available through the shared mode selector.
-- Composer attachment control is a single paperclip entry point for the existing media/file picker.
-- Per-request context popover is shorter; last-request provenance/details are collapsed by default.
-- AgentRun observer remains outside the header and opens as a compact translucent adaptive popover; no new runtime capability is implied.
-- Header title no longer uses ellipsis; full title is horizontally scrollable in its lane. Clock position remains flex-bounded; responsive geometry still requires browser verification.
-- Project Settings, composer controls, function panels and message actions use a denser visual scale; coarse-pointer hit areas remain enlarged.
-- Old parallel two-answer UI remains hidden. P2.22 sequential user-conducted model dialogue is SPECIFIED, not implemented.
-- Prompt-path inspection: fast Direct + Auto skill preset adds no task skill; global memory is opt-in, query-relevance filtered and project-scope gated; personal memory is query-relevance filtered and only included on the private aLandi route; extra project contexts require explicit per-request selection; chat history is bounded by selected-model context metadata. Project-memory facts still need stronger relevance/size caps before prompt efficiency is complete.
+## Implemented UI slice — exact browser verification pending
+- aNoteBooki duplicate sidebar entry removed; Notebook remains in the shared mode selector.
+- Composer has one paperclip entry point for the existing media/file picker.
+- Request-context popover is shorter; last-request provenance/details are collapsed by default.
+- AgentRun observer is outside the header in a compact translucent adaptive popover; this is a status observer, not a new runtime capability.
+- Header title has no ellipsis and remains reachable by horizontal scrolling; flex layout bounds the title lane so long names should not move the clock. Full geometry/accessibility matrix is pending.
+- Project Settings, composer, function panels and message actions have a denser visual scale; coarse-pointer hit areas remain enlarged.
+- Legacy parallel two-answer UI remains hidden. P2.22 sequential user-conducted two-model dialogue is SPECIFIED, not implemented.
 
-## Verification — UI code HEAD d89ed46f
-- Pages build/deploy #48260268885: SUCCESS (automatic push publication).
-- Independent Quality Sentinels #48260269414: PENDING at last observation; no Chromium pass claimed.
-- Server Release Pack #48260269133 and Graphify #48260269147: RUNNING at last observation.
-- PR-triggered runs for the UI SHA: none; open PRs: 0.
-- No published-site browser, native iOS/Android, screen-reader or real-device verification claimed.
+## Prompt/context review
+- Fast Direct + Auto skill preset adds no task skill.
+- Global memory is opt-in, query-relevance filtered and project-scope gated.
+- Personal memory is query-relevance filtered and only included on the private aLandi route.
+- Additional project contexts require explicit per-request selection.
+- Active project memory remains opt-in and is now capped at 8 facts × 220 characters, with 1,800 fact characters maximum.
+- Chat history is bounded against selected-model context metadata. Full P2.15 context-budget/relevance/injection acceptance remains open.
+
+## Verification — exact code/test HEAD 51bd2b1d
+- Pages build/deploy #48260793177: QUEUED at last observation.
+- Independent Quality Sentinels #48260792956: PENDING; no Chromium pass claimed.
+- Server Release Pack #48260793072: PENDING.
+- Graphify #48260793330: RUNNING.
+- PR-triggered workflow list for this SHA: empty; open PRs: 0.
+- No published-site browser, native device, screen-reader or owner-host verification claimed.
 
 ## Acceptance status
-- P0.34.4, P0.35.5 and P0.35.7: PARTIAL IMPLEMENTED; exact-head browser/accessibility matrix remains open.
+- P0.34.4, P0.35.5, P0.35.7: PARTIAL IMPLEMENTED; exact browser/accessibility matrix remains open.
+- P2.15: active project-memory cap IMPLEMENTED; exact-head regression pending; broader context engineering remains open.
 - P2.22: SPECIFIED; sequential dialogue runtime, transcript and conductor controls remain unimplemented.
-- No P0–P8 phase is declared complete. Remaining acceptance stays in the Master Plan.
+- No P0–P8 phase is declared complete. Other open items remain in the Master Plan.
 
 ## Next
-1. Add relevance/size limits for active-project memory and explicitly selected project context, with request-level regression coverage; then verify the UI and prompt changes on exact HEAD.
+1. Resolve exact-head Quality/Chromium on 51bd2b1d and correct any regressions; then implement the P2.22 conductor-driven sequential dialogue.
