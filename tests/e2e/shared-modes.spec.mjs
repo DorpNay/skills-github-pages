@@ -38,6 +38,8 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   const nav = page.locator('#sharedModeSwitcher');
   const strip = page.locator('#sharedModeStrip');
   const choices = page.locator('#sharedModeChoices');
+  const notebook = page.locator('[data-shared-mode="notebook"]');
+  const alandi = page.locator('[data-shared-mode="alandi"]');
   await expect(strip).toBeVisible();
   await expect(nav).not.toHaveClass(/return-signal/);
   await expect(nav.locator('xpath=..')).toHaveClass(/mode-hint-row/);
@@ -47,29 +49,39 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   const collapsedHeight = (await nav.boundingBox()).height;
   await expect(choices).toBeHidden();
 
-  await strip.click();
-  await expect(strip).toHaveAttribute('aria-expanded', 'true');
-  expect(Math.abs((await nav.boundingBox()).height - collapsedHeight)).toBeLessThanOrEqual(1);
-  await expect(strip).toHaveAttribute('aria-hidden', 'true');
-  await expect(page.locator('[data-shared-mode]')).toHaveCount(3);
-  await page.locator('[data-shared-mode="notebook"]').click();
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
-  await expect(strip).toHaveAttribute('aria-expanded', 'true');
-  await expect(strip).toContainText('aNoteBooki');
-  await page.locator('[data-shared-mode="notebook"]').click();
-  await expect(strip).toHaveAttribute('aria-expanded', 'false');
-
-  await strip.click();
-  await page.locator('[data-shared-mode="alandi"]').click();
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
-  await expect(strip).toHaveAttribute('aria-expanded', 'true');
-  await page.locator('[data-shared-mode="alandi"]').click();
-  await expect(strip).toHaveAttribute('aria-expanded', 'false');
-
-  await page.evaluate(() => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); window.dispatchEvent(event); });
-  await expect(strip).toHaveAttribute('aria-expanded', 'true');
-  await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
-  await expect(nav).toHaveAttribute('data-mode', 'alandi');
+  await test.step('expand the selector', async () => {
+    await strip.click({ timeout: 3000 });
+    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    expect(Math.abs((await nav.boundingBox()).height - collapsedHeight)).toBeLessThanOrEqual(1);
+    await expect(strip).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('[data-shared-mode]')).toHaveCount(3);
+    await expect(notebook).toBeVisible();
+    await expect(notebook).toBeEnabled();
+  });
+  await test.step('select Notebook and collapse the same selection', async () => {
+    await notebook.click({ timeout: 3000 });
+    await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
+    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    await expect(strip).toContainText('aNoteBooki');
+    await expect(notebook).toBeVisible();
+    await notebook.click({ timeout: 3000 });
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
+  });
+  await test.step('return to aLandi and collapse', async () => {
+    await strip.click({ timeout: 3000 });
+    await expect(alandi).toBeVisible();
+    await alandi.click({ timeout: 3000 });
+    await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
+    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    await alandi.click({ timeout: 3000 });
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
+  });
+  await test.step('show and clear the pageshow return signal', async () => {
+    await page.evaluate(() => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); window.dispatchEvent(event); });
+    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
+    await expect(nav).toHaveAttribute('data-mode', 'alandi');
+  });
 });
 
 test('Notebook sidebar shortcut stays inside the shared root application', async ({ page }) => {

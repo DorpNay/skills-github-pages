@@ -3917,6 +3917,12 @@ permalink: /
       const activeChat=chat||chats.find(item=>item.id===currentChatId)||null;
       const activeProject=activeChat?.projectId?projects.find(project=>project.id===activeChat.projectId):null;
       const english=getUiLanguage()==='en';
+      const chatTitleNode=$('activeChatTitle');
+      if(chatTitleNode){
+        const chatTitle=String(chatTitleNode.textContent||'').trim()||(english?'New chat':'Новый чат');
+        chatTitleNode.setAttribute('aria-label',english?'Current chat: '+chatTitle+'. Use Left and Right arrows to scroll the full title.':'Текущий чат: '+chatTitle+'. Используйте стрелки влево и вправо для прокрутки полного названия.');
+        chatTitleNode.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home End');
+      }
       if(!activeProject) {
         const text=english?'Personal chat · no project':'Личный чат · без проекта';
         label.textContent=text;label.dataset.context='personal';label.title=text;label.setAttribute('aria-label',text);
@@ -11398,6 +11404,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       initializeSettings();
       syncCurrentChatFunctionSettings();
       $('chatBox').addEventListener('scroll', updateJumpToLatest, { passive: true });
+      $('activeChatTitle').addEventListener('keydown',event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+        const title=$('activeChatTitle'),maximum=Math.max(0,title.scrollWidth-title.clientWidth);
+        if(maximum<=0)return;
+        if(event.key==='ArrowRight'){event.preventDefault();title.scrollLeft=Math.min(maximum,title.scrollLeft+Math.max(24,Math.round(title.clientWidth*.35)));}
+        else if(event.key==='ArrowLeft'){event.preventDefault();title.scrollLeft=Math.max(0,title.scrollLeft-Math.max(24,Math.round(title.clientWidth*.35)));}
+        else if(event.key==='Home'){event.preventDefault();title.scrollLeft=0;}
+        else if(event.key==='End'){event.preventDefault();title.scrollLeft=maximum;}
+      });
       $('messageViewerModal').addEventListener('click', event => {
         if (event.target === $('messageViewerModal')) closeMessageViewer();
       });
