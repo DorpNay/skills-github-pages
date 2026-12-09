@@ -1009,6 +1009,19 @@ permalink: /
     }
     @media(max-width:640px){#userInput{font-size:16px!important;min-height:42px!important}}
 
+    /* Include primary composer actions and every nested menu in the same compact scale. */
+    .toolbar-menu button,.toolbar-menu summary,.composer-popover button,.voice-menu-option,
+    #requestContextMenu button,.function-panel-menu button,.function-panel-action{
+      min-height:30px!important;padding:5px 8px!important;font-size:10px!important;line-height:1.25!important;border-radius:8px!important
+    }
+    .toolbar-menu button,.toolbar-menu summary,.composer-popover button,.voice-menu-option,
+    #requestContextMenu button,.function-panel-menu button,.function-panel-action{position:relative}
+    .toolbar-menu button::before,.toolbar-menu summary::before,.composer-popover button::before,
+    .voice-menu-option::before,#requestContextMenu button::before,.function-panel-menu button::before,
+    .function-panel-action::before{content:"";position:absolute;inset:-7px}
+    #inputArea #sendBtn,#inputArea #stopBtn{position:relative;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;font-size:14px!important;border-radius:8px!important}
+    #inputArea #sendBtn::before,#inputArea #stopBtn::before{content:"";position:absolute;inset:-6px}
+
   </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
