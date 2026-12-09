@@ -2,36 +2,35 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages, branch main.
-- Current live HEAD before this checkpoint: 758f72df7ad8c7835b3a8226115e56544b843ee5.
-- Open PRs: 0. Open Issues: #111, #197, #198.
+- Current live main HEAD: 327cca207e28a8770712d52b725c1e8e47240af4.
+- Open PR: #201 (P0 compact shell + P2.22 sequential conductor dialogue), base main, candidate head 87575d8935fdfcd6313101468ca29075056a3f45.
+- Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
-## P0 owner-directed compact UI — IMPLEMENTED; exact-head browser acceptance pending
-- Functional UI commit: a4595aba1060d41460e9325f437ac9b0ffd19c3f.
-- AgentRun observer moved to a compact translucent floating popover at the lower-left edge, outside the header, opening upward.
-- Header visual controls are 30px; message action icons are 24px with expanded pointer hit regions. Existing header hierarchy and keyboard-focusable chat title remain.
-- Project Settings order: Profile → Project Memory → Sources → Data → Chat/Project Context. Context remains collapsed.
-- Project Settings, mode toolbar and composer controls compacted; mobile touch targets remain usable.
-- Regression tests cover dock position, settings order/collapse, compact action geometry, header overflow and keyboard title access.
-- Superseded PR #200 closed after verifying its useful changes were represented on main. No branch deleted.
+## P0 compact shell — IMPLEMENTED; exact-head browser acceptance pending
+- PR #201 keeps AgentRun observer outside the header as a translucent floating popover; header, composer and project settings are compact.
+- Message actions are small function-specific icons. Project/Chat Context follows Profile, Memory, Sources and Data and stays collapsed.
+- Header visual controls are 30–36px; pointer/touch access remains separately covered. Existing chat title remains keyboard reachable.
+- Project settings and responsive controls retain existing IDs, handlers and persistence contracts.
+- PR #201's earlier Quality Sentinels run #48268844246 exposed four regressions (project-context casing assertion, compact-header geometry expectation, chat-title ellipsis expectation, mode-switcher sidebar coupling). Follow-up fixes are in the candidate branch; exact-head rerun is required.
+- No Pages workflow, trigger, artifact, settings, permissions or manual deployment changed.
 
-## P2.22 — SPECIFIED; implementation OPEN
-- Added a test-first Playwright acceptance for sequential model dialogue, conductor input, per-turn transcript context, same-provider route and responsive transcript on 2026-12-09 (commit 758f72df7ad8c7835b3a8226115e56544b843ee5).
-- Existing comparison implementation still uses parallel Promise.all and is not an acceptable dialogue implementation. Do not expose it as a completed feature.
-- Required next slice: sequential turns, one speaker at a time, conductor Continue/Critique/Refine/Synthesis controls, transcript continuity, request-scoped second-model consent, pause/stop/retry, bounded turns and exact route attribution.
-- No claim of P2.22 implementation or verification.
+## P2.22 — SEQUENTIAL CONDUCTOR DIALOGUE IMPLEMENTED; VERIFIED pending
+- Candidate SHA 87575d8935fdfcd6313101468ca29075056a3f45 replaces the parallel two-answer path: model A streams first and pauses; conductor direction/Continue transfers one bounded, attributed turn to model B.
+- Five conductor prompts: Continue, Critique, Rebuttal, Refine, Synthesis. Per-turn model/provider attribution, transcript continuity, pause/stop, partial-output retention, retry fingerprint and reload persistence.
+- Second-model transfer requires fresh request-scoped consent bound to the exact request/destination/scope. Same-provider only. Project/private memory, attachments, AgentRun, web research and tool context fail closed; no fallback.
+- Focused Playwright coverage added for sequential ordering, conductor direction, retry after reload, cancellation and partial output. No live owner-provider/Gateway acceptance claimed.
 
 ## Verification
-- Pages build/deployment: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263304775).
-- Graphify Code-Only Architecture Pilot: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305191).
-- Independent Quality Sentinels: PENDING on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305279). Earlier UI Quality run 48262037097 targets a4595aba... and is not exact-head evidence.
-- Server Release Pack: SUCCESS on functional UI SHA a4595aba1060d41460e9325f437ac9b0ffd19c3f (run 48262037036).
-- Open PRs: 0. Push and PR workflows are distinct; no PR checks are currently required.
+- main 327cca207e28a8770712d52b725c1e8e47240af4: Server Release Pack run #48264110396 SUCCESS.
+- Candidate 87575d8935fdfcd6313101468ca29075056a3f45: Quality Sentinels run #48269942573 pending; Graphify run #48269942494 pending at checkpoint.
+- Earlier candidate d35fc8a14bd1a974197a74056418f5c2ce5c8a47: Quality run #48268844246 failed; not accepted as evidence for the newer SHA.
+- Published Pages browser, owner-server/model and native-device checks are separate from CI.
 
 ## Acceptance
-- P0.1/P0.4/P0.5: IMPLEMENTED; exact-head Chromium/browser, accessibility and full responsive verification pending.
-- P2.22: SPECIFIED; test added, implementation and verification open.
-- No P0–P8 phase is declared complete. Remaining acceptance is tracked only in docs/ALANDI_MASTER_PLAN_RU.md.
+- P0.1/P0.4/P0.5/P2.18: IMPLEMENTED; exact-head browser/accessibility/responsive verification pending.
+- P2.22: IMPLEMENTED; exact-head Quality/Chromium verification and owner-runtime acceptance pending.
+- No P0–P8 phase is declared complete. Remaining acceptance stays in docs/ALANDI_MASTER_PLAN_RU.md.
 
 ## Next
-1. Implement the P2.22 sequential conductor-led dialogue in the existing Direct Chat route; replace the parallel comparison path without introducing a second chat runtime.
+1. Complete Quality Sentinels and Graphify on the exact candidate SHA, fix only evidenced failures, then merge PR #201 if all required gates pass.
