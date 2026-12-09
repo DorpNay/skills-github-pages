@@ -33,6 +33,10 @@ async function openProjectSettingsForId(page, projectId) {
   await row.locator('summary[aria-label^="Действия проекта"]').click();
   await row.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
+  const projectDataGroup = page.locator('#projectSettingsModal #projectDataGroup');
+  if (await projectDataGroup.count() && !(await projectDataGroup.evaluate(element => element.open))) {
+    await projectDataGroup.locator('summary').click();
+  }
   const expectedProjectName = await page.evaluate(id => JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').find(project => project.id === id)?.name || '', projectId);
   expect(expectedProjectName).not.toBe('');
   await expect(page.locator('#projectSettingsStatus')).toContainText(expectedProjectName);
@@ -6125,7 +6129,7 @@ test('project filter preserves active chat context and header shows personal/pro
   await expect(contextLabel).toBeVisible();
   await expect(contextLabel).toHaveAttribute('data-context', 'project');
   await expect(contextLabel).toContainText('Alpha project');
-  await expect(contextLabel).toContainText('область: только проект');
+  await expect(contextLabel).toHaveAttribute('aria-label', /Область памяти: только проект/i);
   await expect(contextLabel).toHaveAttribute('title', /Alpha project with a deliberately long name/);
   const headerGeometry = await page.locator('.app-header').evaluate(element => ({
     width: element.clientWidth, scrollWidth: element.scrollWidth
@@ -6145,14 +6149,14 @@ test('project filter preserves active chat context and header shows personal/pro
   // A navigation filter is not an instruction to switch or reassign the active chat.
   await expect(page.locator('#activeChatTitle')).toHaveText('Alpha chat');
   await expect(contextLabel).toContainText('Alpha project');
-  await expect(contextLabel).toContainText('область: только проект');
+  await expect(contextLabel).toHaveAttribute('aria-label', /Область памяти: только проект/i);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_current_chat_v87'))).toBe('chat-alpha');
 
   await page.locator('#chatList [data-action="switch-chat"][data-chat-id="chat-beta"]').click();
   await expect(page.locator('#activeChatTitle')).toHaveText('Beta chat');
   await expect(contextLabel).toHaveAttribute('data-context', 'project');
   await expect(contextLabel).toContainText('Beta project');
-  await expect(contextLabel).toContainText('область: проект + общая');
+  await expect(contextLabel).toHaveAttribute('aria-label', /Область памяти: проект \+ общая/i);
 
   await ensureSidebarOpen(page);
   await expect(page.locator('#projectNavToggle')).toHaveAttribute('aria-expanded', 'true');

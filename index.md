@@ -1038,6 +1038,19 @@ permalink: /
     #inputArea #sendBtn,#inputArea #stopBtn{position:relative;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important;font-size:14px!important;border-radius:8px!important}
     #inputArea #sendBtn::before,#inputArea #stopBtn::before{content:"";position:absolute;inset:-6px}
 
+  
+    /* Mobile keeps real 44px hit targets; the visible glyphs and chrome remain compact. */
+    @media(max-width:640px){
+      #sidebar .sidebar-section-toggle{min-height:44px!important;padding:0 6px!important;font-size:10px!important;line-height:1.1!important}
+      #sidebar .sidebar-section-create{flex-basis:44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;font-size:14px!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+      #sidebar #projectNavToggle,#sidebar #chatNavToggle{min-height:44px!important}
+      #sidebar .chat-row-menu summary{width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;font-size:14px!important;background:transparent!important;border-color:transparent!important}
+      #sidebar #chatList .chat-row{min-height:44px!important}
+      #sidebar #chatList .chat-row>[data-action="switch-chat"]{min-height:44px!important;padding:0 5px!important;font-size:10px!important}
+      #sidebar .project-nav-select,#sidebar #projectlessNavButton,#sidebar #chatScopeBackButton{min-height:44px!important;padding:4px 6px!important;font-size:10px!important}
+      #sidebar #memoryToolsDetails>summary,#sidebar .memory-group-summary,#sidebar .memory-item-summary{min-height:44px!important;padding:6px 8px!important;font-size:10px!important}
+    }
+
   </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
