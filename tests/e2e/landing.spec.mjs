@@ -13,7 +13,8 @@ test('agent status is a compact translucent popover outside the header and proje
   expect(Number.parseFloat(dock.bottom)).toBeGreaterThan(0);
   expect(dock.left).toBeLessThan(24);
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
-  await expect(page.locator('#twoModelToolbar')).toBeHidden();
+  await expect(page.locator('#twoModelToolbar')).toBeVisible();
+  await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed','false');
   const context = page.locator('#projectContextGroup');
   await expect(context).toBeAttached();
   await expect(context).not.toHaveAttribute('open', '');
@@ -68,7 +69,7 @@ test('compact navigation, unified attachment and context disclosure stay coheren
   const titleStyle = await title.evaluate(el => ({ overflowX:getComputedStyle(el).overflowX, whiteSpace:getComputedStyle(el).whiteSpace, textOverflow:getComputedStyle(el).textOverflow }));
   expect(titleStyle.overflowX).toBe('auto');
   expect(titleStyle.whiteSpace).toBe('nowrap');
-  expect(titleStyle.textOverflow).toBe('clip');
+  expect(titleStyle.textOverflow).toBe('ellipsis');
   expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
   await page.locator('#attachTextButton').click();
   await expect(page.locator('#attachmentMenu')).toBeVisible();

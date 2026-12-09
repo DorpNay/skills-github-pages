@@ -1101,7 +1101,91 @@ permalink: /
       #sidebar #projectNavToggle,#sidebar #chatNavToggle{min-height:44px!important;font-size:12px!important}
     }
 
-  </style>
+      /* Compact shell: smaller visual controls, retained touch target sizes. */
+    .app-header .header-icon { width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important;padding:0!important;font-size:13px!important; }
+    .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:36px!important;min-height:36px!important;padding:2px!important;font-size:9px!important; }
+    .app-header .clock-face { width:34px!important;height:34px!important; }
+    .app-header .brand-wordmark { font-size:14px!important; }
+    .agent-work-dock { top:auto!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:8px!important; }
+    .agent-work-dock #agentWorkSummary { width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important; }
+    .agent-work-dock .agent-work-menu-panel { width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(72dvh,560px);overflow-y:auto; }
+    .message-actions { gap:2px!important;min-height:22px!important; }
+    .message-actions button,.message-viewer-actions button { position:relative;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;padding:2px!important;font-size:13px!important;border-radius:7px!important; }
+    .comparison-pane-actions button { position:relative;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:2px!important;border:0!important;background:transparent!important; }
+    .comparison-pane-actions button::before { content:"";position:absolute;inset:-7px; }
+    #modeToolbar [role="group"] > button,#modeToolbar .toolbar-menu > summary { min-height:30px;padding:4px 7px;font-size:10px; }
+    #modeToolbar .toolbar-menu-option { min-height:30px;padding:5px 8px;font-size:10px; }
+    #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn { position:relative;min-width:32px!important;width:32px!important;min-height:32px!important;height:32px!important;padding:4px!important;font-size:13px!important;border-radius:8px!important; }
+    #inputArea #executionModeToggle { width:32px!important;min-width:32px!important; }
+    #inputArea #userInput { min-height:36px;padding:7px 9px;font-size:14px!important; }
+    #projectSettingsModal > section { max-width:min(560px,calc(100vw - 24px));padding:10px;gap:8px; }
+    #projectSettingsModal > section > header { gap:8px;padding-block:7px; }
+    #projectSettingsModal > section > header button { width:30px;height:30px;min-width:30px;min-height:30px;border-radius:8px; }
+    #projectSettingsModal .settings-group { padding:8px;gap:6px;border-radius:11px; }
+    #projectSettingsModal .settings-group h3 { font-size:11px;line-height:1.3; }
+    #projectSettingsModal .settings-group > summary,#projectSettingsModal .settings-context-disclosure > summary { min-height:30px;padding:6px 8px;font-size:10px; }
+    #projectSettingsModal .settings-context-content { padding:7px!important;gap:6px; }
+    #projectSettingsModal .settings-group label { font-size:10px;line-height:1.35; }
+    #projectSettingsModal .settings-group input:not([type=checkbox]),#projectSettingsModal .settings-group select { min-height:32px;padding:6px 8px;font-size:11px; }
+    #projectSettingsModal .settings-group textarea { min-height:60px;padding:7px 8px;font-size:11px; }
+    #projectSettingsModal .settings-group button { position:relative;min-height:30px;padding:5px 8px;font-size:10px;border-radius:8px; }
+    #twoModelToolbar { display:flex!important;align-items:center;gap:6px;padding:3px 0 6px; }
+    #twoModelToolbar button,#twoModelToolbar select { min-height:30px;padding:4px 8px;font-size:10px;border-radius:8px; }
+    #twoModelToolbar #twoModelToggle { font-weight:750; }
+    #twoModelHint { flex-basis:100%;font-size:10px;line-height:1.35; }
+    .comparison-dialogue-heading { margin:0 0 6px;font-size:11px;font-weight:750;color:var(--ui-tiffany); }
+    .comparison-conductor-note { padding:7px 9px;border-left:2px solid var(--ui-tiffany);border-radius:7px;background:color-mix(in srgb,var(--ui-tiffany) 8%,var(--ui-surface-raised));font-size:11px;overflow-wrap:anywhere; }
+    .comparison-conductor-actions { display:flex;flex-wrap:wrap;gap:4px;margin-top:8px; }
+    .comparison-conductor-actions button,.comparison-continue-button { min-height:28px;padding:5px 8px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface-raised);color:var(--ui-text);font-size:10px; }
+    .comparison-continue-button { margin-top:8px;border-color:var(--ui-tiffany);background:color-mix(in srgb,var(--ui-tiffany) 8%,var(--ui-surface-raised));font-weight:750; }
+    @media (pointer:coarse) {
+      .app-header .header-icon,.header-language-select,.agent-work-dock #agentWorkSummary,
+      #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn,
+      .message-actions button,.message-viewer-actions button,.comparison-pane-actions button,
+      .comparison-conductor-actions button,.comparison-continue-button { position:relative; }
+      .app-header .header-icon::before,.header-language-select::before,
+      .agent-work-dock #agentWorkSummary::before,#inputArea .composer-tool::before,
+      #inputArea #sendBtn::before,#inputArea #stopBtn::before,
+      .message-actions button::before,.message-viewer-actions button::before,
+      .comparison-pane-actions button::before,.comparison-conductor-actions button::before,
+      .comparison-continue-button::before { content:"";position:absolute;inset:-7px; }
+      .message-actions button::before,.message-viewer-actions button::before { inset:-10px; }
+      .comparison-pane-actions button::before,.comparison-conductor-actions button::before,.comparison-continue-button::before { inset:-8px; }
+      #projectSettingsModal .settings-group button::before,#projectSettingsModal > section > header button::before { content:"";position:absolute;inset:-7px; }
+    }
+    @media (max-width:640px) {
+      .app-header { min-height:42px;padding:4px 6px!important;gap:3px!important; }
+      .app-header .header-icon { width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important; }
+      .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:36px!important;min-height:36px!important; }
+      .app-header #activeChatTitle { text-overflow:ellipsis!important;overflow-x:auto!important;white-space:nowrap!important; }
+      .app-header .clock-face { width:30px!important;height:30px!important; }
+      .app-header .brand-wordmark { display:inline-block!important;font-size:12px!important; }
+      .agent-work-dock { bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:7px!important; }
+      .agent-work-dock #agentWorkSummary { width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important; }
+      #projectSettingsModal > section { width:100%;max-width:none;padding:8px; }
+      #projectSettingsModal .settings-group { padding:7px; }
+      #inputArea #userInput { min-height:40px;font-size:16px!important; }
+      .comparison-pane { padding:9px; }
+    }
+    @media (max-width:380px) {
+      .app-header .brand-wordmark { display:inline-block!important;font-size:11px!important; }
+      .app-header .clock-face { width:28px!important;height:28px!important; }
+    }
+
+
+    /* Compact visual dimensions with a comfortable pointer target. */
+    .app-header .header-language-select { width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;padding:2px!important;font-size:9px!important; }
+    .app-header .header-icon { position:relative; }
+    .app-header .header-icon::before { content:"";position:absolute;inset:-7px; }
+    @media(max-width:420px) {
+      .app-header .header-language-select { width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important; }
+    }
+
+
+    /* Keep the full chat title keyboard-scrollable at every compact breakpoint. */
+    .app-header #activeChatTitle { overflow-x:auto!important;overflow-y:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;scrollbar-width:none; }
+    .app-header #activeChatTitle::-webkit-scrollbar { display:none; }
+</style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -5667,6 +5751,15 @@ permalink: /
       const chat=getCurrentChat();
       if(!chat||!['direct','agent'].includes(mode)) {
         syncCurrentChatFunctionSettings();
+      $('activeChatTitle').addEventListener('keydown',event=>{
+        if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+        const title=$('activeChatTitle'),maximum=Math.max(0,title.scrollWidth-title.clientWidth);
+        if(maximum<=0)return;
+        if(event.key==='ArrowRight'){event.preventDefault();title.scrollLeft=Math.min(maximum,title.scrollLeft+Math.max(24,Math.round(title.clientWidth*.35)));}
+        else if(event.key==='ArrowLeft'){event.preventDefault();title.scrollLeft=Math.max(0,title.scrollLeft-Math.max(24,Math.round(title.clientWidth*.35)));}
+        else if(event.key==='Home'){event.preventDefault();title.scrollLeft=0;}
+        else if(event.key==='End'){event.preventDefault();title.scrollLeft=maximum;}
+      });
         return false;
       }
       ensureChatFunctionSettings(chat);
