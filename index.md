@@ -3772,9 +3772,6 @@ permalink: /
         const text=english?'Personal chat · no project':'Личный чат · без проекта';
         label.textContent=text;label.dataset.context='personal';label.title=text;label.setAttribute('aria-label',text);
       } else {
-        const scope=activeProject.memoryScope==='project-and-global'
-          ? (english?'scope: project + global':'область: проект + общая')
-          : (english?'scope: project only':'область: только проект');
         label.textContent=activeProject.name;
         label.dataset.context='project';
         label.title=english
