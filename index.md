@@ -9458,7 +9458,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       throwIfAborted(signal);
       const currentProvider=safeGet(STORAGE.provider)||'alandi';
       if(candidate.provider!==currentProvider)throw new Error('comparison_provider_mismatch');
-      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext)throw new Error('comparison_private_scope');
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext)throw new Error('comparison_private_scope');
       const systemMessages=body.messages.filter(message=>message.role==='system');
       const history=body.messages.filter(message=>message.role!=='system');
       const systemChars=systemMessages.reduce((total,message)=>total+(typeof message.content==='string'?message.content.length:0),0);
@@ -9514,7 +9514,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const messages=[...(configuredPrompt?[{role:'system',content:configuredPrompt}]:[]),{role:'system',content:dialogueContract},...history];
       const body={model:primaryModel,messages,stream:true};
       const requestScope=getRequestDataScope(body,chat);
-      const hasUnsupportedScope=Boolean(chat.projectId||chat.projectMemoryEnabled===true||chat.privateMemoryUsed===true||requestProjectIds.length||requestImages.length||chosenAttachments.length||$('globalMemoryToggle')?.checked===true||$('toggleSearch')?.checked===true||chat.executionMode==='agent'||(chat.deepResearchMethod&&chat.deepResearchMethod!=='none')||requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext);
+      const hasUnsupportedScope=Boolean(chat.projectId||chat.projectMemoryEnabled===true||chat.privateMemoryUsed===true||requestProjectIds.length||requestImages.length||chosenAttachments.length||$('globalMemoryToggle')?.checked===true||$('toggleSearch')?.checked===true||chat.executionMode==='agent'||(chat.deepResearchMethod&&chat.deepResearchMethod!=='none')||requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext);
       if(hasUnsupportedScope){const error=new Error('comparison_scope_unavailable');error.failureType='comparison-scope-unavailable';throw error;}
       const candidates=getApiCandidates(primaryModel).filter(item=>item.provider===provider);
       const primary=candidates.find(item=>item.model===primaryModel),secondary=candidates.find(item=>item.model===secondModel);
@@ -9589,7 +9589,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       if(conductorText)messages.push({role:'user',content:conductorText});
       const body={model:comparison.secondModel,messages,stream:true};
       const requestScope=getRequestDataScope(body,chat);
-      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext||$('globalMemoryToggle')?.checked===true){showToast(english?'This dialogue is no longer eligible for model transfer. No data was sent.':'Этот диалог больше не подходит для передачи модели. Данные не отправлены.','warning');return;}
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext||$('globalMemoryToggle')?.checked===true){showToast(english?'This dialogue is no longer eligible for model transfer. No data was sent.':'Этот диалог больше не подходит для передачи модели. Данные не отправлены.','warning');return;}
       const candidate=getApiCandidates(comparison.secondModel).find(entry=>entry.provider===comparison.provider&&entry.model===comparison.secondModel);
       if(!candidate){showToast(english?'The selected model route is no longer available. No fallback was attempted.':'Выбранный маршрут модели больше недоступен. Резервный маршрут не использовался.','error');return;}
       const controller=new AbortController(),controllerKey=comparisonPaneControllerKey(message.id,'secondary');
