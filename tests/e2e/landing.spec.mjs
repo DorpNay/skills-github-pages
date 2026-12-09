@@ -13,7 +13,8 @@ test('agent status is a compact translucent popover outside the header and proje
   expect(Number.parseFloat(dock.bottom)).toBeGreaterThan(0);
   expect(dock.left).toBeLessThan(24);
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
-  await expect(page.locator('#twoModelToolbar')).toBeHidden();
+  await expect(page.locator('#twoModelToolbar')).toBeVisible();
+  await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed','false');
   const context = page.locator('#projectContextGroup');
   await expect(context).toBeAttached();
   await expect(context).not.toHaveAttribute('open', '');
