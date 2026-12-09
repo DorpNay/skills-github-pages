@@ -928,11 +928,11 @@ permalink: /
     .app-header .clock-face { width:34px!important;height:34px!important; }
     .clock-digital { font-size:9px; }
     .brand-wordmark { font-size:14px!important;letter-spacing:-.035em; }
-    .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 50px);right:8px; }
+    .agent-work-dock { top:auto;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);left:12px; }
     .agent-work-dock #agentWorkSummary { width:32px;min-width:32px;height:32px;min-height:32px;border-radius:10px; }
     .agent-work-dock .agent-work-menu-panel { width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(72dvh,560px);overflow-y:auto; }
     .message-actions { gap:2px!important;min-height:22px!important; }
-    .message-actions button,.message-viewer-actions button { width:27px;height:27px;min-width:27px;min-height:27px;padding:2px;font-size:14px;border-radius:7px; }
+    .message-actions button,.message-viewer-actions button { width:24px;height:24px;min-width:24px;min-height:24px;padding:2px;font-size:13px;border-radius:7px; }
     .message-actions button::before { inset:-7px; }
     #modeToolbar [role="group"] > button,#modeToolbar .toolbar-menu > summary { min-height:32px;padding:4px 7px;font-size:11px; }
     #modeToolbar .toolbar-menu-option { min-height:34px;padding:6px 9px;font-size:11px; }
@@ -971,14 +971,13 @@ permalink: /
       .header-language-select { width:32px;min-width:32px;height:28px;min-height:28px; }
       .app-header .clock-face { width:30px!important;height:30px!important; }
       .brand-wordmark { font-size:12px!important; }
-      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 46px);right:7px!important;left:auto!important;bottom:auto!important; }
+      .agent-work-dock { top:auto!important;right:auto!important;left:8px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important; }
       .agent-work-dock #agentWorkSummary { width:30px;min-width:30px;height:30px;min-height:30px; }
       #projectSettingsModal > section { max-width:none;width:100%;padding:8px; }
       #projectSettingsModal .settings-group { padding:7px; }
       #inputArea #userInput { min-height:40px;font-size:16px!important; }
     }
     @media (max-width:380px) {
-      .brand-wordmark { display:none; }
       .app-header .clock-face { width:28px!important;height:28px!important; }
     }
 

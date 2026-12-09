@@ -268,5 +268,6 @@ test('final compact shell keeps the header stable and project settings secondary
     expect(geometry.agent.width).toBeLessThanOrEqual(34);
     expect(geometry.dock.top).toBeGreaterThanOrEqual(geometry.header.bottom);
     expect(geometry.dock.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
+    expect(geometry.dock.left).toBeLessThan(geometry.viewport / 2);
   }
 });
