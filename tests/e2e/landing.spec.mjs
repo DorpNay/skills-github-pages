@@ -254,6 +254,20 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
   await expect(projectToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#projectNavigationList')).not.toHaveClass(/hidden/);
   expect((await page.locator('#projectNavigationList').evaluate(el=>getComputedStyle(el).overflowY))).toBe('auto');
+  const expanded = await page.evaluate(() => ({
+    projectGrow:getComputedStyle(document.querySelector('#projectPanel')).flexGrow,
+    chatGrow:getComputedStyle(document.querySelector('#chatSection')).flexGrow,
+    projectHeading:getComputedStyle(document.querySelector('#projectNavToggle')).fontSize,
+    chatHeading:getComputedStyle(document.querySelector('#chatNavToggle')).fontSize,
+    chatRow:getComputedStyle(document.querySelector('#chatList .chat-row button')||document.querySelector('#chatNavToggle')).fontSize
+  }));
+  expect(expanded.projectGrow).toBe('0');
+  expect(expanded.chatGrow).toBe('1');
+  expect(parseFloat(expanded.projectHeading)).toBeGreaterThan(parseFloat(expanded.chatRow));
+  expect(parseFloat(expanded.chatHeading)).toBeGreaterThan(parseFloat(expanded.chatRow));
+  await page.setViewportSize({width:390,height:844});
+  expect(await projectToggle.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  expect(await chatToggle.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 });
 
 test('compact explanatory disclosures stay collapsed and follow the selected UI language', async ({ page }) => {
