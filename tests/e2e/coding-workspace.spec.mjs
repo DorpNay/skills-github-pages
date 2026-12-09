@@ -269,7 +269,7 @@ test('workspace file tree search, rename, delete and recovery stay local until a
   await expect.poll(()=>page.evaluate(()=>window.__workspaceRoot.children.has('README.md'))).toBe(false);
 
   const deleteSnapshot=page.locator('.recovery-row').filter({hasText:'README.md'}).first();
-  await deleteSnapshot.getByRole('button',{name:'Восстановить'}).click();
+  await deleteSnapshot.locator('button').click();
   await expect(page.locator('#approvalDialog')).toBeVisible();
   await page.locator('#approveAction').click();
   await expect.poll(()=>page.evaluate(()=>window.__workspaceRoot.children.has('README.md'))).toBe(true);

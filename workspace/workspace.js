@@ -37,7 +37,7 @@
       for(const event of events.slice(-20).reverse()){
         const item=document.createElement('li'),title=document.createElement('span'),meta=document.createElement('small');
         const detail=event.details||{},label=labels[event.type]||tr('Событие workspace','Workspace event');
-        const suffix=typeof detail.rootLabel==='string'&&detail.rootLabel?' · '+detail.rootLabel:Number.isInteger(detail.count)?' · '+detail.count:'';
+        const suffix=typeof detail.rootLabel==='string'&&detail.rootLabel?' · '+detail.rootLabel:Number.isInteger(detail.count)?' · '+detail.count+(Number.isInteger(detail.deleted)&&detail.deleted>0?' · '+tr('удалено ','deleted ')+detail.deleted:''):'';
         title.textContent=label+suffix;meta.textContent=new Date(event.createdAt).toLocaleString();item.append(title,meta);host.append(item);
       }
       if(!events.length){const empty=document.createElement('li');empty.textContent=tr('Пока нет событий.','No activity yet.');host.append(empty);}
@@ -331,7 +331,8 @@
       const card = document.createElement('section');
       card.className = 'diff-card';
       const title = document.createElement('h3');
-      title.textContent = (file.operation === 'delete' ? tr('Удаление · ','Delete · ') : file.operation === 'create' ? tr('Создание · ','Create · ') : tr('Изменение · ','Edit · ')) + file.path + (file.conflict ? tr(' — конфликт: файл изменён после снимка',' — conflict: file changed after the snapshot') : '');
+      const action = file.action || file.operation;
+      title.textContent = (action === 'delete' ? tr('Удаление · ','Delete · ') : action === 'create' ? tr('Создание · ','Create · ') : action === 'remove' ? tr('Удаление созданного файла · ','Remove created file · ') : action === 'restore' ? tr('Восстановление · ','Restore · ') : tr('Изменение · ','Edit · ')) + file.path + (file.conflict ? tr(' — конфликт: файл изменён после снимка',' — conflict: file changed after the snapshot') : '');
       const pre = document.createElement('pre');
       pre.textContent = file.diff;
       card.append(title, pre);
@@ -393,7 +394,7 @@
       const date = document.createElement('strong');
       date.textContent = new Date(snapshot.createdAt).toLocaleString();
       const files = document.createElement('small');
-      files.textContent = snapshot.files.map(file => file.path).join(' · ');
+      files.textContent = snapshot.files.map(file => (file.operation === 'delete' ? tr('Удаление: ','Delete: ') : file.operation === 'create' ? tr('Создание: ','Create: ') : tr('Изменение: ','Edit: ')) + file.path).join(' · ');
       meta.append(date, files);
       const actions = document.createElement('div');
       actions.className = 'toolbar';
@@ -432,12 +433,13 @@
     try {
       if(codingProjectId&&!codingProject)throw new Error(codingProjectError);
       const selected=await provider.selectDirectory();
-      if(!(await saveCodingProjectFolderLabel(selected.name,provider.rootHandle))){provider.rootHandle=null;provider.fileHandles.clear();availableFiles=[];renderFiles();status(tr('Привязка папки отменена.','Folder binding was cancelled.'));return;}
+      if(!(await saveCodingProjectFolderLabel(selected.name,provider.rootHandle))){provider.rootHandle=null;provider.fileHandles.clear();availableFiles=[];editors=[];pendingFileOperations=[];renderPendingFileOperations();renderEditors();renderFiles();status(tr('Привязка папки отменена.','Folder binding was cancelled.'));return;}
       await refreshFolder();
       editors = [];
       pendingFileOperations = [];
       renderPendingFileOperations();
       renderEditors();
+      renderFiles();
       status(tr('Папка «' + selected.name + '» выбрана. Прочитайте нужные файлы.','Folder "' + selected.name + '" selected. Choose the files you need.'), 'success');if(codingHandlePersistenceWarning)status(codingHandlePersistenceWarning,'error');
     } catch (error) {
       status(error.name === 'AbortError' ? tr('Выбор отменён.','Selection cancelled.') : error.message, error.name === 'AbortError' ? '' : 'error');
@@ -452,11 +454,11 @@
         const file = await handle.getFile();
         availableFiles.push({ path: item.path, size: file.size, type: file.type });
       }
-      renderFiles();
       editors = [];
       pendingFileOperations = [];
       renderPendingFileOperations();
       renderEditors();
+      renderFiles();
       status(tr('Выбрано файлов: ','Files selected: ') + selected.length + tr('. Разрешение на запись браузер запросит при подготовке изменений.','. The browser will request write permission when preparing changes.'), 'success');
     } catch (error) {
       status(error.name === 'AbortError' ? tr('Выбор отменён.','Selection cancelled.') : error.message, error.name === 'AbortError' ? '' : 'error');
@@ -532,6 +534,7 @@
     prepared = null;
     $('diffPanel').hidden = true;
     renderEditors();
+    renderFiles();
     status(tr('Черновые изменения отменены.','Draft changes discarded.'), 'success');
   });
   $('writeChanges').addEventListener('click', async () => {

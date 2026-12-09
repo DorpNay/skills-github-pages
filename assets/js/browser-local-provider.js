@@ -483,7 +483,8 @@
         snapshotId,
         conflicts: conflicts.map(target => target.path),
         files: targets.map(({ path, operation, current, before, conflict, missing, diff }) => ({
-          path, operation, current, restoreTo: operation === 'create' ? '(remove newly created file)' : before,
+          path, operation, action: operation === 'create' ? 'remove' : 'restore', current,
+          restoreTo: operation === 'create' ? '(remove newly created file)' : before,
           conflict, missing, diff
         }))
       });
