@@ -7,6 +7,15 @@
   let codingHandlePersistenceWarning = '';
   let availableFiles = [];
   let editors = [];
+  const aceEditorInstances = new Map();
+  const aceBasePath = new URL('../assets/vendor/ace/', location.href).href;
+  if (window.ace?.config?.set) {
+    window.ace.config.set('basePath', aceBasePath);
+    window.ace.config.set('modePath', aceBasePath);
+    window.ace.config.set('themePath', aceBasePath);
+    window.ace.config.set('workerPath', aceBasePath);
+    window.ace.config.set('loadWorkerFromBlob', false);
+  }
   let pendingFileOperations = [];
   let renameTargetPath = '';
   let prepared = null;
@@ -17,6 +26,17 @@
   if(codingProjectId){try{if(codingProjectId.length>128)throw new Error('Invalid Coding Project reference.');const raw=localStorage.getItem('ai_projects_v1'),projects=raw?JSON.parse(raw):[];codingProject=Array.isArray(projects)?projects.find(item=>item&&item.id===codingProjectId&&item.kind==='coding')||null:null;if(!codingProject)throw new Error('Coding Project was not found in this browser profile. Open it again from aLandi.');}catch(error){codingProject=null;codingProjectError=error.message||'Coding Project data could not be read.';}}
 
   function tr(ru,en){return (localStorage.getItem('ai_ui_language_v1')||document.documentElement.lang||'ru').toLowerCase().startsWith('en')?en:ru;}
+  function editorModeForPath(path) {
+    const extension = String(path || '').split('.').pop().toLowerCase();
+    const modes = {
+      js:'javascript',jsx:'javascript',mjs:'javascript',cjs:'javascript',
+      ts:'typescript',tsx:'typescript',py:'python',json:'json',
+      html:'html',htm:'html',css:'css',md:'markdown',markdown:'markdown',
+      yaml:'yaml',yml:'yaml',sh:'sh',bash:'sh',sql:'sql',go:'golang',
+      rs:'rust',xml:'xml',svg:'xml',toml:'toml'
+    };
+    return modes[extension] || 'text';
+  }
   function localizeWorkspace(){
     const english=(localStorage.getItem('ai_ui_language_v1')||document.documentElement.lang||'ru').toLowerCase().startsWith('en');
     document.documentElement.lang=english?'en':'ru';
@@ -299,6 +319,10 @@
 
   function renderEditors() {
     const host = $('editors');
+    for (const instance of aceEditorInstances.values()) {
+      try { instance.destroy(); } catch (_) {}
+    }
+    aceEditorInstances.clear();
     host.replaceChildren();
     if (!editors.length) {
       const empty = document.createElement('div');
@@ -306,11 +330,16 @@
       empty.textContent = tr('Выберите файлы слева.','Select files on the left.');
       host.append(empty);
     }
-    for (const item of editors) {
+    for (const [index, item] of editors.entries()) {
       const card = document.createElement('div');
       card.className = 'editor';
       const label = document.createElement('label');
+      label.id = 'workspace-editor-label-' + index;
       label.textContent = item.path;
+      const editorHost = document.createElement('div');
+      editorHost.className = 'ace-editor-host';
+      editorHost.dataset.path = item.path;
+      editorHost.setAttribute('aria-labelledby', label.id);
       const textarea = document.createElement('textarea');
       textarea.spellcheck = false;
       textarea.dataset.path = item.path;
@@ -322,8 +351,57 @@
         $('diffPanel').hidden = true;
         updateControls();
       });
-      card.append(label, textarea);
+      card.append(label, editorHost, textarea);
       host.append(card);
+      if (window.ace && typeof window.ace.edit === 'function') {
+        try {
+          const mode = editorModeForPath(item.path);
+          const instance = window.ace.edit(editorHost);
+          instance.setTheme('ace/theme/tomorrow_night');
+          instance.session.setMode('ace/mode/' + mode);
+          instance.session.setUseWorker(false);
+          instance.setOptions({
+            fontSize: '13px',
+            showPrintMargin: false,
+            showGutter: true,
+            highlightActiveLine: true,
+            highlightSelectedWord: true,
+            tabSize: 2,
+            useSoftTabs: true,
+            wrap: false,
+            enableBasicAutocompletion: true,
+            enableLiveAutocompletion: false,
+            enableSnippets: false
+          });
+          instance.renderer.setScrollMargin(8, 8, 0, 0);
+          instance.setValue(item.text, -1);
+          instance.container.dataset.aceMode = mode;
+          instance.container.dataset.aceVersion = String(window.ace.version || 'unknown');
+          instance.container.setAttribute('aria-label', tr('Редактор кода: ','Code editor: ') + item.path);
+          instance.session.on('change', () => {
+            item.text = instance.getValue();
+            prepared = null;
+            $('diffPanel').hidden = true;
+            updateControls();
+          });
+          instance.commands.addCommand({
+            name: 'toggleComment',
+            bindKey: { win: 'Ctrl-/', mac: 'Command-/' },
+            exec: editor => editor.toggleCommentLines()
+          });
+          aceEditorInstances.set(item.path, instance);
+          textarea.hidden = true;
+          editorHost.hidden = false;
+        } catch (error) {
+          try { window.ace.edit(editorHost).destroy(); } catch (_) {}
+          editorHost.hidden = true;
+          textarea.hidden = false;
+          status(tr('Синтаксический редактор недоступен; используется текстовый режим.','Syntax editor unavailable; using the plain-text fallback.') + ' ' + String(error.message || error), 'error');
+        }
+      } else {
+        editorHost.hidden = true;
+        textarea.hidden = false;
+      }
     }
     updateControls();
   }

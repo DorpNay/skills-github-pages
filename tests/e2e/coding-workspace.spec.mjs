@@ -1,5 +1,20 @@
 import { test, expect } from '@playwright/test';
 
+async function setWorkspaceEditorValue(page, value) {
+  await page.evaluate(text => {
+    const host = document.querySelector('#editors .ace_editor');
+    if (host && window.ace) {
+      window.ace.edit(host).setValue(text, -1);
+      return;
+    }
+    const textarea = document.querySelector('#editors textarea:not([hidden])');
+    if (!textarea) throw new Error('Workspace editor is unavailable.');
+    textarea.value = text;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+}
+
+
 test('aCodingi stages and writes a new nested project file only after reviewed approval', async ({ page }) => {
   await page.goto('/workspace/', { waitUntil: 'domcontentloaded' });
   const result = await page.evaluate(async () => {
@@ -184,8 +199,16 @@ test('aCodingi UI creates a new nested file after explicit diff and recovery app
   await expect(page.locator('#workspaceStatus')).toContainText('выбрана');
   await page.locator('#newFilePath').fill('src/index.js');
   await page.locator('#addNewFile').click();
+  await expect(page.locator('#editors .ace_editor')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.ace?.version)).toBe('1.45.2');
+  await expect.poll(() => page.evaluate(() => document.querySelector('#editors .ace_editor')?.dataset.aceMode)).toBe('javascript');
+  await expect.poll(() => page.evaluate(() => {
+    const node = document.querySelector('#editors .ace_editor');
+    return node && window.ace.edit(node).session.getMode().$id;
+  })).toBe('ace/mode/javascript');
+  expect(await page.evaluate(() => new URL(window.ace.config.get('basePath')).origin === location.origin)).toBe(true);
   const source='export function greet(name) { return "Hello, " + name; }';
-  await page.locator('#editors textarea').fill(source);
+  await setWorkspaceEditorValue(page, source);
   await page.locator('#previewChanges').click();
   await expect(page.locator('#diffPanel')).toBeVisible();
   await expect(page.locator('#diffList')).toContainText('src/index.js');
@@ -196,7 +219,7 @@ test('aCodingi UI creates a new nested file after explicit diff and recovery app
   await expect(page.locator('#workspaceStatus')).toContainText('Создано новых: 1');
   const saved=await page.evaluate(async()=>window.__aLandiMockWorkspaceRoot.getDirectoryHandle('src').then(dir=>dir.getFileHandle('index.js')).then(file=>file.content));
   expect(saved).toBe(source);
-  await page.locator('#editors textarea').fill(source+'\\n// second edit');
+  await setWorkspaceEditorValue(page, source+'\\n// second edit');
   await page.locator('#previewChanges').click();
   await page.locator('#recoveryConsent').check();
   await page.locator('#writeChanges').click();
