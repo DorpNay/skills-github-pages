@@ -39,6 +39,26 @@ test('message action icons use compact visual geometry without losing accessible
   }
 });
 
+test('compact navigation, unified attachment and context disclosure stay coherent', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
+  await expect(page.locator('#attachTextButton')).toHaveCount(1);
+  await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-label', /файл|file|вложение|attach/i);
+  await expect(page.locator('#requestContextMenu h3')).toHaveText(/Контекст запроса|Request context/i);
+  await expect(page.locator('#lastContextSummary')).toBeHidden();
+  const title = page.locator('#activeChatTitle');
+  await expect(title).toBeVisible();
+  const titleStyle = await title.evaluate(el => ({ overflowX:getComputedStyle(el).overflowX, whiteSpace:getComputedStyle(el).whiteSpace, textOverflow:getComputedStyle(el).textOverflow }));
+  expect(titleStyle.overflowX).toBe('auto');
+  expect(titleStyle.whiteSpace).toBe('nowrap');
+  expect(titleStyle.textOverflow).toBe('clip');
+  expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
+  await page.locator('#attachTextButton').click();
+  await expect(page.locator('#attachmentMenu')).toBeVisible();
+  await expect(page.locator('#attachmentMenu [data-action="choose-media"]')).toBeVisible();
+  await expect(page.locator('#attachmentMenu [data-action="choose-any-file"]')).toBeVisible();
+});
+
 test('the only public product route is the current aLandi app at root', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#sidebar')).toBeAttached();

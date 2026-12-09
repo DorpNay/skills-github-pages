@@ -905,7 +905,6 @@ permalink: /
       </div>
     </section>
     <a href="{{ '/workspace/' | relative_url }}" data-i18n-aria-label="codingStudioOpenAria" aria-label="Открыть aCodingi" class="mx-3 my-2 flex min-h-11 items-center gap-3 rounded-xl border border-emerald-900/60 bg-emerald-950/20 px-3 py-3 text-sm font-semibold text-emerald-100 hover:bg-emerald-900/30"><span aria-hidden="true">⌘</span><span>aCodingi</span><span data-i18n="codingStudioLinkDescriptor" class="ml-auto text-[10px] font-normal text-emerald-200/70">Код</span></a>
-    <button type="button" data-action="open-notebook-mode" data-i18n-aria-label="notebookOpenAria" aria-label="Открыть aNoteBooki" class="mx-3 my-2 flex min-h-11 items-center gap-3 rounded-xl border border-cyan-900/60 bg-cyan-950/20 px-3 py-3 text-left text-sm font-semibold text-cyan-100 hover:bg-cyan-900/30"><span aria-hidden="true">▤</span><span>aNoteBooki</span><span data-i18n="notebookLinkDescriptor" class="ml-auto text-[10px] font-normal text-cyan-200/70">Блокнот</span></button>
     <section id="memoryPanel" class="mx-3 my-2 rounded-xl p-2 space-y-2" aria-label="Настройки памяти">
       <p id="memoryStatusLine" class="px-2 pb-1 text-[9px] leading-tight text-gray-500" role="status" aria-live="polite">Память · личных 0 · общих 0 · общая в контексте выкл.</p>
       <details id="memoryToolsDetails" class="rounded-xl border border-gray-800">
@@ -1270,7 +1269,7 @@ permalink: /
     <div class="flex gap-2 items-end" id="inputArea">
       <button id="contextPickerButton" type="button" data-action="toggle-request-context" aria-label="Выбрать контекст для следующего запроса" aria-expanded="false" title="Контекст этого запроса: выбрать проекты" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5 relative">◎<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
       <button id="executionModeToggle" type="button" data-mode="direct" aria-label="Режим выполнения Direct. Переключить на AgentRun" title="Direct · обычный чат. Нажми, чтобы переключить на AgentRun" class="composer-tool rounded-xl border border-gray-700 px-2 py-2.5 w-[38px] min-w-[38px] text-[11px] font-semibold">D</button>
-      <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Добавить вложение" title="Выбрать фото, видео или файл любого формата" aria-expanded="false" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5">＋</button>
+      <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Прикрепить файл, фото или видео" title="Прикрепить файл, фото или видео" aria-expanded="false" class="composer-tool composer-attach-button rounded-xl border border-gray-700 px-2.5 py-2">📎</button>
       <input type="file" id="mediaAttachmentInput" class="hidden" accept="image/*,video/*" multiple>
       <input type="file" id="textAttachmentInput" class="hidden" multiple>
       <button id="voiceUnavailableButton" type="button" aria-label="Открыть режимы голоса" aria-expanded="false" title="Нажми, чтобы открыть режимы голоса" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5">◉</button>
@@ -1283,17 +1282,10 @@ permalink: /
       <button type="button" data-action="choose-any-file" class="composer-popover-option"><span aria-hidden="true">▤</span><span><strong data-i18n="attachAnyFileTitle">Файл любого формата</strong><small data-i18n="attachAnyFileHelp">Системный выбор нескольких файлов; доступность разбора зависит от формата.</small></span></button>
     </div>
     <div id="requestContextMenu" class="composer-popover context-popover hidden" role="dialog" aria-label="Контекст следующего запроса" aria-describedby="requestContextHelp">
-      <div class="flex items-start justify-between gap-3 px-2 pb-2"><div><h3 class="text-sm font-semibold" data-i18n="requestContextTitle">Контекст этого запроса</h3><p id="requestContextHelp" data-i18n="requestContextHelp" class="text-[10px] text-gray-500 mt-1">Выбранные проекты будут учтены только при следующей отправке. Сам чат и его проект не изменятся.</p></div><button type="button" data-action="clear-request-context" data-i18n="clearRequestContext" aria-label="Снять выбор проектов" class="text-xs text-gray-400 hover:text-white">Сбросить</button></div>
+      <div class="flex items-center justify-between gap-2 px-1 pb-1"><div class="min-w-0"><h3 class="text-xs font-semibold" data-i18n="requestContextTitle">Контекст запроса</h3><p id="requestContextHelp" class="sr-only">Дополнительные проекты только для следующего сообщения.</p></div><button type="button" data-action="clear-request-context" data-i18n="clearRequestContext" aria-label="Снять выбор проектов" class="rounded-md px-2 py-1 text-[10px] text-gray-400 hover:text-white">Сбросить</button></div>
       <div id="requestProjectChecks" class="max-h-48 overflow-y-auto space-y-1"></div>
-      <section id="lastContextSummary" class="mt-2 pt-2 border-t border-gray-700 space-y-1.5" aria-labelledby="lastContextSummaryTitle">
-        <h4 id="lastContextSummaryTitle" class="text-[11px] font-semibold">Последний запрос · состав контекста</h4>
-        <p id="contextUsageMeter" class="text-[10px] text-gray-400" role="status" aria-live="polite">Контекст запроса к модели ещё не записан.</p>
-        <ul id="contextSourceList" class="max-h-28 overflow-y-auto space-y-1 text-[10px] text-gray-400"></ul>
-      </section>
-      <div class="mt-2 pt-2 border-t border-gray-700 space-y-1.5">
-        <p class="text-[10px] text-gray-400" data-i18n="skillsAutoHint"><strong>Навыки</strong> · автоматический подбор по задаче; отдельный каталог выбора пока не подключён.</p>
-        <p class="text-[10px] text-amber-300/80" data-i18n="requestContextLimitHint">Контекст ограничен пятью проектами и общим лимитом, чтобы не переполнять запрос.</p>
-      </div>
+      <details id="lastContextSummary" class="mt-2 border-t border-gray-700 pt-2"><summary id="lastContextSummaryTitle" class="cursor-pointer text-[10px] font-semibold text-gray-400">Состав последнего запроса</summary><p id="contextUsageMeter" class="text-[10px] text-gray-400" role="status" aria-live="polite">Контекст запроса к модели ещё не записан.</p><ul id="contextSourceList" class="max-h-28 overflow-y-auto space-y-1 text-[10px] text-gray-400"></ul></details>
+      <p class="mt-2 border-t border-gray-700 pt-2 text-[10px] text-gray-500" data-i18n="requestContextLimitHint">Не более пяти дополнительных проектов.</p>
     </div>
     <div id="voiceMenu" class="voice-menu hidden" role="group" aria-label="Режимы голоса" data-i18n-aria-label="voiceMenuAria">
       <button type="button" data-action="voice-chat-preview" class="voice-menu-option"><span class="voice-direction">↑</span><span><strong data-i18n="voiceChatTitle">ГОЛОСОВОЙ ДИАЛОГ</strong><small data-i18n="voiceChatHelp">Локально · реплики по очереди</small></span></button>
