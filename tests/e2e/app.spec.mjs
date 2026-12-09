@@ -9394,3 +9394,16 @@ test('sequential model B cancellation preserves its partial stream and transcrip
   await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial critique from model B');
   await expect(restored.locator('.comparison-pane-content').first()).toContainText('Complete first turn from model A');
 });
+
+
+test('AgentRun idle projection shows no invented progress or lifecycle events', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#agentWorkState')).toHaveText('Нет активных');
+  await page.locator('#agentWorkSummary').click();
+  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
+  await expect(page.locator('#agentWorkEvents')).toContainText('События жизненного цикла ещё не поступали.');
+  await expect(page.locator('#agentWorkProgress')).toBeHidden();
+  await expect(page.locator('#agentWorkRunId')).toBeEmpty();
+  await expect(page.locator('#agentWorkMenuPanel')).not.toContainText(/%|MUST_NOT_RENDER/);
+});
