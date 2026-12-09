@@ -3,6 +3,21 @@ import { readFile } from 'node:fs/promises';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+async function configureTwoModelChat(page) {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('groq');
+  await page.locator('#apiKey').fill('not-a-real-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await expect(page.locator('#twoModelToolbar')).toBeVisible();
+  await page.locator('#twoModelToggle').click();
+  await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+}
+
+
 
 async function ensureSidebarOpen(page) {
   const sidebar = page.locator('#sidebar');
@@ -2003,276 +2018,120 @@ test('model-specific failure tries another model on the same provider first', as
 });
 
 
-test('two-model dialogue pauses for conductor input and sends the first model turn to the second', async ({ page }) => {
-  const requests = [];
+test('two-model dialogue pauses for conductor input and sends model A turn to model B sequentially', async ({ page }) => {
+  const requests=[];
   await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
-    const payload = route.request().postDataJSON();
-    requests.push(payload);
-    const model = payload.model;
-    const content = model === 'openai/gpt-oss-120b'
+    const payload=route.request().postDataJSON();requests.push(payload);
+    const content=payload.model==='openai/gpt-oss-120b'
       ? 'First model argues that explicit state improves reliability.'
       : 'Second model critiques the first argument and proposes a refinement.';
-    const frames = [
-      { id: 'dialogue-' + requests.length, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
-      { id: 'dialogue-' + requests.length, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\\n\\n').join('') + 'data: [DONE]\\n\\n';
-    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
+    const frames=[
+      {id:'dialogue-'+requests.length,model:payload.model,choices:[{index:0,delta:{role:'assistant',content},finish_reason:null}]},
+      {id:'dialogue-'+requests.length,model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\n\n').join('')+'data: [DONE]\n\n';
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
   });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-
-  await expect(page.locator('#twoModelToolbar')).toBeVisible();
-  await page.locator('#twoModelToggle').click();
-  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
+  await configureTwoModelChat(page);
   await page.locator('#userInput').fill('Discuss whether explicit state improves reliability.');
   await page.locator('#sendBtn').click();
-
-  const dialogue = page.locator('#chatBox .comparison-message');
+  const dialogue=page.locator('#chatBox .comparison-message');
   await expect(dialogue).toContainText('First model argues that explicit state improves reliability.');
-  await expect.poll(() => requests.length).toBe(1);
+  await expect.poll(()=>requests.length).toBe(1);
   await expect(dialogue.locator('[data-action="continue-two-model-dialogue"]')).toBeVisible();
-
-  const conductorDirection = 'Critique the assumptions, then offer a counterargument.';
-  await page.locator('#userInput').fill(conductorDirection);
-  page.once('dialog', dialog => dialog.accept());
-  await dialogue.locator('[data-action="continue-two-model-dialogue"]').click();
-
-  await expect.poll(() => requests.length).toBe(2);
+  const direction='Critique the assumptions, then offer a counterargument.';
+  await page.locator('#userInput').fill(direction);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#sendBtn').click();
+  await expect.poll(()=>requests.length).toBe(2);
   expect(requests[0].model).toBe('openai/gpt-oss-120b');
   expect(requests[1].model).toBe('qwen/qwen3.8-27b');
-  expect(requests[1].messages).toContainEqual(expect.objectContaining({
-    role: 'assistant',
-    content: expect.stringContaining('First model argues that explicit state improves reliability.')
-  }));
-  expect(requests[1].messages).toContainEqual(expect.objectContaining({
-    role: 'user',
-    content: conductorDirection
-  }));
+  expect(requests[1].messages.length).toBeLessThanOrEqual(32);
+  expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'assistant',content:expect.stringContaining('First model argues that explicit state improves reliability.')}));
+  expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'user',content:direction}));
   await expect(dialogue).toContainText('Second model critiques the first argument and proposes a refinement.');
-  await expect(dialogue.locator('[data-action="two-model-directive"]')).toHaveCount(3);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns', /minmax\\(0px, 1fr\\)/);
-});
-
-test('two-model mode streams independently attributed answers in a responsive comparison layout', async ({ page }) => {
-  const attemptedModels = [];
-  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
-    const payload = route.request().postDataJSON();
-    const model = payload.model;
-    attemptedModels.push(model);
-    const content = 'Answer from ' + model;
-    const frames = [
-      { id: 'comparison-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
-      { id: 'comparison-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
-    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
-  });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-  await page.locator('#twoModelToggle').click();
-  await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#twoModelSelect')).toBeVisible();
-  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
-  page.once('dialog', dialog => dialog.accept());
-  await page.locator('#userInput').fill('Compare two independent model answers');
-  await page.locator('#sendBtn').click();
-  const comparison = page.locator('#chatBox .comparison-message');
-  await expect(comparison).toContainText('Answer from openai/gpt-oss-120b');
-  await expect(comparison).toContainText('Answer from qwen/qwen3.8-27b');
-  await expect(comparison.locator('.comparison-pane')).toHaveCount(2);
-  await expect(comparison.locator('.model-name-badge')).toHaveText(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
-  await expect(comparison.locator('.model-provider-label')).toHaveText(['Groq', 'Groq']);
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Готово']);
+  await expect(dialogue.locator('[data-action="two-model-directive"]')).toHaveCount(5);
   await page.locator('#uiLanguage').selectOption('en');
-  await expect(page.locator('#twoModelToggle')).toContainText('Two-model mode');
-  await expect(comparison.locator('.model-name-badge')).toHaveText(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']);
+  await expect(dialogue.locator('.comparison-dialogue-heading')).toContainText('Model dialogue');
   await page.locator('#uiLanguage').selectOption('ru');
-  await expect.poll(() => attemptedModels.length).toBe(2);
-  expect(attemptedModels).toEqual(expect.arrayContaining(['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(comparison.locator('.comparison-grid')).toHaveCSS('grid-template-columns', /minmax\(0px, 1fr\)/);
+  await dialogue.locator('[data-directive="critique"]').click();
+  await expect(page.locator('#userInput')).toHaveValue(/Критически оцени аргументы/);
+  await page.setViewportSize({width:390,height:844});
+  await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns',/minmax\(0px, 1fr\)/);
 });
 
-test('two-model retry replays only the failed pane after reload and preserves its prior attempt', async ({ page }) => {
-  const attemptedModels = [];
-  let secondaryAttempts = 0;
-  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
-    const model = route.request().postDataJSON().model;
-    attemptedModels.push(model);
-    if (model === 'qwen/qwen3.8-27b' && ++secondaryAttempts === 1) {
-      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { message: 'temporary provider failure' } }) });
-      return;
-    }
-    const content = 'Recovered answer from ' + model;
-    const frames = [
-      { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
-      { id: 'comparison-retry-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
-    expect(frames).toContain('\n\n');
-    expect(frames).not.toContain('\\n');
-    await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames });
+test('two-model dialogue preserves the draft and sends nothing when shared memory is enabled', async ({ page }) => {
+  const requests=[];
+  await configureTwoModelChat(page);
+  await page.locator('#globalMemoryToggle').check({force:true});
+  await expect(page.locator('#globalMemoryToggle')).toBeChecked();
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream'},body:'data: [DONE]\n\n'});
   });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-  await page.locator('#twoModelToggle').click();
-  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
-  page.on('dialog', dialog => dialog.accept());
-  await page.locator('#userInput').fill('Retry only the model that failed');
+  const draft='Keep this private until the dialogue supports shared-memory scope.';
+  await page.locator('#userInput').fill(draft);
   await page.locator('#sendBtn').click();
-  const comparison = page.locator('#chatBox .comparison-message');
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Ошибка · HTTP 503']);
-  await expect(comparison.locator('[data-comparison-slot="primary"]')).toBeHidden();
-  await expect(comparison.locator('[data-comparison-slot="secondary"]')).toBeVisible();
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const restored = page.locator('#chatBox .comparison-message');
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Ошибка · HTTP 503']);
-  await restored.locator('[data-comparison-slot="secondary"]').click();
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Готово']);
-  await expect(restored).toContainText('Recovered answer from qwen/qwen3.8-27b');
+  await expect(page.locator('#userInput')).toHaveValue(draft);
+  await expect(page.locator('#chatBox')).not.toContainText(draft);
+  expect(requests).toHaveLength(0);
+});
+
+test('two-model dialogue allows plain-text discussion of scope terms when those scopes are not enabled', async ({ page }) => {
+  const requests=[];
+  await configureTwoModelChat(page);
+  await page.locator('#globalMemoryToggle').uncheck({force:true});
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    const payload=route.request().postDataJSON();requests.push(payload);
+    const frames=[
+      {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{role:'assistant',content:'Plain-text discussion is not project-scoped context.'},finish_reason:null}]},
+      {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\n\n').join('')+'data: [DONE]\n\n';
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
+  });
+  const prompt='Explain how shared memory differs from project context in a local-first workspace.';
+  await page.locator('#userInput').fill(prompt);
+  await page.locator('#sendBtn').click();
+  await expect.poll(()=>requests.length).toBe(1);
+  expect(requests[0].messages).toContainEqual(expect.objectContaining({role:'user',content:prompt}));
+  await expect(page.locator('#chatBox .comparison-message')).toContainText('Plain-text discussion is not project-scoped context.');
+});
+
+test('two-model dialogue retries only the failed second turn after reload and preserves the previous attempt', async ({ page }) => {
+  const attemptedModels=[];let secondaryAttempts=0;
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    const payload=route.request().postDataJSON();attemptedModels.push(payload.model);
+    if(payload.model==='qwen/qwen3.8-27b'&&++secondaryAttempts===1){
+      await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'temporary provider failure'}})});return;
+    }
+    const content='Recovered sequential answer from '+payload.model;
+    const frames=[
+      {id:'dialogue-retry-'+secondaryAttempts,model:payload.model,choices:[{index:0,delta:{role:'assistant',content},finish_reason:null}]},
+      {id:'dialogue-retry-'+secondaryAttempts,model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\n\n').join('')+'data: [DONE]\n\n';
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
+  });
+  await configureTwoModelChat(page);
+  await page.locator('#userInput').fill('Assess the architecture.');
+  await page.locator('#sendBtn').click();
+  const dialogue=page.locator('#chatBox .comparison-message');
+  await expect(dialogue.locator('.comparison-pane-status').first()).toHaveText('Готово');
+  await page.locator('#userInput').fill('Please challenge the first argument.');
+  page.once('dialog',dialog=>dialog.accept());
+  await dialogue.locator('[data-action="continue-two-model-dialogue"]').click();
+  await expect(dialogue.locator('.comparison-pane-status')).toHaveText(['Готово','Ошибка · HTTP 503']);
+  await page.reload({waitUntil:'domcontentloaded'});
+  const restored=page.locator('#chatBox .comparison-message');
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово','Ошибка · HTTP 503']);
+  page.once('dialog',dialog=>dialog.accept());
+  await restored.locator('[data-action="retry-comparison-pane"][data-comparison-slot="secondary"]').click();
+  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово','Готово']);
   await expect(restored.locator('.comparison-previous-attempts')).toBeVisible();
   await expect(restored.locator('.comparison-previous-attempts')).toContainText('HTTP 503');
-  expect(attemptedModels.filter(model => model === 'openai/gpt-oss-120b')).toHaveLength(1);
-  expect(attemptedModels.filter(model => model === 'qwen/qwen3.8-27b')).toHaveLength(2);
+  expect(attemptedModels.filter(model=>model==='openai/gpt-oss-120b')).toHaveLength(1);
+  expect(attemptedModels.filter(model=>model==='qwen/qwen3.8-27b')).toHaveLength(2);
 });
 
 
-test('two-model pane cancellation stops only the selected model while preserving its sibling answer', async ({ page }) => {
-  let secondaryRequestStarted = false;
-  await page.route('https://api.groq.com/openai/v1/chat/completions', async route => {
-    const model = route.request().postDataJSON().model;
-    if (model === 'qwen/qwen3.8-27b') {
-      secondaryRequestStarted = true;
-      await new Promise(resolve => setTimeout(resolve, 1800));
-    }
-    const content = 'Independent answer from ' + model;
-    const frames = [
-      { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: { role: 'assistant', content }, finish_reason: null }] },
-      { id: 'comparison-cancel-' + model, model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    ].map(frame => 'data: ' + JSON.stringify(frame) + '\n\n').join('') + 'data: [DONE]\n\n';
-    expect(frames).toContain('\n\n');
-    expect(frames).not.toContain('\\n');
-    try { await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' }, body: frames }); } catch (_) { /* The browser may already have cancelled this route. */ }
-  });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-  await page.locator('#twoModelToggle').click();
-  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
-  page.once('dialog', dialog => dialog.accept());
-  await page.locator('#userInput').fill('Cancel one model without cancelling its sibling');
-  await page.locator('#sendBtn').click();
-  const comparison = page.locator('#chatBox .comparison-message');
-  await expect.poll(() => secondaryRequestStarted).toBe(true);
-  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
-  await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено']);
-  await expect(comparison).toContainText('Independent answer from openai/gpt-oss-120b');
-  await expect(comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="primary"]')).toBeHidden();
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const restored = page.locator('#chatBox .comparison-message');
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено']);
-});
-
-
-test('two-model pane cancellation retains partial streamed output after reload', async ({ page }) => {
-  await page.addInitScript(() => {
-    const nativeFetch = window.fetch.bind(window);
-    window.__secondaryStreamOpen = false;
-    window.__secondarySignalBound = false;
-    window.__secondaryAbortObserved = false;
-    window.__primaryModel = null;
-    window.fetch = async (input, init = {}) => {
-      const requestUrl = typeof input === 'string' ? input : input?.url;
-      if (requestUrl !== 'https://api.groq.com/openai/v1/chat/completions') {
-        return nativeFetch(input, init);
-      }
-      const payload = JSON.parse(init.body || '{}');
-      const model = payload.model;
-      if (model !== 'qwen/qwen3.8-27b') window.__primaryModel = model;
-      const encoder = new TextEncoder();
-      const encodeFrame = frame => encoder.encode('data: ' + JSON.stringify(frame) + '\n\n');
-      const body = new ReadableStream({
-        start(controller) {
-          controller.enqueue(encodeFrame({
-            id: 'comparison-partial-' + model,
-            model,
-            choices: [{ index: 0, delta: { role: 'assistant', content: model === 'qwen/qwen3.8-27b' ? 'Partial answer from ' + model : 'Complete answer from ' + model }, finish_reason: null }]
-          }));
-          if (model === 'qwen/qwen3.8-27b') {
-            window.__secondaryStreamOpen = true;
-            window.__secondarySignalBound = Boolean(init.signal);
-            init.signal?.addEventListener('abort', () => {
-              window.__secondaryAbortObserved = true;
-              try { controller.error(new DOMException('The operation was aborted', 'AbortError')); } catch (_) { /* stream already closed */ }
-            }, { once: true });
-            return;
-          }
-          controller.enqueue(encodeFrame({
-            id: 'comparison-partial-' + model,
-            model,
-            choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
-          }));
-          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-          controller.close();
-        }
-      });
-      return new Response(body, {
-        status: 200,
-        headers: { 'content-type': 'text/event-stream; charset=utf-8' }
-      });
-    };
-  });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-  await page.locator('#twoModelToggle').click();
-  await page.locator('#twoModelSelect').selectOption('qwen/qwen3.8-27b');
-  page.once('dialog', dialog => dialog.accept());
-  await page.locator('#userInput').fill('Preserve partial output when cancelling one model');
-  await page.locator('#sendBtn').click();
-
-  const comparison = page.locator('#chatBox .comparison-message');
-  await expect.poll(() => page.evaluate(() => window.__secondaryStreamOpen)).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__secondarySignalBound)).toBe(true);
-  await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
-  await expect(comparison.locator('.comparison-pane-status').first()).toHaveText('Готово');
-  const primaryModel = await page.evaluate(() => window.__primaryModel);
-  await expect(comparison.locator('.comparison-pane-content').first()).toContainText('Complete answer from ' + primaryModel);
-
-  await comparison.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
-  await expect(comparison.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
-  await expect(comparison.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
-  await expect.poll(() => page.evaluate(() => window.__secondaryAbortObserved)).toBe(true);
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const restored = page.locator('#chatBox .comparison-message');
-  await expect(restored.locator('.comparison-pane-status')).toHaveText(['Готово', 'Остановлено · частичный текст сохранён']);
-  await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial answer from qwen/qwen3.8-27b');
-  await expect(restored.locator('.comparison-pane-content').first()).toContainText('Complete answer from ' + primaryModel);
-});
 
 test('dynamic chat catalog is used for bounded same-provider model fallback', async ({ page }) => {
   const attemptedModels = [];
