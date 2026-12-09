@@ -7,6 +7,8 @@
   let codingHandlePersistenceWarning = '';
   let availableFiles = [];
   let editors = [];
+  let pendingFileOperations = [];
+  let renameTargetPath = '';
   let prepared = null;
   const requestedCodingProjectId=new URLSearchParams(location.search).get('projectId')||'';
   const codingProjectId=/^[a-zA-Z0-9._:-]{1,128}$/.test(requestedCodingProjectId)?requestedCodingProjectId:'';
@@ -31,11 +33,11 @@
     host.replaceChildren();
     try{
       const events=await codingStore.listEvents(codingProjectId);
-      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),workspace_history_imported:tr('История перенесена','Workspace history imported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
+      const labels={workspace_opened:tr('Рабочее пространство открыто','Workspace opened'),project_selected:tr('Проект выбран','Project selected'),root_selected:tr('Папка привязана','Folder linked'),root_reauthorized:tr('Доступ к папке подтверждён','Folder access re-authorized'),files_loaded:tr('Файлы открыты','Files loaded'),diff_prepared:tr('Diff подготовлен','Diff prepared'),files_written:tr('Файлы записаны','Files written'),files_changed:tr('Файлы изменены','Files changed'),files_restored:tr('Файлы восстановлены','Files restored'),workspace_exported:tr('Метаданные экспортированы','Metadata exported'),workspace_history_imported:tr('История перенесена','Workspace history imported'),root_removed:tr('Привязка папки удалена','Folder link removed')};
       for(const event of events.slice(-20).reverse()){
         const item=document.createElement('li'),title=document.createElement('span'),meta=document.createElement('small');
         const detail=event.details||{},label=labels[event.type]||tr('Событие workspace','Workspace event');
-        const suffix=typeof detail.rootLabel==='string'&&detail.rootLabel?' · '+detail.rootLabel:Number.isInteger(detail.count)?' · '+detail.count:'';
+        const suffix=typeof detail.rootLabel==='string'&&detail.rootLabel?' · '+detail.rootLabel:Number.isInteger(detail.count)?' · '+detail.count+(Number.isInteger(detail.deleted)&&detail.deleted>0?' · '+tr('удалено ','deleted ')+detail.deleted:''):'';
         title.textContent=label+suffix;meta.textContent=new Date(event.createdAt).toLocaleString();item.append(title,meta);host.append(item);
       }
       if(!events.length){const empty=document.createElement('li');empty.textContent=tr('Пока нет событий.','No activity yet.');host.append(empty);}
@@ -95,43 +97,206 @@
   function selectedPaths() {
     return Array.from(document.querySelectorAll('#fileList input[data-path]:checked')).map(el => el.dataset.path);
   }
-  function renderFiles() {
-    const host = $('fileList');
+  function pendingTouchesPath(path) {
+    return pendingFileOperations.some(item => item.operation === 'delete'
+      ? item.path === path
+      : item.from === path || item.to === path);
+  }
+  function editorIsDirty(path) {
+    return editors.some(item => item.path === path && (item.isNew || item.text !== item.original));
+  }
+  function renderPendingFileOperations() {
+    const host = $('pendingFileOperations');
+    if (!host) return;
     host.replaceChildren();
-    if (!availableFiles.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = tr('В выбранной области нет файлов.','No files in the selected workspace.');
-      host.append(empty);
+    host.hidden = !pendingFileOperations.length;
+    for (const [index, operation] of pendingFileOperations.entries()) {
+      const row = document.createElement('div');
+      row.className = 'pending-file-operation';
+      const label = document.createElement('span');
+      label.textContent = operation.operation === 'rename'
+        ? tr('Переименование: ','Rename: ') + operation.from + ' → ' + operation.to
+        : tr('Удаление подготовлено: ','Delete staged: ') + operation.path;
+      const undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'small-action';
+      undo.dataset.action = 'undo-file-operation';
+      undo.dataset.index = String(index);
+      undo.textContent = tr('Отменить','Undo');
+      undo.addEventListener('click', () => {
+        pendingFileOperations.splice(index, 1);
+        prepared = null;
+        $('diffPanel').hidden = true;
+        renderFiles();
+        status(tr('Операция отменена; файлы не изменены.','Operation discarded; files were not changed.'),'success');
+      });
+      row.append(label, undo);
+      host.append(row);
     }
-    for (const file of availableFiles) {
-      const row = document.createElement('label');
+  }
+  function renderFileTreeNode(node, host, depth, searchActive) {
+    const folders = Array.from(node.folders.entries()).sort((a,b) => a[0].localeCompare(b[0]));
+    for (const [folderName, child] of folders) {
+      const details = document.createElement('details');
+      details.className = 'tree-folder';
+      details.open = searchActive || depth === 0;
+      const summary = document.createElement('summary');
+      summary.textContent = folderName;
+      const group = document.createElement('div');
+      group.className = 'tree-folder-children';
+      renderFileTreeNode(child, group, depth + 1, searchActive);
+      details.append(summary, group);
+      host.append(details);
+    }
+    const sortedFiles = node.files.slice().sort((a,b) => a.path.localeCompare(b.path));
+    for (const file of sortedFiles) {
+      const row = document.createElement('div');
       row.className = 'file-row';
+      row.dataset.path = file.path;
+      const pending = pendingFileOperations.some(item =>
+        item.operation === 'delete' ? item.path === file.path : item.from === file.path);
+      if (pending) row.classList.add('is-pending-delete');
+      const select = document.createElement('label');
+      select.className = 'file-select';
       const check = document.createElement('input');
       check.type = 'checkbox';
       check.dataset.path = file.path;
+      check.disabled = pending;
       check.addEventListener('change', updateControls);
       const name = document.createElement('span');
       name.className = 'file-name';
-      name.textContent = file.path;
+      name.textContent = file.path.split('/').pop();
+      name.title = file.path;
+      select.append(check, name);
       const size = document.createElement('span');
       size.className = 'file-size';
       size.textContent = formatBytes(file.size);
-      row.append(check, name, size);
+      const actions = document.createElement('div');
+      actions.className = 'file-row-actions';
+      const canOperate = Boolean(provider.rootHandle) && !pending && !editorIsDirty(file.path) && !pendingTouchesPath(file.path) && !window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(file.path);
+      const rename = document.createElement('button');
+      rename.type = 'button';
+      rename.className = 'small-action';
+      rename.dataset.action = 'rename-file';
+      rename.dataset.path = file.path;
+      rename.textContent = tr('Переименовать','Rename');
+      rename.setAttribute('aria-label',tr('Переименовать '+file.path,'Rename '+file.path));
+      rename.disabled = !canOperate;
+      rename.addEventListener('click',() => openRenameDialog(file.path));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'small-action danger';
+      remove.dataset.action = 'delete-file';
+      remove.dataset.path = file.path;
+      remove.textContent = tr('Удалить','Delete');
+      remove.setAttribute('aria-label',tr('Удалить '+file.path,'Delete '+file.path));
+      remove.disabled = !canOperate;
+      remove.addEventListener('click',() => stageDelete(file.path));
+      actions.append(rename,remove);
+      row.append(select,size,actions);
       host.append(row);
     }
+  }
+  function renderFiles() {
+    const host = $('fileList');
+    host.replaceChildren();
+    const query = ($('fileSearch')?.value || '').trim().toLowerCase();
+    const visibleFiles = availableFiles.filter(file => !query || file.path.toLowerCase().includes(query));
+    if (!visibleFiles.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = query
+        ? tr('Совпадений не найдено.','No files match your search.')
+        : tr('В выбранной области нет файлов.','No files in the selected workspace.');
+      host.append(empty);
+    } else {
+      const tree = { folders:new Map(), files:[] };
+      for (const file of visibleFiles) {
+        const parts = file.path.split('/');
+        let node = tree;
+        for (const segment of parts.slice(0,-1)) {
+          if (!node.folders.has(segment)) node.folders.set(segment,{folders:new Map(),files:[]});
+          node = node.folders.get(segment);
+        }
+        node.files.push(file);
+      }
+      renderFileTreeNode(tree,host,0,Boolean(query));
+    }
     $('refreshFiles').disabled = !provider.rootHandle;
-    $('selectAll').disabled = !availableFiles.length;
+    $('selectAll').disabled = !visibleFiles.length;
+    renderPendingFileOperations();
     updateControls();
   }
   function updateControls() {
     const hasSelection = selectedPaths().length > 0;
+    const hasDrafts = editors.some(item => item.isNew || item.text !== item.original) || pendingFileOperations.length > 0;
     $('loadSelected').disabled = !hasSelection;
-    $('previewChanges').disabled = !editors.length || (editors.some(item => item.isNew) && !provider.rootHandle);
+    $('previewChanges').disabled = !hasDrafts || (editors.some(item => item.isNew) && !provider.rootHandle);
     $('addNewFile').disabled = !provider.rootHandle;
-    $('discardChanges').disabled = !editors.length;
+    $('discardChanges').disabled = !hasDrafts;
     $('writeChanges').disabled = !prepared || !$('recoveryConsent').checked;
+    document.querySelectorAll('#fileList .file-row').forEach(row => {
+      const path = row.dataset.path;
+      const disabled = !provider.rootHandle || pendingTouchesPath(path) || editorIsDirty(path);
+      row.querySelectorAll('button[data-action="rename-file"],button[data-action="delete-file"]').forEach(button => { button.disabled = disabled; });
+    });
   }
+  function validateWorkspacePath(value) {
+    const normalized = window.AlandiBrowserLocalProvider.normalizePath(value);
+    const parts = normalized.split('/');
+    if (!normalized || normalized.length > 512 || parts.some(part => !part || part === '.' || part === '..') || window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(normalized))
+      throw new Error(tr('Укажи безопасный относительный путь внутри workspace.','Enter a safe workspace-relative path.'));
+    return normalized;
+  }
+  function openRenameDialog(path) {
+    if (!provider.rootHandle) { status(tr('Для переименования выбери корневую папку.','Choose the workspace root folder before renaming.'),'error'); return; }
+    if (window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(path)) { status(tr('Защищённые системные и секретные файлы недоступны.','Protected system and secret files are not available.'),'error'); return; }
+    if (editorIsDirty(path)) { status(tr('Сначала сохрани или отмени черновик этого файла.','Save or discard this file draft before renaming it.'),'error'); return; }
+    if (pendingTouchesPath(path)) { status(tr('Для этого файла уже подготовлена операция.','A file operation is already staged for this path.'),'error'); return; }
+    renameTargetPath = path;
+    $('renameFilePath').value = path;
+    $('renameDialog').showModal();
+    $('renameFilePath').focus();
+    $('renameFilePath').select();
+  }
+  async function confirmRename() {
+    const from = renameTargetPath;
+    try {
+      if (!from) throw new Error(tr('Файл для переименования не выбран.','No file is selected for renaming.'));
+      const to = validateWorkspacePath($('renameFilePath').value);
+      if (to === from) throw new Error(tr('Новое имя совпадает с текущим.','The new path is the same as the current path.'));
+      if (availableFiles.some(file => file.path === to) || editors.some(item => item.path === to))
+        throw new Error(tr('Файл с таким путём уже существует или открыт.','A file at this path already exists or is open.'));
+      if (pendingTouchesPath(from) || pendingTouchesPath(to))
+        throw new Error(tr('Один из путей уже участвует в подготовленной операции.','One of these paths is already part of a staged operation.'));
+      const source = (await provider.readFiles([from]))[0];
+      pendingFileOperations.push({operation:'rename',from,to,content:source.text,expectedHash:source.hash});
+      editors = editors.filter(item => item.path !== from);
+      renameTargetPath = '';
+      $('renameDialog').close();
+      prepared = null;
+      $('diffPanel').hidden = true;
+      renderEditors();
+      renderFiles();
+      status(tr('Переименование подготовлено. Диск не изменён до просмотра diff и подтверждения.','Rename staged. Disk files remain unchanged until you review the diff and approve.'),'success');
+    } catch (error) { status(error.message,'error'); }
+  }
+  function stageDelete(path) {
+    try {
+      if (!provider.rootHandle) throw new Error(tr('Для удаления выбери корневую папку workspace.','Choose the workspace root folder before deleting files.'));
+      if (window.AlandiBrowserLocalProvider.isProtectedWorkspacePath(path)) throw new Error(tr('Защищённые системные и секретные файлы недоступны.','Protected system and secret files are not available.'));
+      if (editorIsDirty(path)) throw new Error(tr('Сначала сохрани или отмени черновик этого файла.','Save or discard this file draft before deleting it.'));
+      if (pendingTouchesPath(path)) throw new Error(tr('Для этого файла уже подготовлена операция.','A file operation is already staged for this path.'));
+      pendingFileOperations.push({operation:'delete',path});
+      editors = editors.filter(item => item.path !== path);
+      prepared = null;
+      $('diffPanel').hidden = true;
+      renderEditors();
+      renderFiles();
+      status(tr('Удаление подготовлено. Файл останется на диске до подтверждения точного diff.','Deletion staged. The file stays on disk until you approve the exact diff.'),'success');
+    } catch (error) { status(error.message,'error'); }
+  }
+
   function renderEditors() {
     const host = $('editors');
     host.replaceChildren();
@@ -168,7 +333,8 @@
       const card = document.createElement('section');
       card.className = 'diff-card';
       const title = document.createElement('h3');
-      title.textContent = file.path + (file.conflict ? tr(' — конфликт: файл изменён после снимка',' — conflict: file changed after the snapshot') : '');
+      const action = file.action || file.operation;
+      title.textContent = (action === 'delete' ? tr('Удаление · ','Delete · ') : action === 'create' ? tr('Создание · ','Create · ') : action === 'remove' ? tr('Удаление созданного файла · ','Remove created file · ') : action === 'restore' ? tr('Восстановление · ','Restore · ') : tr('Изменение · ','Edit · ')) + file.path + (file.conflict ? tr(' — конфликт: файл изменён после снимка',' — conflict: file changed after the snapshot') : '');
       const pre = document.createElement('pre');
       pre.textContent = file.diff;
       card.append(title, pre);
@@ -230,7 +396,7 @@
       const date = document.createElement('strong');
       date.textContent = new Date(snapshot.createdAt).toLocaleString();
       const files = document.createElement('small');
-      files.textContent = snapshot.files.map(file => file.path).join(' · ');
+      files.textContent = snapshot.files.map(file => (file.operation === 'delete' ? tr('Удаление: ','Delete: ') : file.operation === 'create' ? tr('Создание: ','Create: ') : tr('Изменение: ','Edit: ')) + file.path).join(' · ');
       meta.append(date, files);
       const actions = document.createElement('div');
       actions.className = 'toolbar';
@@ -250,7 +416,7 @@
               tr('Восстановить файлы','Restore files')
             )
           });
-          status(tr('Восстановлено файлов: ','Files restored: ') + result.filesRestored + tr('. Конфликтов подтверждено: ','. Confirmed conflicts: ') + result.conflicts, 'success');
+          status(tr('Восстановлено файлов: ','Files restored: ') + result.filesRestored + tr('. Удалённые файлы возвращены: ','. Deleted files recreated: ') + (result.recreatedDeletedFiles || 0) + tr('. Конфликтов подтверждено: ','. Confirmed conflicts: ') + result.conflicts, 'success');
           if(codingProjectId&&codingStore)await recordWorkspaceEvent('files_restored',{count:result.filesRestored});
           await refreshFolderIfSelected();
           await renderRecovery();
@@ -269,10 +435,13 @@
     try {
       if(codingProjectId&&!codingProject)throw new Error(codingProjectError);
       const selected=await provider.selectDirectory();
-      if(!(await saveCodingProjectFolderLabel(selected.name,provider.rootHandle))){provider.rootHandle=null;provider.fileHandles.clear();availableFiles=[];renderFiles();status(tr('Привязка папки отменена.','Folder binding was cancelled.'));return;}
+      if(!(await saveCodingProjectFolderLabel(selected.name,provider.rootHandle))){provider.rootHandle=null;provider.fileHandles.clear();availableFiles=[];editors=[];pendingFileOperations=[];renderPendingFileOperations();renderEditors();renderFiles();status(tr('Привязка папки отменена.','Folder binding was cancelled.'));return;}
       await refreshFolder();
       editors = [];
+      pendingFileOperations = [];
+      renderPendingFileOperations();
       renderEditors();
+      renderFiles();
       status(tr('Папка «' + selected.name + '» выбрана. Прочитайте нужные файлы.','Folder "' + selected.name + '" selected. Choose the files you need.'), 'success');if(codingHandlePersistenceWarning)status(codingHandlePersistenceWarning,'error');
     } catch (error) {
       status(error.name === 'AbortError' ? tr('Выбор отменён.','Selection cancelled.') : error.message, error.name === 'AbortError' ? '' : 'error');
@@ -287,9 +456,11 @@
         const file = await handle.getFile();
         availableFiles.push({ path: item.path, size: file.size, type: file.type });
       }
-      renderFiles();
       editors = [];
+      pendingFileOperations = [];
+      renderPendingFileOperations();
       renderEditors();
+      renderFiles();
       status(tr('Выбрано файлов: ','Files selected: ') + selected.length + tr('. Разрешение на запись браузер запросит при подготовке изменений.','. The browser will request write permission when preparing changes.'), 'success');
     } catch (error) {
       status(error.name === 'AbortError' ? tr('Выбор отменён.','Selection cancelled.') : error.message, error.name === 'AbortError' ? '' : 'error');
@@ -300,7 +471,7 @@
     catch (error) { status(error.message, 'error'); }
   });
   $('selectAll').addEventListener('click', () => {
-    const boxes = Array.from(document.querySelectorAll('#fileList input[data-path]'));
+    const boxes = Array.from(document.querySelectorAll('#fileList input[data-path]:not(:disabled)'));
     const shouldCheck = boxes.some(box => !box.checked);
     boxes.forEach(box => { box.checked = shouldCheck; });
     updateControls();
@@ -320,6 +491,11 @@
     }catch(error){status(error.message,'error');}
   });
   $('newFilePath').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('addNewFile').click();}});
+  $('fileSearch').addEventListener('input',renderFiles);
+  $('confirmRename').addEventListener('click',confirmRename);
+  $('cancelRename').addEventListener('click',()=>{renameTargetPath='';$('renameDialog').close();});
+  $('renameDialog').addEventListener('cancel',()=>{renameTargetPath='';});
+  $('renameFilePath').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('confirmRename').click();}});
   $('loadSelected').addEventListener('click', async () => {
     try {
       const loaded = await provider.readFiles(selectedPaths());
@@ -333,7 +509,12 @@
   });
   $('previewChanges').addEventListener('click', async () => {
     try {
-      const changes = editors.map(item => ({ path: item.path, handle: item.handle, operation: item.isNew ? 'create' : 'edit', content: item.text }));
+      const staged = pendingFileOperations.flatMap(item => item.operation === 'rename'
+        ? [{path:item.to,operation:'create',content:item.content},{path:item.from,operation:'delete',expectedHash:item.expectedHash}]
+        : [{path:item.path,operation:'delete'}]);
+      const changes = editors.filter(item => item.isNew || item.text !== item.original)
+        .map(item => ({ path: item.path, handle: item.handle, operation: item.isNew ? 'create' : 'edit', content: item.text }))
+        .concat(staged);
       prepared = await provider.prepareBatch(changes);
       renderDiff(prepared.files, $('diffList'));
       $('diffPanel').hidden = false;
@@ -351,9 +532,11 @@
   });
   $('discardChanges').addEventListener('click', () => {
     editors = editors.filter(item => !item.isNew).map(item => Object.assign({}, item, { text: item.original }));
+    pendingFileOperations = [];
     prepared = null;
     $('diffPanel').hidden = true;
     renderEditors();
+    renderFiles();
     status(tr('Черновые изменения отменены.','Draft changes discarded.'), 'success');
   });
   $('writeChanges').addEventListener('click', async () => {
@@ -363,17 +546,18 @@
         createRecoverySnapshot: true,
         workspaceId: codingProjectId || undefined,
         confirm: preview => askApproval(
-          tr('Подтвердить запись нескольких файлов?','Approve writing multiple files?'),
-          tr('Точный diff показан ниже. До записи будет сохранена локальная recovery-копия исходного содержимого в этом браузере. Никакая передача в сеть не выполняется.','The exact diff is shown below. A local recovery copy of original contents will be saved before writing. No network transfer is performed.'),
+          tr('Подтвердить изменения файлов?','Approve file changes?'),
+          tr('Точный diff показан ниже. До записи или удаления будет сохранена локальная recovery-копия исходного содержимого в этом браузере. Никакая передача в сеть не выполняется.','The exact diff is shown below. A local recovery copy of original contents will be saved before writes or deletions. No network transfer is performed.'),
           preview.files,
-          tr('Записать файлы','Write files')
+          tr('Применить изменения','Apply changes')
         )
       });
       editors = editors.map(item => Object.assign({}, item, { original: item.text, isNew: false, handle: provider.fileHandles.get(item.path) || item.handle }));
+      pendingFileOperations = [];
       prepared = null;
       $('diffPanel').hidden = true;
       renderEditors();
-      status(tr('Записано файлов: ','Files written: ') + result.filesWritten + tr('. Создано новых: ','. New files created: ') + result.createdFiles.length + tr('. Recovery-снимок сохранён локально.','. Recovery snapshot saved locally.'), 'success');if(provider.rootHandle)await refreshFolder();if(codingProjectId&&codingStore)await recordWorkspaceEvent('files_written',{count:result.filesWritten});
+      status(tr('Изменено файлов: ','Files changed: ') + result.filesWritten + tr('. Создано: ','. Created: ') + result.createdFiles.length + tr('. Удалено: ','. Deleted: ') + (result.deletedFiles || []).length + tr('. Recovery-снимок сохранён локально.','. Recovery snapshot saved locally.'), 'success');if(provider.rootHandle)await refreshFolder();if(codingProjectId&&codingStore)await recordWorkspaceEvent('files_changed',{count:result.filesWritten,deleted:(result.deletedFiles || []).length});
       await renderRecovery();
     } catch (error) {
       status(error.message, 'error');
