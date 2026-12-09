@@ -259,7 +259,15 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
     chatGrow:getComputedStyle(document.querySelector('#chatSection')).flexGrow,
     projectHeading:getComputedStyle(document.querySelector('#projectNavToggle')).fontSize,
     chatHeading:getComputedStyle(document.querySelector('#chatNavToggle')).fontSize,
-    chatRow:getComputedStyle(document.querySelector('#chatList .chat-row button')||document.querySelector('#chatNavToggle')).fontSize
+    chatRow:(()=>{
+      let button=document.querySelector('#chatList .chat-row [data-action="switch-chat"]');
+      if(!button){
+        const row=document.createElement('div');row.className='chat-row';
+        button=document.createElement('button');button.type='button';button.dataset.action='switch-chat';
+        row.append(button);document.querySelector('#chatList').append(row);
+      }
+      return getComputedStyle(button).fontSize;
+    })()
   }));
   expect(expanded.projectGrow).toBe('0');
   expect(expanded.chatGrow).toBe('1');
