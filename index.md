@@ -3697,13 +3697,13 @@ permalink: /
           identity.setAttribute('role','group');identity.setAttribute('aria-label',getUiLanguage()==='en'?'Model identity':'Идентификация модели');identity.append(turn,badge,provider);
           const content=document.createElement('div');content.className='comparison-pane-content';content.dataset.comparisonContent=model.slot;content.innerHTML=safeMarkdown(model.content||'');
           const previous=document.createElement('details');previous.className='comparison-previous-attempts';previous.hidden=!Array.isArray(model.previousAttempts)||!model.previousAttempts.length;
-          const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent='↻';retryButton.title=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=model.state==='running';retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
+          const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent='↻';retryButton.title=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=isGenerating;retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
           const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.dataset.action='cancel-comparison-pane';cancelButton.dataset.comparisonId=String(message.id||'');cancelButton.dataset.comparisonSlot=model.slot;cancelButton.className='message-action-icon';cancelButton.textContent='■';cancelButton.title=getUiLanguage()==='en'?'Stop this model':'Остановить модель';cancelButton.hidden=model.state!=='running';cancelButton.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить '+model.model);
           const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(retryButton,cancelButton);
           const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
           pane.append(identity,content,previous,status,paneActions);renderComparisonPreviousAttempts(previous,model);grid.appendChild(pane);
         }
-        const continueButton=document.createElement('button');continueButton.type='button';continueButton.className='comparison-continue-button';continueButton.dataset.action='continue-two-model-dialogue';continueButton.dataset.comparisonId=String(message.id||'');continueButton.textContent=getUiLanguage()==='en'?'Pass the turn to model B':'Передать ход модели B';continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=message.comparison.state==='running';
+        const continueButton=document.createElement('button');continueButton.type='button';continueButton.className='comparison-continue-button';continueButton.dataset.action='continue-two-model-dialogue';continueButton.dataset.comparisonId=String(message.id||'');continueButton.textContent=getUiLanguage()==='en'?'Pass the turn to model B':'Передать ход модели B';continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=isGenerating;
         const directives=document.createElement('div');directives.className='comparison-conductor-actions';directives.hidden=message.comparison.state!=='completed';
         for(const [kind,label] of [['continue',getUiLanguage()==='en'?'Continue':'Продолжить'],['critique',getUiLanguage()==='en'?'Critique':'Критика'],['rebuttal',getUiLanguage()==='en'?'Rebuttal':'Возражение'],['refine',getUiLanguage()==='en'?'Refine':'Уточнить'],['synthesis',getUiLanguage()==='en'?'Synthesis':'Синтез']]){
           const button=document.createElement('button');button.type='button';button.dataset.action='two-model-directive';button.dataset.directive=kind;button.textContent=label;button.setAttribute('aria-label',getUiLanguage()==='en'?'Prepare '+label+' direction':'Подготовить направление: '+label);directives.appendChild(button);
@@ -3970,12 +3970,12 @@ permalink: /
         const previous=pane?.querySelector('.comparison-previous-attempts');
         if(content)content.innerHTML=safeMarkdown(model.content||'');
         if(status)status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
-        if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=model.state==='running';retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
+        if(retry){retry.hidden=!['failed','cancelled'].includes(model.state);retry.disabled=isGenerating;retry.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);}
         if(cancel){cancel.hidden=model.state!=='running';cancel.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить '+model.model);}
         renderComparisonPreviousAttempts(previous,model);
       }
       const continueButton=row.querySelector('[data-action="continue-two-model-dialogue"]');
-      if(continueButton){continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=message.comparison.state==='running';}
+      if(continueButton){continueButton.hidden=message.comparison.state!=='paused'||message.comparison.models[0]?.state!=='succeeded'||message.comparison.models[1]?.state!=='queued';continueButton.disabled=isGenerating;}
       const directives=row.querySelector('.comparison-conductor-actions');
       if(directives)directives.hidden=message.comparison.state!=='completed';
     }
@@ -9422,7 +9422,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           publishDirectChatTabStatus(sourceChatId,'finished');
           activeController=null;activeChatId=null;isGenerating=false;
           hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}
-          activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);$('userInput').focus();
+          activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);const latestDialogue=[...chat.messages].reverse().find(entry=>entry.comparison?.mode==='sequential');if(latestDialogue)refreshComparisonMessage(latestDialogue);$('userInput').focus();
         }
       }
     }
@@ -9600,7 +9600,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if(comparisonPaneControllers.get(controllerKey)===controller)comparisonPaneControllers.delete(controllerKey);
         if(requestStarted){message.content=comparisonMessageText(message);refreshComparisonMessage(message);updateState([...chats]);announceChatUpdate(second.state==='succeeded'?'complete':second.state==='cancelled'?'stopped':'error');}
         else refreshComparisonMessage(message);
-        if(activeController===controller){publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();}
+        if(activeController===controller){publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();refreshComparisonMessage(message);}
       }
     }
     function fillTwoModelDirective(kind) {
@@ -9614,19 +9614,39 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       };
       const input=$('userInput');if(!input||!directives[kind])return;input.value=directives[kind];input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();autoResizeTextarea(input);
     }
-    async function retryComparisonPane(messageId,slot) {
-      if(isGenerating)return;
+    async function retryComparisonPane(messageId,slot,crossTabLockHeld=false) {
       const chat=getCurrentChat(),english=getUiLanguage()==='en';
-      const messageIndex=chat?.messages.findIndex(item=>item.id===messageId)??-1;
-      const message=messageIndex>=0?chat.messages[messageIndex]:null;
-      const comparison=message?.comparison;
-      const item=comparison?.models?.find(model=>model.slot===slot);
-      if(!item||!['failed','cancelled'].includes(item.state))return;
-      const selectedProvider=safeGet(STORAGE.provider)||'alandi';
-      if(selectedProvider!==comparison.provider||item.provider!==selectedProvider){
-        showToast(english?'The original provider is no longer selected. Restore it before retrying; no route change was made.':'Исходный провайдер сейчас не выбран. Верни его перед повтором; маршрут не менялся.','warning');return;
+      if(!chat)return;
+      if(!crossTabLockHeld){
+        if(isGenerating)return;
+        if(navigator.locks?.request){
+          let acquired=false,blocked=false;
+          try{
+            await navigator.locks.request('alandi:direct-turn:'+chat.id,{mode:'exclusive',ifAvailable:true},async lock=>{
+              if(!lock){blocked=true;return;}
+              acquired=true;await retryComparisonPane(messageId,slot,true);
+            });
+          }catch(error){showToast(english?'Could not coordinate this retry across tabs. No request was sent.':'Не удалось согласовать повтор между вкладками. Запрос не отправлен.','error');return;}
+          if(blocked)showToast(english?'This conversation already has an active turn in another tab.':'В другой вкладке уже выполняется ход этого диалога.','error');
+          return acquired;
+        }
+        try{
+          const acquired=await withDirectChatFallbackLock(chat.id,async()=>retryComparisonPane(messageId,slot,true));
+          if(!acquired)showToast(english?'This conversation already has an active turn in another tab.':'В другой вкладке уже выполняется ход этого диалога.','error');
+          return acquired;
+        }catch(error){showToast(english?'Could not safely coordinate this retry across tabs. No request was sent.':'Не удалось безопасно согласовать повтор между вкладками. Запрос не отправлен.','error');return;}
       }
-      if(chat.projectId||chat.projectMemoryEnabled===true||chat.privateMemoryUsed===true||chat.executionMode==='agent'||chat.deepResearchMethod!=='none'||composerAttachmentsByChat.get(chat.id)?.length||requestProjectContextByChat.get(chat.id)?.length){
+      if(isGenerating)return;
+      const messageIndex=chat.messages.findIndex(item=>item.id===messageId),message=messageIndex>=0?chat.messages[messageIndex]:null;
+      const comparison=message?.comparison,item=comparison?.models?.find(model=>model.slot===slot);
+      if(!item||!['failed','cancelled'].includes(item.state))return;
+      if(slot==='secondary'){await continueTwoModelDialogue(messageId,true,true);return;}
+      if(comparison.primaryRetryPending)return;
+      const selectedProvider=safeGet(STORAGE.provider)||'alandi',selectedPrimary=safeGet(STORAGE.model)||DEFAULT_MODEL;
+      if(selectedProvider!==comparison.provider||selectedPrimary!==comparison.primaryModel||item.provider!==selectedProvider){
+        showToast(english?'The original provider or model is no longer selected. Restore it before retrying; no route change was made.':'Исходный провайдер или модель сейчас не выбраны. Верни их перед повтором; маршрут не менялся.','warning');return;
+      }
+      if(chat.projectId||chat.projectMemoryEnabled===true||chat.privateMemoryUsed===true||chat.executionMode==='agent'||chat.deepResearchMethod!=='none'||composerAttachmentsByChat.get(chat.id)?.length||pendingComposerAttachments.length||requestProjectContextByChat.get(chat.id)?.length||selectedRequestProjectIds.size||$('toggleSearch').checked){
         showToast(english?'This chat now has a private or project scope. The comparison retry is blocked to prevent context transfer.':'У чата появился приватный контекст или контекст проекта. Повтор заблокирован, чтобы не передать его модели.','warning');return;
       }
       const history=collectTwoModelDialogueHistory(chat,messageIndex);
@@ -9635,19 +9655,25 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const messages=[...(configuredPrompt?[{role:'system',content:configuredPrompt}]:[]),{role:'system',content:dialogueContract},...history];
       const body={model:comparison.primaryModel,messages,stream:true};
       const primaryCandidate=getApiCandidates(comparison.primaryModel).find(candidate=>candidate.provider===comparison.provider&&candidate.model===comparison.primaryModel);
-      const requestFingerprint=await makeCacheKey({provider:comparison.provider,baseUrl:primaryCandidate?.baseUrl||'',primaryModel:comparison.primaryModel,secondModel:comparison.secondModel,body});
+      comparison.primaryRetryPending=true;
+      let requestFingerprint='';
+      try{requestFingerprint=await makeCacheKey({provider:comparison.provider,baseUrl:primaryCandidate?.baseUrl||'',primaryModel:comparison.primaryModel,secondModel:comparison.secondModel,body});}
+      catch(error){comparison.primaryRetryPending=false;showToast(english?'Could not verify the original model request. Retry was blocked.':'Не удалось проверить исходный запрос модели. Повтор заблокирован.','error');return;}
       if(!requestFingerprint||requestFingerprint!==comparison.requestFingerprint){
-        showToast(english?'The original chat history, system prompt or route changed. Start a new comparison instead of replaying a different request.':'История чата, системная инструкция или маршрут изменились. Создай новое сравнение вместо повтора другого запроса.','warning');return;
+        comparison.primaryRetryPending=false;
+        showToast(english?'The original chat history, system prompt or route changed. Start a new dialogue instead of replaying a different request.':'История чата, системная инструкция или маршрут изменились. Создай новый диалог вместо повтора другого запроса.','warning');return;
       }
       const requestScope=getRequestDataScope(body,chat);
       if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext){
+        comparison.primaryRetryPending=false;
         showToast(english?'This request is no longer eligible for two-model retry. No data was sent.':'Этот запрос больше не подходит для повтора двумя моделями. Данные не отправлены.','warning');return;
       }
       const candidate=getApiCandidates(item.requestedModel||item.model).find(entry=>entry.provider===comparison.provider&&entry.model===(item.requestedModel||item.model));
       if(!candidate){
+        comparison.primaryRetryPending=false;
         showToast(english?'The original model route is unavailable in the current provider catalog. Refresh the catalog or restore the original settings.':'Исходный маршрут модели недоступен в текущем каталоге провайдера. Обнови каталог или восстанови настройки.','error');return;
       }
-      const controller=new AbortController();
+      const controller=new AbortController(),controllerKey=comparisonPaneControllerKey(message.id,slot);
       activeController=controller;activeChatId=chat.id;isGenerating=true;publishDirectChatTabStatus(chat.id,'started');setBusy(true);
       if(item.content||item.failureType){
         item.previousAttempts=Array.isArray(item.previousAttempts)?item.previousAttempts:[];
@@ -9655,26 +9681,26 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         item.previousAttempts=item.previousAttempts.slice(-3);
       }
       item.content='';item.state='running';delete item.failureType;delete item.elapsedMs;
-      const controllerKey=comparisonPaneControllerKey(message.id,slot);
       comparisonPaneControllers.set(controllerKey,controller);
       refreshComparisonMessage(message);updateState([...chats]);
       try{
-        const result=await requestPinnedComparisonModel(body,controller.signal,candidate,requestScope,slot==='secondary',delta=>{
-          item.content+=String(delta||'');message.content=message.comparison.models.map(model=>model.providerLabel+' · '+model.model+'\\n'+model.content).join('\\n\\n---\\n\\n');refreshComparisonMessage(message);
+        const result=await requestPinnedComparisonModel(body,controller.signal,candidate,requestScope,false,delta=>{
+          item.content+=String(delta||'');message.content=comparisonMessageText(message);refreshComparisonMessage(message);
         });
         item.model=result.model;item.elapsedMs=result.elapsedMs;item.state='succeeded';
-        if(slot==='primary'){comparison.primaryOutputFingerprint=await makeCacheKey(item.content);comparison.state='paused';}
+        comparison.primaryOutputFingerprint=await makeCacheKey(item.content);comparison.state='paused';
       }catch(error){
         item.state=error?.name==='AbortError'?'cancelled':'failed';
-        item.failureType=error?.message==='comparison_consent_denied'?'consent-denied':Number.isInteger(error?.status)?'HTTP '+error.status:'network-or-stream-error';
+        item.failureType=Number.isInteger(error?.status)?'HTTP '+error.status:'network-or-stream-error';
         if(error?.name!=='AbortError'&&!item.content)item.content=english?'No response received. Check this provider and model.':'Ответ не получен. Проверь провайдера и модель.';
+        comparison.state=item.state==='cancelled'?'paused':'failed';
       }finally{
         if(comparisonPaneControllers.get(controllerKey)===controller)comparisonPaneControllers.delete(controllerKey);
-        message.content=message.comparison.models.map(model=>model.providerLabel+' · '+model.model+'\\n'+model.content).join('\\n\\n---\\n\\n');
-        refreshComparisonMessage(message);updateState([...chats]);
+        comparison.primaryRetryPending=false;
+        message.content=comparisonMessageText(message);refreshComparisonMessage(message);updateState([...chats]);
         if(activeController===controller){
           publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;
-          hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();
+          hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();refreshComparisonMessage(message);
         }
         announceChatUpdate(item.state==='succeeded'?'complete':item.state==='cancelled'?'stopped':'error');
       }
