@@ -169,6 +169,7 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.agentSummary.height).toBeLessThanOrEqual(45);
     expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
     expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
+    expect(expanded.projectStyle.textTransform).toBe('uppercase');
     expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
     expect(expanded.chatStyle.textOverflow).toBe('ellipsis');
     expect(expanded.chatStyle.whiteSpace).toBe('nowrap');

@@ -185,7 +185,7 @@ permalink: /
     .app-header { background:var(--ui-surface)!important;border-color:var(--ui-border)!important; }
     .brand-wordmark { display:inline-block;background:linear-gradient(120deg,var(--ui-text),var(--ui-tiffany-bright));color:transparent;background-clip:text;-webkit-background-clip:text;white-space:nowrap;user-select:none; }
     .header-chat-title { flex:1;min-width:0;max-width:none;line-height:1.2; }
-    .active-project-title { display:inline-flex;align-items:center;width:fit-content;max-width:100%;min-width:0;margin-bottom:3px;padding:2px 7px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:8px;font-weight:700;line-height:1.2;letter-spacing:.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .active-project-title { display:inline-flex;align-items:center;width:fit-content;max-width:100%;min-width:0;margin-bottom:3px;padding:2px 7px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:9px;font-weight:850;line-height:1.2;letter-spacing:.075em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
     .active-project-title[data-context="project"] { color:var(--ui-tiffany-bright);background:color-mix(in srgb,var(--ui-tiffany) 12%,var(--ui-surface));border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border)); }
     .active-project-title[data-context="personal"] { color:var(--ui-text-muted);background:color-mix(in srgb,var(--ui-text-muted) 7%,var(--ui-surface));border-color:var(--ui-border); }
     .mode-hint-row { display:flex;align-items:center;gap:.5rem;min-width:0; }
@@ -3775,8 +3775,7 @@ permalink: /
         const scope=activeProject.memoryScope==='project-and-global'
           ? (english?'scope: project + global':'область: проект + общая')
           : (english?'scope: project only':'область: только проект');
-        const prefix=english?'🔒 Project: ':'🔒 Проект: ';
-        label.textContent=prefix+activeProject.name+' · '+scope;
+        label.textContent=activeProject.name;
         label.dataset.context='project';
         label.title=english
           ? 'Project: '+activeProject.name+'. Memory scope: '+(activeProject.memoryScope==='project-and-global'?'project + global':'project only')+'.'
@@ -3867,8 +3866,9 @@ permalink: /
     function renderActiveChat() {
       const chat = getCurrentChat();
       if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
-      $('activeChatTitle').textContent = chat.title || 'Новый чат';
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
+      const chatTitle=String(chat.title||'Новый чат').trim();
+      $('activeChatTitle').textContent=activeProject&&['без названия','untitled'].includes(chatTitle.toLocaleLowerCase())?'':chatTitle;
       updateActiveChatHeader(chat);
       renderTwoModelToolbar();
       const box = $('chatBox');
