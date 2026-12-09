@@ -1012,6 +1012,11 @@ permalink: /
       .app-header .header-language-select { width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important; }
     }
 
+
+    /* Keep the full chat title keyboard-scrollable at every compact breakpoint. */
+    .app-header #activeChatTitle { overflow-x:auto!important;overflow-y:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;scrollbar-width:none; }
+    .app-header #activeChatTitle::-webkit-scrollbar { display:none; }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
