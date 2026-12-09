@@ -251,7 +251,8 @@ test('final compact shell keeps the header stable and project settings secondary
         menu: box('#appSidebarToggle'),
         clock: box('.clock-face'),
         settings: box('[data-action="toggle-settings"]'),
-        agent: box('#agentWorkSummary')
+        agent: box('#agentWorkSummary'),
+        dock: box('.agent-work-dock')
       };
     });
     expect(geometry.header.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
@@ -259,5 +260,7 @@ test('final compact shell keeps the header stable and project settings secondary
     expect(geometry.clock.width).toBeLessThanOrEqual(36);
     expect(geometry.settings.width).toBeLessThanOrEqual(32);
     expect(geometry.agent.width).toBeLessThanOrEqual(34);
+    expect(geometry.dock.top).toBeGreaterThanOrEqual(geometry.header.bottom);
+    expect(geometry.dock.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
   }
 });

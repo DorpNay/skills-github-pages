@@ -924,7 +924,7 @@ permalink: /
     .header-language-select { width:34px;min-width:34px;height:30px;min-height:30px;padding:2px 3px;font-size:9px; }
     .header-chat-title { padding:2px 5px; }
     .header-chat-title h1 { font-size:12px;line-height:1.2; }
-    .clock-face { width:34px;height:34px; }
+    .app-header .clock-face { width:34px!important;height:34px!important; }
     .clock-digital { font-size:9px; }
     .brand-wordmark { font-size:14px!important;letter-spacing:-.035em; }
     .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 50px);right:8px; }
@@ -968,9 +968,9 @@ permalink: /
       .app-header { min-height:42px;padding-inline:6px!important;gap:3px!important; }
       .app-header .header-icon { width:28px;height:28px;min-width:28px;min-height:28px; }
       .header-language-select { width:32px;min-width:32px;height:28px;min-height:28px; }
-      .clock-face { width:30px;height:30px; }
+      .app-header .clock-face { width:30px!important;height:30px!important; }
       .brand-wordmark { font-size:12px!important; }
-      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 46px);right:7px; }
+      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 46px);right:7px!important;left:auto!important;bottom:auto!important; }
       .agent-work-dock #agentWorkSummary { width:30px;min-width:30px;height:30px;min-height:30px; }
       #projectSettingsModal > section { max-width:none;width:100%;padding:8px; }
       #projectSettingsModal .settings-group { padding:7px; }
@@ -978,7 +978,7 @@ permalink: /
     }
     @media (max-width:380px) {
       .brand-wordmark { display:none; }
-      .clock-face { width:28px;height:28px; }
+      .app-header .clock-face { width:28px!important;height:28px!important; }
     }
 
 </style>
