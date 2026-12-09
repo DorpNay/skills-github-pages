@@ -887,6 +887,70 @@ permalink: /
     #agentRuntimeTasks:not(.hidden),#agentRuntimeEvents:not(:empty) { padding:8px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-surface); }
     @media(max-width:520px) { .research-pipeline { grid-template-columns:repeat(2,minmax(0,1fr)); } .research-roadmap-list,.agent-topology-grid { grid-template-columns:1fr; } }
 
+
+    /* aLandi final compact shell correction: smaller visual controls, stable touch access. */
+    .app-header { min-height:44px;gap:4px!important;padding:4px 8px!important; }
+    .app-header .header-icon { width:30px;height:30px;min-width:30px;min-height:30px;padding:0;font-size:13px; }
+    .header-language-select { width:34px;min-width:34px;height:30px;min-height:30px;padding:2px 3px;font-size:9px; }
+    .header-chat-title { padding:2px 5px; }
+    .header-chat-title h1 { font-size:12px;line-height:1.2; }
+    .clock-face { width:34px;height:34px; }
+    .clock-digital { font-size:9px; }
+    .brand-wordmark { font-size:14px!important;letter-spacing:-.035em; }
+    .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 50px);right:8px; }
+    .agent-work-dock #agentWorkSummary { width:32px;min-width:32px;height:32px;min-height:32px;border-radius:10px; }
+    .agent-work-dock .agent-work-menu-panel { width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:min(72dvh,560px);overflow-y:auto; }
+    .message-actions { gap:2px!important;min-height:22px!important; }
+    .message-actions button,.message-viewer-actions button { width:27px;height:27px;min-width:27px;min-height:27px;padding:2px;font-size:14px;border-radius:7px; }
+    .message-actions button::before { inset:-7px; }
+    #modeToolbar [role="group"] > button,#modeToolbar .toolbar-menu > summary { min-height:32px;padding:4px 7px;font-size:11px; }
+    #modeToolbar .toolbar-menu-option { min-height:34px;padding:6px 9px;font-size:11px; }
+    #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn { min-width:32px;min-height:32px;height:32px;padding:4px 7px;font-size:13px;border-radius:9px; }
+    #inputArea #executionModeToggle { width:32px;min-width:32px; }
+    #inputArea #userInput { min-height:36px;padding:7px 9px;font-size:14px!important; }
+    #projectSettingsModal > section { max-width:min(560px,calc(100vw - 20px));padding:10px;gap:8px; }
+    #projectSettingsModal > section > header { gap:8px;padding-block:8px; }
+    #projectSettingsModal > section > header button { width:30px;height:30px;min-width:30px;min-height:30px;border-radius:8px; }
+    #projectSettingsModal .settings-group { padding:8px;gap:6px;border-radius:12px; }
+    #projectSettingsModal .settings-group h3 { font-size:11px;line-height:1.3; }
+    #projectSettingsModal .settings-group > summary,
+    #projectSettingsModal .settings-context-disclosure > summary { min-height:30px;padding:7px 9px;font-size:10px; }
+    #projectSettingsModal .settings-context-content { padding:7px!important;gap:6px; }
+    #projectSettingsModal .settings-group label { font-size:10px;line-height:1.35; }
+    #projectSettingsModal .settings-group input:not([type=checkbox]),
+    #projectSettingsModal .settings-group select { min-height:32px;padding:6px 8px;font-size:11px; }
+    #projectSettingsModal .settings-group textarea { min-height:64px;padding:7px 8px;font-size:11px; }
+    #projectSettingsModal .settings-group button { min-height:30px;padding:6px 9px;font-size:11px;border-radius:8px; }
+    #settingsModal .settings-header-actions button { min-width:32px;min-height:32px;padding:5px 8px;font-size:10px; }
+    @media (pointer:coarse) {
+      .app-header .header-icon,.agent-work-dock #agentWorkSummary,
+      .header-language-select,#inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn,
+      .message-actions button,.message-viewer-actions button { position:relative; }
+      .app-header .header-icon::before,.agent-work-dock #agentWorkSummary::before,
+      .header-language-select::before,#inputArea .composer-tool::before,
+      #inputArea #sendBtn::before,#inputArea #stopBtn::before,
+      .message-actions button::before,.message-viewer-actions button::before {
+        content:"";position:absolute;inset:-6px;
+      }
+      .message-actions button::before,.message-viewer-actions button::before { inset:-8px; }
+    }
+    @media (max-width:640px) {
+      .app-header { min-height:42px;padding-inline:6px!important;gap:3px!important; }
+      .app-header .header-icon { width:28px;height:28px;min-width:28px;min-height:28px; }
+      .header-language-select { width:32px;min-width:32px;height:28px;min-height:28px; }
+      .clock-face { width:30px;height:30px; }
+      .brand-wordmark { font-size:12px!important; }
+      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 46px);right:7px; }
+      .agent-work-dock #agentWorkSummary { width:30px;min-width:30px;height:30px;min-height:30px; }
+      #projectSettingsModal > section { max-width:none;width:100%;padding:8px; }
+      #projectSettingsModal .settings-group { padding:7px; }
+      #inputArea #userInput { min-height:40px;font-size:16px!important; }
+    }
+    @media (max-width:380px) {
+      .brand-wordmark { display:none; }
+      .clock-face { width:28px;height:28px; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">

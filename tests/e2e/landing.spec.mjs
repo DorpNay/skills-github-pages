@@ -220,3 +220,39 @@ test('header keeps the local clock anchored when project and chat names grow', a
   }
 });
 
+
+
+test('final compact shell keeps the header stable and project settings secondary', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const agent = page.locator('#agentWorkMenu');
+  expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
+  await expect(page.locator('#projectContextGroup')).not.toHaveAttribute('open', '');
+  const order = await page.evaluate(() => {
+    const profile = document.querySelector('#projectProfileGroup');
+    const context = document.querySelector('#projectContextGroup');
+    return Boolean(profile.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(order).toBeTruthy();
+  for (const width of [320, 390, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const geometry = await page.evaluate(() => {
+      const box = selector => {
+        const rect = document.querySelector(selector).getBoundingClientRect();
+        return { width: rect.width, right: rect.right };
+      };
+      return {
+        viewport: document.documentElement.clientWidth,
+        header: box('.app-header'),
+        menu: box('#appSidebarToggle'),
+        clock: box('.clock-face'),
+        settings: box('[data-action="toggle-settings"]'),
+        agent: box('#agentWorkSummary')
+      };
+    });
+    expect(geometry.header.right).toBeLessThanOrEqual(geometry.viewport + 0.5);
+    expect(geometry.menu.width).toBeLessThanOrEqual(32);
+    expect(geometry.clock.width).toBeLessThanOrEqual(36);
+    expect(geometry.settings.width).toBeLessThanOrEqual(32);
+    expect(geometry.agent.width).toBeLessThanOrEqual(34);
+  }
+});
