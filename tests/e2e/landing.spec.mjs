@@ -193,6 +193,7 @@ test('project title leads into a fixed clock while the chat title crosses beneat
         clock: rect('#aLandiClock'), face: rect('.clock-face'), preferences: rect('.header-preferences'),
         projectStyle: getComputedStyle(project), chatStyle: getComputedStyle(chat),
         digitalZ: Number(getComputedStyle(digital).zIndex), handZ: Number(getComputedStyle(hand).zIndex),
+        chatZ: Number(getComputedStyle(chat).zIndex), faceBackground: getComputedStyle(document.querySelector('.clock-face')).backgroundColor,
         brandDisplay: getComputedStyle(document.querySelector('#brandWordmark')).display,
         document: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth
       };
@@ -209,7 +210,9 @@ test('project title leads into a fixed clock while the chat title crosses beneat
     expect(layout.chatStyle.overflowX).toBe('auto');
     expect(layout.projectStyle.textOverflow).toBe('ellipsis');
     expect(layout.projectStyle.textTransform).toBe('uppercase');
-    expect(layout.digitalZ).toBeGreaterThan(layout.handZ);
+    expect(layout.digitalZ).toBeGreaterThan(layout.chatZ);
+    expect(layout.chatZ).toBeGreaterThan(layout.handZ);
+    expect(layout.faceBackground).toBe('rgba(0, 0, 0, 0)');
     expect(layout.brandDisplay).toBe('none');
     expect(layout.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(layout.viewport);
   }
@@ -237,6 +240,14 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
   const field = page.locator('#settingsModal input:not([type=checkbox]):visible').first();
   if (await field.count()) {
     expect((await field.boundingBox()).height).toBeLessThanOrEqual(36);
+  }
+  await page.locator('[data-action="close-settings"]').click();
+  for (const selector of ['#inputArea .composer-tool', '#sendBtn']) {
+    const control = page.locator(selector).first();
+    const box = await control.boundingBox();
+    expect(box.width, selector + ' should be visually compact').toBeLessThanOrEqual(36);
+    expect(box.height, selector + ' should be visually compact').toBeLessThanOrEqual(36);
+    expect(box.width, selector + ' should remain visible and usable').toBeGreaterThanOrEqual(28);
   }
   const disclosures = page.locator('.compact-explainer');
   await expect(disclosures).toHaveCount(7);
