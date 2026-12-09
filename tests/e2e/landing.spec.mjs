@@ -13,6 +13,8 @@ test('agent status is a compact floating dock outside the header and project con
   const context = page.locator('#projectContextGroup');
   await expect(context).toBeAttached();
   await expect(context).not.toHaveAttribute('open', '');
+  await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open', '');
   const order = await page.evaluate(() => {
     const profile = document.querySelector('#projectProfileGroup');
     const context = document.querySelector('#projectContextGroup');

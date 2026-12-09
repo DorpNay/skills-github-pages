@@ -848,6 +848,8 @@ permalink: /
     #projectSettingsModal .settings-group h3 { font-size:12px; }
     #projectSettingsModal .settings-context-disclosure { padding:0!important; }
     #projectSettingsModal .settings-context-disclosure > summary { min-height:36px;padding:9px 11px;font-size:11px; }
+    #projectSettingsModal .settings-group > summary { min-height:36px;padding:9px 11px;font-size:11px;font-weight:750; }
+    #projectSettingsModal .settings-group > summary::marker { color:var(--ui-tiffany); }
     #projectSettingsModal .settings-context-content { padding:9px!important;gap:7px; }
     #projectSettingsModal .settings-group input:not([type=checkbox]),#projectSettingsModal .settings-group select,#projectSettingsModal .settings-group textarea { font-size:12px; }
     @media (pointer:coarse) {
@@ -978,8 +980,7 @@ permalink: /
               <label class="flex items-start gap-2 text-[11px] text-gray-400"><input id="projectMemoryToggle" type="checkbox" class="mt-0.5"><span data-i18n="projectMemoryOptIn">Использовать память выбранного проекта в этом чате</span></label>
               <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
               </div></details>
-              <section id="projectMemoryGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectMemoryGroupTitle">
-                <h3 id="projectMemoryGroupTitle" class="text-sm font-semibold" data-i18n="projectMemoryGroup">Память проекта</h3>
+              <details id="projectMemoryGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectMemoryGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectMemoryGroup">Память проекта</summary><div class="settings-context-content p-3 space-y-2">
               <label for="projectMemoryInput" class="block text-[11px] text-gray-400" data-i18n="projectMemoryLabel">Добавить факт в память проекта</label>
               <div class="flex gap-1"><input id="projectMemoryInput" type="text" maxlength="600" class="min-w-0 flex-1 bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs" placeholder="Факт, решение или ограничение"><button type="button" data-action="add-project-memory" class="rounded-lg border border-gray-700 px-2 text-xs" aria-label="Добавить факт">＋</button></div>
               <div id="projectMemoryBox" class="max-h-24 overflow-y-auto text-[11px] text-gray-400 space-y-1"></div>
@@ -992,7 +993,7 @@ permalink: /
                   <div id="helperMemorySuggestionsBox" class="max-h-40 space-y-2 overflow-y-auto text-[11px] text-gray-300"></div>
                 </div>
               </details>
-              </section>
+              </div></details>
               <details id="projectSourcesDetails" class="rounded-lg border border-gray-700">
                 <summary class="min-h-11 cursor-pointer select-none px-2.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"><span data-i18n="projectSourcesTitle">Источники проекта</span><span id="projectSourcesCount" class="text-[10px] text-gray-500">0</span></summary>
                 <div class="p-2 space-y-2">
@@ -1012,8 +1013,7 @@ permalink: /
                   <div id="projectSourcesList" class="max-h-64 space-y-2 overflow-y-auto text-[11px] text-gray-300" aria-live="polite"></div>
                 </div>
               </details>
-              <section id="projectDataGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectDataGroupTitle">
-                <h3 id="projectDataGroupTitle" class="text-sm font-semibold" data-i18n="projectDataGroup">Данные проекта</h3>
+              <details id="projectDataGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectDataGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectDataGroup">Данные проекта</summary><div class="settings-context-content p-3 space-y-2">
                 <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-action="export-project" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="exportProject">Экспорт проекта</button>
                 <button type="button" data-action="import-project" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="importProject">Импорт проекта</button>
@@ -1021,7 +1021,7 @@ permalink: /
               <input type="file" id="importProjectFile" class="hidden" accept="application/json,.json">
               <button type="button" data-action="detach-current-chat" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="detachChat">Извлечь чат из проекта</button>
               <button type="button" data-action="delete-project" class="w-full bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 rounded-lg py-2 text-xs text-red-200" data-i18n="deleteProject">Удалить проект и его чаты</button>
-              </section>
+              </div></details>
             </div>
           </details>
     </section>
