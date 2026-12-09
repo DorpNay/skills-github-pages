@@ -59,6 +59,24 @@ test('compact navigation, unified attachment and context disclosure stay coheren
   await expect(page.locator('#attachmentMenu [data-action="choose-any-file"]')).toBeVisible();
 });
 
+test('research and agent panels distinguish available workflow from planned capability catalogue', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-function="research"]').click();
+  await expect(page.locator('#researchFunctionSettings')).toBeVisible();
+  await expect(page.locator('.research-pipeline li')).toHaveCount(4);
+  await expect(page.locator('.research-pipeline')).toContainText('План');
+  await expect(page.locator('#researchMethodRoadmapDetails')).not.toHaveAttribute('open', '');
+  await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-function="agents"]').click();
+  await expect(page.locator('#agentFunctionSettings')).toBeVisible();
+  await expect(page.locator('#agentRuntimePanel')).toBeVisible();
+  await expect(page.locator('#agentBlueprintGroup')).toBeVisible();
+  await expect(page.locator('#agentTopologyRoadmapDetails')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#agentRuntimeStart')).toBeDisabled();
+});
+
 test('the only public product route is the current aLandi app at root', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#sidebar')).toBeAttached();
