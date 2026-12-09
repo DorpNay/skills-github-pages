@@ -2,46 +2,28 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages, branch main.
-- Current live HEAD before this checkpoint: ee143177a527ba898ca59100f10a7d6c72841c60.
-- Latest UI commit: ee143177 (Research/Agent panel IA and layout regression).
-- Related UI commits: 714b9a1c, d89ed46f, 2e2656c4.
-- Prompt memory cap: 51bd2b1d (8 facts, 220 chars/fact, 1,800 fact chars).
+- Current live HEAD before this checkpoint: 7351b24118d3caf5b158c29ceffb163885fccd94.
 - Open PRs: 0. Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
-## Implemented UI slices — browser verification pending
-- aNoteBooki duplicate sidebar entry removed; Notebook remains available through the shared mode selector.
-- One paperclip entry point opens the existing media/file picker.
-- Request-context popover is concise; last-request provenance/details are collapsed by default.
-- AgentRun observer is outside the header in a translucent adaptive popover; no new runtime capability is implied.
-- Header title no longer uses ellipsis; full title is horizontally scrollable in its flex-bounded lane. Fixed-clock geometry and responsive matrix remain unverified.
-- Project Settings, composer controls, function panels and message actions use a denser visual scale; coarse-pointer hit areas remain enlarged.
-- Research panel shows the actual sequential evidence workflow as four stages and a separate planned-method catalogue.
-- Agents panel separates actual AgentRun status/controls, saved role blueprint and planned topologies. Host runtime remains feature-gated; no independent agent capability is claimed.
-- Legacy parallel two-answer UI remains hidden. P2.22 sequential user-conducted two-model dialogue is SPECIFIED, not implemented.
+## Owner-directed UI correction — IMPLEMENTED, exact-head browser pending
+- AgentRun observer is a small translucent floating popover at the lower-left edge, outside the header, opening upward.
+- Established header hierarchy remains intact: project/chat title lane, anchored clock, brand, theme, locale and settings.
+- Header controls reduced to 30px visual boxes; message actions reduced to 24px icon-only controls with expanded pointer hit regions.
+- Project Settings order: Profile → Project Memory → Sources → Data → Chat/Project Context. Context is collapsed and no longer near the top.
+- Project Settings headings, spacing, disclosure rows, inputs and actions compacted; existing IDs, data bindings and handlers preserved.
+- Legacy parallel two-answer toolbar remains hidden. P2.22 sequential user-conducted model dialogue remains SPECIFIED, not implemented.
+- Regression tests cover floating dock placement, settings order/collapse, compact controls and accessible message actions.
 
-## Prompt/context review
-- Fast Direct + Auto skill preset adds no task skill.
-- Global memory is opt-in, query-relevance filtered and project-scope gated.
-- Personal memory is query-relevance filtered and only included on the private aLandi route.
-- Additional project contexts require explicit per-request selection.
-- Active project memory is opt-in and capped at 8 facts × 220 characters, 1,800 fact characters total.
-- Chat history is bounded against selected-model context metadata. Full P2.15 token-budget/relevance/source-freshness/prompt-injection acceptance remains open.
+## Verification
+- Exact-head Quality Sentinels/Chromium and Pages push workflow must complete before browser/publication claims.
+- Earlier SHA results are not evidence for this UI commit.
+- Open PRs: 0; PR-triggered workflows must be checked separately from push-triggered runs.
 
-## Verification — code/test SHA ee143177
-- Pages build/deploy #48261308736: IN_PROGRESS at last observation.
-- Independent Quality Sentinels #48261310240: PENDING; no Chromium pass claimed.
-- Server Release Pack #48261310076: PENDING.
-- Graphify #48261310159: PENDING.
-- PR-triggered runs for this SHA: none; open PRs: 0.
-- No published-site browser, native device, screen-reader or owner-host verification claimed.
-
-## Acceptance status
-- P0.34.4, P0.34.14, P0.35.5, P0.35.7: PARTIAL IMPLEMENTED; exact browser/accessibility matrix remains open.
-- P2.15: active project-memory bound IMPLEMENTED; exact-head regression pending; broader context engineering remains open.
-- P2.18: visual interaction slice IMPLEMENTED; browser verification pending.
-- P2.22: SPECIFIED; sequential dialogue runtime, transcript and conductor controls remain unimplemented.
-- No P0–P8 phase is declared complete. Other open items remain in the Master Plan.
+## Acceptance
+- P0.1/P0.4/P0.5: visual implementation present; exact-head responsive Chromium, keyboard/focus, accessibility and published-site checks pending.
+- P2.22: SPECIFIED; sequential transcript/runtime, per-turn route attribution, conductor controls, consent, pause/stop/retry and bounded rounds remain open.
+- No P0–P8 phase is declared complete. Other unfinished acceptance remains in docs/ALANDI_MASTER_PLAN_RU.md.
 
 ## Next
-1. Resolve exact-head Quality/Chromium on the current UI SHA, fix any regressions, then implement P2.22 conductor-driven sequential dialogue.
+1. Implement the real P2.22 sequential model-dialogue runtime against existing provider/server contracts; do not revive parallel dual-response execution.
