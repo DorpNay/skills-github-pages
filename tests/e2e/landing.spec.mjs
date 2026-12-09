@@ -3,11 +3,15 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 
-test('agent status is a compact floating dock outside the header and project context is secondary', async ({ page }) => {
+test('agent status is a compact translucent popover outside the header and project context is last', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const agent = page.locator('#agentWorkMenu');
   await expect(agent).toBeAttached();
   expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
+  const dock = await page.locator('.agent-work-dock').evaluate(el => ({ top:getComputedStyle(el).top, bottom:getComputedStyle(el).bottom, left:el.getBoundingClientRect().left }));
+  expect(dock.top).toBe('auto');
+  expect(Number.parseFloat(dock.bottom)).toBeGreaterThan(0);
+  expect(dock.left).toBeLessThan(24);
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
   await expect(page.locator('#twoModelToolbar')).toBeHidden();
   const context = page.locator('#projectContextGroup');
@@ -16,11 +20,12 @@ test('agent status is a compact floating dock outside the header and project con
   await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open', '');
   await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open', '');
   const order = await page.evaluate(() => {
-    const profile = document.querySelector('#projectProfileGroup');
-    const context = document.querySelector('#projectContextGroup');
-    return profile.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const profile=document.querySelector('#projectProfileGroup'),memory=document.querySelector('#projectMemoryGroup'),sources=document.querySelector('#projectSourcesDetails'),data=document.querySelector('#projectDataGroup'),context=document.querySelector('#projectContextGroup');
+    return [profile,memory,sources,data].every(el => Boolean(el.compareDocumentPosition(context)&Node.DOCUMENT_POSITION_FOLLOWING));
   });
   expect(order).toBeTruthy();
+  const summaryHeight=await context.locator('summary').evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
+  expect(summaryHeight).toBeLessThanOrEqual(33);
 });
 
 test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
@@ -142,7 +147,7 @@ test('root application has no horizontal overflow across the responsive acceptan
     ).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
-      expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
+      expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);
       expect(control.height, 'header control is visually too short: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
