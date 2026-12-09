@@ -1051,6 +1051,37 @@ permalink: /
       #sidebar #memoryToolsDetails>summary,#sidebar .memory-group-summary,#sidebar .memory-item-summary{min-height:44px!important;padding:6px 8px!important;font-size:10px!important}
     }
 
+  
+    /* Content-sized project list; chats own the remaining viewport. */
+    #sidebar #projectPanel:has(#projectNavigationList:not(.hidden)){
+      flex:0 1 auto!important;max-height:min(42dvh,390px)!important;overflow:hidden!important
+    }
+    #sidebar #projectPanel:has(#projectNavigationList.hidden){flex:0 0 auto!important}
+    #sidebar #chatSection{flex:1 1 0!important;min-height:0!important}
+    #sidebar #chatSection:has(#chatNavigationContent.hidden){flex:0 0 auto!important}
+    #sidebar #projectNavToggle,#sidebar #chatNavToggle{
+      min-height:32px!important;font-size:12px!important;font-weight:750!important;line-height:1.2!important;letter-spacing:.01em!important
+    }
+    #sidebar #projectNavigationList .project-nav-item.is-active{
+      border-color:var(--ui-tiffany)!important;background:var(--ui-tiffany-soft)!important;
+      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 18%,transparent),0 0 12px color-mix(in srgb,var(--ui-tiffany) 8%,transparent)!important
+    }
+    #sidebar #chatList .chat-row:has([aria-current="page"]){
+      border-color:color-mix(in srgb,var(--ui-tiffany) 62%,var(--ui-border))!important;
+      background:color-mix(in srgb,var(--ui-tiffany) 11%,var(--ui-surface))!important;
+      box-shadow:inset 2px 0 var(--ui-tiffany),0 0 12px color-mix(in srgb,var(--ui-tiffany) 7%,transparent)!important
+    }
+    #sidebar #chatList .chat-row:has([aria-current="page"])>[data-action="switch-chat"]{
+      color:var(--ui-text)!important;font-weight:750!important
+    }
+    #sidebar #projectNavToggle:focus-visible,#sidebar #chatNavToggle:focus-visible,
+    #sidebar #projectNavigationList button:focus-visible,#sidebar #chatList button:focus-visible{
+      outline:2px solid var(--ui-focus)!important;outline-offset:2px!important
+    }
+    @media(max-width:640px){
+      #sidebar #projectNavToggle,#sidebar #chatNavToggle{min-height:44px!important;font-size:12px!important}
+    }
+
   </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
