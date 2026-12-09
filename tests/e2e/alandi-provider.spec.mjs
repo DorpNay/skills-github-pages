@@ -450,7 +450,9 @@ test('aServi and third-party settings disclosures are mutually exclusive', async
   await expect(thirdParty).toHaveAttribute('open', '');
   await expect(aservi).not.toHaveAttribute('open', '');
 
-  await additional.locator(':scope > summary').click();
+  if (!(await additional.evaluate(element => element.open))) {
+    await additional.locator(':scope > summary').click();
+  }
   await expect(additional).toHaveAttribute('open', '');
   await expect(thirdParty).not.toHaveAttribute('open', '');
   await expect(aservi).not.toHaveAttribute('open', '');
