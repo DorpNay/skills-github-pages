@@ -498,6 +498,7 @@ test('Browser Local deletes only after approval, snapshots the file, and restore
     });
     const root=makeDir('project'),src=makeDir('src',root),original=makeFile('main.js',src,'export const answer = 42;');
     root.children.set('src',src);src.children.set('main.js',original);
+    const { BrowserLocalProvider } = window.AlandiBrowserLocalProvider;
     const provider=new BrowserLocalProvider();provider.rootHandle=root;
     await provider.listFiles();
     const prepared=await provider.prepareBatch([{path:'src/main.js',operation:'delete'}]);
