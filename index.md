@@ -8181,7 +8181,7 @@ let agentRuntimeRefreshPromise = null;
 
     function getRequestDataScope(body, chat = null) {
       let serialized = '';
-      try { serialized = JSON.stringify(body); } catch (_) { return { allowCrossProvider:false, id:'unserializable', summary:'Содержимое запроса не удалось безопасно классифицировать.', containsPrivateMemory:false }; }
+      try { serialized = JSON.stringify(body); } catch (_) { return { allowCrossProvider:false, id:'unserializable', summary:'Содержимое запроса не удалось безопасно классифицировать.', containsPrivateMemory:false, containsAttachmentData:false, containsProjectContext:false, containsSharedMemory:false, containsToolContext:false }; }
       const messages = Array.isArray(body?.messages) ? body.messages : [];
       const containsPrivateMemory = chat?.privateMemoryUsed === true || serialized.includes('<ALANDI_PRIVATE_MEMORY_BEGIN>') || serialized.includes('<ALANDI_PRIVATE_MEMORY_END>');
       const containsAttachmentData = messages.some(message => message && (
@@ -8208,6 +8208,9 @@ let agentRuntimeRefreshPromise = null;
         summary: classes.join('; '),
         containsPrivateMemory,
         containsAttachmentData,
+        containsProjectContext,
+        containsSharedMemory,
+        containsToolContext,
         blockedReasons
       };
     }
@@ -9389,7 +9392,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.search, String(useSearch));
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
-        if(chat.twoModelMode===true) await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel);
+        if(chat.twoModelMode===true) await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel,requestProjectIds,requestImages,chosenAttachments);
         else await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
         await clearPersistedComposerAttachments(chat.id);
         composerAttachmentsByChat.delete(chat.id);
@@ -9402,7 +9405,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           selectedRequestProjectIds.clear();requestProjectIds.forEach(id=>selectedRequestProjectIds.add(id));
           pendingComposerAttachments=chosenAttachments.slice();saveRequestContextForActiveChat();renderDraftAttachments();renderRequestProjectChoices();
         }
-        if (['consent-denied','consent-unavailable','local-only-data'].includes(error?.failureType)) {
+        if (['consent-denied','consent-unavailable','local-only-data','comparison-scope-unavailable'].includes(error?.failureType)) {
           if (!isRetry) {
             const lastMessage=chat.messages[chat.messages.length-1];
             if(lastMessage?.role==='user'&&lastMessage.content===userContent)chat.messages.pop();
@@ -9413,7 +9416,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           const english=getUiLanguage()==='en';
           const notice=error.failureType==='local-only-data'
             ? (english?'This request contains personal memory or attachments that remain local-only. No cross-provider transfer was made.':'Запрос содержит личную память или вложения, которые остаются локальными. Межпровайдерная передача не выполнена.')
-            : (english?'No alternate transfer was made. Your draft and selected route were preserved.':'Передача не выполнена. Черновик и выбранный маршрут сохранены.');
+            : error.failureType==='comparison-scope-unavailable'
+              ? (english?'Two-model dialogue currently supports plain-text direct chats only. Disable project/shared memory, attachments, tools, agents and web search before sending. Your draft was preserved; no request was sent.':'Диалог двух моделей пока поддерживает только обычный текстовый чат. Отключи контекст проекта/общую память, вложения, инструменты, агентов и веб-поиск. Черновик сохранён, запрос не отправлен.')
+              : (english?'No alternate transfer was made. Your draft and selected route were preserved.':'Передача не выполнена. Черновик и выбранный маршрут сохранены.');
           showToast(notice,'warning');
         } else if (error.name === 'AbortError') {
           hideStatus();
@@ -9453,7 +9458,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       throwIfAborted(signal);
       const currentProvider=safeGet(STORAGE.provider)||'alandi';
       if(candidate.provider!==currentProvider)throw new Error('comparison_provider_mismatch');
-      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData)throw new Error('comparison_private_scope');
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext)throw new Error('comparison_private_scope');
       const systemMessages=body.messages.filter(message=>message.role==='system');
       const history=body.messages.filter(message=>message.role!=='system');
       const systemChars=systemMessages.reduce((total,message)=>total+(typeof message.content==='string'?message.content.length:0),0);
@@ -9501,7 +9506,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
       return sections.join('\n\n');
     }
-    async function runTwoModelComparison(chat,signal,provider,primaryModel,secondModel) {
+    async function runTwoModelComparison(chat,signal,provider,primaryModel,secondModel,requestProjectIds=[],requestImages=[],chosenAttachments=[]) {
       const english=getUiLanguage()==='en';
       const history=collectTwoModelDialogueHistory(chat,chat.messages.length);
       const configuredPrompt=normalizeUserSystemPrompt(safeGet(STORAGE.systemPrompt)||'');
@@ -9509,7 +9514,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const messages=[...(configuredPrompt?[{role:'system',content:configuredPrompt}]:[]),{role:'system',content:dialogueContract},...history];
       const body={model:primaryModel,messages,stream:true};
       const requestScope=getRequestDataScope(body,chat);
-      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext)throw new Error('comparison_private_scope');
+      const hasUnsupportedScope=Boolean(chat.projectId||chat.projectMemoryEnabled===true||chat.privateMemoryUsed===true||requestProjectIds.length||requestImages.length||chosenAttachments.length||$('globalMemoryToggle')?.checked===true||$('toggleSearch')?.checked===true||chat.executionMode==='agent'||(chat.deepResearchMethod&&chat.deepResearchMethod!=='none')||requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext);
+      if(hasUnsupportedScope){const error=new Error('comparison_scope_unavailable');error.failureType='comparison-scope-unavailable';throw error;}
       const candidates=getApiCandidates(primaryModel).filter(item=>item.provider===provider);
       const primary=candidates.find(item=>item.model===primaryModel),secondary=candidates.find(item=>item.model===secondModel);
       if(!primary||!secondary||primary.model===secondary.model)throw new Error('comparison_route_unavailable');
@@ -9583,7 +9589,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       if(conductorText)messages.push({role:'user',content:conductorText});
       const body={model:comparison.secondModel,messages,stream:true};
       const requestScope=getRequestDataScope(body,chat);
-      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsToolContext){showToast(english?'This dialogue is no longer eligible for model transfer. No data was sent.':'Этот диалог больше не подходит для передачи модели. Данные не отправлены.','warning');return;}
+      if(requestScope.containsPrivateMemory||requestScope.containsAttachmentData||requestScope.containsProjectContext||requestScope.containsSharedMemory||requestScope.containsToolContext||$('globalMemoryToggle')?.checked===true){showToast(english?'This dialogue is no longer eligible for model transfer. No data was sent.':'Этот диалог больше не подходит для передачи модели. Данные не отправлены.','warning');return;}
       const candidate=getApiCandidates(comparison.secondModel).find(entry=>entry.provider===comparison.provider&&entry.model===comparison.secondModel);
       if(!candidate){showToast(english?'The selected model route is no longer available. No fallback was attempted.':'Выбранный маршрут модели больше недоступен. Резервный маршрут не использовался.','error');return;}
       const controller=new AbortController(),controllerKey=comparisonPaneControllerKey(message.id,'secondary');
