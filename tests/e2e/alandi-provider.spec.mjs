@@ -88,6 +88,7 @@ async function prepareAlandiProviderRoute(page, language) {
   await page.locator('[data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
+  await expect(page.locator('#providerPreset')).toBeVisible();
 }
 
 
