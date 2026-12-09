@@ -617,7 +617,7 @@ permalink: /
       .app-header { gap:2px!important;padding-inline:4px!important; }
       .app-header .clock-face { width:36px!important;height:36px!important; }
       .app-header .brand-wordmark { font-size:14px!important; }
-    .app-header #activeChatTitle { text-overflow:clip!important;overflow-x:auto!important;white-space:nowrap!important; }
+    .app-header #activeChatTitle { text-overflow:ellipsis!important;overflow-x:auto!important;white-space:nowrap!important; }
       .app-header .header-preferences { gap:0!important; }
       .app-header .header-chat-title { min-width:0;padding:2px 4px!important; }
     }
@@ -988,7 +988,7 @@ permalink: /
       .app-header { min-height:42px;padding:4px 6px!important;gap:3px!important; }
       .app-header .header-icon { width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important; }
       .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:36px!important;min-height:36px!important; }
-      .app-header #activeChatTitle { text-overflow:clip!important;overflow-x:auto!important;white-space:nowrap!important; }
+      .app-header #activeChatTitle { text-overflow:ellipsis!important;overflow-x:auto!important;white-space:nowrap!important; }
       .app-header .clock-face { width:30px!important;height:30px!important; }
       .app-header .brand-wordmark { display:inline-block!important;font-size:12px!important; }
       .agent-work-dock { bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:7px!important; }
