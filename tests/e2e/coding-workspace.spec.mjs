@@ -342,7 +342,7 @@ test('aCodingi stages first-party starter templates locally and writes only afte
     };
     return {files:root.children.size,readme:await read('README.md'),script:await read('src/main.js')};
   });
-  expect(result.files).toBe(3);
+  expect(result.files).toBe(4);
   expect(result.readme).toContain('No build step');
   expect(result.script).toContain('Edit src/main.js');
 });
