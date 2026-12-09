@@ -39,7 +39,9 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   const strip = page.locator('#sharedModeStrip');
   const choices = page.locator('#sharedModeChoices');
   await expect(strip).toBeVisible();
-  await expect(nav).toHaveClass(/return-signal/);
+  await expect(nav).not.toHaveClass(/return-signal/);
+  await expect(nav.locator('xpath=..')).toHaveClass(/mode-hint-row/);
+  expect((await nav.boundingBox()).width).toBeLessThanOrEqual(90);
   await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
   await expect(strip).toContainText('aLandi');
   const collapsedHeight = (await nav.boundingBox()).height;
@@ -64,7 +66,7 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   await page.locator('[data-shared-mode="alandi"]').click();
   await expect(strip).toHaveAttribute('aria-expanded', 'false');
 
-  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await page.evaluate(() => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); window.dispatchEvent(event); });
   await expect(strip).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
   await expect(nav).toHaveAttribute('data-mode', 'alandi');
