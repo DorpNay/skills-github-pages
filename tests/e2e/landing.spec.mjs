@@ -154,86 +154,95 @@ test('root application has no horizontal overflow across the responsive acceptan
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
       expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);
-      expect(control.height, 'header control is visually too short: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
+      expect(control.height, 'header control should be visually compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(36);
+      expect(control.height, 'header control must retain a visible affordance: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
   }
 });
 
 
-test('header keeps the local clock anchored when project and chat names grow', async ({ page }) => {
+test('project title leads into a fixed clock while the chat title crosses beneath its face', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const baseline = await page.evaluate(() => {
       const rect = selector => {
-        const el = document.querySelector(selector);
-        const box = el.getBoundingClientRect();
+        const box = document.querySelector(selector).getBoundingClientRect();
         return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height };
       };
-      return {
-        header: rect('.app-header'),
-        title: rect('.header-chat-title'),
-        clock: rect('#aLandiClock'),
-        wordmark: rect('#brandWordmark'),
-        preferences: rect('.header-preferences'),
-        agentSummary: rect('#agentWorkSummary'),
-        agentDock: rect('.agent-work-dock'),
-        viewport: document.documentElement.clientWidth
-      };
+      return { clock: rect('#aLandiClock'), preferences: rect('.header-preferences') };
     });
     await page.evaluate(() => {
-      const project = document.querySelector('#activeProjectTitle');
-      const chat = document.querySelector('#activeChatTitle');
-      project.textContent = 'Project name intentionally made very long to verify stable header geometry and title truncation';
-      chat.textContent = 'Conversation title intentionally made very long so the clock and settings controls stay in their fixed positions';
+      document.querySelector('#activeProjectTitle').textContent =
+        'Project name with enough words to verify the compact first-line title boundary';
+      document.querySelector('#activeChatTitle').textContent =
+        'Conversation title continues under the clock face and remains readable across the clock hands and digital time';
     });
-    const expanded = await page.evaluate(() => {
+    const layout = await page.evaluate(() => {
       const rect = selector => {
-        const el = document.querySelector(selector);
-        const box = el.getBoundingClientRect();
+        const box = document.querySelector(selector).getBoundingClientRect();
         return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height };
       };
+      const project = document.querySelector('#activeProjectTitle');
+      const chat = document.querySelector('#activeChatTitle');
+      const digital = document.querySelector('#clockDigital');
+      const hand = document.querySelector('#clockMinute');
       return {
-        header: rect('.app-header'),
-        title: rect('.header-chat-title'),
-        project: rect('#activeProjectTitle'),
-        chat: rect('#activeChatTitle'),
-        clock: rect('#aLandiClock'),
-        wordmark: rect('#brandWordmark'),
-        preferences: rect('.header-preferences'),
-        agentSummary: rect('#agentWorkSummary'),
-        agentDock: rect('.agent-work-dock'),
-        viewport: document.documentElement.clientWidth,
-        document: document.documentElement.scrollWidth,
-        projectStyle: getComputedStyle(document.querySelector('#activeProjectTitle')),
-        chatStyle: getComputedStyle(document.querySelector('#activeChatTitle'))
+        header: rect('.app-header'), project: rect('#activeProjectTitle'), chat: rect('#activeChatTitle'),
+        clock: rect('#aLandiClock'), face: rect('.clock-face'), preferences: rect('.header-preferences'),
+        projectStyle: getComputedStyle(project), chatStyle: getComputedStyle(chat),
+        digitalZ: Number(getComputedStyle(digital).zIndex), handZ: Number(getComputedStyle(hand).zIndex),
+        brandDisplay: getComputedStyle(document.querySelector('#brandWordmark')).display,
+        document: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth
       };
     });
-    expect(Math.abs(expanded.clock.left - baseline.clock.left), 'clock moved after title growth at ' + width + 'px').toBeLessThanOrEqual(1);
-    expect(Math.abs(expanded.clock.width - baseline.clock.width)).toBeLessThanOrEqual(1);
-    expect(expanded.title.right).toBeLessThanOrEqual(expanded.clock.left + 1);
-    expect(expanded.clock.right).toBeLessThanOrEqual(expanded.wordmark.left + 1);
-    expect(expanded.wordmark.right).toBeLessThanOrEqual(expanded.preferences.left + 1);
-    expect(expanded.preferences.right).toBeLessThanOrEqual(expanded.header.right + 1);
-    expect(expanded.agentDock.left).toBeGreaterThanOrEqual(0);
-    expect(expanded.agentDock.right).toBeLessThanOrEqual(expanded.viewport);
-    expect(expanded.agentSummary.width).toBeLessThanOrEqual(45);
-    expect(expanded.agentSummary.height).toBeLessThanOrEqual(45);
-    expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
-    expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
-    expect(expanded.projectStyle.textTransform).toBe('uppercase');
-    expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
-    expect(expanded.chatStyle.textOverflow).toBe('clip');
-    expect(expanded.chatStyle.overflowX).toBe('auto');
-    expect(expanded.chatStyle.whiteSpace).toBe('nowrap');
-    if (width === 320) {
-      const chatTitle = page.locator('#activeChatTitle');
-      await chatTitle.focus();
-      await page.keyboard.press('ArrowRight');
-      expect(await chatTitle.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-    }
-    expect(expanded.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(expanded.viewport);
+    expect(Math.abs(layout.clock.left - baseline.clock.left), 'clock moved after title growth at ' + width + 'px').toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.clock.width - baseline.clock.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.preferences.left - baseline.preferences.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.chat.left - layout.project.left), 'chat and project titles must share a start edge').toBeLessThanOrEqual(1);
+    expect(layout.project.right, 'project title must stop before the clock').toBeLessThanOrEqual(layout.clock.left + 1);
+    expect(layout.chat.right, 'chat title must continue across the clock but stop before controls').toBeGreaterThan(layout.clock.left + 1);
+    expect(layout.chat.right).toBeLessThanOrEqual(layout.preferences.left + 1);
+    expect(layout.chatStyle.mixBlendMode).toBe('difference');
+    expect(layout.chatStyle.whiteSpace).toBe('nowrap');
+    expect(layout.chatStyle.overflowX).toBe('auto');
+    expect(layout.projectStyle.textOverflow).toBe('ellipsis');
+    expect(layout.projectStyle.textTransform).toBe('uppercase');
+    expect(layout.digitalZ).toBeGreaterThan(layout.handZ);
+    expect(layout.brandDisplay).toBe('none');
+    expect(layout.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(layout.viewport);
+  }
+});
+
+test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#appSidebarToggle').click();
+  const sidebarClose = page.locator('#sidebar [data-action="close-sidebar"]');
+  await expect(sidebarClose).toBeVisible();
+  const sidebarBox = await sidebarClose.boundingBox();
+  expect(sidebarBox.width).toBeLessThanOrEqual(34);
+  expect(sidebarBox.height).toBeLessThanOrEqual(34);
+  expect(await sidebarClose.evaluate(el => getComputedStyle(el, '::before').width)).not.toBe('auto');
+  await sidebarClose.click();
+  await page.locator('#headerSettingsToggle, [data-action="toggle-settings"]').last().click();
+  const settingsActions = page.locator('#settingsModal .settings-header-actions button');
+  await expect(settingsActions).toHaveCount(2);
+  for (const button of await settingsActions.all()) {
+    const box = await button.boundingBox();
+    expect(box.width).toBeLessThanOrEqual(38);
+    expect(box.height).toBeLessThanOrEqual(34);
+  }
+  const field = page.locator('#settingsModal input:not([type=checkbox]):visible').first();
+  if (await field.count()) {
+    expect((await field.boundingBox()).height).toBeLessThanOrEqual(36);
+  }
+  const disclosures = page.locator('.compact-explainer');
+  await expect(disclosures).toHaveCount(8);
+  for (const disclosure of await disclosures.all()) {
+    await expect(disclosure).not.toHaveAttribute('open', '');
+    await expect(disclosure.locator('summary')).toBeVisible();
+    await expect(disclosure.locator('p')).toBeHidden();
   }
 });
 
