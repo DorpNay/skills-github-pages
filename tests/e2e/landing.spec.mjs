@@ -243,7 +243,7 @@ test('final compact shell keeps the header stable and project settings secondary
     const geometry = await page.evaluate(() => {
       const box = selector => {
         const rect = document.querySelector(selector).getBoundingClientRect();
-        return { width: rect.width, right: rect.right };
+        return { width: rect.width, right: rect.right, top: rect.top, bottom: rect.bottom };
       };
       return {
         viewport: document.documentElement.clientWidth,
