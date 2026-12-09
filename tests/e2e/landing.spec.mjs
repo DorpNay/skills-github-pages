@@ -214,6 +214,12 @@ test('project title leads into a fixed clock while the chat title crosses beneat
     expect(layout.chatZ).toBeGreaterThan(layout.handZ);
     expect(layout.faceBackground).toBe('rgba(0, 0, 0, 0)');
     expect(layout.brandDisplay).toBe('none');
+    if (width === 320) {
+      const chatTitle = page.locator('#activeChatTitle');
+      await chatTitle.focus();
+      await page.keyboard.press('ArrowRight');
+      expect(await chatTitle.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    }
     expect(layout.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(layout.viewport);
   }
 });
