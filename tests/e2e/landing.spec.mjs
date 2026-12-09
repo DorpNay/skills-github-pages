@@ -256,6 +256,19 @@ test('sidebar uses compact section geometry and gives expanded chats the remaini
   expect((await page.locator('#projectNavigationList').evaluate(el=>getComputedStyle(el).overflowY))).toBe('auto');
 });
 
+test('compact explanatory disclosures stay collapsed and follow the selected UI language', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const first = page.locator('.compact-explainer summary').first();
+  await expect(first).toHaveText('Личная память локальна и блокирует внешние маршруты');
+  await expect(page.locator('.compact-explainer')).toHaveCount(17);
+  for (const disclosure of await page.locator('.compact-explainer').all()) {
+    await expect(disclosure).not.toHaveAttribute('open', '');
+  }
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(first).toHaveText('Personal memory is local and blocks external routes');
+  await page.locator('#uiLanguage').selectOption('ru');
+  await expect(first).toHaveText('Личная память локальна и блокирует внешние маршруты');
+});
 test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#appSidebarToggle').click();
