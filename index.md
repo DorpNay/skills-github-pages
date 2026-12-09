@@ -1009,6 +1009,20 @@ permalink: /
     }
     @media(max-width:640px){#userInput{font-size:16px!important;min-height:42px!important}}
 
+
+    /* Compact sidebar hierarchy without reserving blank space for collapsed sections. */
+    #sidebar .sidebar-main-section{margin:4px 8px!important;padding:6px!important;gap:4px!important;border-radius:10px!important}
+    #sidebar .sidebar-section-toggle{min-height:30px!important;padding:4px 7px!important;font-size:11px!important;line-height:1.2!important}
+    #sidebar .sidebar-section-create{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;font-size:14px!important}
+    #sidebar #projectNavigationList{gap:4px!important;padding:2px!important}
+    #sidebar #chatNavigationContent>.chat-primary-actions{gap:3px!important}
+    #sidebar #chatList{gap:2px!important;padding:2px!important}
+    #sidebar #chatList .chat-row{min-height:26px!important;padding:0 3px!important;gap:3px!important}
+    #sidebar #chatList .chat-row>[data-action="switch-chat"]{min-height:24px!important;padding:3px 5px!important;font-size:10px!important;line-height:1.2!important}
+    #sidebar #memoryPanel{margin:4px 8px!important;padding:2px 4px!important}
+    #sidebar #memoryToolsDetails>summary{min-height:30px!important;padding:5px 8px!important;font-size:10px!important}
+    #sidebar .memory-group-summary{min-height:32px!important;padding:6px 8px!important;font-size:10px!important}
+    #sidebar .memory-item-summary{min-height:30px!important;padding:6px!important;font-size:10px!important}
     /* Include primary composer actions and every nested menu in the same compact scale. */
     .toolbar-menu button,.toolbar-menu summary,.composer-popover button,.voice-menu-option,
     #requestContextMenu button,.function-panel-menu button,.function-panel-action{
