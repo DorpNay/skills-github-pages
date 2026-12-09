@@ -2,6 +2,40 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+
+test('agent status is a compact floating dock outside the header and project context is secondary', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const agent = page.locator('#agentWorkMenu');
+  await expect(agent).toBeAttached();
+  expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
+  await expect(page.locator('.header-preferences > *')).toHaveCount(3);
+  const context = page.locator('#projectContextGroup');
+  await expect(context).toBeAttached();
+  await expect(context).not.toHaveAttribute('open', '');
+  const order = await page.evaluate(() => {
+    const profile = document.querySelector('#projectProfileGroup');
+    const context = document.querySelector('#projectContextGroup');
+    return profile.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING;
+  });
+  expect(order).toBeTruthy();
+});
+
+test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    const row = document.createElement('div');
+    row.className = 'message-actions';
+    row.innerHTML = '<button aria-label="Copy message" title="Copy message">⧉</button><button aria-label="Open message" title="Open message">⤢</button>';
+    document.querySelector('#chatBox').append(row);
+  });
+  for (const button of await page.locator('#chatBox .message-actions button').all()) {
+    const box = await button.boundingBox();
+    expect(box.width).toBeLessThanOrEqual(34);
+    expect(box.height).toBeLessThanOrEqual(34);
+    await expect(button).toHaveAttribute('aria-label', /.+/);
+  }
+});
+
 test('the only public product route is the current aLandi app at root', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#sidebar')).toBeAttached();
@@ -63,7 +97,7 @@ test('root application has no horizontal overflow across the responsive acceptan
       dimensions.headerPreferencesRight,
       'header preferences exceed viewport at ' + width + 'x' + height + 'px'
     ).toBeLessThanOrEqual(dimensions.viewport);
-    expect(dimensions.headerPreferenceControls).toHaveLength(4);
+    expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
       expect(control.width, 'header control is narrower than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
       expect(control.height, 'header control is shorter than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
@@ -90,6 +124,7 @@ test('header keeps the local clock anchored when project and chat names grow', a
         wordmark: rect('#brandWordmark'),
         preferences: rect('.header-preferences'),
         agentSummary: rect('#agentWorkSummary'),
+        agentDock: rect('.agent-work-dock'),
         viewport: document.documentElement.clientWidth
       };
     });
@@ -114,6 +149,7 @@ test('header keeps the local clock anchored when project and chat names grow', a
         wordmark: rect('#brandWordmark'),
         preferences: rect('.header-preferences'),
         agentSummary: rect('#agentWorkSummary'),
+        agentDock: rect('.agent-work-dock'),
         viewport: document.documentElement.clientWidth,
         document: document.documentElement.scrollWidth,
         projectStyle: getComputedStyle(document.querySelector('#activeProjectTitle')),
@@ -126,9 +162,11 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.clock.right).toBeLessThanOrEqual(expanded.wordmark.left + 1);
     expect(expanded.wordmark.right).toBeLessThanOrEqual(expanded.preferences.left + 1);
     expect(expanded.preferences.right).toBeLessThanOrEqual(expanded.header.right + 1);
-    expect(expanded.agentSummary.width).toBeGreaterThanOrEqual(44);
-    expect(expanded.agentSummary.height).toBeGreaterThanOrEqual(44);
-    if (width <= 420) expect(expanded.agentSummary.width).toBeLessThanOrEqual(45);
+    expect(expanded.agentDock.left).toBeGreaterThanOrEqual(0);
+    expect(expanded.agentDock.right).toBeLessThanOrEqual(expanded.viewport);
+    expect(expanded.agentSummary.width).toBeLessThanOrEqual(45);
+    expect(expanded.agentSummary.height).toBeLessThanOrEqual(45);
+    expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
     expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
     expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
     expect(expanded.chatStyle.textOverflow).toBe('ellipsis');

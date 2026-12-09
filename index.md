@@ -823,6 +823,47 @@ permalink: /
       #inputArea { align-items:stretch; }
       #inputArea .composer-tool { width:44px;min-width:44px;height:44px;min-height:44px;flex:0 0 44px;align-self:stretch; }
     }
+
+    /* aLandi compact interaction pass: compact visual controls, preserved touch hit areas. */
+    .app-header { gap:6px!important; padding-block:6px!important; }
+    .app-header .header-icon { min-width:36px;min-height:36px;width:36px;height:36px;font-size:15px; }
+    .header-language-select { min-width:42px;min-height:36px;height:36px;font-size:10px; }
+    .header-chat-title { padding:3px 7px; }
+    .clock-face { width:46px;height:46px; }
+    .brand-wordmark { font-size:16px; }
+    .agent-work-dock { position:fixed;z-index:72;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px; }
+    .agent-work-dock #agentWorkMenu { position:relative; }
+    .agent-work-dock #agentWorkSummary { width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--ui-border);border-radius:11px;background:color-mix(in srgb,var(--ui-surface) 82%,transparent);backdrop-filter:blur(16px);box-shadow:0 5px 20px rgb(0 0 0 / 18%); }
+    .agent-work-dock #agentWorkGlyph { font-size:17px; }
+    .agent-work-dock #agentWorkLabel,.agent-work-dock #agentWorkState,.agent-work-dock #agentWorkChevron { display:none!important; }
+    .agent-work-dock .agent-work-menu-panel { position:absolute;top:calc(100% + 8px);right:0;left:auto; }
+    .message-actions { gap:3px!important;min-height:24px!important;opacity:.78; }
+    .message-actions button,.message-viewer-actions button { position:relative;min-width:30px;min-height:30px;width:30px;height:30px;padding:3px;border:0;border-radius:8px;background:transparent;font-size:15px; }
+    .message-actions button::before { content:"";position:absolute;inset:-6px; }
+    .message-actions button:hover { background:var(--ui-tiffany-soft); }
+    #twoModelToolbar { gap:6px;padding-bottom:5px; }
+    #twoModelToolbar button,#twoModelToolbar select { min-height:32px;padding:4px 8px;font-size:10px;border-radius:8px; }
+    #projectSettingsModal > section { max-width:620px;padding:12px; }
+    #projectSettingsModal .settings-group { padding:10px;gap:7px; }
+    #projectSettingsModal .settings-group h3 { font-size:12px; }
+    #projectSettingsModal .settings-context-disclosure { padding:0!important; }
+    #projectSettingsModal .settings-context-disclosure > summary { min-height:36px;padding:9px 11px;font-size:11px; }
+    #projectSettingsModal .settings-context-content { padding:9px!important;gap:7px; }
+    #projectSettingsModal .settings-group input:not([type=checkbox]),#projectSettingsModal .settings-group select,#projectSettingsModal .settings-group textarea { font-size:12px; }
+    @media (pointer:coarse) {
+      .app-header .header-icon,.agent-work-dock #agentWorkSummary { min-width:44px;min-height:44px;width:44px;height:44px; }
+      .header-language-select { min-height:44px;height:44px; }
+      .message-actions button { min-width:32px;min-height:32px;width:32px;height:32px; }
+      .message-actions button::before { inset:-6px; }
+    }
+    @media (max-width:640px) {
+      .app-header { padding-inline:8px!important; }
+      .app-header .header-icon { min-width:40px;min-height:40px;width:40px;height:40px; }
+      .header-language-select { min-width:40px;min-height:40px;height:40px; }
+      .agent-work-dock { top:calc(env(safe-area-inset-top,0px) + 6px);right:8px; }
+      .agent-work-dock #agentWorkSummary { width:40px;min-width:40px;height:40px;min-height:40px; }
+      #projectSettingsModal .settings-group { padding:9px; }
+    }
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -915,7 +956,17 @@ permalink: /
           <details id="projectManagerDetails" open class="rounded-xl border border-gray-800">
             <summary class="hidden" aria-hidden="true">Настройки проекта</summary>
             <div class="p-2 space-y-3">
-              <section id="projectContextGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectContextGroupTitle">
+              
+              <section id="projectProfileGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectProfileGroupTitle">
+                <h3 id="projectProfileGroupTitle" class="text-sm font-semibold" data-i18n="projectProfileGroup">Профиль проекта</h3>
+                        <label for="projectNameInput" class="block text-[11px] text-gray-400" data-i18n="projectNameLabel">Название</label>
+              <input id="projectNameInput" type="text" maxlength="100" required aria-describedby="projectNameError" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs" placeholder="Название проекта">
+              <p id="projectNameError" class="field-error hidden" role="alert"></p>
+              <label for="projectInstructionsInput" class="block text-[11px] text-gray-400" data-i18n="projectInstructionsLabel">Инструкции проекта</label>
+              <textarea id="projectInstructionsInput" rows="3" maxlength="6000" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs resize-y" placeholder="Цель, стиль, ограничения и критерии результата"></textarea>
+              <button id="saveProjectSubmit" type="button" data-action="save-project" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="saveProject">Сохранить изменения</button>
+              </section>
+              <details id="projectContextGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectContextGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectContextGroup">Контекст чата и проекта</summary><div class="settings-context-content p-3 space-y-2">
                 <h3 id="projectContextGroupTitle" class="text-sm font-semibold" data-i18n="projectContextGroup">Контекст чата и проекта</h3>
                 <label for="currentProjectSelect" class="block text-[11px] text-gray-400" data-i18n="currentProjectLabel">Проект текущего чата</label>
               <p id="projectSettingsStatus" class="text-[10px] text-gray-500">Проект не выбран — создай его ниже.</p>
@@ -927,16 +978,7 @@ permalink: /
               </select>
               <label class="flex items-start gap-2 text-[11px] text-gray-400"><input id="projectMemoryToggle" type="checkbox" class="mt-0.5"><span data-i18n="projectMemoryOptIn">Использовать память выбранного проекта в этом чате</span></label>
               <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
-              </section>
-              <section id="projectProfileGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectProfileGroupTitle">
-                <h3 id="projectProfileGroupTitle" class="text-sm font-semibold" data-i18n="projectProfileGroup">Профиль проекта</h3>
-                        <label for="projectNameInput" class="block text-[11px] text-gray-400" data-i18n="projectNameLabel">Название</label>
-              <input id="projectNameInput" type="text" maxlength="100" required aria-describedby="projectNameError" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs" placeholder="Название проекта">
-              <p id="projectNameError" class="field-error hidden" role="alert"></p>
-              <label for="projectInstructionsInput" class="block text-[11px] text-gray-400" data-i18n="projectInstructionsLabel">Инструкции проекта</label>
-              <textarea id="projectInstructionsInput" rows="3" maxlength="6000" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs resize-y" placeholder="Цель, стиль, ограничения и критерии результата"></textarea>
-              <button id="saveProjectSubmit" type="button" data-action="save-project" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="saveProject">Сохранить изменения</button>
-              </section>
+              </div></details>
               <section id="projectMemoryGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-2" aria-labelledby="projectMemoryGroupTitle">
                 <h3 id="projectMemoryGroupTitle" class="text-sm font-semibold" data-i18n="projectMemoryGroup">Память проекта</h3>
               <label for="projectMemoryInput" class="block text-[11px] text-gray-400" data-i18n="projectMemoryLabel">Добавить факт в память проекта</label>
@@ -1113,8 +1155,10 @@ permalink: /
       <span id="clockAccessible" class="sr-only" aria-live="off">Местное время</span>
     </div>
     <span id="brandWordmark" class="brand-wordmark font-bold text-lg tracking-tight shrink-0">aLandi</span>
-    <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button>      <details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
-        <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов">
+    <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button>      </div>
+  </header>
+  <div class="agent-work-dock" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
+        <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов" title="Состояние работы агентов">
           <span id="agentWorkDot" class="agent-work-menu-dot" data-state="idle" aria-hidden="true"></span>
           <span id="agentWorkGlyph" class="agent-work-menu-glyph" aria-hidden="true">◈</span><span id="agentWorkLabel">Агенты</span>
           <span id="agentWorkState" class="agent-work-menu-state">Нет активных</span>
@@ -1149,7 +1193,6 @@ permalink: /
           </div>
         </div>
       </details></div>
-  </header>
 
   <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
     <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
@@ -1220,9 +1263,9 @@ permalink: /
   </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
     <div id="twoModelToolbar" aria-label="Диалог двух моделей">
-      <button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Две модели</button>
+      <button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Сравнить модели</button>
       <label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Вторая модель</span><select id="twoModelSelect" aria-label="Вторая модель"></select></label>
-      <span id="twoModelHint" class="text-[10px] text-gray-500">Два независимых ответа · один провайдер</span>
+      <span id="twoModelHint" class="text-[10px] text-gray-500">Сравнение двух независимых ответов · один провайдер</span>
     </div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
@@ -3810,17 +3853,17 @@ permalink: /
       if(selected)select.value=selected;
       const enabled=chat.twoModelMode===true;
       toggle.setAttribute('aria-pressed',String(enabled));
-      toggle.textContent=english?(enabled?'⇄ Two-model mode · ON':'⇄ Compare two models'):(enabled?'⇄ Две модели · ВКЛ':'⇄ Две модели');
+      toggle.textContent=english?(enabled?'⇄ Comparison · ON':'⇄ Compare models'):(enabled?'⇄ Сравнение · ВКЛ':'⇄ Сравнить модели');
       label.classList.toggle('hidden',!enabled);label.classList.toggle('flex',enabled);
       select.disabled=!models.length||isGenerating;
       toggle.disabled=isGenerating||models.length===0;
       hint.textContent=!models.length
         ?(english?'No second model is available for this provider. Refresh its catalog in Settings.':'У провайдера нет второй модели. Обнови каталог в настройках.')
         :enabled
-          ?(english?'Same provider · text/history only · no tools or fallback':'Один провайдер · только текст и история · без инструментов и fallback')
-          :(english?'One prompt · two separately attributed answers':'Один запрос · два отдельно атрибутированных ответа');
-      $('twoModelSelectCaption').textContent=english?'Second model':'Вторая модель';
-      select.setAttribute('aria-label',english?'Second model':'Вторая модель');
+          ?(english?'Comparison only · same provider · text/history · no tools or fallback':'Только сравнение · один провайдер · текст и история · без инструментов и fallback')
+          :(english?'Two separately attributed answers · not a model dialogue':'Два отдельных ответа · пока не диалог моделей');
+      $('twoModelSelectCaption').textContent=english?'Comparison model':'Модель для сравнения';
+      select.setAttribute('aria-label',english?'Comparison model':'Модель для сравнения');
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
