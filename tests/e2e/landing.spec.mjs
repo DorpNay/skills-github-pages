@@ -193,7 +193,8 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
     expect(expanded.projectStyle.textTransform).toBe('uppercase');
     expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
-    expect(expanded.chatStyle.textOverflow).toBe('ellipsis');
+    expect(expanded.chatStyle.textOverflow).toBe('clip');
+    expect(expanded.chatStyle.overflowX).toBe('auto');
     expect(expanded.chatStyle.whiteSpace).toBe('nowrap');
     expect(expanded.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(expanded.viewport);
   }
