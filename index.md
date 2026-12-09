@@ -617,6 +617,7 @@ permalink: /
       .app-header { gap:2px!important;padding-inline:4px!important; }
       .app-header .clock-face { width:36px!important;height:36px!important; }
       .app-header .brand-wordmark { font-size:14px!important; }
+    .app-header #activeChatTitle { text-overflow:clip!important;overflow-x:auto!important;white-space:nowrap!important; }
       .app-header .header-preferences { gap:0!important; }
       .app-header .header-chat-title { min-width:0;padding:2px 4px!important; }
     }
@@ -932,8 +933,8 @@ permalink: /
 
 
     /* Compact shell: smaller visual controls, retained touch target sizes. */
-    .app-header .header-icon { width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;font-size:13px!important; }
-    .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:30px!important;min-height:30px!important;padding:2px!important;font-size:9px!important; }
+    .app-header .header-icon { width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important;padding:0!important;font-size:13px!important; }
+    .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:36px!important;min-height:36px!important;padding:2px!important;font-size:9px!important; }
     .app-header .clock-face { width:34px!important;height:34px!important; }
     .app-header .brand-wordmark { font-size:14px!important; }
     .agent-work-dock { top:auto!important;right:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:8px!important; }
@@ -987,6 +988,7 @@ permalink: /
       .app-header { min-height:42px;padding:4px 6px!important;gap:3px!important; }
       .app-header .header-icon { width:30px!important;height:36px!important;min-width:30px!important;min-height:36px!important; }
       .app-header .header-language-select,.header-language-select { width:32px!important;min-width:32px!important;height:36px!important;min-height:36px!important; }
+      .app-header #activeChatTitle { text-overflow:clip!important;overflow-x:auto!important;white-space:nowrap!important; }
       .app-header .clock-face { width:30px!important;height:30px!important; }
       .app-header .brand-wordmark { display:inline-block!important;font-size:12px!important; }
       .agent-work-dock { bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:7px!important; }
@@ -3911,7 +3913,7 @@ permalink: /
         label.textContent=text;label.dataset.context='personal';label.title=text;label.setAttribute('aria-label',text);
       } else {
         const memoryScope=activeProject.memoryScope==='project-and-global'?(english?'project + global':'проект + общая'):(english?'project only':'только проект');
-        label.textContent=activeProject.name+' · '+(english?'Memory scope: ':'Область: ')+memoryScope;
+        label.textContent=activeProject.name+' · '+(english?'memory scope: ':'область: ')+memoryScope;
         label.dataset.context='project';
         label.title=english
           ? 'Project: '+activeProject.name+'. Memory scope: '+(activeProject.memoryScope==='project-and-global'?'project + global':'project only')+'.'
