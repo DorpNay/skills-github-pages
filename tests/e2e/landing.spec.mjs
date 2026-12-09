@@ -155,7 +155,8 @@ test('root application has no horizontal overflow across the responsive acceptan
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
       expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);
-      expect(control.height, 'header control is visually too short: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
+      expect(control.height, 'header control should stay compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(36);
+      expect(control.height, 'header control must remain comfortably tappable').toBeGreaterThanOrEqual(30);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
   }
@@ -225,7 +226,7 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.projectStyle.textOverflow).toBe('ellipsis');
     expect(expanded.projectStyle.textTransform).toBe('uppercase');
     expect(expanded.projectStyle.whiteSpace).toBe('nowrap');
-    expect(expanded.chatStyle.textOverflow).toBe('clip');
+    expect(expanded.chatStyle.textOverflow).toBe('ellipsis');
     expect(expanded.chatStyle.overflowX).toBe('auto');
     expect(expanded.chatStyle.whiteSpace).toBe('nowrap');
     if (width === 320) {

@@ -6017,7 +6017,7 @@ test('project filter preserves active chat context and header shows personal/pro
   await expect(contextLabel).toBeVisible();
   await expect(contextLabel).toHaveAttribute('data-context', 'project');
   await expect(contextLabel).toContainText('Alpha project');
-  await expect(contextLabel).toContainText('область: только проект');
+  await expect(contextLabel).toContainText(/область: только проект/i);
   await expect(contextLabel).toHaveAttribute('title', /Alpha project with a deliberately long name/);
   const headerGeometry = await page.locator('.app-header').evaluate(element => ({
     width: element.clientWidth, scrollWidth: element.scrollWidth

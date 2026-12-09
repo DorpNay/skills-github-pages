@@ -1003,6 +1003,15 @@ permalink: /
       .app-header .clock-face { width:28px!important;height:28px!important; }
     }
 
+
+    /* Compact visual dimensions with a comfortable pointer target. */
+    .app-header .header-language-select { width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;padding:2px!important;font-size:9px!important; }
+    .app-header .header-icon { position:relative; }
+    .app-header .header-icon::before { content:"";position:absolute;inset:-7px; }
+    @media(max-width:420px) {
+      .app-header .header-language-select { width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
