@@ -2038,7 +2038,7 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   const direction='Critique the assumptions, then offer a counterargument.';
   await page.locator('#userInput').fill(direction);
   page.once('dialog',dialog=>dialog.accept());
-  await dialogue.locator('[data-action="continue-two-model-dialogue"]').click();
+  await page.locator('#sendBtn').click();
   await expect.poll(()=>requests.length).toBe(2);
   expect(requests[0].model).toBe('openai/gpt-oss-120b');
   expect(requests[1].model).toBe('qwen/qwen3.8-27b');
