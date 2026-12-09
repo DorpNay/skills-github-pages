@@ -23,6 +23,7 @@ import stat
 import tempfile
 import time
 import zipfile
+import zlib
 import xml.etree.ElementTree as ET  # nosec B405 -- custom parser below rejects all DTD declarations.
 from contextlib import asynccontextmanager, closing
 from dataclasses import dataclass, field
@@ -980,7 +981,7 @@ def _xml_from_archive(archive: zipfile.ZipFile, entries: dict[str, zipfile.ZipIn
         return ET.fromstring(payload, parser=parser)  # nosec B314 -- parser above rejects DTD/entity declarations.
     except HTTPException:
         raise
-    except (ET.ParseError, OSError, RuntimeError, ValueError):
+    except (ET.ParseError, OSError, RuntimeError, ValueError, zipfile.BadZipFile, zlib.error):
         raise HTTPException(400, "Document XML is invalid or uses a prohibited DTD") from None
 
 

@@ -326,6 +326,30 @@ def test_truncates_output_to_configured_character_limit():
         '<w:body/></w:document>'
     ),
 ])
+def test_rejects_docx_member_with_corrupt_crc_without_leaking_server_error():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr(
+            "[Content_Types].xml",
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+        )
+        archive.writestr("word/document.xml", "<document/>")
+
+    damaged = bytearray(buffer.getvalue())
+    payload_offset = damaged.index(b"<document/>")
+    damaged[payload_offset] ^= 1
+
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post(
+            "/v1/documents/extract?filename=corrupt.docx",
+            content=bytes(damaged),
+            headers=AUTH,
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Document XML is invalid or uses a prohibited DTD"
+
+
 def test_rejects_docx_doctype_and_entity_declarations(xml):
     body = zip_bytes({
         "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
