@@ -221,6 +221,12 @@ test('header keeps the local clock anchored when project and chat names grow', a
     expect(expanded.chatStyle.textOverflow).toBe('clip');
     expect(expanded.chatStyle.overflowX).toBe('auto');
     expect(expanded.chatStyle.whiteSpace).toBe('nowrap');
+    if (width === 320) {
+      const chatTitle = page.locator('#activeChatTitle');
+      await chatTitle.focus();
+      await page.keyboard.press('ArrowRight');
+      expect(await chatTitle.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    }
     expect(expanded.document, 'header overflow at ' + width + 'px').toBeLessThanOrEqual(expanded.viewport);
   }
 });
