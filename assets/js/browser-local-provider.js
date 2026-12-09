@@ -177,24 +177,24 @@
     async prepareBatch(changes) {
       assert(Array.isArray(changes) && changes.length > 0, 'No file changes were supplied.');
       assert(changes.length <= this.limits.maxFiles, 'Too many files in one change set.');
-      if (changes.some(change => change.operation === 'create')) {
+      if (changes.some(change => change.operation === 'create' || change.operation === 'delete')) {
         assert(this.rootHandle && this.rootHandle.kind === 'directory',
-          'Create-file operations require an explicitly selected workspace folder.');
+          'Create and delete operations require an explicitly selected workspace folder.');
         await this.ensurePermission(this.rootHandle, 'readwrite', true);
       }
       const seen = new Set(), files = [];
       let totalBytes = 0;
       for (const change of changes) {
         const path = normalizePath(change.path);
-        assert(path.length <= 512 && !/[\\u0000-\\u001f]/.test(path), 'Workspace path is too long or contains control characters.');
+        assert(path.length <= 512 && !/[\u0000-\u001f]/.test(path), 'Workspace path is too long or contains control characters.');
         const segments = path.split('/');
         assert(!segments.includes('.git') && !(segments[segments.length - 1] === '.env')
           && !(segments[segments.length - 1].startsWith('.env.') && segments[segments.length - 1] !== '.env.example'),
-          'Protected repository metadata and secret-bearing .env files cannot be created by the browser workspace.');
+          'Protected repository metadata and secret-bearing .env files cannot be changed by the browser workspace.');
         assert(!seen.has(path), 'Duplicate file in change set: ' + path);
         seen.add(path);
-        const operation = change.operation === 'create' ? 'create' : 'edit';
-        const after = String(change.content);
+        const operation = change.operation === 'create' ? 'create' : change.operation === 'delete' ? 'delete' : 'edit';
+        const after = operation === 'delete' ? '' : String(change.content);
         let handle = null, before = '';
         if (operation === 'create') {
           const parts = path.split('/');
@@ -217,20 +217,22 @@
           }
         } else {
           handle = change.handle || this.fileHandles.get(path);
-          assert(handle && handle.kind === 'file' && typeof handle.createWritable === 'function',
-            'No selected writable file handle for ' + path);
+          assert(handle && handle.kind === 'file' && typeof handle.getFile === 'function',
+            'No selected file handle for ' + path);
           await this.ensurePermission(handle, 'readwrite', true);
           const file = await handle.getFile();
           assert(file.size <= this.limits.maxFileBytes, 'File exceeds the size limit: ' + path);
           before = decodeText(new Uint8Array(await file.arrayBuffer()));
         }
+        const beforeBytes = new TextEncoder().encode(before).byteLength;
         const afterBytes = new TextEncoder().encode(after).byteLength;
         assert(afterBytes <= this.limits.maxFileBytes, 'New or edited file exceeds the per-file size limit: ' + path);
-        totalBytes += new TextEncoder().encode(before).byteLength + afterBytes;
+        totalBytes += beforeBytes + afterBytes;
         assert(totalBytes <= this.limits.maxBatchBytes, 'Change set exceeds the total byte limit.');
         files.push({
           path, operation, handle, before, after,
-          beforeHash: await hashText(before), afterHash: await hashText(after),
+          beforeHash: await hashText(before),
+          afterHash: operation === 'delete' ? null : await hashText(after),
           diff: diffText(before, after, 'a/' + path, 'b/' + path, this.limits.maxDiffCells)
         });
       }
@@ -273,6 +275,17 @@
             try { await directory.getFileHandle(name); throw new Error('A file appeared after diff preview: ' + item.path); }
             catch (error) { if (error?.name !== 'NotFoundError') throw error; }
           }
+        } else if (item.operation === 'delete') {
+          const { directory, name } = await resolveParent(item.path, false);
+          const currentHandle = await directory.getFileHandle(name);
+          await this.ensurePermission(currentHandle, 'readwrite');
+          const file = await currentHandle.getFile();
+          const current = decodeText(new Uint8Array(await file.arrayBuffer()));
+          assert(await hashText(current) === item.beforeHash,
+            'File changed after diff preview; prepare and review a fresh diff: ' + item.path);
+          item.handle = currentHandle;
+          item.directory = directory;
+          item.name = name;
         } else {
           await this.ensurePermission(item.handle, 'readwrite');
           const file = await item.handle.getFile();
@@ -306,10 +319,16 @@
             item.handle = await directory.getFileHandle(parts[parts.length - 1], { create: true });
             this.fileHandles.set(item.path, item.handle);
           }
-          attempted.push(item);
-          const writable = await item.handle.createWritable({ keepExistingData: false });
-          try { await writable.write(item.after); await writable.close(); }
-          catch (error) { try { if (writable.abort) await writable.abort(); } catch {} throw error; }
+          if (item.operation === 'delete') {
+            attempted.push(item);
+            await item.directory.removeEntry(item.name);
+            this.fileHandles.delete(item.path);
+          } else {
+            attempted.push(item);
+            const writable = await item.handle.createWritable({ keepExistingData: false });
+            try { await writable.write(item.after); await writable.close(); }
+            catch (error) { try { if (writable.abort) await writable.abort(); } catch {} throw error; }
+          }
           if (options.onProgress) options.onProgress({ path: item.path, completed: attempted.length, total: prepared.files.length });
         }
       } catch (error) {
@@ -320,9 +339,34 @@
               const parts = item.path.split('/');
               let directory = this.rootHandle;
               for (const segment of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(segment);
+              const handle = await directory.getFileHandle(parts[parts.length - 1]);
+              const file = await handle.getFile();
+              const current = decodeText(new Uint8Array(await file.arrayBuffer()));
+              assert(await hashText(current) === item.afterHash, 'Created file changed before rollback: ' + item.path);
               await directory.removeEntry(parts[parts.length - 1]);
               this.fileHandles.delete(item.path);
+            } else if (item.operation === 'delete') {
+              const { directory, name } = await resolveParent(item.path, false);
+              let handle;
+              try { handle = await directory.getFileHandle(name); }
+              catch (error) {
+                if (error?.name !== 'NotFoundError') throw error;
+                handle = await directory.getFileHandle(name, { create: true });
+              }
+              const file = await handle.getFile();
+              const current = decodeText(new Uint8Array(await file.arrayBuffer()));
+              const currentHash = await hashText(current);
+              if (currentHash !== item.beforeHash) {
+                if (currentHash !== await hashText('')) throw new Error('Deleted file changed before rollback: ' + item.path);
+                const writable = await handle.createWritable({ keepExistingData: false });
+                await writable.write(item.before);
+                await writable.close();
+              }
+              this.fileHandles.set(item.path, handle);
             } else {
+              const file = await item.handle.getFile();
+              const current = decodeText(new Uint8Array(await file.arrayBuffer()));
+              assert(await hashText(current) === item.afterHash, 'Edited file changed before rollback: ' + item.path);
               const writable = await item.handle.createWritable({ keepExistingData: false });
               await writable.write(item.before);
               await writable.close();
@@ -343,9 +387,10 @@
       return {
         snapshotId: snapshot.id, filesWritten: attempted.length,
         createdFiles: attempted.filter(item => item.operation === 'create').map(item => item.path),
-        createdAt: snapshot.createdAt
+        deletedFiles: attempted.filter(item => item.operation === 'delete').map(item => item.path)
       };
     }
+
     async listRecoverySnapshots(workspaceId = null) {
       const snapshots = await dbRequest('readonly', 'getAll');
       return typeof workspaceId === 'string' && workspaceId.length > 0
@@ -370,9 +415,14 @@
       let snapshotBytes = 0;
       const targets = [];
       for (const item of snapshot.files) {
+        const created = item.operation === 'create';
+        const deleted = item.operation === 'delete';
+        const validAfterHash = deleted
+          ? (item.afterHash === null || item.afterHash === undefined)
+          : /^[a-f0-9]{64}$/i.test(item.afterHash || '');
         assert(item && typeof item.before === 'string'
           && (item.beforeHash === undefined || /^[a-f0-9]{64}$/i.test(item.beforeHash))
-          && /^[a-f0-9]{64}$/i.test(item.afterHash || ''),
+          && validAfterHash,
           'Recovery snapshot contains invalid file metadata.');
         const beforeHash = item.beforeHash || await hashText(item.before);
         const beforeBytes = new TextEncoder().encode(item.before).byteLength;
@@ -380,8 +430,8 @@
         assert(beforeBytes <= this.limits.maxFileBytes && snapshotBytes <= this.limits.maxBatchBytes,
           'Recovery snapshot exceeds the configured size limits.');
         const path = normalizePath(item.path);
-        const created = item.operation === 'create';
         assert(!created || root, 'Re-select the original workspace folder before restoring a newly created file.');
+        assert(!deleted || root, 'Re-select the original workspace folder before restoring a deleted file.');
         let handle, directory, name, current = '', currentHash = null, missing = false;
         if (root) {
           const parts = path.split('/');
@@ -401,7 +451,12 @@
         }
         if (missing && created) {
           targets.push({ path, operation: 'create', directory, name, missing: true, current: '', currentHash: null,
-            before: '', conflict: false, diff: '--- current/' + path + '\\n+++ removed/' + path + '\\n@@ file absent @@' });
+            before: '', conflict: false, diff: '--- current/' + path + '\n+++ removed/' + path + '\n@@ file absent @@' });
+          continue;
+        }
+        if (missing && deleted) {
+          targets.push({ path, operation: 'delete', directory, name, missing: true, current: '', currentHash: null,
+            before: item.before, conflict: false, diff: diffText('', item.before, 'deleted/' + path, 'restored/' + path, this.limits.maxDiffCells) });
           continue;
         }
         assert(handle, 'Re-select the original file before restoring: ' + path);
@@ -410,10 +465,12 @@
         assert(file.size <= this.limits.maxFileBytes, 'File exceeds the size limit: ' + path);
         current = decodeText(new Uint8Array(await file.arrayBuffer()));
         currentHash = await hashText(current);
-        const conflict = currentHash !== item.afterHash && currentHash !== beforeHash;
+        const conflict = deleted
+          ? currentHash !== beforeHash
+          : currentHash !== item.afterHash && currentHash !== beforeHash;
         targets.push({
-          path, operation: created ? 'create' : 'edit', handle, directory, name, missing: false,
-          current, currentHash, before: item.before, conflict,
+          path, operation: created ? 'create' : deleted ? 'delete' : 'edit',
+          handle, directory, name, missing: false, current, currentHash, before: item.before, conflict,
           diff: created
             ? diffText(current, '', 'current/' + path, 'removed/' + path, this.limits.maxDiffCells)
             : diffText(current, item.before, 'current/' + path, 'restored/' + path, this.limits.maxDiffCells)
@@ -431,7 +488,12 @@
       assert(approved === true, 'Restore was not confirmed by the user.');
 
       for (const target of targets) {
-        if (target.missing) continue;
+        if (target.operation === 'create' && target.missing) continue;
+        if (target.operation === 'delete' && target.missing) {
+          try { await target.directory.getFileHandle(target.name); throw new Error('File appeared after restore preview: ' + target.path); }
+          catch (error) { if (error?.name !== 'NotFoundError') throw error; }
+          continue;
+        }
         const file = await target.handle.getFile();
         const current = decodeText(new Uint8Array(await file.arrayBuffer()));
         assert(await hashText(current) === target.currentHash,
@@ -441,11 +503,24 @@
       const attempted = [];
       try {
         for (const target of targets) {
-          if (target.missing) continue;
           if (target.operation === 'create') {
+            if (target.missing) continue;
             attempted.push(target);
             await target.directory.removeEntry(target.name);
             this.fileHandles.delete(target.path);
+            continue;
+          }
+          if (target.operation === 'delete') {
+            if (!target.missing && target.currentHash === await hashText(target.before)) continue;
+            attempted.push(target);
+            const handle = target.missing
+              ? await target.directory.getFileHandle(target.name, { create: true })
+              : target.handle;
+            target.handle = handle;
+            const writable = await handle.createWritable({ keepExistingData: false });
+            await writable.write(target.before);
+            await writable.close();
+            this.fileHandles.set(target.path, handle);
             continue;
           }
           if (target.currentHash === await hashText(target.before)) continue;
@@ -464,6 +539,15 @@
               await writable.write(target.current);
               await writable.close();
               this.fileHandles.set(target.path, handle);
+            } else if (target.operation === 'delete') {
+              if (target.missing) {
+                await target.directory.removeEntry(target.name);
+                this.fileHandles.delete(target.path);
+              } else {
+                const writable = await target.handle.createWritable({ keepExistingData: false });
+                await writable.write(target.current);
+                await writable.close();
+              }
             } else {
               const writable = await target.handle.createWritable({ keepExistingData: false });
               await writable.write(target.current);
@@ -480,9 +564,13 @@
         if (rollbackErrors.length) failure.rollbackErrors = rollbackErrors;
         throw failure;
       }
-      return { snapshotId, filesRestored: attempted.length, conflicts: conflicts.length,
-        removedCreatedFiles: attempted.filter(target => target.operation === 'create').length };
+      return {
+        snapshotId, filesRestored: attempted.length, conflicts: conflicts.length,
+        removedCreatedFiles: attempted.filter(target => target.operation === 'create').length,
+        recreatedDeletedFiles: attempted.filter(target => target.operation === 'delete').length
+      };
     }
+
     async deleteRecoverySnapshot(snapshotId) {
       await dbRequest('readwrite', 'delete', snapshotId);
       return true;

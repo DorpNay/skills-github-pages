@@ -476,3 +476,100 @@ test('Browser Local scopes recovery snapshots to their Coding Project and reject
   expect(result.crossProjectError).toContain('different Coding Project');
   expect(result.fileContent).toBe('updated');
 });
+
+
+test('Browser Local deletes only after approval, snapshots the file, and restores it', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.addScriptTag({ url: '/assets/js/browser-local-provider.js' });
+  const result = await page.evaluate(async () => {
+    const makeFile = (name, parent, content) => ({
+      kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){return new File([this.content],this.name,{type:'text/plain'});},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}
+    });
+    const makeDir = (name,parent=null) => ({
+      kind:'directory',name,parent,children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getDirectoryHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeDir(key,this));}return this.children.get(key);},
+      async getFileHandle(key,options={}){if(!this.children.has(key)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(key,makeFile(key,this,''));}return this.children.get(key);},
+      async removeEntry(key){if(!this.children.has(key)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(key);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    });
+    const root=makeDir('project'),src=makeDir('src',root),original=makeFile('main.js',src,'export const answer = 42;');
+    root.children.set('src',src);src.children.set('main.js',original);
+    const provider=new BrowserLocalProvider();provider.rootHandle=root;
+    await provider.listFiles();
+    const prepared=await provider.prepareBatch([{path:'src/main.js',operation:'delete'}]);
+    let rejected=false;
+    try{await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,workspaceId:'coding-alpha',confirm:async()=>false});}
+    catch(error){rejected=/not confirmed/.test(error.message);}
+    const beforeApproval=await src.getFileHandle('main.js').then(file=>file.content);
+    const committed=await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,workspaceId:'coding-alpha',confirm:async()=>true});
+    const missing=await src.getFileHandle('main.js').then(()=>false).catch(error=>error.name==='NotFoundError');
+    const restored=await provider.restoreBatch(committed.snapshotId,{rootHandle:root,workspaceId:'coding-alpha',confirm:async preview=>preview.files[0].operation==='delete'});
+    const restoredContent=await src.getFileHandle('main.js').then(file=>file.content);
+    return {rejected,beforeApproval,missing,restoredContent,filesDeleted:committed.deletedFiles,recreated:restored.recreatedDeletedFiles};
+  });
+  expect(result).toEqual({
+    rejected:true,beforeApproval:'export const answer = 42;',missing:true,
+    restoredContent:'export const answer = 42;',filesDeleted:['src/main.js'],recreated:1
+  });
+});
+
+test('Browser Local rolls back a staged rename if deleting the original fails', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.addScriptTag({ url: '/assets/js/browser-local-provider.js' });
+  const result = await page.evaluate(async () => {
+    const makeFile=(name,parent,content)=>({kind:'file',name,parent,content,
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){return new File([this.content],this.name,{type:'text/plain'});},
+      async createWritable(){const owner=this;return {async write(value){owner.content=String(value);},async close(){},async abort(){}};}});
+    const root={kind:'directory',name:'project',children:new Map(),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFileHandle(name,options={}){if(!this.children.has(name)){if(!options.create){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.set(name,makeFile(name,this,''));}return this.children.get(name);},
+      async removeEntry(name){if(name==='old.js')throw new Error('simulated delete failure');if(!this.children.has(name)){const e=new Error('missing');e.name='NotFoundError';throw e;}this.children.delete(name);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    };
+    root.children.set('old.js',makeFile('old.js',root,'const x = 1;'));
+    const provider=new BrowserLocalProvider();provider.rootHandle=root;await provider.listFiles();
+    const prepared=await provider.prepareBatch([
+      {path:'new.js',operation:'create',content:'const x = 1;'},
+      {path:'old.js',operation:'delete'}
+    ]);
+    let failed=false,snapshotId='';
+    try{await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});}
+    catch(error){failed=/rollback/.test(error.message);snapshotId=error.recoverySnapshotId||'';}
+    const oldContent=await root.getFileHandle('old.js').then(file=>file.content);
+    const newMissing=await root.getFileHandle('new.js').then(()=>false).catch(error=>error.name==='NotFoundError');
+    return {failed,oldContent,newMissing,snapshotId:Boolean(snapshotId)};
+  });
+  expect(result).toEqual({failed:true,oldContent:'const x = 1;',newMissing:true,snapshotId:true});
+});
+
+test('Browser Local refuses to delete a file changed after the reviewed diff', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.addScriptTag({ url: '/assets/js/browser-local-provider.js' });
+  const result = await page.evaluate(async () => {
+    const file={kind:'file',name:'main.js',content:'before',
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFile(){return new File([this.content],this.name,{type:'text/plain'});}};
+    const root={kind:'directory',name:'project',children:new Map([['main.js',file]]),
+      async queryPermission(){return 'granted';},async requestPermission(){return 'granted';},
+      async getFileHandle(name){if(!this.children.has(name)){const e=new Error('missing');e.name='NotFoundError';throw e;}return this.children.get(name);},
+      async removeEntry(name){this.children.delete(name);},
+      async *entries(){for(const pair of this.children.entries())yield pair;}
+    };
+    const provider=new BrowserLocalProvider();provider.rootHandle=root;await provider.listFiles();
+    const prepared=await provider.prepareBatch([{path:'main.js',operation:'delete'}]);
+    file.content='changed elsewhere';
+    let rejected=false,message='';
+    try{await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});}
+    catch(error){rejected=true;message=error.message;}
+    return {rejected,message,content:file.content,stillPresent:root.children.has('main.js')};
+  });
+  expect(result.rejected).toBe(true);
+  expect(result.message).toContain('changed after diff preview');
+  expect(result.content).toBe('changed elsewhere');
+  expect(result.stillPresent).toBe(true);
+});
