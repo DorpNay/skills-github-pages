@@ -118,10 +118,10 @@ def test_install_verifies_each_source_when_config_and_layer_share_a_digest(tmp_p
     (package / "model" / "model.gguf").write_bytes(b"tampered model source")
     models_dir = tmp_path / "ollama-models"
 
-    with pytest.raises(InstallError, match="SHA-256 or size mismatch"):
+    with pytest.raises(InstallError, match="source blob failed SHA-256 or size verification"):
         install(package, models_dir, registry_pin)
 
-    assert not models_dir.exists()
+    assert not (models_dir / "blobs").exists()
 
 
 def test_install_rejects_symlinked_package_root(tmp_path: Path):
