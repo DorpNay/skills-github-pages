@@ -223,6 +223,8 @@
           const file = await handle.getFile();
           assert(file.size <= this.limits.maxFileBytes, 'File exceeds the size limit: ' + path);
           before = decodeText(new Uint8Array(await file.arrayBuffer()));
+          if (operation === 'delete' && typeof change.expectedHash === 'string')
+            assert(await hashText(before) === change.expectedHash, 'Source file changed before rename preview: ' + path);
         }
         const beforeBytes = new TextEncoder().encode(before).byteLength;
         const afterBytes = new TextEncoder().encode(after).byteLength;

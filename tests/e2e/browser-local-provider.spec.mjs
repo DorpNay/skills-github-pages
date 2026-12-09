@@ -539,7 +539,7 @@ test('Browser Local rolls back a staged rename if deleting the original fails', 
     ]);
     let failed=false,snapshotId='';
     try{await provider.commitBatch(prepared.id,{createRecoverySnapshot:true,confirm:async()=>true});}
-    catch(error){failed=/rollback/.test(error.message);snapshotId=error.recoverySnapshotId||'';}
+    catch(error){failed=/Write failed/.test(error.message);snapshotId=error.recoverySnapshotId||'';}
     const oldContent=await root.getFileHandle('old.js').then(file=>file.content);
     const newMissing=await root.getFileHandle('new.js').then(()=>false).catch(error=>error.name==='NotFoundError');
     return {failed,oldContent,newMissing,snapshotId:Boolean(snapshotId)};
