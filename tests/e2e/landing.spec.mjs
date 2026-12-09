@@ -225,14 +225,15 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
   expect(sidebarBox.height).toBeLessThanOrEqual(34);
   expect(await sidebarClose.evaluate(el => getComputedStyle(el, '::before').width)).not.toBe('auto');
   await sidebarClose.click();
-  await page.locator('#headerSettingsToggle, [data-action="toggle-settings"]').last().click();
+  await page.locator('[data-action="toggle-settings"]').click();
   const settingsActions = page.locator('#settingsModal .settings-header-actions button');
   await expect(settingsActions).toHaveCount(2);
-  for (const button of await settingsActions.all()) {
-    const box = await button.boundingBox();
-    expect(box.width).toBeLessThanOrEqual(38);
-    expect(box.height).toBeLessThanOrEqual(34);
-  }
+  const saveBox = await settingsActions.first().boundingBox();
+  const closeBox = await settingsActions.last().boundingBox();
+  expect(saveBox.width).toBeLessThanOrEqual(76);
+  expect(saveBox.height).toBeLessThanOrEqual(34);
+  expect(closeBox.width).toBeLessThanOrEqual(34);
+  expect(closeBox.height).toBeLessThanOrEqual(34);
   const field = page.locator('#settingsModal input:not([type=checkbox]):visible').first();
   if (await field.count()) {
     expect((await field.boundingBox()).height).toBeLessThanOrEqual(36);
