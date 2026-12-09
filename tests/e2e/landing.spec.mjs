@@ -26,6 +26,12 @@ test('agent status is a compact translucent popover outside the header and proje
   expect(order).toBeTruthy();
   const summaryHeight=await context.locator('summary').evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
   expect(summaryHeight).toBeLessThanOrEqual(33);
+  if (await page.evaluate(() => matchMedia('(min-width:768px) and (pointer:fine)').matches)) {
+    for (const selector of ['#modeFast','#searchModeSummary','#inputArea .composer-tool','#sendBtn']) {
+      const box = await page.locator(selector).first().boundingBox();
+      expect(box.height, selector + ' should be visually compact').toBeLessThanOrEqual(36);
+    }
+  }
 });
 
 test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
