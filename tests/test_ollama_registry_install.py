@@ -92,6 +92,38 @@ def test_install_copies_only_exact_pinned_ollama_blobs_and_manifest(tmp_path: Pa
     assert (models_dir / "manifests" / "registry.ollama.ai" / "library" / "tiny" / "test").is_file()
 
 
+def test_install_verifies_each_source_when_config_and_layer_share_a_digest(tmp_path: Path):
+    package, registry_pin, config, _model, _license_text = make_package(tmp_path)
+    manifest_path = package / "registry" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["layers"][0]["digest"] = _digest(config)
+    manifest["layers"][0]["size"] = len(config)
+    raw_manifest = json.dumps(manifest, sort_keys=True).encode()
+    manifest_path.write_bytes(raw_manifest)
+
+    metadata_path = package / "metadata" / "package-metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    metadata["registry_manifest_digest"] = _digest(raw_manifest)
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    pinned = json.loads(registry_pin.read_text(encoding="utf-8"))
+    entry = pinned["models"][0]
+    entry["manifest_sha256"] = hashlib.sha256(raw_manifest).hexdigest()
+    entry["layers"][0]["digest"] = _digest(config)
+    entry["layers"][0]["size_bytes"] = len(config)
+    registry_pin.write_text(json.dumps(pinned), encoding="utf-8")
+
+    # The config source is valid, but the distinct layer source is not. A
+    # duplicate digest must never let the valid config mask the bad layer.
+    (package / "model" / "model.gguf").write_bytes(b"tampered model source")
+    models_dir = tmp_path / "ollama-models"
+
+    with pytest.raises(InstallError, match="SHA-256 or size mismatch"):
+        install(package, models_dir, registry_pin)
+
+    assert not models_dir.exists()
+
+
 def test_install_rejects_symlinked_package_root(tmp_path: Path):
     package, registry_pin, *_ = make_package(tmp_path)
     package_link = tmp_path / "package-link"
