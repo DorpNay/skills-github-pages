@@ -2624,6 +2624,8 @@ test('deleting a project removes its chats but preserves other projects and chat
   const keepChatId=await page.evaluate(id=>JSON.parse(localStorage.getItem('ai_chats_v87')||'[]').find(c=>c.projectId===id)?.id,keepId);
   expect(keepChatId).not.toBe('');
   await openProjectSettingsForId(page,disposableId);
+  const projectData=page.locator('#projectDataGroup');
+  if(!(await projectData.evaluate(element=>element.open)))await projectData.locator('summary').click();
   page.on('dialog',dialog=>dialog.accept());
   await page.locator('#projectSettingsModal [data-action="delete-project"]').click();
   const storedProjects=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai_projects_v1')||'[]'));
