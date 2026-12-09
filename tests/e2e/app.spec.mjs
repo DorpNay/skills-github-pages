@@ -9338,3 +9338,57 @@ test('composer draft flushes immediately when the page is backgrounded', async (
     return chats.find(chat => chat.id === localStorage.getItem('ai_current_chat_v87'))?.draft || '';
   })).toBe(draft);
 });
+
+
+test('sequential model B cancellation preserves its partial stream and transcript after reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nativeFetch=window.fetch.bind(window);
+    window.__secondaryStreamOpen=false;
+    window.__secondarySignalBound=false;
+    window.__secondaryAbortObserved=false;
+    window.fetch=async(input,init={})=>{
+      const url=typeof input==='string'?input:input?.url;
+      if(url!=='https://api.groq.com/openai/v1/chat/completions')return nativeFetch(input,init);
+      const payload=JSON.parse(init.body||'{}'),model=payload.model,encoder=new TextEncoder();
+      const frame=value=>encoder.encode('data: '+JSON.stringify(value)+'\\n\\n');
+      const body=new ReadableStream({
+        start(controller){
+          controller.enqueue(frame({id:'sequential-'+model,model,choices:[{index:0,delta:{role:'assistant',content:model==='qwen/qwen3.8-27b'?'Partial critique from model B':'Complete first turn from model A'},finish_reason:null}]}));
+          if(model==='qwen/qwen3.8-27b'){
+            window.__secondaryStreamOpen=true;
+            window.__secondarySignalBound=Boolean(init.signal);
+            init.signal?.addEventListener('abort',()=>{
+              window.__secondaryAbortObserved=true;
+              try{controller.error(new DOMException('The operation was aborted','AbortError'));}catch(_){}
+            },{once:true});
+            return;
+          }
+          controller.enqueue(frame({id:'sequential-'+model,model,choices:[{index:0,delta:{},finish_reason:'stop'}]}));
+          controller.enqueue(encoder.encode('data: [DONE]\\n\\n'));
+          controller.close();
+        }
+      });
+      return new Response(body,{status:200,headers:{'content-type':'text/event-stream; charset=utf-8'}});
+    };
+  });
+  await configureTwoModelChat(page);
+  await page.locator('#userInput').fill('Discuss the reliability trade-offs.');
+  await page.locator('#sendBtn').click();
+  const dialogue=page.locator('#chatBox .comparison-message');
+  await expect(dialogue.locator('.comparison-pane-content').first()).toContainText('Complete first turn from model A');
+  await expect(dialogue.locator('[data-action="continue-two-model-dialogue"]')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#userInput').fill('Critique the first model and identify unresolved assumptions.');
+  await page.locator('#sendBtn').click();
+  await expect.poll(()=>page.evaluate(()=>window.__secondaryStreamOpen)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.__secondarySignalBound)).toBe(true);
+  await expect(dialogue.locator('.comparison-pane-content').nth(1)).toContainText('Partial critique from model B');
+  await dialogue.locator('[data-action="cancel-comparison-pane"][data-comparison-slot="secondary"]').click();
+  await expect(dialogue.locator('.comparison-pane-status').nth(1)).toHaveText('Остановлено · частичный текст сохранён');
+  await expect.poll(()=>page.evaluate(()=>window.__secondaryAbortObserved)).toBe(true);
+  await page.reload({waitUntil:'domcontentloaded'});
+  const restored=page.locator('#chatBox .comparison-message');
+  await expect(restored.locator('.comparison-pane-status').nth(1)).toHaveText('Остановлено · частичный текст сохранён');
+  await expect(restored.locator('.comparison-pane-content').nth(1)).toContainText('Partial critique from model B');
+  await expect(restored.locator('.comparison-pane-content').first()).toContainText('Complete first turn from model A');
+});
