@@ -2073,6 +2073,26 @@ test('two-model dialogue preserves the draft and sends nothing when shared memor
   expect(requests).toHaveLength(0);
 });
 
+test('two-model dialogue allows plain-text discussion of scope terms when those scopes are not enabled', async ({ page }) => {
+  const requests=[];
+  await configureTwoModelChat(page);
+  await page.locator('#globalMemoryToggle').uncheck({force:true});
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    const payload=route.request().postDataJSON();requests.push(payload);
+    const frames=[
+      {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{role:'assistant',content:'Plain-text discussion is not project-scoped context.'},finish_reason:null}]},
+      {id:'dialogue-plain-scope',model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\\n\\n').join('')+'data: [DONE]\\n\\n';
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
+  });
+  const prompt='Explain how shared memory differs from project context in a local-first workspace.';
+  await page.locator('#userInput').fill(prompt);
+  await page.locator('#sendBtn').click();
+  await expect.poll(()=>requests.length).toBe(1);
+  expect(requests[0].messages).toContainEqual(expect.objectContaining({role:'user',content:prompt}));
+  await expect(page.locator('#chatBox .comparison-message')).toContainText('Plain-text discussion is not project-scoped context.');
+});
+
 test('two-model dialogue retries only the failed second turn after reload and preserves the previous attempt', async ({ page }) => {
   const attemptedModels=[];let secondaryAttempts=0;
   await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
