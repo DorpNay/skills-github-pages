@@ -2056,6 +2056,23 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns',/minmax\(0px, 1fr\)/);
 });
 
+test('two-model dialogue preserves the draft and sends nothing when shared memory is enabled', async ({ page }) => {
+  const requests=[];
+  await configureTwoModelChat(page);
+  await page.locator('#globalMemoryToggle').check({force:true});
+  await expect(page.locator('#globalMemoryToggle')).toBeChecked();
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream'},body:'data: [DONE]\\n\\n'});
+  });
+  const draft='Keep this private until the dialogue supports shared-memory scope.';
+  await page.locator('#userInput').fill(draft);
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#userInput')).toHaveValue(draft);
+  await expect(page.locator('#chatBox')).not.toContainText(draft);
+  expect(requests).toHaveLength(0);
+});
+
 test('two-model dialogue retries only the failed second turn after reload and preserves the previous attempt', async ({ page }) => {
   const attemptedModels=[];let secondaryAttempts=0;
   await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
