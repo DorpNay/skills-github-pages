@@ -2,28 +2,36 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages, branch main.
-- Current live HEAD before this checkpoint: 7351b24118d3caf5b158c29ceffb163885fccd94.
+- Current live HEAD before this checkpoint: 758f72df7ad8c7835b3a8226115e56544b843ee5.
 - Open PRs: 0. Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
-## Owner-directed UI correction — IMPLEMENTED, exact-head browser pending
-- AgentRun observer is a small translucent floating popover at the lower-left edge, outside the header, opening upward.
-- Established header hierarchy remains intact: project/chat title lane, anchored clock, brand, theme, locale and settings.
-- Header controls reduced to 30px visual boxes; message actions reduced to 24px icon-only controls with expanded pointer hit regions.
-- Project Settings order: Profile → Project Memory → Sources → Data → Chat/Project Context. Context is collapsed and no longer near the top.
-- Project Settings headings, spacing, disclosure rows, inputs and actions compacted; existing IDs, data bindings and handlers preserved.
-- Legacy parallel two-answer toolbar remains hidden. P2.22 sequential user-conducted model dialogue remains SPECIFIED, not implemented.
-- Regression tests cover floating dock placement, settings order/collapse, compact controls and accessible message actions.
+## P0 owner-directed compact UI — IMPLEMENTED; exact-head browser acceptance pending
+- Functional UI commit: a4595aba1060d41460e9325f437ac9b0ffd19c3f.
+- AgentRun observer moved to a compact translucent floating popover at the lower-left edge, outside the header, opening upward.
+- Header visual controls are 30px; message action icons are 24px with expanded pointer hit regions. Existing header hierarchy and keyboard-focusable chat title remain.
+- Project Settings order: Profile → Project Memory → Sources → Data → Chat/Project Context. Context remains collapsed.
+- Project Settings, mode toolbar and composer controls compacted; mobile touch targets remain usable.
+- Regression tests cover dock position, settings order/collapse, compact action geometry, header overflow and keyboard title access.
+- Superseded PR #200 closed after verifying its useful changes were represented on main. No branch deleted.
+
+## P2.22 — SPECIFIED; implementation OPEN
+- Added a test-first Playwright acceptance for sequential model dialogue, conductor input, per-turn transcript context, same-provider route and responsive transcript on 2026-12-09 (commit 758f72df7ad8c7835b3a8226115e56544b843ee5).
+- Existing comparison implementation still uses parallel Promise.all and is not an acceptable dialogue implementation. Do not expose it as a completed feature.
+- Required next slice: sequential turns, one speaker at a time, conductor Continue/Critique/Refine/Synthesis controls, transcript continuity, request-scoped second-model consent, pause/stop/retry, bounded turns and exact route attribution.
+- No claim of P2.22 implementation or verification.
 
 ## Verification
-- Exact-head Quality Sentinels/Chromium and Pages push workflow must complete before browser/publication claims.
-- Earlier SHA results are not evidence for this UI commit.
-- Open PRs: 0; PR-triggered workflows must be checked separately from push-triggered runs.
+- Pages build/deployment: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263304775).
+- Graphify Code-Only Architecture Pilot: SUCCESS on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305191).
+- Independent Quality Sentinels: PENDING on 758f72df7ad8c7835b3a8226115e56544b843ee5 (run 48263305279). Earlier UI Quality run 48262037097 targets a4595aba... and is not exact-head evidence.
+- Server Release Pack: SUCCESS on functional UI SHA a4595aba1060d41460e9325f437ac9b0ffd19c3f (run 48262037036).
+- Open PRs: 0. Push and PR workflows are distinct; no PR checks are currently required.
 
 ## Acceptance
-- P0.1/P0.4/P0.5: visual implementation present; exact-head responsive Chromium, keyboard/focus, accessibility and published-site checks pending.
-- P2.22: SPECIFIED; sequential transcript/runtime, per-turn route attribution, conductor controls, consent, pause/stop/retry and bounded rounds remain open.
-- No P0–P8 phase is declared complete. Other unfinished acceptance remains in docs/ALANDI_MASTER_PLAN_RU.md.
+- P0.1/P0.4/P0.5: IMPLEMENTED; exact-head Chromium/browser, accessibility and full responsive verification pending.
+- P2.22: SPECIFIED; test added, implementation and verification open.
+- No P0–P8 phase is declared complete. Remaining acceptance is tracked only in docs/ALANDI_MASTER_PLAN_RU.md.
 
 ## Next
-1. Implement the real P2.22 sequential model-dialogue runtime against existing provider/server contracts; do not revive parallel dual-response execution.
+1. Implement the P2.22 sequential conductor-led dialogue in the existing Direct Chat route; replace the parallel comparison path without introducing a second chat runtime.
