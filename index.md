@@ -978,6 +978,7 @@ permalink: /
     #settingsModal .settings-group>summary::marker{color:var(--ui-tiffany)}
     #settingsModal .settings-group[open]>summary{margin-bottom:6px!important;border-bottom:1px solid var(--ui-border)!important}
     #settingsModal .settings-group>summary:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:2px!important}
+    #composerPopoverScrim{touch-action:none!important;overscroll-behavior:contain!important}
     #settingsModal .settings-group h3{font-size:12px!important;line-height:1.35!important}
     #settingsModal .settings-group label{font-size:10px!important;line-height:1.4!important}
 
