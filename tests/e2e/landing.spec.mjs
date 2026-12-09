@@ -19,6 +19,12 @@ test('agent status is a compact translucent popover outside the header and proje
   await expect(context).not.toHaveAttribute('open', '');
   await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open', '');
   await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open', '');
+  for (const selector of ['#offlineCoreSettings > summary', '#settingsPrivacyGroup > summary', '#settingsTransferGroup > summary', '#settingsAppearanceGroup > summary']) {
+    const summary = page.locator(selector);
+    await expect(summary).toBeVisible();
+    expect(await summary.evaluate(el => getComputedStyle(el).fontSize)).toBe('11px');
+    expect((await summary.boundingBox()).height).toBeLessThanOrEqual(34);
+  }
   const order = await page.evaluate(() => {
     const profile=document.querySelector('#projectProfileGroup'),memory=document.querySelector('#projectMemoryGroup'),sources=document.querySelector('#projectSourcesDetails'),data=document.querySelector('#projectDataGroup'),context=document.querySelector('#projectContextGroup');
     return [profile,memory,sources,data].every(el => Boolean(el.compareDocumentPosition(context)&Node.DOCUMENT_POSITION_FOLLOWING));
