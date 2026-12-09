@@ -866,6 +866,27 @@ permalink: /
       .agent-work-dock #agentWorkSummary { width:40px;min-width:40px;height:40px;min-height:40px; }
       #projectSettingsModal .settings-group { padding:9px; }
     }
+
+    /* Functions IA: distinguish the available workflow from future capability catalogues. */
+    #researchMethodActiveCard { border-top:2px solid var(--ui-tiffany);background:linear-gradient(145deg,color-mix(in srgb,var(--ui-tiffany) 7%,var(--ui-surface-raised)),var(--ui-surface-raised)); }
+    .research-pipeline { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px; }
+    .research-pipeline li { min-width:0;display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid var(--ui-border);border-radius:10px;background:color-mix(in srgb,var(--ui-surface) 78%,transparent); }
+    .research-pipeline li span { color:var(--ui-tiffany);font:700 9px/1 ui-monospace,monospace;letter-spacing:.08em; }
+    .research-pipeline li strong { font-size:10px;line-height:1.25;overflow-wrap:anywhere; }
+    .research-roadmap-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important; }
+    .research-roadmap-list li { min-width:0;padding:9px;border:1px solid var(--ui-border);border-radius:9px;background:color-mix(in srgb,var(--ui-surface) 72%,transparent); }
+    #agentRuntimePanel { border-top:2px solid var(--ui-info);background:linear-gradient(145deg,color-mix(in srgb,var(--ui-info) 6%,var(--ui-surface-raised)),var(--ui-surface-raised)); }
+    #agentRuntimeCapabilities { padding:8px 10px;border-left:2px solid var(--ui-info);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--ui-info) 6%,var(--ui-surface)); }
+    #agentRuntimeStatus { border-radius:10px; }
+    #agentBlueprintGroup { border-top:2px solid var(--ui-warning); }
+    #agentBlueprintGroup > div:first-child { padding-bottom:8px;border-bottom:1px solid var(--ui-border); }
+    .agent-topology-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important; }
+    .agent-topology-grid > div { min-width:0;padding:9px;border:1px solid var(--ui-border);border-radius:10px;background:color-mix(in srgb,var(--ui-surface) 74%,transparent); }
+    .agent-topology-grid > div strong { display:block;margin-bottom:4px; }
+    .agent-topology-grid > div p { line-height:1.4; }
+    #agentRuntimeTasks:not(.hidden),#agentRuntimeEvents:not(:empty) { padding:8px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-surface); }
+    @media(max-width:520px) { .research-pipeline { grid-template-columns:repeat(2,minmax(0,1fr)); } .research-roadmap-list,.agent-topology-grid { grid-template-columns:1fr; } }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -1342,7 +1363,8 @@ permalink: /
             <span class="function-panel-value px-2 py-1 text-[10px] font-semibold" data-i18n="researchMethodAvailable">Доступно</span>
           </div>
           <h3 class="text-sm font-semibold" data-i18n="researchMethodEvidenceTitle">Многоэтапный отчёт с доказательствами</h3>
-          <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="researchMethodEvidenceHelp">Планировщик → исследователь → критик → синтезатор выполняются последовательно на выбранной модели. Журнал собирает реальные источники и метаданные запуска. Это не независимая команда агентов.</p>\n          <ol class="research-pipeline" data-i18n-aria-label="researchPipelineAria" aria-label="Последовательность этапов исследования"><li><span>01</span><strong data-i18n="researchStagePlan">План</strong></li><li><span>02</span><strong data-i18n="researchStageGather">Источники</strong></li><li><span>03</span><strong data-i18n="researchStageCritique">Проверка</strong></li><li><span>04</span><strong data-i18n="researchStageSynthesis">Синтез</strong></li></ol>
+          <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="researchMethodEvidenceHelp">Планировщик → исследователь → критик → синтезатор выполняются последовательно на выбранной модели. Журнал собирает реальные источники и метаданные запуска. Это не независимая команда агентов.</p>
+          <ol class="research-pipeline" data-i18n-aria-label="researchPipelineAria" aria-label="Последовательность этапов исследования"><li><span>01</span><strong data-i18n="researchStagePlan">План</strong></li><li><span>02</span><strong data-i18n="researchStageGather">Источники</strong></li><li><span>03</span><strong data-i18n="researchStageCritique">Проверка</strong></li><li><span>04</span><strong data-i18n="researchStageSynthesis">Синтез</strong></li></ol>
           <p id="researchMethodStatus" class="function-panel-muted border-t border-gray-700 pt-2 text-[10px] leading-relaxed" role="status" aria-live="polite"></p>
         </div>
         <div class="function-panel-card p-3">
@@ -1443,7 +1465,7 @@ permalink: /
           </summary>
           <div class="space-y-3 border-t border-gray-700 p-3">
             <p class="function-panel-muted text-[10px] leading-relaxed" data-i18n="agentTopologyRoadmapHelp">Желаемые варианты будущего runtime. Сейчас они не запускаются и не создают дополнительных workers.</p>
-            <div class="space-y-2">
+            <div class="agent-topology-grid space-y-2">
               <div><strong class="text-[11px]" data-i18n="agentTopologySpecialists">Профили специалистов и навыки</strong><p class="function-panel-muted text-[10px]" data-i18n="agentTopologySpecialistsHelp">Исследователь, аналитик данных, разработчик, рецензент, фактчекер и координатор с отдельными Skill-пакетами и областями данных.</p></div>
               <div><strong class="text-[11px]" data-i18n="agentTopologySubagents">Субагенты по поручению из чата</strong><p class="function-panel-muted text-[10px]" data-i18n="agentTopologySubagentsHelp">Основная модель предлагает роли, цель, бюджет, источники и scoped permissions; владелец видит и подтверждает состав команды.</p></div>
               <div><strong class="text-[11px]" data-i18n="agentTopologyParallel">Параллельная команда / fan-out–fan-in</strong><p class="function-panel-muted text-[10px]" data-i18n="agentTopologyParallelHelp">Независимые workers выполняют разные задачи и сходятся в синтез; нужны реальные concurrency, изоляция контекста и общий deadline.</p></div>

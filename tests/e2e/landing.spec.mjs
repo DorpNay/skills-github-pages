@@ -75,6 +75,8 @@ test('research and agent panels distinguish available workflow from planned capa
   await expect(page.locator('#agentBlueprintGroup')).toBeVisible();
   await expect(page.locator('#agentTopologyRoadmapDetails')).not.toHaveAttribute('open', '');
   await expect(page.locator('#agentRuntimeStart')).toBeDisabled();
+  expect(await page.locator('.research-pipeline').evaluate(el => getComputedStyle(el).display)).toBe('grid');
+  expect(await page.locator('.agent-topology-grid').evaluate(el => getComputedStyle(el).display)).toBe('grid');
 });
 
 test('the only public product route is the current aLandi app at root', async ({ page }) => {
