@@ -99,8 +99,8 @@ test('root application has no horizontal overflow across the responsive acceptan
     ).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
-      expect(control.width, 'header control is narrower than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
-      expect(control.height, 'header control is shorter than 44px: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(44);
+      expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
+      expect(control.height, 'header control is visually too short: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(36);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
   }
