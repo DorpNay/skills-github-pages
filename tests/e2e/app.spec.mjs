@@ -2045,7 +2045,7 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'assistant',content:expect.stringContaining('First model argues that explicit state improves reliability.')}));
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'user',content:direction}));
   await expect(dialogue).toContainText('Second model critiques the first argument and proposes a refinement.');
-  await expect(dialogue.locator('[data-action="two-model-directive"]')).toHaveCount(3);
+  await expect(dialogue.locator('[data-action="two-model-directive"]')).toHaveCount(5);
   await page.locator('#uiLanguage').selectOption('en');
   await expect(dialogue.locator('.comparison-dialogue-heading')).toContainText('Model dialogue');
   await page.locator('#uiLanguage').selectOption('ru');
