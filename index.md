@@ -987,6 +987,8 @@ permalink: /
     }
     .compact-explainer{margin-block:4px!important;border:1px solid var(--ui-border);border-radius:8px;background:color-mix(in srgb,var(--ui-surface) 76%,transparent)}
     .compact-explainer>summary{padding:6px 8px!important;color:var(--ui-text-muted);font-size:10px!important;line-height:1.35!important;cursor:pointer}
+    .compact-explainer:has(.text-amber-200)>summary{color:var(--ui-warning);font-weight:750}
+
     .compact-explainer>p{margin:0!important;padding:0 8px 8px!important;font-size:10px!important;line-height:1.4!important}
     @media(pointer:coarse){
       #sidebar button::before,#sidebar summary::before,#settingsModal button::before,#projectSettingsModal button::before,
