@@ -234,3 +234,14 @@ ComfyUI остаётся кандидатом для локального GPU ad
 - File scope выбирается явно: папка проекта, папка aLandi-managed storage или выбранные внешние директории. Grant read/write/delete показывается отдельно и может быть отозван. Browser handles не дают произвольного доступа к диску.
 
 **Состояние:** SPECIFIED / PARTIAL. Extraction registry и browser file selection существуют; staging queue, full converter jobs, global Library UI/index, native iOS/Android parity, portable backup/restore и lineage lifecycle открыты. Owner points 8/17/18; Master Plan P4.1/P4.6/P5.
+
+
+### Implementation update — 2026-12-09: HTML and EPUB text-only extraction
+
+The Source Vault extraction registry now exposes text/html and application/epub+zip as fixture-backed local parsers, implemented with Python standard-library html.parser, zipfile and xml.etree.ElementTree (PSF-2.0; no new runtime dependency).
+
+- HTML accepts UTF-8 input and emits DOM text in order. Script, style, noscript, template and SVG contents are omitted. The output is plain text and is never rendered as HTML.
+- EPUB validates the first, uncompressed mimetype entry, parses META-INF/container.xml, resolves the package document and follows direct XHTML/HTML spine items in reading order. ZIP entry count, expanded bytes and compression ratio use the existing bounded archive preflight. Package references are normalized within the archive; XML DTD/entity declarations are rejected. No member is extracted to disk and no external URL is fetched.
+- Limits: 8 MiB upload input, shared bounded ZIP limits (500 entries, 20 MiB expanded total, 200:1 compression ratio guard), at most 40 text chapters, and the existing output-character cap.
+- Known fidelity gaps: HTML is UTF-8 only; EPUB foreign-content fallback chains, standalone SVG spine documents, layout, CSS, images, audio/video, footnotes, annotations and OCR are not preserved. This is not a full EPUB reading system or HTML sanitizer.
+- Exact backend verification: SHA ea2c0255998d7c4fdc3a2f9d52ce0c68ab0cd205; Lite Gateway Tests #48255752641 passed on Python 3.12/3.13/3.14 (532 each); Server Release Pack #48255752663, Graphify #48255752688 and Pages #48255750830 succeeded. Browser E2E staging test is present but Quality Sentinels #48255397625 remains pending; do not mark browser acceptance VERIFIED.
