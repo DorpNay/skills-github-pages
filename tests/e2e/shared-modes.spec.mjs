@@ -43,7 +43,7 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   await expect(strip).toBeVisible();
   await expect(nav).not.toHaveClass(/return-signal/);
   await expect(nav.locator('xpath=..')).toHaveClass(/mode-hint-row/);
-  expect((await nav.boundingBox()).width).toBeLessThanOrEqual(90);
+  expect((await nav.boundingBox()).width).toBeGreaterThan(90);
   await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
   await expect(strip).toContainText('aLandi');
   const collapsedHeight = (await nav.boundingBox()).height;
@@ -52,7 +52,7 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   await test.step('expand the selector', async () => {
     await strip.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'true');
-    expect(Math.abs((await nav.boundingBox()).height - collapsedHeight)).toBeLessThanOrEqual(1);
+    expect((await nav.boundingBox()).height).toBeGreaterThan(collapsedHeight + 10);
     await expect(strip).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('[data-shared-mode]')).toHaveCount(3);
     await expect(notebook).toBeVisible();
@@ -61,12 +61,13 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   await test.step('select Notebook and collapse the same selection', async () => {
     await notebook.click({ timeout: 3000 });
     await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
-    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
     await expect(strip).toContainText('aNoteBooki');
-    await expect(notebook).toBeVisible();
-    // The mobile drawer intentionally overlays the header; close it before using the header switcher again.
+    // Selection now auto-collapses. Reopen and tap the active mode to close it without changing mode.
     await closeSidebar(page);
-    await notebook.click({ timeout: 3000 });
+    await strip.click({timeout:3000});
+    await expect(notebook).toBeVisible();
+    await notebook.click({timeout:3000});
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
     await expect(nav.locator('xpath=..')).toHaveCSS('pointer-events', 'auto');
     await expect(strip).toHaveCSS('pointer-events', 'auto');
