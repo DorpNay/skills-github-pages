@@ -4524,9 +4524,16 @@ permalink: /
         const actions=document.createElement('div');actions.className='flex shrink-0 flex-col gap-1';
         const officeExtensions=new Set(['doc','docx','odt','rtf','xls','xlsx','ods','ppt','pptx','odp']);
         const sourceExtension=extension.replace(/^\./,'').toLowerCase();
-        if(officeExtensions.has(sourceExtension)&&projectSourcesConversionAvailable){
+        const extractableExtensions=new Set(['pdf','docx','odt','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json']);
+        if(!extractableExtensions.has(sourceExtension)){
           const warning=document.createElement('p');warning.className='text-[9px] leading-relaxed text-amber-300/80';
-          warning.textContent=english?'PDF conversion may change layout; the original is retained.':'Конвертация в PDF может изменить вёрстку; оригинал сохраняется.';
+          warning.textContent=projectSourcesConversionAvailable
+            ? (english?'Convert to PDF before import; the original will be retained.':'Перед импортом требуется конвертация в PDF; оригинал сохранится.')
+            : (english?'Direct extraction is unavailable and the local PDF converter is not enabled.':'Прямое извлечение недоступно, локальная конвертация в PDF не включена.');
+          details.append(warning);
+        }else if(officeExtensions.has(sourceExtension)&&projectSourcesConversionAvailable){
+          const warning=document.createElement('p');warning.className='text-[9px] leading-relaxed text-amber-300/80';
+          warning.textContent=english?'Optional PDF conversion may change layout; the original is retained.':'Необязательная конвертация в PDF может изменить вёрстку; оригинал сохраняется.';
           details.append(warning);
         }
         if(officeExtensions.has(sourceExtension)){
@@ -4542,7 +4549,12 @@ permalink: /
       }
       const targetId=selectedProjectSourceId();
       const queueMatches=Boolean(targetId)&&projectSourceStaging.every(entry=>entry.projectId===targetId);
-      if(importButton){importButton.textContent=projectSourcesText('projectSourcesImportStaged')+' ('+projectSourceStaging.length+')';importButton.disabled=!visible||!queueMatches||projectSourceStagingBusy||projectSourcesBusy;}
+      const extractableExtensions=new Set(['pdf','docx','odt','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json']);
+      const queueReady=projectSourceStaging.every(entry=>{
+        const extension=(entry.file.name.match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
+        return extractableExtensions.has(extension);
+      });
+      if(importButton){importButton.textContent=projectSourcesText('projectSourcesImportStaged')+' ('+projectSourceStaging.length+')';importButton.disabled=!visible||!queueMatches||!queueReady||projectSourceStagingBusy||projectSourcesBusy;}
       if(clearButton)clearButton.disabled=!visible||projectSourceStagingBusy||projectSourcesBusy;
     }
     function removeProjectSourceStagedFile(stagingId){
@@ -4636,6 +4648,10 @@ permalink: /
       const prepared=[];
       for(const entry of projectSourceStaging){
         const extension=(entry.file.name.match(/\.[^.]+$/)?.[0]||'');
+        const extensionKey=extension.replace(/^\./,'').toLowerCase();
+        if(!['pdf','docx','odt','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json'].includes(extensionKey)){
+          setProjectSourcesStatus('projectSourcesUnsupported',{suffix:getUiLanguage()==='en'?' · convert this file to PDF before importing':' · перед импортом сначала конвертируй файл в PDF'});return;
+        }
         const base=String(entry.destinationBaseName||entry.file.name.slice(0,entry.file.name.length-extension.length)).trim();
         if(!base||base==='.'||base==='..'||base.length>220||/[\\/\u0000-\u001f]/.test(base)){
           setProjectSourcesStatus('projectSourcesUnsupported',{suffix:getUiLanguage()==='en'?' · destination names must be plain filenames':' · укажи корректное имя файла без пути'});return;
