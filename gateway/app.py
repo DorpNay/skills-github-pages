@@ -787,6 +787,143 @@ def _extract_epub_document(data: bytes, _max_chars: int) -> str:
     return _extract_epub(data)
 
 
+def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
+    if not data.lstrip().startswith(b"{\\\\rtf"):
+        raise HTTPException(400, "RTF signature is invalid")
+    source = data.decode("latin-1")
+    output: list[str] = []
+    skipped_destinations = {
+        "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "objdata",
+        "header", "headerl", "headerr", "footer", "footerl", "footerr",
+        "filetbl", "listtable", "listoverridetable", "generator", "xmlnstbl",
+        "datastore", "themedata", "colorschememapping",
+    }
+    stack: list[tuple[bool, int]] = [(False, 1)]
+    index = 0
+    fallback_to_skip = 0
+    pending_destination = False
+    while index < len(source):
+        char = source[index]
+        if char == "{":
+            stack.append((stack[-1][0], stack[-1][1]))
+            index += 1
+            continue
+        if char == "}":
+            if len(stack) == 1:
+                raise HTTPException(400, "RTF group structure is invalid")
+            stack.pop()
+            index += 1
+            continue
+        if char != "\\\\":
+            if not stack[-1][0]:
+                if fallback_to_skip:
+                    fallback_to_skip -= 1
+                else:
+                    output.append(char)
+            index += 1
+            continue
+        index += 1
+        if index >= len(source):
+            raise HTTPException(400, "RTF control sequence is truncated")
+        control = source[index]
+        if control in "{}\\\\":
+            if not stack[-1][0]:
+                if fallback_to_skip:
+                    fallback_to_skip -= 1
+                else:
+                    output.append(control)
+            index += 1
+            continue
+        if control == "'":
+            if index + 2 >= len(source):
+                raise HTTPException(400, "RTF hexadecimal escape is truncated")
+            try:
+                decoded = bytes((int(source[index + 1:index + 3], 16),)).decode("cp1252")
+            except (ValueError, UnicodeDecodeError):
+                raise HTTPException(400, "RTF hexadecimal escape is invalid") from None
+            if not stack[-1][0]:
+                if fallback_to_skip:
+                    fallback_to_skip -= 1
+                else:
+                    output.append(decoded)
+            index += 3
+            continue
+        if control == "*":
+            pending_destination = True
+            index += 1
+            continue
+        if not control.isalpha():
+            if control == "~" and not stack[-1][0] and not fallback_to_skip:
+                output.append("\\u00a0")
+            elif control == "_" and not stack[-1][0] and not fallback_to_skip:
+                output.append("\\u2011")
+            elif control == "-" and not stack[-1][0] and not fallback_to_skip:
+                output.append("\\u00ad")
+            index += 1
+            continue
+        start = index
+        while index < len(source) and source[index].isalpha():
+            index += 1
+        word = source[start:index]
+        sign = 1
+        if index < len(source) and source[index] == "-":
+            sign = -1
+            index += 1
+        number_start = index
+        while index < len(source) and source[index].isdigit():
+            index += 1
+        number = sign * int(source[number_start:index]) if index > number_start else None
+        if index < len(source) and source[index] == " ":
+            index += 1
+        hidden, uc_skip = stack[-1]
+        if pending_destination:
+            stack[-1] = (True, uc_skip)
+            hidden = True
+            pending_destination = False
+        if word in skipped_destinations:
+            stack[-1] = (True, uc_skip)
+            hidden = True
+        if hidden:
+            continue
+        if word == "u" and number is not None:
+            codepoint = number if number >= 0 else number + 65536
+            output.append(chr(codepoint))
+            fallback_to_skip = uc_skip
+        elif word == "uc" and number is not None:
+            stack[-1] = (hidden, max(0, min(number, 16)))
+        elif word in {"par", "line", "row"}:
+            output.append("\\n")
+        elif word == "tab":
+            output.append("\\t")
+        elif word == "emdash":
+            output.append("\\u2014")
+        elif word == "endash":
+            output.append("\\u2013")
+        elif word == "bullet":
+            output.append("\\u2022")
+        elif word == "lquote":
+            output.append("\\u2018")
+        elif word == "rquote":
+            output.append("\\u2019")
+        elif word == "ldblquote":
+            output.append("\\u201c")
+        elif word == "rdblquote":
+            output.append("\\u201d")
+        elif word == "bin" and number is not None:
+            if number < 0 or number > len(source) - index:
+                raise HTTPException(400, "RTF binary payload length is invalid")
+            index += number
+    if len(stack) != 1:
+        raise HTTPException(400, "RTF group structure is incomplete")
+    text = "".join(output).replace("\\r", "\\n")
+    text = re.sub(r"[ \\t]+", " ", text)
+    text = re.sub(r" *\\n *", "\\n", text)
+    text = re.sub(r"\\n{3,}", "\\n\\n", text).strip()
+    if not text:
+        raise HTTPException(422, "RTF contains no extractable text")
+    return text
+
+
 def _extract_utf8_document(data: bytes, _max_chars: int) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise HTTPException(415, "Only UTF-8 text documents are supported")
@@ -1081,6 +1218,14 @@ _PYPDF_ENGINE_VERSION = distribution_version("pypdf")
 _PYPDF_LICENSE_URL = "https://github.com/py-pdf/pypdf/blob/7.1.0/LICENSE"
 
 DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
+    DocumentFormatCapability(
+        id="extract.rtf", operation="model_facing_extraction", input_format="application/rtf",
+        output_format="text/plain; charset=utf-8", extensions=(".rtf",), parser_id="local-rtf-control-parser",
+        engine="python-codecs-re", engine_version=_PYTHON_ENGINE_VERSION, engine_license="PSF-2.0",
+        engine_license_url=_PYTHON_LICENSE_URL, engine_source_urls=("https://www.rfc-editor.org/rfc/rfc6382", "https://docs.python.org/3/library/re.html"),
+        fidelity="Extracts visible RTF text, paragraphs, tabs, Unicode and CP1252 hex escapes; formatting, tables, embedded objects, images, headers/footers and font-specific code pages are omitted.",
+        limits=DocumentResourceLimits(), available=True, adapter=_extract_rtf_document,
+    ),
     DocumentFormatCapability(
         id="extract.txt", operation="model_facing_extraction", input_format="text/plain",
         output_format="text/plain; charset=utf-8", extensions=(".txt",), parser_id="local-utf8",
@@ -1529,7 +1674,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, EPUB, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, RTF, XLSX, ODS, PPTX, ODP, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
