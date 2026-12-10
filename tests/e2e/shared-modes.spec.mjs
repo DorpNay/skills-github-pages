@@ -68,6 +68,8 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
     await closeSidebar(page);
     await notebook.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    await expect(nav.locator('xpath=..')).toHaveCSS('pointer-events', 'auto');
+    await expect(strip).toHaveCSS('pointer-events', 'auto');
   });
   await test.step('return to aLandi and collapse', async () => {
     await strip.click({ timeout: 3000 });
