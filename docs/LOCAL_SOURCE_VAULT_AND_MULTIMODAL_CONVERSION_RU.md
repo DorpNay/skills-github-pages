@@ -272,8 +272,3 @@ The local registry now supports `.odp` slide text using the standard-library ZIP
 ### Implementation update — 2026-12-10: OpenDocument spreadsheet extraction
 
 The local registry now supports `.ods` cell text with the existing bounded standard-library ZIP/XML adapter. It validates the first uncompressed ODF spreadsheet `mimetype`, reads `content.xml`, preserves sheet/row order, caps at 20 sheets and 10000 rows per sheet, and does not expand repeated row/cell declarations. Formulas, styles, charts and embedded objects are omitted. Project Sources picker/staging accepts ODS. Gateway commit: `262309897ce938ffe9d6436ef8ee89872f3eff93`; frontend commit: `bbaf0c4cda8c644471f53784385f74004b6ba622`.
-
-
-### Implementation update — 2026-12-10: OpenDocument spreadsheet extraction
-
-The local registry now supports `.ods` cell text with the existing bounded standard-library ZIP/XML adapter. It validates the first uncompressed ODF spreadsheet `mimetype`, reads `content.xml`, preserves sheet/row order, caps at 20 sheets and 10000 rows per sheet, and does not expand repeated row/cell declarations. Formulas, styles, charts and embedded objects are omitted. Project Sources picker/staging accepts ODS. Gateway commit: `262309897ce938ffe9d6436ef8ee89872f3eff93`; frontend commit: `bbaf0c4cda8c644471f53784385f74004b6ba622`.
