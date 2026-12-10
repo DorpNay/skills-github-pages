@@ -121,13 +121,15 @@ test('shared modes preserve the root frame and scope Notebook chat to checked so
   await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
   await expect(page.locator('#notebookModePanel')).toBeVisible();
   await expect(page.locator('#projectPanel')).toBeHidden();
+  await expect(page.locator('#notebookModePanel details').first()).not.toHaveAttribute('open', '');
+  await expect(page.locator('#notebookModePanel details').first()).toContainText('Source selection');
   await openSidebar(page);
 
   await page.locator('#sharedNotebookName').fill('Research notebook');
   await page.locator('#sharedNotebookCreate button[type="submit"]').click();
   await expect(page.locator('#sharedNotebookList')).toContainText('Research notebook');
 
-  await page.locator('#notebookModePanel details').nth(2).locator('summary').click();
+  await page.locator('#sharedImportForm').locator('xpath=..').locator('summary').click();
   await page.locator('#sharedTextFiles').setInputFiles([
     { name: 'selected.txt', mimeType: 'text/plain', buffer: Buffer.from('Project Orion launch date is 14 March 2027. This selected document is the only allowed evidence.') },
     { name: 'private.txt', mimeType: 'text/plain', buffer: Buffer.from('PRIVATE_UNSELECTED_SENTINEL must never be transmitted to aServi.') }
@@ -186,6 +188,8 @@ test('shared modes preserve the root frame and scope Notebook chat to checked so
 test('Coding Projects persist in the canonical project store and hand off to the scoped browser workspace', async ({ page }) => {
   await page.goto(APP_PATH);const originalTitle=await page.locator('#activeChatTitle').innerText();
   await chooseMode(page, 'coding');await expect(page.locator('#codingProjectCreate')).toBeVisible();
+  await expect(page.locator('#codingModePanel details').first()).not.toHaveAttribute('open', '');
+  await expect(page.locator('#codingModePanel details').first()).toContainText('Editor limits');
   await expect(page.locator('#appSidebarToggle')).toHaveAttribute('aria-expanded','true');
   await expect(page.locator('#codingProjectCreate button[type="submit"]')).toBeInViewport();
   await page.locator('#codingProjectCreateName').fill('aLandi coding workspace');
