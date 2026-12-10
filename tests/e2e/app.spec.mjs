@@ -957,6 +957,7 @@ test('composer plus groups pin, context, model dialogue and agents without an Ag
 
 test('local knowledge catalog reports disabled and unverified packs without pretending retrieval is active', async ({ page }) => {
   let searchCalls=0;
+  await page.route('http://127.0.0.1:4173/v1/knowledge/kiwix/search',async route=>{searchCalls+=1;await route.fulfill({json:{results:[]}});});
   await page.route('http://127.0.0.1:4173/v1/knowledge/kiwix/packs',async route=>{
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers().authorization).toBe('Bearer e2e-local-key');
