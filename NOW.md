@@ -2,7 +2,7 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live main HEAD at checkpoint refresh: 87582e255fc672e0f1ad626480e9322fbc6b866c (this checkpoint update will be its direct documentation child). Last functional implementation commit: 23208afde7224c82b40bfc7dd5d1b5a42cbea95b.
+- Live main HEAD at checkpoint refresh: 87582e255fc672e0f1ad626480e9322fbc6b866c (this checkpoint update will be its direct documentation child). Last functional implementation commit: 35d931e621cff28b1bc5e03cd5a122cb581323b4.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
