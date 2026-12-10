@@ -1020,6 +1020,12 @@ def _extract_ods(data: bytes) -> str:
                 values = []
                 for cell in row.findall(table_ns + "table-cell"):
                     value = _xml_text_content(cell)
+                    if not value:
+                        value = next((
+                            cell.attrib.get(office_ns + key, "")
+                            for key in ("value", "string-value", "date-value", "time-value", "boolean-value")
+                            if cell.attrib.get(office_ns + key)
+                        ), "")
                     if value:
                         values.append(value)
                 if values:
