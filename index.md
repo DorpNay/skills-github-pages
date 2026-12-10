@@ -4114,6 +4114,18 @@ permalink: /
           speak.setAttribute('aria-label', getUiLanguage() === 'en' ? 'Read message aloud' : 'Озвучить сообщение');
           speak.title = getUiLanguage() === 'en' ? 'Generate speech with your configured local TTS model' : 'Создать речь локальной TTS-моделью на твоём gateway';
           actions.appendChild(speak);
+          const messageIndex=getCurrentChat().messages.indexOf(message);
+          const previous=getCurrentChat().messages[messageIndex-1];
+          if(Number.isInteger(messageIndex)&&messageIndex>0&&previous?.role==='user'
+              &&!message.streaming&&!message.agentRunInfo&&!getCurrentChat().activeAgentRunId) {
+            const regenerate=document.createElement('button');
+            regenerate.type='button';regenerate.dataset.action='regenerate-message';
+            regenerate.dataset.messageIndex=String(messageIndex);
+            regenerate.className='message-action-icon';regenerate.textContent='↻';
+            regenerate.setAttribute('aria-label',getUiLanguage()==='en'?'Regenerate answer in a new branch':'Перегенерировать ответ в новой ветке');
+            regenerate.title=regenerate.getAttribute('aria-label');
+            actions.appendChild(regenerate);
+          }
         }
         row.appendChild(actions);
       }
@@ -10301,6 +10313,29 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
        showToast(english?'Edited branch created. Regenerating from the revised message…':'Создана новая ветка. Перегенерирую ответ с изменённого сообщения…');
        await sendMessage(true);
      }
+     async function regenerateChatMessage(messageIndex) {
+       const source=getCurrentChat(),english=getUiLanguage()==='en';
+       if(!source||source.activeAgentRunId||!Number.isInteger(messageIndex)||messageIndex<1||messageIndex>=source.messages.length)return;
+       const answer=source.messages[messageIndex],promptMessage=source.messages[messageIndex-1];
+       if(answer?.role!=='assistant'||answer.streaming||answer.agentRunInfo||promptMessage?.role!=='user'||typeof promptMessage.content!=='string')return;
+       const branchMessages=JSON.parse(JSON.stringify(source.messages.slice(0,messageIndex)));
+       branchMessages.forEach(message=>{if(message&&typeof message==='object')message.id=globalThis.crypto?.randomUUID?.()||projectIdNew();});
+       const suffix=english?' — regenerated':' — новая генерация';
+       const branch=createChat(((source.title||(english?'New chat':'Новый чат')).slice(0,100)+suffix).slice(0,120),branchMessages,source.projectId||null);
+       for(const key of ['processingMode','searchMode','deepResearchMethod','multiAgentEnabled','agentRuntimeStrategy','skillPreset','customSkillName','customSkillInstructions','skillGoal','skillOutputMode','agentTeamSize','agentTeamScenario','agentTeamCustomScenario','agentRolePreset','agentCustomRoles','executionMode']) {
+         if(source[key]!==undefined)branch[key]=source[key];
+       }
+       branch.projectMemoryEnabled=false;
+       branch.privateMemoryUsed=source.privateMemoryUsed===true;
+       branch.branchParentChatId=source.id;
+       branch.branchParentMessageIndex=messageIndex-1;
+       const previousChats=chats,previousCurrentId=currentChatId;
+       if(!updateState([branch,...chats],branch.id)){
+         chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;
+       }
+       showToast(english?'New regeneration branch created.':'Создана отдельная ветка для новой генерации.');
+       await sendMessage(true);
+     }
      function cloneChat(id) {
        const source=chats.find(item=>item.id===id);if(!source)return;
        const english=getUiLanguage()==='en';const copy=createChat((source.title||(english?'New chat':'Новый чат'))+(english?' — copy':' — копия'),JSON.parse(JSON.stringify(source.messages||[])),source.projectId||null);
@@ -11415,6 +11450,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
           case 'copy-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
            case 'edit-message': await editChatMessage(Number(control.dataset.messageIndex)); break;
+           case 'regenerate-message': await regenerateChatMessage(Number(control.dataset.messageIndex)); break;
           case 'return-to-branch-parent': {
             const parentId=control.dataset.parentChatId,parentIndex=Number(control.dataset.parentMessageIndex);
             const parent=chats.find(item=>item.id===parentId);
