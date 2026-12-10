@@ -2,7 +2,7 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live main HEAD at checkpoint refresh: 95ff1441b39f44aea6bbee218984d3eeae1ad34d (this checkpoint update will be its direct documentation child). Last functional implementation commit: 23208afde7224c82b40bfc7dd5d1b5a42cbea95b.
+- Live main HEAD at checkpoint refresh: 87582e255fc672e0f1ad626480e9322fbc6b866c (this checkpoint update will be its direct documentation child). Last functional implementation commit: 23208afde7224c82b40bfc7dd5d1b5a42cbea95b.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
@@ -15,7 +15,7 @@
 - Exact browser/device, RU/EN, responsive and accessibility acceptance remains open.
 - 2026-12-10: P0.35.4 dual aLandi logo directions are now implemented as original SVG symbols in `assets/brand/alandi-logos.svg`; header exposes a persistent RU/EN accessible variant switch plus double-click/touch double-tap shortcuts. Implementation SHA `ef7c4cec05037c59c04177ecab3446900d0acfe6`; SVG blob SHA `3774afc60277fb699bad421580e5a4eae980712d`. Visual/device review remains open.
 - 2026-12-10: P4.6 extended local extraction with bounded PPTX/ODP slide text (≤80 slides) and ODT paragraph/heading text using the existing standard-library ZIP/XML preflight; no new dependency or host activation. Gateway commits: `b0b2bca9d6d6802fb3b494ea5a18fd3264d05a4c` (PPTX), `8efe387e7274742456b09a6cc94634448109e447` (ODT), `14e3836ed80915ec688d83fe29e8b83858ab9188` (ODP); Project Sources picker/staging accepts all three at `438897d50749dd079797d98600a2d28fd6241516` and `f71cee586a8825f1af9d1cb7eaf5781064cf08fc`. Runtime extraction remains controlled by the default-off Gateway flag; no host activation or test run.
-- 2026-12-10: Project Sources staging now edits destination base names, preserves original-name provenance, offers PDF conversion only when the Gateway capability is available, displays fidelity/unavailable reasons, and blocks unsupported legacy Office entries until converted. Frontend commits `6db38db04f000482a329b48d0bfe3f30036566ae`, `7ed38827442a8bb52edf35290a08e6b865bf697c`, `23208afde7224c82b40bfc7dd5d1b5a42cbea95b`. ODS parser now also reads typed number/string/date/time/boolean cell attributes (`35d931e621cff28b1bc5e03cd5a122cb581323b4`).
+- 2026-12-10: Project Sources staging now edits destination base names, preserves original-name provenance, offers PDF conversion only when the Gateway capability is available, displays fidelity/unavailable reasons, and blocks unsupported legacy Office entries until converted. Frontend commits `6db38db04f000482a329b48d0bfe3f30036566ae`, `7ed38827442a8bb52edf35290a08e6b865bf697c`, `23208afde7224c82b40bfc7dd5d1b5a42cbea95b`. ODS parser now also reads typed number/string/date/time/boolean cell attributes (`35d931e621cff28b1bc5e03cd5a122cb581323b4`). ODS cell typed-value support and fail-closed Office import queue are implemented; runtime execution/target-host acceptance remains pending. No CI/test suite was run per owner instruction.
 
 ## P1.5 — browser-local Coding Workspace IMPLEMENTED; exact-head browser verification pending
 - Searchable tree; staged create/rename/delete; diff review; explicit approval; local recovery/rollback/restore; stale-source/hash checks; protected secret/system/VCS/dependency paths excluded. No directory deletion or host shell.
