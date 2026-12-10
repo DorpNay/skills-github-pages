@@ -937,6 +937,7 @@ test('composer plus groups pin, context, model dialogue and agents without an Ag
   await expect(page.locator('#requestContextPins')).toContainText('Pinned project context');
   await page.locator('#requestContextPins [data-action="remove-request-project-context"]').click();
   await expect(page.locator('#requestContextPins')).toBeHidden();
+  await expect(page.locator('#requestContextCount')).toHaveText('0');
   await page.locator('#composerPopoverScrim').click({position:{x:5,y:5}});
   await page.locator('#contextPickerButton').click();
   await page.locator('#twoModelControls > summary').click();
