@@ -60,6 +60,7 @@ class AgentRunProfileV1(ContractModel):
 
     id: AgentRunProfileIdV1
     label: Annotated[str, Field(min_length=1, max_length=80)]
+    description: Annotated[str, Field(min_length=1, max_length=180)]
     status: Literal["configured"]
     tools: NoTools = Field(default_factory=list)
     filesystem: Literal[False]
