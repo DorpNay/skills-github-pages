@@ -1282,6 +1282,16 @@ permalink: /
       }
     }
 
+
+    /* Correct stacking for the requested clock/title optical overlap: hands blend through the title; digits stay on top. */
+    .app-header .header-chat-title { z-index:auto!important; }
+    .app-header .clock-shell { z-index:auto!important; }
+    .app-header .clock-face { position:relative;z-index:auto; }
+    .app-header #activeChatTitle { z-index:5!important; }
+    .app-header .clock-hand { z-index:4!important; }
+    .app-header .clock-digital { z-index:6!important; }
+    .app-header .clock-pin { z-index:7!important; }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
