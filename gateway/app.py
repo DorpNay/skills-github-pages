@@ -929,6 +929,58 @@ def _extract_odt_document(data: bytes, _max_chars: int) -> str:
     return _extract_odt(data)
 
 
+def _extract_odp(data: bytes) -> str:
+    archive, entries = _bounded_zip_entries(data)
+    try:
+        mimetype = entries.get("mimetype")
+        expected = b"application/vnd.oasis.opendocument.presentation"
+        if (not archive.infolist() or archive.infolist()[0].filename != "mimetype"
+                or mimetype is None or mimetype.file_size != len(expected)
+                or mimetype.compress_type != zipfile.ZIP_STORED):
+            raise HTTPException(400, "ODP package must begin with an uncompressed mimetype entry")
+        try:
+            if archive.read(mimetype) != expected:
+                raise HTTPException(400, "ODP mimetype entry is invalid")
+        except (zipfile.BadZipFile, OSError, zlib.error):
+            raise HTTPException(400, "ODP mimetype entry is invalid") from None
+        if "content.xml" not in entries:
+            raise HTTPException(400, "ODP package is missing content.xml")
+        root = _xml_from_archive(archive, entries, "content.xml")
+        office_ns = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+        drawing_ns = "{urn:oasis:names:tc:opendocument:xmlns:drawing:1.0}"
+        text_ns = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+        body = root.find(office_ns + "body")
+        presentation = body.find(office_ns + "presentation") if body is not None else None
+        if presentation is None:
+            raise HTTPException(400, "ODP package has no presentation body")
+        slides = list(presentation.iter(drawing_ns + "page"))
+        if not slides:
+            raise HTTPException(422, "ODP presentation contains no slides")
+        if len(slides) > 80:
+            raise HTTPException(413, "ODP exceeds the 80-slide extraction limit")
+        output = []
+        for index, slide in enumerate(slides, start=1):
+            paragraphs = []
+            for node in slide.iter():
+                if node.tag in {text_ns + "p", text_ns + "h"}:
+                    value = _xml_text_content(node)
+                    if value:
+                        paragraphs.append(value)
+            if paragraphs:
+                output.append("[Slide " + str(index) + "]\n" + "\n".join(paragraphs))
+        if not output:
+            raise HTTPException(422, "ODP contains no extractable slide text")
+        return "\n\n".join(output)
+    finally:
+        archive.close()
+
+
+def _extract_odp_document(data: bytes, _max_chars: int) -> str:
+    if not data.startswith(b"PK"):
+        raise HTTPException(400, "ODP archive signature is invalid")
+    return _extract_odp(data)
+
+
 def _unavailable_document_capability(
     capability_id: str,
     operation: str,
@@ -1040,6 +1092,23 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
             compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
         ),
         available=True, adapter=_extract_xlsx_document,
+    ),
+    DocumentFormatCapability(
+        id="extract.odp", operation="model_facing_extraction",
+        input_format="application/vnd.oasis.opendocument.presentation",
+        output_format="text/plain; charset=utf-8", extensions=(".odp",), parser_id="local-odp-xml",
+        engine="python-zipfile-elementtree", engine_version=_PYTHON_ENGINE_VERSION,
+        engine_license="PSF-2.0", engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=_PYTHON_OOXML_SOURCE_URLS,
+        fidelity="Slide headings and paragraph text in presentation order for up to 80 slides; layout, images, charts, speaker notes, animations and embedded media are omitted.",
+        limits=DocumentResourceLimits(
+            max_slides=80,
+            max_archive_entries=DOCUMENT_MAX_ARCHIVE_ENTRIES,
+            max_expanded_archive_bytes=DOCUMENT_MAX_EXPANDED_BYTES,
+            max_compression_ratio=DOCUMENT_MAX_COMPRESSION_RATIO,
+            compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
+        ),
+        available=True, adapter=_extract_odp_document,
     ),
     DocumentFormatCapability(
         id="extract.odt", operation="model_facing_extraction",
@@ -1381,7 +1450,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, PPTX, HTML, EPUB, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, PPTX, ODP, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
