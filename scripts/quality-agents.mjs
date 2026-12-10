@@ -28,10 +28,10 @@ const suites = {
       for (const id of ['chatBox', 'userInput', 'sendBtn', 'stopBtn', 'settingsModal', 'apiKey', 'apiKeyShell', 'apiKeyStatus', 'baseUrl', 'modelName', 'systemPromptInput', 'memoryBox', 'toggleSearch', 'toggleMultiAgent', 'modeFast', 'modeDeep', 'modeHint', 'providerPreset', 'modelPreset', 'modelSearch', 'refreshModelCatalog', 'providerHint', 'providerDocsLink', 'traceModal', 'traceContent', 'settingsProfileFile', 'toast', 'uiTheme', 'uiLanguage', 'uiMotion', 'cloudSettingsCard', 'cloudStatusDot', 'cloudStatus', 'cloudBaseUrl', 'cloudBaseUrlError', 'cloudModel', 'cloudModelError', 'cloudApiKey', 'cloudApiKeyError', 'clockDigital', 'homeThemeToggle', 'brandIdentity', 'brandMarkSymbol', 'brandWordmarkSymbol', 'brandLogoSwitch', 'projectPanel', 'projectSettingsModal', 'currentProjectSelect', 'projectMemoryToggle', 'globalMemoryToggle', 'projectManagerDetails', 'projectMemoryBox', 'importProjectFile', 'functionsMenu', 'functionsMenuSummary', 'functionPanelModal', 'skillPresetSelect', 'deepResearchMethodSelect', 'voiceMenu', 'attachTextButton', 'textAttachmentInput']) {
         matches(new RegExp('id="' + id + '"'), 'Missing required UI element #' + id);
       }
-      const brandIdentity = source.match(/<span id="brandIdentity"[\\s\\S]*?<\\/span>\\s*<button[^>]*id="brandLogoSwitch"/)?.[0] || '';
-      assert.ok(brandIdentity.includes('id="brandMarkSymbol"'), 'The emblem logo variant must be present.');
-      assert.ok(brandIdentity.includes('id="brandWordmarkSymbol"'), 'The wordmark logo variant must be present.');
-      assert.ok(brandIdentity.includes('id="brandLogoSwitch"') && brandIdentity.includes('data-action="toggle-logo-variant"'), 'The logo variant switch must be actionable.');
+      assert.ok(source.includes('<span id="brandIdentity"'), 'The shared aLandi brand identity must exist.');
+      assert.ok(source.includes('<svg id="brandMarkSymbol"'), 'The emblem logo variant must be present.');
+      assert.ok(source.includes('<svg id="brandWordmarkSymbol"'), 'The wordmark logo variant must be present.');
+      assert.ok(source.includes('<button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant"'), 'The logo variant switch must be actionable.');
       assert.ok(source.includes('<details id="functionsMenu"'), 'The owner-approved Functions menu must exist.');
       assert.ok(source.includes('data-function="agents"'), 'Functions must expose the AgentRun panel.');
       assert.ok(source.includes('data-function="skills"'), 'Functions must expose task profiles/Skills.');
