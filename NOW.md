@@ -1,6 +1,7 @@
 # aLandi — NOW / live checkpoint
+- 2026-12-10 P3.4 implementation: expanded the fixed AgentRun profile catalogue from four to eight prompt-only roles (general, coder, reviewer, researcher, analyst, test_engineer, security_auditor, source_curator). Worker prompts and bilingual labels are role-specific; all profiles explicitly expose zero tools/filesystem/network/independent-process capability. Python contract allowlist and regression fixtures updated. Commits: `1780a9911f4abefd01bb58d2fe70e6b3c2baf474`, `eeec73aa05eba49d82e9cca991ffeb8ba1aea804`, `e1b93e38554d2ae79f7d5458ac3b195246d0774e`, `5ecc3daa05135c60741eb6b9fe285e523bc6cdb5`, plan update `281f1cb847bf5b5ff4a36851ff0b97167e124352`. Tests were added but not run in this continuation; no VERIFIED claim.
 - Repository: `DorpNay/skills-github-pages`, branch `main`.
-- Live main HEAD before this checkpoint: `0cc9724b8efd8c93028438040ef948d8b620c1f8`; this update is a direct documentation child.
+- Live main HEAD at the start of the 2026-12-10 continuation: `fb9db6f839efbe0a09200b3708f30c02ca79c0f8`; current continuation commits are listed below.
 - Last UI implementation/test SHA: `5ab561bfffc460c2269bc429c3d081566e8de4dc`; browser verification has not been run on it.
 - Open PRs: 0. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
 - This session: compact header/control refinement, clock/title stacking correction, collapsed-by-default function-panel descriptions, RU/EN regression assertions; details are in the P0.35 section of `docs/ALANDI_MASTER_PLAN_RU.md`.
