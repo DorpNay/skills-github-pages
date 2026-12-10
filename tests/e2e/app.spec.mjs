@@ -641,6 +641,9 @@ test('Research and Agent function panels update their dynamic copy when language
   await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
   await expect(page.locator('#deepResearchMethodSelect option[value="none"]')).toHaveText('Обычный ответ');
   await expect(page.locator('#deepResearchMethodSelect option[value="multi_step_evidence_report"]')).toHaveText('Многоэтапный отчёт с доказательствами');
+  await expect(page.locator('#functionPanelDescription')).toHaveText('Исследование по этапам с опорой на источники.');
+  await expect(page.locator('#functionPanelMore')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#functionPanelMoreText')).toContainText('пока реализован один последовательный метод');
 
   await page.locator('#uiLanguage').evaluate(element => {
     element.value = 'en';
@@ -649,6 +652,9 @@ test('Research and Agent function panels update their dynamic copy when language
   await expect(page.locator('#deepResearchMethodSelect option[value="none"]')).toHaveText('Direct chat');
   await expect(page.locator('#deepResearchMethodSelect option[value="multi_step_evidence_report"]')).toHaveText('Multi-step evidence report');
   await expect(page.locator('#researchWorkflowHelp')).toContainText('Quick/Thorough effort and web access remain separate chat controls; independent agents are not created.');
+  await expect(page.locator('#functionPanelDescription')).toHaveText('Research with a staged, source-based workflow.');
+  await expect(page.locator('#functionPanelMoreSummary')).toHaveText('Details');
+  await expect(page.locator('#functionPanelMore')).not.toHaveAttribute('open', '');
   await expect(page.locator('#researchFunctionSettings [data-action="select-processing-mode"]')).toHaveCount(0);
   await expect(page.locator('#modeFast')).toBeVisible();
   await expect(page.locator('#modeDeep')).toBeVisible();
