@@ -9600,3 +9600,22 @@ test('compact controls retain legible glyphs, enlarged clock and clean aServi co
   expect(Math.abs(measurements.languageWidth - measurements.themeWidth)).toBeLessThanOrEqual(1);
   expect(measurements.progressHeight).toBeGreaterThanOrEqual(12);
 });
+
+
+test('desktop workspace shell pins functional navigation and uses the owner emblem', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const sidebar = page.locator('#sidebar');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).not.toHaveAttribute('aria-hidden', 'true');
+  expect(await sidebar.evaluate(element => element.inert)).toBe(false);
+  await expect(page.locator('#brandMarkSymbol')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
+  await expect.poll(() => page.locator('#brandMarkSymbol').evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
+  await page.locator('#sidebar .alandi-sidebar-link[data-function="agents"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
+  expect(await sidebar.evaluate(element => element.inert)).toBe(true);
+});

@@ -1350,11 +1350,65 @@ permalink: /
     @keyframes alandi-edge-breathe{from{box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 10px color-mix(in srgb,var(--ui-tiffany) 22%,transparent)}to{box-shadow:0 0 0 2px var(--ui-tiffany-soft),0 0 23px color-mix(in srgb,var(--ui-tiffany) 48%,transparent)}}
     @media(prefers-reduced-motion:reduce){.composer-tool:hover:not(:disabled),.toolbar-menu>summary:hover,.settings-header-actions button:hover:not(:disabled){animation:none!important}}
 
-  </style>
+  
+    /* Owner target reference: persistent workspace rail, deep indigo surfaces and the supplied aLandi emblem. */
+    body { background:radial-gradient(ellipse at 12% 0%,rgba(65,82,190,.18),transparent 38%),radial-gradient(ellipse at 92% 78%,rgba(30,190,177,.09),transparent 34%),linear-gradient(145deg,#090c18 0%,#111426 54%,#0b1320 100%); }
+    .app-header { min-height:76px; padding-inline:18px!important; background:linear-gradient(105deg,rgba(20,22,42,.96),rgba(16,22,39,.94))!important; border-color:rgba(123,137,198,.22)!important; box-shadow:0 12px 34px rgba(0,0,0,.16); }
+    #brandMarkSymbol { object-fit:contain;mix-blend-mode:screen; }
+    #brandMarkSymbolFallback { display:none;width:34px;height:34px;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ui-tiffany) 22%,transparent)); }
+    html[data-theme="light"] #brandMarkSymbol { mix-blend-mode:multiply; }
+    .alandi-sidebar-brand { display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 18px;border-bottom:1px solid rgba(128,145,205,.16); }
+    .alandi-sidebar-emblem { width:44px;height:44px;flex:0 0 44px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 12px rgba(42,211,208,.22)); }
+    .alandi-sidebar-brand-copy { display:flex;flex-direction:column;gap:1px;min-width:0; }
+    .alandi-sidebar-brand-copy strong { color:var(--ui-text);font-size:22px;font-weight:800;letter-spacing:-.055em;line-height:1.1; }
+    .alandi-sidebar-brand-copy small { color:var(--ui-text-muted);font-size:9px;letter-spacing:.11em;text-transform:uppercase; }
+    .alandi-sidebar-shortcuts { display:flex;flex-direction:column;gap:5px;margin:16px 12px 14px;padding:13px 0 0;border-top:1px solid var(--ui-border); }
+    .alandi-sidebar-group-label { padding:0 10px 5px;color:var(--ui-text-muted);font-size:9px;font-weight:800;letter-spacing:.16em; }
+    #sidebar .alandi-sidebar-link { display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 10px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ui-text-muted);font-size:13px;font-weight:650;text-align:left;transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease; }
+    #sidebar .alandi-sidebar-link .alandi-nav-icon { display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:linear-gradient(145deg,rgba(76,91,220,.22),rgba(39,160,179,.12));color:#aebcff;font-size:19px; }
+    #sidebar .alandi-sidebar-link:hover,#sidebar .alandi-sidebar-link:focus-visible { border-color:color-mix(in srgb,var(--ui-tiffany) 58%,var(--ui-border));background:color-mix(in srgb,var(--ui-tiffany) 9%,var(--ui-surface));color:var(--ui-text); }
+    #sidebar .alandi-sidebar-link:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:2px; }
+    #sidebar .alandi-sidebar-quick-actions { display:grid;grid-template-columns:1fr;gap:7px;margin:10px 0 2px;padding:12px 0 0;border-top:1px solid var(--ui-border); }
+    #sidebar .alandi-sidebar-quick-actions button { display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 11px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(120deg,color-mix(in srgb,#4e5ce0 16%,var(--ui-surface)),var(--ui-surface-raised));color:var(--ui-text);font-size:11px;font-weight:700;text-align:left; }
+    #sidebar .alandi-sidebar-quick-actions button>span:first-child { color:var(--ui-tiffany-bright);font-size:18px; }
+    #sidebar .sidebar-section-header { padding-inline:5px; }
+    #sidebar .sidebar-section-toggle { min-height:46px;padding:7px 10px;border:1px solid transparent;border-radius:12px; }
+    #sidebar .sidebar-section-toggle:hover { border-color:var(--ui-border);background:var(--ui-surface-raised); }
+    #sidebar .sidebar-section-create { min-width:38px;min-height:38px;border-radius:10px; }
+    @media(min-width:1024px) {
+      body { padding-left:260px!important; }
+      #sidebar { position:fixed!important;inset:0 auto 0 0!important;width:260px!important;max-width:260px!important;height:100dvh!important;transform:translateX(0)!important;visibility:visible!important;z-index:50!important;border-right:1px solid rgba(127,144,201,.22)!important;background:linear-gradient(180deg,#17192c 0%,#111626 46%,#0d1420 100%)!important;box-shadow:18px 0 44px rgba(0,0,0,.18); }
+      #sidebar .sticky.top-0 { position:relative!important;top:auto!important;background:transparent!important;border:0!important;padding:10px 14px!important; }
+      #sidebar [data-action="close-sidebar"],#appSidebarToggle { display:none!important; }
+      #sidebar .alandi-sidebar-brand { min-height:78px; }
+      .app-header { gap:12px!important; }
+      .app-header .header-chat-title { margin-left:2px; }
+      #chatBox { padding:24px clamp(20px,3vw,44px)!important; }
+    }
+    @media(max-width:1023px) {
+      body { padding-left:0!important; }
+      #sidebar .alandi-sidebar-brand { min-height:64px;padding:10px 14px; }
+      .alandi-sidebar-emblem { width:38px;height:38px;flex-basis:38px; }
+    }
+    @media(max-width:640px) {
+      .app-header { min-height:66px;padding-inline:10px!important; }
+      .alandi-sidebar-brand-copy strong { font-size:19px; }
+      .alandi-sidebar-shortcuts { margin-inline:9px; }
+    }
+    html[data-theme="light"] body { background:radial-gradient(ellipse at 12% 0%,rgba(94,111,221,.10),transparent 38%),linear-gradient(145deg,#f4f5fa 0%,#edf1f5 55%,#f6f5f0 100%); }
+    html[data-theme="light"] .app-header { background:linear-gradient(105deg,rgba(255,255,255,.97),rgba(239,242,249,.96))!important;border-color:var(--ui-border)!important; }
+    html[data-theme="light"] #sidebar { background:linear-gradient(180deg,#fff 0%,#f0f2f8 58%,#edf2f2 100%)!important; }
+    html[data-theme="light"] .alandi-sidebar-emblem { mix-blend-mode:multiply;filter:none; }
+    @media(prefers-reduced-motion:reduce) { #sidebar .alandi-sidebar-link { transition:none!important; } }
+</style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
   <aside id="sidebar" role="navigation" aria-label="Проекты и чаты" aria-hidden="true" inert class="fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] bg-gray-950 border-r border-gray-800 -translate-x-full transition-transform duration-300 flex flex-col overflow-y-auto overscroll-contain">
+    <div class="alandi-sidebar-brand" aria-label="aLandi">
+      <img class="alandi-sidebar-emblem" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async">
+      <span class="alandi-sidebar-brand-copy"><strong>aLandi</strong><small>Personal AI workspace</small></span>
+    </div>
     <div class="sticky top-0 z-20 bg-gray-950/95 backdrop-blur p-3 border-b border-gray-800 flex justify-between items-center">
       <h2 class="font-bold text-sm" data-i18n="sidebarTitle">💬 Проекты и чаты</h2>
       <button type="button" data-action="close-sidebar" aria-label="Закрыть меню" class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-gray-800 text-gray-400 hover:text-white text-lg">✕</button>
@@ -1388,6 +1442,19 @@ permalink: /
         <div id="chatList" class="overflow-y-auto px-1 py-1 text-sm flex flex-col gap-1" aria-label="Список чатов"></div>
       </div>
     </section>
+    <nav class="alandi-sidebar-shortcuts" aria-label="Навигация по рабочему пространству">
+      <p class="alandi-sidebar-group-label">WORKSPACE</p>
+      <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="agents"><span class="alandi-nav-icon" aria-hidden="true">◈</span><span data-i18n="functionAgents">Агенты</span></button>
+      <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="research"><span class="alandi-nav-icon" aria-hidden="true">⌕</span><span data-i18n="functionDeepResearch">Исследования</span></button>
+      <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="skills"><span class="alandi-nav-icon" aria-hidden="true">✦</span><span data-i18n="functionSkills">Скиллы</span></button>
+      <button type="button" class="alandi-sidebar-link" data-action="open-project-sources"><span class="alandi-nav-icon" aria-hidden="true">▤</span><span data-i18n="projectSourcesTitle">Источники проекта</span></button>
+      <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="connectors"><span class="alandi-nav-icon" aria-hidden="true">⌘</span><span data-i18n="functionConnectors">Интеграции</span></button>
+      <button type="button" class="alandi-sidebar-link" data-action="toggle-settings"><span class="alandi-nav-icon" aria-hidden="true">⚙</span><span data-i18n="settingsTitle">Настройки</span></button>
+      <div class="alandi-sidebar-quick-actions" aria-label="Быстрые действия">
+        <button type="button" data-action="open-project-create"><span aria-hidden="true">＋</span><span data-i18n="createProject">Создать проект</span></button>
+        <button type="button" data-action="open-project-sources"><span aria-hidden="true">↗</span><span data-i18n="projectSourcesTitle">Источники проекта</span></button>
+      </div>
+    </nav>
     <a href="{{ '/workspace/' | relative_url }}" data-i18n-aria-label="codingStudioOpenAria" aria-label="Открыть aCodingi" class="mx-3 my-2 flex min-h-11 items-center gap-3 rounded-xl border border-emerald-900/60 bg-emerald-950/20 px-3 py-3 text-sm font-semibold text-emerald-100 hover:bg-emerald-900/30"><span aria-hidden="true">⌘</span><span>aCodingi</span><span data-i18n="codingStudioLinkDescriptor" class="ml-auto text-[10px] font-normal text-emerald-200/70">Код</span></a>
     <section id="memoryPanel" class="mx-3 my-2 rounded-xl p-2 space-y-2" aria-label="Настройки памяти">
       <p id="memoryStatusLine" class="px-2 pb-1 text-[9px] leading-tight text-gray-500" role="status" aria-live="polite">Память · личных 0 · общих 0 · общая в контексте выкл.</p>
@@ -1645,7 +1712,7 @@ permalink: /
     </div>
     <span id="brandIdentity" data-logo-variant="mark" class="shrink-0" aria-label="aLandi">
       <span id="brandLogoVisual" aria-hidden="true" title="aLandi">
-        <svg id="brandMarkSymbol" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
+        <img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async" fetchpriority="high"><svg id="brandMarkSymbolFallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
         <svg id="brandWordmarkSymbol" viewBox="0 0 420 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-wordmark"></use></svg>
       </span>
     </span>
@@ -12533,6 +12600,27 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     }
   })();
 
+</script>
+
+<script id="alandiDesktopSidebarSync">
+(() => {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  const trigger = document.getElementById('appSidebarToggle');
+  if (!sidebar) return;
+  const desktop = window.matchMedia('(min-width: 1024px)');
+  const sync = () => {
+    const pinned = desktop.matches;
+    sidebar.classList.toggle('-translate-x-full', !pinned);
+    sidebar.inert = !pinned;
+    if (pinned) sidebar.removeAttribute('aria-hidden');
+    else sidebar.setAttribute('aria-hidden', 'true');
+    overlay?.classList.add('hidden');
+    trigger?.setAttribute('aria-expanded', String(pinned));
+  };
+  sync();
+  desktop.addEventListener?.('change', sync);
+})();
 </script>
 </body>
 </html>
