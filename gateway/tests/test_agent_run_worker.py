@@ -210,6 +210,7 @@ def test_worker_cancellation_fences_task_and_deletes_encrypted_payloads(tmp_path
 
 def test_worker_exposes_eight_bounded_specialist_profiles():
     profiles = AgentRunWorker.profiles()
+    assert all(isinstance(item.get("description"), str) and item["description"] for item in profiles)
     assert {item["id"] for item in profiles} == {
         "general", "coder", "reviewer", "researcher",
         "analyst", "test_engineer", "security_auditor", "source_curator",
