@@ -1,18 +1,13 @@
 # aLandi — NOW / live checkpoint
-
-## Repository
-- Repository: DorpNay/skills-github-pages; branch main.
-- Live main HEAD at checkpoint refresh: 9fd9f525b13d6fe4c28c8ca0ded4461b1f53fae0 (this checkpoint update will be its direct documentation child). Last functional implementation commit: 35d931e621cff28b1bc5e03cd5a122cb581323b4.
-- Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
-- Open Issues: #111, #197, #198.
-- Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
-
-## 2026-12-10 — owner visual-reference implementation
-- Main-first UI refinement committed directly to `main`: `b98cee09f3df8539040888b88b55d54b0a03076a`.
-- Follow-up `2810dc6270cf10ec189bc686653bd401131875c5` extends compact desktop sizing consistently across chat, toolbars, settings/project/source/function modals and AgentRun status controls; coarse-pointer hit targets remain excluded from the desktop override. Browser/device acceptance remains open.
-- Root app header now uses a restrained dark-glass treatment; project name remains the first row, chat title begins at the same left edge and crosses the clock face with difference blending, while digital digits and hands remain above it. Header chrome, navigation/menu rows, message actions and settings controls use a more compact visual scale.
-- Coarse-pointer controls retain 44px minimum hit targets; reduced-motion preference is respected. Existing brand mark/wordmark assets remain the source of logo artwork; no user-uploaded image was copied into the public repository.
-- Status: IMPLEMENTED on main; no browser/device verification claimed. Existing workflow policy/settings were not changed and no manual deployment was run.
+- Repository: `DorpNay/skills-github-pages`, branch `main`.
+- Live main HEAD before this checkpoint: `0cc9724b8efd8c93028438040ef948d8b620c1f8`; this update is a direct documentation child.
+- Last UI implementation/test SHA: `5ab561bfffc460c2269bc429c3d081566e8de4dc`; browser verification has not been run on it.
+- Open PRs: 0. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
+- This session: compact header/control refinement, clock/title stacking correction, collapsed-by-default function-panel descriptions, RU/EN regression assertions; details are in the P0.35 section of `docs/ALANDI_MASTER_PLAN_RU.md`.
+- Exact-head Actions at `4ccfd166f2e2e8105d01d612a1631e0e25caa9a9`: push workflow `aLandi Server Release Pack` #48523694537 SUCCESS; no PR-triggered runs; no combined status contexts. This is not evidence for later SHAs.
+- No deployment, Pages workflow/settings change, DNS/host/secrets/permissions change, external private-data transfer or paid resource activation was performed.
+- Status: latest UI refinements IMPLEMENTED; no new VERIFIED claim. P0–P8 remain partially implemented; do not describe the product as finalized.
+- Next: continue direct-main implementation of the remaining accepted P0–P8 requirements, starting with the largest user-visible P2/P3/P5 gaps; keep one consolidated status in this file and the master plan.
 
 ## P0 — compact ergonomic shell; IMPLEMENTED, exact browser/device acceptance pending
 - Header composition: project title first, fixed clock next; chat title shares the project title's left edge and crosses the transparent clock face with difference blending; digits/hands remain above. Full title supports ArrowLeft/ArrowRight/Home/End.
