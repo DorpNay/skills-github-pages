@@ -593,6 +593,7 @@ DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES = 1024 * 1024
 class DocumentResourceLimits:
     max_pages: int | None = None
     max_sheets: int | None = None
+    max_slides: int | None = None
     max_archive_entries: int | None = None
     max_expanded_archive_bytes: int | None = None
     max_compression_ratio: int | None = None
@@ -830,6 +831,62 @@ def _extract_xlsx_document(data: bytes, _max_chars: int) -> str:
     return _extract_xlsx(data)
 
 
+def _extract_pptx(data: bytes) -> str:
+    archive, entries = _bounded_zip_entries(data)
+    try:
+        required = {"[Content_Types].xml", "ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"}
+        if not required.issubset(entries):
+            raise HTTPException(400, "PPTX package is missing required presentation parts")
+        presentation = _xml_from_archive(archive, entries, "ppt/presentation.xml")
+        relationships = _xml_from_archive(archive, entries, "ppt/_rels/presentation.xml.rels")
+        rel_ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+        rel_targets = {}
+        for node in relationships.iter(rel_ns + "Relationship"):
+            rel_id = node.attrib.get("Id", "")
+            target = node.attrib.get("Target", "")
+            if node.attrib.get("TargetMode", "").lower() == "external":
+                raise HTTPException(400, "PPTX presentation contains an external slide reference")
+            if not rel_id or not target or target.startswith("/") or "\\" in target or "\x00" in target:
+                raise HTTPException(400, "PPTX presentation contains an unsafe slide reference")
+            rel_targets[rel_id] = target
+        presentation_ns = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+        office_rel_ns = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+        slide_ids = list(presentation.iter(presentation_ns + "sldId"))
+        if not slide_ids:
+            raise HTTPException(422, "PPTX presentation contains no slides")
+        if len(slide_ids) > 80:
+            raise HTTPException(413, "PPTX exceeds the 80-slide extraction limit")
+        drawing_ns = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+        output = []
+        for index, slide_id in enumerate(slide_ids, start=1):
+            rel_id = slide_id.attrib.get(office_rel_ns + "id", "")
+            target = rel_targets.get(rel_id, "")
+            if not target:
+                raise HTTPException(400, "PPTX slide relationship is missing")
+            slide_path = posixpath.normpath(posixpath.join("ppt", target))
+            if not slide_path.startswith("ppt/slides/") or slide_path not in entries:
+                raise HTTPException(400, "PPTX slide relationship resolves outside the slide directory")
+            slide = _xml_from_archive(archive, entries, slide_path)
+            paragraphs = []
+            for paragraph in slide.iter(drawing_ns + "p"):
+                value = "".join(node.text or "" for node in paragraph.iter(drawing_ns + "t")).strip()
+                if value:
+                    paragraphs.append(value)
+            if paragraphs:
+                output.append("[Slide " + str(index) + "]\n" + "\n".join(paragraphs))
+        if not output:
+            raise HTTPException(422, "PPTX contains no extractable slide text")
+        return "\n\n".join(output)
+    finally:
+        archive.close()
+
+
+def _extract_pptx_document(data: bytes, _max_chars: int) -> str:
+    if not data.startswith(b"PK"):
+        raise HTTPException(400, "PPTX archive signature is invalid")
+    return _extract_pptx(data)
+
+
 def _unavailable_document_capability(
     capability_id: str,
     operation: str,
@@ -943,6 +1000,23 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
         available=True, adapter=_extract_xlsx_document,
     ),
     DocumentFormatCapability(
+        id="extract.pptx", operation="model_facing_extraction",
+        input_format="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        output_format="text/plain; charset=utf-8", extensions=(".pptx",), parser_id="local-pptx-xml",
+        engine="python-zipfile-elementtree", engine_version=_PYTHON_ENGINE_VERSION,
+        engine_license="PSF-2.0", engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=_PYTHON_OOXML_SOURCE_URLS,
+        fidelity="Slide text in presentation order for up to 80 slides; images, layout, charts, speaker notes, animations and embedded media are omitted.",
+        limits=DocumentResourceLimits(
+            max_slides=80,
+            max_archive_entries=DOCUMENT_MAX_ARCHIVE_ENTRIES,
+            max_expanded_archive_bytes=DOCUMENT_MAX_EXPANDED_BYTES,
+            max_compression_ratio=DOCUMENT_MAX_COMPRESSION_RATIO,
+            compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
+        ),
+        available=True, adapter=_extract_pptx_document,
+    ),
+    DocumentFormatCapability(
         id="extract.html", operation="model_facing_extraction", input_format="text/html",
         output_format="text/plain; charset=utf-8", extensions=(".html",), parser_id="local-html-parser",
         engine="python-html.parser", engine_version=_PYTHON_ENGINE_VERSION, engine_license="PSF-2.0",
@@ -1017,6 +1091,7 @@ def document_format_capability_payload(
         "max_output_characters": settings.document_extraction_max_chars,
         "max_pages": capability.limits.max_pages,
         "max_sheets": capability.limits.max_sheets,
+        "max_slides": capability.limits.max_slides,
         "max_archive_entries": capability.limits.max_archive_entries,
         "max_expanded_archive_bytes": capability.limits.max_expanded_archive_bytes,
         "max_compression_ratio": capability.limits.max_compression_ratio,
@@ -1248,7 +1323,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, XLSX, HTML, EPUB, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, XLSX, PPTX, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
