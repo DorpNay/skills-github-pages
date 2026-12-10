@@ -7,6 +7,12 @@
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
+## 2026-12-10 — owner visual-reference implementation
+- Main-first UI refinement committed directly to `main`: `b98cee09f3df8539040888b88b55d54b0a03076a`.
+- Root app header now uses a restrained dark-glass treatment; project name remains the first row, chat title begins at the same left edge and crosses the clock face with difference blending, while digital digits and hands remain above it. Header chrome, navigation/menu rows, message actions and settings controls use a more compact visual scale.
+- Coarse-pointer controls retain 44px minimum hit targets; reduced-motion preference is respected. Existing brand mark/wordmark assets remain the source of logo artwork; no user-uploaded image was copied into the public repository.
+- Status: IMPLEMENTED on main; no browser/device verification claimed. Existing workflow policy/settings were not changed and no manual deployment was run.
+
 ## P0 — compact ergonomic shell; IMPLEMENTED, exact browser/device acceptance pending
 - Header composition: project title first, fixed clock next; chat title shares the project title's left edge and crosses the transparent clock face with difference blending; digits/hands remain above. Full title supports ArrowLeft/ArrowRight/Home/End.
 - Compact visual scale covers header/clock, message actions, composer, menus, model toolbar, settings, dialogs and AgentRun dock; coarse-pointer hit regions remain enlarged and editable text stays readable. 2026-12-10: attachment, request-context, voice and toolbar submenu options use the shared compact scale; regression measures rendered geometry and a ≥44px hit region (test SHA `ef41fef61b983cc9034683e8ae478b95c94ef0d2`). A separate Notebook/Coding pointer-event defect was fixed in `263d8a529cd1aacfcb905c696085e1ec64177542`, with E2E assertions in `f817d9a1df19c32aefa70bb5666fc5b4b589a676`.
