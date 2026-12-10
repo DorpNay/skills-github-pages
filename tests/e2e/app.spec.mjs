@@ -9619,3 +9619,17 @@ test('desktop workspace shell pins functional navigation and uses the owner embl
   await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
   expect(await sidebar.evaluate(element => element.inert)).toBe(true);
 });
+
+
+test('empty-chat home presents real project and navigation actions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const welcome = page.locator('.chat-welcome-shell');
+  await expect(welcome).toBeVisible();
+  await expect(welcome.locator('#chatWelcomeTitle')).toContainText('aLandi');
+  await expect(welcome.locator('.chat-welcome-actions [data-action="open-project-create"]')).toBeVisible();
+  await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Quick actions|Быстрые действия/);
+  await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
+  await welcome.locator('.chat-welcome-actions [data-action="open-function-panel"][data-function="agents"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+});

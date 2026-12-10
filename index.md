@@ -1400,6 +1400,54 @@ permalink: /
     html[data-theme="light"] #sidebar { background:linear-gradient(180deg,#fff 0%,#f0f2f8 58%,#edf2f2 100%)!important; }
     html[data-theme="light"] .alandi-sidebar-emblem { mix-blend-mode:multiply;filter:none; }
     @media(prefers-reduced-motion:reduce) { #sidebar .alandi-sidebar-link { transition:none!important; } }
+
+    /* Empty-chat home follows the owner target screenshot without displacing Direct Chat. */
+    .chat-welcome-shell { width:min(100%,1360px);margin:0 auto;padding:8px 0 30px; }
+    .chat-welcome-grid { display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:18px;align-items:start; }
+    .chat-welcome-primary { display:flex;flex-direction:column;gap:16px;min-width:0; }
+    .chat-welcome-hero { display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:190px;padding:26px 30px;border:1px solid rgba(149,158,255,.3);border-radius:24px;background:linear-gradient(118deg,#233c8e 0%,#3948bd 54%,#7547d5 100%);box-shadow:0 18px 50px rgba(39,50,155,.22),inset 0 1px rgba(255,255,255,.12);color:#fff;overflow:hidden; }
+    .chat-welcome-copy { min-width:0;max-width:720px; }
+    .chat-welcome-eyebrow { margin:0 0 10px;color:rgba(224,231,255,.82);font-size:9px;font-weight:850;letter-spacing:.18em; }
+    .chat-welcome-hero h2 { margin:0 0 8px;color:#fff;font-size:clamp(24px,3vw,38px);font-weight:850;letter-spacing:-.045em;line-height:1.08; }
+    .chat-welcome-hero p:not(.chat-welcome-eyebrow) { margin:0;color:rgba(247,248,255,.94);font-size:14px;line-height:1.55; }
+    .chat-welcome-hero small { display:block;margin-top:11px;color:rgba(228,233,255,.78);font-size:11px; }
+    .chat-welcome-emblem { width:112px;height:112px;flex:0 0 112px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)); }
+    .chat-welcome-actions { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+    .chat-welcome-action { display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:54px;padding:9px 13px;border:1px solid var(--ui-border);border-radius:15px;background:linear-gradient(140deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);font-size:12px;font-weight:750;text-align:left; }
+    .chat-welcome-action:hover,.chat-welcome-action:focus-visible { border-color:var(--ui-tiffany)!important;box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 18px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)!important; }
+    .chat-welcome-action:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:2px; }
+    .chat-welcome-action-icon { display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:linear-gradient(145deg,rgba(80,94,225,.22),rgba(35,190,182,.14));color:var(--ui-tiffany-bright);font-size:19px; }
+    .chat-welcome-section,.chat-welcome-side-card { min-width:0;padding:17px;border:1px solid var(--ui-border);border-radius:20px;background:color-mix(in srgb,var(--ui-surface) 94%,transparent);box-shadow:0 12px 34px rgba(0,0,0,.08); }
+    .chat-welcome-section-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px; }
+    .chat-welcome-section-heading h3,.chat-welcome-side-card h3 { margin:0;color:var(--ui-text);font-size:15px;font-weight:800;letter-spacing:-.02em; }
+    .chat-welcome-section-heading>span { display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:8px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:10px;font-weight:750; }
+    .chat-welcome-projects { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
+    .chat-welcome-project-card { display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;min-height:78px;padding:12px;border:1px solid var(--ui-border);border-radius:15px;background:var(--ui-surface-raised);color:var(--ui-text);text-align:left; }
+    .chat-welcome-project-card:hover,.chat-welcome-project-card:focus-visible { border-color:var(--ui-tiffany);box-shadow:0 0 0 1px var(--ui-tiffany-soft); }
+    .chat-welcome-project-mark { grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,rgba(79,94,226,.35),rgba(39,190,182,.18));color:var(--ui-tiffany-bright);font-size:17px;font-weight:850; }
+    .chat-welcome-project-card strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px; }
+    .chat-welcome-project-card small { color:var(--ui-text-muted);font-size:10px; }
+    .chat-welcome-project-empty { grid-column:1/-1;padding:17px;border:1px dashed var(--ui-border);border-radius:14px;color:var(--ui-text-muted);font-size:12px;line-height:1.5; }
+    .chat-welcome-features { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
+    .chat-welcome-feature { padding:14px;border:1px solid var(--ui-border);border-radius:15px;background:var(--ui-surface); }
+    .chat-welcome-feature-icon { display:grid;place-items:center;width:34px;height:34px;margin-bottom:9px;border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-tiffany-bright);font-size:18px; }
+    .chat-welcome-feature h4 { margin:0 0 5px;color:var(--ui-text);font-size:12px;font-weight:800; }
+    .chat-welcome-feature p { margin:0;color:var(--ui-text-muted);font-size:10px;line-height:1.5; }
+    .chat-welcome-side { display:flex;flex-direction:column;gap:14px; }
+    .chat-welcome-side-card { display:flex;flex-direction:column;gap:9px; }
+    .chat-welcome-side-card h3 { margin-bottom:3px; }
+    .chat-welcome-recent { display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 8px;border-radius:11px;color:var(--ui-text);text-align:left; }
+    .chat-welcome-recent:hover,.chat-welcome-recent:focus-visible { background:var(--ui-surface-raised);outline:2px solid var(--ui-tiffany);outline-offset:1px; }
+    .chat-welcome-recent>span:first-child { display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-tiffany-bright); }
+    .chat-welcome-recent-copy { display:flex;flex-direction:column;gap:3px;min-width:0; }
+    .chat-welcome-recent-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px; }
+    .chat-welcome-recent-copy small,.chat-welcome-muted { color:var(--ui-text-muted);font-size:10px;line-height:1.4; }
+    .chat-welcome-side-card>.chat-welcome-action { min-height:42px;padding:6px 8px;font-size:11px; }
+    @media(max-width:1180px) { .chat-welcome-grid { grid-template-columns:minmax(0,1fr); }.chat-welcome-side { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:760px) { .chat-welcome-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-projects { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-features { grid-template-columns:1fr; }.chat-welcome-side { grid-template-columns:1fr; }.chat-welcome-hero { min-height:160px;padding:20px; }.chat-welcome-emblem { width:78px;height:78px;flex-basis:78px; } }
+    @media(max-width:440px) { .chat-welcome-hero { align-items:flex-start; }.chat-welcome-emblem { width:58px;height:58px;flex-basis:58px; }.chat-welcome-actions { gap:7px; }.chat-welcome-action { min-height:48px;padding:7px;font-size:10px;gap:7px; }.chat-welcome-action-icon { width:29px;height:29px;flex-basis:29px; } }
+    html[data-theme="light"] .chat-welcome-section,html[data-theme="light"] .chat-welcome-side-card { background:rgba(255,255,255,.9); }
+    @media(prefers-reduced-motion:reduce) { .chat-welcome-action { transition:none!important; } }
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -4485,10 +4533,175 @@ permalink: /
       renderAgentRunChatStatus();
       if(chat.activeAgentRunId&&!agentRuntimeActiveRun)resumeAgentRunForChat(chat);
       if (!chat.messages.length) {
-        const welcome = document.createElement('div');
-        welcome.className = 'chat-welcome text-center text-gray-500 mt-10';
-        welcome.textContent = getUiLanguage()==='en' ? 'Welcome. Connect aServi or choose a third-party provider in settings.' : 'Привет! Подключи aServi или выбери стороннего провайдера в настройках.';
-        box.appendChild(welcome);
+        const english = getUiLanguage() === 'en';
+        const shell = document.createElement('section');
+        shell.className = 'chat-welcome-shell';
+        shell.setAttribute('aria-labelledby', 'chatWelcomeTitle');
+        const grid = document.createElement('div');
+        grid.className = 'chat-welcome-grid';
+        const primary = document.createElement('div');
+        primary.className = 'chat-welcome-primary';
+        const hero = document.createElement('section');
+        hero.className = 'chat-welcome-hero';
+        const copy = document.createElement('div');
+        copy.className = 'chat-welcome-copy';
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'chat-welcome-eyebrow';
+        eyebrow.textContent = english ? 'PERSONAL AI WORKSPACE' : 'ПЕРСОНАЛЬНОЕ AI-ПРОСТРАНСТВО';
+        const title = document.createElement('h2');
+        title.id = 'chatWelcomeTitle';
+        title.textContent = english ? 'Welcome to aLandi' : 'Добро пожаловать в aLandi';
+        const description = document.createElement('p');
+        description.textContent = english
+          ? 'One calm workspace for direct chat, projects, research and your tools.'
+          : 'Единое пространство для прямого чата, проектов, исследований и инструментов.';
+        const hint = document.createElement('small');
+        hint.textContent = english
+          ? 'Start with a message below, or open a workspace action.'
+          : 'Начни с сообщения внизу или выбери нужное рабочее действие.';
+        copy.append(eyebrow, title, description, hint);
+        const emblem = document.createElement('img');
+        emblem.className = 'chat-welcome-emblem';
+        emblem.src = 'assets/brand/alandi-emblem.png';
+        emblem.alt = '';
+        emblem.setAttribute('aria-hidden', 'true');
+        emblem.decoding = 'async';
+        hero.append(copy, emblem);
+        primary.appendChild(hero);
+
+        const makeAction = (action, label, icon, functionName) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'chat-welcome-action';
+          button.dataset.action = action;
+          if (functionName) button.dataset.function = functionName;
+          const symbol = document.createElement('span');
+          symbol.className = 'chat-welcome-action-icon';
+          symbol.setAttribute('aria-hidden', 'true');
+          symbol.textContent = icon;
+          const text = document.createElement('span');
+          text.textContent = label;
+          button.append(symbol, text);
+          return button;
+        };
+        const actionRow = document.createElement('div');
+        actionRow.className = 'chat-welcome-actions';
+        actionRow.append(
+          makeAction('open-project-create', english ? 'New project' : 'Новый проект', '＋'),
+          makeAction('open-function-panel', english ? 'Agents' : 'Агенты', '◈', 'agents'),
+          makeAction('open-project-sources', english ? 'Project sources' : 'Источники проекта', '▤'),
+          makeAction('open-function-panel', english ? 'Research' : 'Исследования', '⌕', 'research')
+        );
+        primary.appendChild(actionRow);
+
+        const projectSection = document.createElement('section');
+        projectSection.className = 'chat-welcome-section';
+        const projectHeading = document.createElement('div');
+        projectHeading.className = 'chat-welcome-section-heading';
+        const projectTitle = document.createElement('h3');
+        projectTitle.textContent = english ? 'Your projects' : 'Твои проекты';
+        const projectCount = document.createElement('span');
+        projectCount.textContent = String(projects.length);
+        projectHeading.append(projectTitle, projectCount);
+        const projectGrid = document.createElement('div');
+        projectGrid.className = 'chat-welcome-projects';
+        projects.slice(0, 3).forEach(project => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'chat-welcome-project-card';
+          card.dataset.action = 'select-project-filter';
+          card.dataset.projectId = project.id;
+          const name = document.createElement('strong');
+          name.textContent = project.name;
+          const meta = document.createElement('small');
+          const count = chats.filter(item => item.projectId === project.id).length;
+          meta.textContent = english ? count + (count === 1 ? ' chat' : ' chats') : count + (count === 1 ? ' чат' : ' чатов');
+          const mark = document.createElement('span');
+          mark.className = 'chat-welcome-project-mark';
+          mark.setAttribute('aria-hidden', 'true');
+          mark.textContent = project.kind === 'coding' ? '</>' : '◈';
+          card.append(mark, name, meta);
+          projectGrid.appendChild(card);
+        });
+        if (!projects.length) {
+          const empty = document.createElement('div');
+          empty.className = 'chat-welcome-project-empty';
+          empty.textContent = english ? 'Create a project to keep its chats and sources together.' : 'Создай проект, чтобы объединить связанные чаты и источники.';
+          projectGrid.appendChild(empty);
+        }
+        projectSection.append(projectHeading, projectGrid);
+        primary.appendChild(projectSection);
+
+        const features = document.createElement('section');
+        features.className = 'chat-welcome-features';
+        const featureItems = english
+          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['AgentRun', 'Launch a bounded task when you need execution.'], ['Sources', 'Keep project documents and context in one place.']]
+          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['AgentRun', 'Запускай ограниченную задачу, когда нужно выполнение.'], ['Источники', 'Храни документы и контекст внутри проекта.']];
+        featureItems.forEach(([heading, body], index) => {
+          const card = document.createElement('article');
+          card.className = 'chat-welcome-feature';
+          const icon = document.createElement('span');
+          icon.className = 'chat-welcome-feature-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = ['✦', '◈', '▤'][index];
+          const h = document.createElement('h4');
+          h.textContent = heading;
+          const p = document.createElement('p');
+          p.textContent = body;
+          card.append(icon, h, p);
+          features.appendChild(card);
+        });
+        primary.appendChild(features);
+
+        const side = document.createElement('aside');
+        side.className = 'chat-welcome-side';
+        const recent = document.createElement('section');
+        recent.className = 'chat-welcome-side-card';
+        const recentTitle = document.createElement('h3');
+        recentTitle.textContent = english ? 'Recent chats' : 'Недавние чаты';
+        recent.appendChild(recentTitle);
+        const otherChats = chats.filter(item => item.id !== chat.id).slice(0, 4);
+        if (otherChats.length) {
+          otherChats.forEach(item => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'chat-welcome-recent';
+            button.dataset.action = 'switch-chat';
+            button.dataset.chatId = item.id;
+            const icon = document.createElement('span');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = item.projectId ? '▣' : '◌';
+            const text = document.createElement('span');
+            text.className = 'chat-welcome-recent-copy';
+            const name = document.createElement('strong');
+            name.textContent = String(item.title || (english ? 'New chat' : 'Новый чат'));
+            const project = projects.find(value => value.id === item.projectId);
+            const meta = document.createElement('small');
+            meta.textContent = project ? project.name : (english ? 'Personal chat' : 'Личный чат');
+            text.append(name, meta);
+            button.append(icon, text);
+            recent.appendChild(button);
+          });
+        } else {
+          const empty = document.createElement('p');
+          empty.className = 'chat-welcome-muted';
+          empty.textContent = english ? 'Your other chats will appear here.' : 'Здесь появятся остальные чаты.';
+          recent.appendChild(empty);
+        }
+        const quick = document.createElement('section');
+        quick.className = 'chat-welcome-side-card';
+        const quickTitle = document.createElement('h3');
+        quickTitle.textContent = english ? 'Quick actions' : 'Быстрые действия';
+        quick.appendChild(quickTitle);
+        quick.append(
+          makeAction('open-project-create', english ? 'Create project' : 'Создать проект', '＋'),
+          makeAction('open-function-panel', english ? 'Open integrations' : 'Открыть интеграции', '⌘', 'connectors'),
+          makeAction('toggle-settings', english ? 'Settings' : 'Настройки', '⚙')
+        );
+        side.append(recent, quick);
+        grid.append(primary, side);
+        shell.appendChild(grid);
+        box.appendChild(shell);
         updateJumpToLatest();
         return;
       }
@@ -5613,7 +5826,8 @@ permalink: /
       const sidebar = $('sidebar'); const overlay = $('sidebarOverlay');
       const trigger = $('appSidebarToggle');
       const closeButton = sidebar.querySelector('[data-action="close-sidebar"]');
-      const open = typeof force === 'boolean' ? force : sidebar.classList.contains('-translate-x-full');
+      const desktopPinned = window.matchMedia('(min-width: 1024px)').matches;
+      const open = desktopPinned ? true : (typeof force === 'boolean' ? force : sidebar.classList.contains('-translate-x-full'));
       const restoreTriggerFocus = !open && sidebar.contains(document.activeElement);
       if (!open) $('memoryToolsDetails').open = false;
       sidebar.classList.toggle('-translate-x-full', !open);
