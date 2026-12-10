@@ -2,14 +2,14 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live main HEAD at checkpoint refresh: 2c72987a7cf51f7fa1f147196d69ff9daffa4303 (this checkpoint update will be its direct documentation child). Last functional UI/test commit: ef41fef61b983cc9034683e8ae478b95c94ef0d2.
+- Live main HEAD at checkpoint refresh: ff60ed80cfbd22d95cd214f90806265111c1fb12 (this checkpoint update will be its direct documentation child). Last functional UI/test commit: f817d9a1df19c32aefa70bb5666fc5b4b589a676.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
 ## P0 — compact ergonomic shell; IMPLEMENTED, exact browser/device acceptance pending
 - Header composition: project title first, fixed clock next; chat title shares the project title's left edge and crosses the transparent clock face with difference blending; digits/hands remain above. Full title supports ArrowLeft/ArrowRight/Home/End.
-- Compact visual scale covers header/clock, message actions, composer, menus, model toolbar, settings, dialogs and AgentRun dock; coarse-pointer hit regions remain enlarged and editable text stays readable. 2026-12-10: attachment, request-context, voice and toolbar submenu options use the shared compact scale; the strengthened regression now measures rendered option geometry and requires a ≥44px pseudo-element hit region (test commit `ef41fef61b983cc9034683e8ae478b95c94ef0d2`).
+- Compact visual scale covers header/clock, message actions, composer, menus, model toolbar, settings, dialogs and AgentRun dock; coarse-pointer hit regions remain enlarged and editable text stays readable. 2026-12-10: attachment, request-context, voice and toolbar submenu options use the shared compact scale; regression measures rendered geometry and a ≥44px hit region (test SHA `ef41fef61b983cc9034683e8ae478b95c94ef0d2`). A separate Notebook/Coding pointer-event defect was fixed in `263d8a529cd1aacfcb905c696085e1ec64177542`, with E2E assertions in `f817d9a1df19c32aefa70bb5666fc5b4b589a676`.
 - Projects/Chats sidebar allocation, settings IA, collapsed RU/EN long explanations and unified attachment entry are implemented.
 - P0.35.11 AgentRun status is PARTIAL: typed server states, durable event-sequence replay/dedup, reconnect observation, cancellation/error states, truthful task-count progress and explicit idle/no-event state.
 - Exact browser/device, RU/EN, responsive and accessibility acceptance remains open.
@@ -36,9 +36,9 @@
 
 ## Checks and blockers
 - On prior exact HEAD 9e894642fcd78716faaf6eb9b8469a0f3f90362f, Quality Sentinels #48311616944 failed only the root app smoke: 27 passed, 1 failed. Failure was test sequencing: mobile drawer intentionally covered the header mode selector. Regression now closes the drawer before reusing the header control.
-- Earlier fix commit/test SHA: `b7c3d32b669916b49049b6e579ee171e06edc3ea`. Compact-menu implementation SHA: `944c060d4ccbd54661f5381c8630b54289145e4c`. Latest regression test SHA: `ef41fef61b983cc9034683e8ae478b95c94ef0d2`; Pages build/deploy succeeded on that exact SHA (workflow #48519156535). Quality Sentinels #48519158946 is queued; Graphify #48519158788 is in progress. Commit status is pending until remaining checks finish. No workflow settings were changed and no manual deployment was performed.
+- Earlier fix commit/test SHA: `b7c3d32b669916b49049b6e579ee171e06edc3ea`. Compact-menu regression SHA: `ef41fef61b983cc9034683e8ae478b95c94ef0d2` (Pages build/deploy SUCCESS #48519156535; Graphify SUCCESS #48519158788; Quality #48519158946 was cancelled while queued behind the older full Chromium run). Shared-mode CSS fix SHA: `263d8a529cd1aacfcb905c696085e1ec64177542`; E2E test SHA: `f817d9a1df19c32aefa70bb5666fc5b4b589a676`. Latest exact-SHA Quality #48519588482 is queued behind run #48517150841; Pages and Graphify for `f817d9a` are in progress. No workflow settings were changed and no manual deployment was performed.
 - No exact-head browser result yet. No published-site, owner VPS/provider, iOS/iPadOS or native-device acceptance claimed.
 - Owner/environment gates: production settings/DNS/secrets/permissions, paid resources, VPS credentials/hardware and real-device audio.
 
 ## Next
-1. Resolve Quality Sentinels #48519158946 for exact test SHA `ef41fef61b983cc9034683e8ae478b95c94ef0d2`; if green, continue P0.35 acceptance and the next unfinished P1/P2 vertical slice. P1–P8 remain substantially incomplete/partial as recorded in the canonical master plan.
+1. Resolve Quality Sentinels #48519588482 for exact test SHA `f817d9a1df19c32aefa70bb5666fc5b4b589a676`; inspect the full Chromium run and continue P0.35 acceptance. P1–P8 remain substantially incomplete/partial as recorded in the canonical master plan.
