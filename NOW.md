@@ -9,6 +9,7 @@
 
 ## 2026-12-10 — owner visual-reference implementation
 - Main-first UI refinement committed directly to `main`: `b98cee09f3df8539040888b88b55d54b0a03076a`.
+- Follow-up `2810dc6270cf10ec189bc686653bd401131875c5` extends compact desktop sizing consistently across chat, toolbars, settings/project/source/function modals and AgentRun status controls; coarse-pointer hit targets remain excluded from the desktop override. Browser/device acceptance remains open.
 - Root app header now uses a restrained dark-glass treatment; project name remains the first row, chat title begins at the same left edge and crosses the clock face with difference blending, while digital digits and hands remain above it. Header chrome, navigation/menu rows, message actions and settings controls use a more compact visual scale.
 - Coarse-pointer controls retain 44px minimum hit targets; reduced-motion preference is respected. Existing brand mark/wordmark assets remain the source of logo artwork; no user-uploaded image was copied into the public repository.
 - Status: IMPLEMENTED on main; no browser/device verification claimed. Existing workflow policy/settings were not changed and no manual deployment was run.
