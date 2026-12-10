@@ -7563,7 +7563,7 @@ let agentRuntimeRefreshPromise = null;
               ||catalog.worker_concurrency!==1||catalog.tools_enabled!==false
               ||catalog.filesystem_enabled!==false||catalog.network_enabled!==false
               ||catalog.profiles.some(profile=>!profile||typeof profile.id!=='string'
-                ||typeof profile.label!=='string'||!Array.isArray(profile.tools)
+                ||typeof profile.label!=='string'||typeof profile.description!=='string'||profile.description.length>180||!Array.isArray(profile.tools)
                 ||profile.tools.length>0||profile.filesystem!==false
                 ||profile.network!==false||profile.independent_process!==false)
               ||catalog.models.some(model=>typeof model!=='string'||!model||model.length>180)) {
@@ -7571,7 +7571,7 @@ let agentRuntimeRefreshPromise = null;
           }
           const profileCount=replaceAgentRuntimeOptions(
             $('agentRuntimeProfile'),catalog.profiles,
-            profile=>profile.id,profile=>profile.label
+            profile=>profile.id,profile=>profile.label+' · '+profile.description
           );
           const modelCount=replaceAgentRuntimeOptions(
             $('agentRuntimeModel'),catalog.models,
