@@ -1,7 +1,17 @@
 # aLandi — NOW / live checkpoint
 
 - Repository: `DorpNay/skills-github-pages`, branch `main`.
-- Live main HEAD before this checkpoint update: `7f404f1620972722ddecc3f8c2d8386b376df1ad`; this NOW refresh is a direct documentation child.
+- Live main HEAD before this checkpoint update: `cf46f3eb9469b4cf6039e1d5ce6085f3f4400ef8`; this NOW refresh is a direct documentation child.
+- Latest functional UI/code SHA: `20f9bf014368cc571d8ab615bb639d3732de4f95`; regression test SHA: `7d0e171486c40197c8e3a3b6379748a787fccf25`. P0.35.14 remains PARTIAL IMPLEMENTED, not VERIFIED.
+- Exact-head push Actions on regression SHA `7d0e1714...`: Quality Sentinels #48661938095 (run 3654) PENDING; Graphify #48661938225 (run 2239) PENDING. PR-triggered runs: none. Combined status API returned no contexts.
+- Open PRs: none. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
+- **P0.35.14 — PARTIAL IMPLEMENTED, not VERIFIED:** plus menu groups one-tap composer pin, project context, AgentRun, Agents panel, two-model dialogue, existing project Sources manager and local knowledge catalog. Context chips remain removable. AgentRun is removed from the composer row. Mode rail is horizontal with per-mode icons/accents, auto-collapse and stable canvas background. Dark uses graphite/silver + Tiffany; light uses pearl/warm-neutral + deep teal. Agent/Skills/Integrations menus and AgentRun status surface use compact progressive hierarchy and truthful lifecycle events.
+- **2026-12-11 UX refinement:** context summary now displays source/attachment counts and omitted-history information without token/budget terminology; the aServi personal-server card contains no budget wording. Header and settings-close glyphs and clock are enlarged; language/theme controls share a stacked rectangular layout; Tiffany edge-light hover/focus and segmented progress use reduced-motion-aware styling. Regression test added for aServi copy, glyph/clock dimensions, rectangular theme control and status-meter geometry.
+- **P2.22 — IMPLEMENTED extension, not VERIFIED:** sequential A→B conductor dialogue, optional auto-handoff, fresh one-request consent, same-provider/text-only/privacy gates, partial stream cancellation and reload preservation.
+- Arbitrary URL parsing remains BLOCKED pending a reviewed SSRF-safe Gateway fetch/extract route, provenance and explicit egress consent. Kiwix catalog is read-only; Gateway reports disabled/not_verified, so always-on/boost retrieval is BLOCKED. Global Library and per-pack boost remain open.
+- Exact-head Chromium/browser acceptance, real desktop/mobile/zoom/screen-reader and screenshot comparison remain open. No screenshot attachment was available in the current session. No deployment, Pages workflow/settings change, DNS/host/secrets/permissions change, external private-data transfer or paid-resource activation was performed.
+- Canonical P0–P8 registry: `docs/ALANDI_MASTER_PLAN_RU.md`; P0–P8 remain partially implemented.
+
 - Latest functional UI + E2E source SHA: `83bcdf17f1d6e7dd677106e6496a7fb10a5496f6`. Changes are committed directly to main; no PR was opened.
 - Open PRs: none. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
 - Exact Actions on code/test SHA `83bcdf17...`: Quality Sentinels #48655724171 PENDING (no jobs assigned yet); Graphify #48655724281 SUCCESS; Server Release Pack #48655724315 SUCCESS; Pages #48655723300 SUCCESS. No PR-triggered workflow run; combined status API returned no contexts.
@@ -18,6 +28,4 @@
 - Canonical acceptance registry remains `docs/ALANDI_MASTER_PLAN_RU.md`; P0–P8 remain partially implemented.
 
 ## Next
-1. Poll Quality Sentinels #48655724171 and inspect the real Chromium job/logs against exact code/test SHA `83bcdf17...`; fix genuine regressions without weakening assertions.
-2. Confirm Server Release Pack #48655724315 and retain Pages #48655723300 SUCCESS for the exact code/test SHA.
-3. Continue URL extraction and always-on/boostable knowledge retrieval only after the safe Gateway/API and owner-approved runtime/pack contracts are resolved.
+1. Poll Quality Sentinels #48661938095 and Graphify #48661938225 for exact regression SHA `7d0e171486c40197c8e3a3b6379748a787fccf25`; inspect Chromium results and fix only evidenced regressions.
