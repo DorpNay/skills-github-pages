@@ -8600,6 +8600,45 @@ test('Direct Chat edits a user turn in a new branch and regenerates without chan
   await expect(page.locator('#chatBox [data-message-index="0"]')).toBeVisible();
 });
 
+test('Direct Chat regenerates an assistant answer in a new branch and preserves the source chat', async ({ page }) => {
+  const payloads = [];
+  let calls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    payloads.push(route.request().postDataJSON());
+    calls += 1;
+    const answer = calls === 1 ? 'First answer remains unchanged.' : 'Regenerated answer in a branch.';
+    return route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      body: [
+        'data: {"id":"regenerate-'+calls+'","model":"regenerate-model","choices":[{"delta":{"role":"assistant"}}]}',
+        '',
+        'data: {"choices":[{"delta":{"content":"'+answer+'"}}]}',
+        '',
+        'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}',
+        '',
+        'data: [DONE]',
+        '',
+        ''
+      ].join('\\n')
+    });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'regenerate-model');
+  await page.locator('#userInput').fill('Keep this exact request');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('First answer remains unchanged.');
+  await expect(page.locator('#chatBox [data-action="regenerate-message"]')).toBeVisible();
+  await page.locator('#chatBox [data-action="regenerate-message"]').click();
+  await expect(page.locator('#chatBox')).toContainText('Regenerated answer in a branch.');
+  expect(payloads).toHaveLength(2);
+  expect(payloads[1].messages.filter(message => message.role === 'user').at(-1).content).toBe('Keep this exact request');
+  const chats = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats_v87') || '[]'));
+  expect(chats).toHaveLength(2);
+  expect(chats.some(chat => chat.messages.some(message => message.role === 'assistant' && message.content === 'First answer remains unchanged.'))).toBe(true);
+  expect(chats.some(chat => chat.branchParentChatId && chat.messages.some(message => message.role === 'assistant' && message.content === 'Regenerated answer in a branch.'))).toBe(true);
+});
+
 test('Direct Chat Web Lock prevents a duplicate active turn from another tab', async ({ page, context }) => {
   let releaseFirst;
   let startedFirst;
