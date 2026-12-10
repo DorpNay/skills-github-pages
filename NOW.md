@@ -2,7 +2,7 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live HEAD before this P0.5 compact-menu slice: 8fd6d8a321781513b8d6b2887b41247a623de79c. Functional UI/test commit: 944c060d4ccbd54661f5381c8630b54289145e4c; documentation refresh follows.
+- Live main HEAD at checkpoint refresh: 6744860f819e0ba1f395209b6166f1d3fccffa17 (direct documentation child will be the new checkpoint commit). Last functional UI/test commit: 944c060d4ccbd54661f5381c8630b54289145e4c.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
@@ -36,7 +36,7 @@
 
 ## Checks and blockers
 - On prior exact HEAD 9e894642fcd78716faaf6eb9b8469a0f3f90362f, Quality Sentinels #48311616944 failed only the root app smoke: 27 passed, 1 failed. Failure was test sequencing: mobile drawer intentionally covered the header mode selector. Regression now closes the drawer before reusing the header control.
-- Fix commit/test SHA: b7c3d32b669916b49049b6e579ee171e06edc3ea. The later checkpoint SHA `8fd6d8a321781513b8d6b2887b41247a623de79c` has Pages build/deploy jobs SUCCESS (workflow #48517249367) and Server Release Pack SUCCESS (#48517251141). The new compact-menu implementation/test is `944c060d4ccbd54661f5381c8630b54289145e4c`; exact-head Quality Sentinels/Graphify/browser result not yet established. No workflow settings were changed and no manual deployment was performed.
+- Fix commit/test SHA: b7c3d32b669916b49049b6e579ee171e06edc3ea. The later checkpoint SHA `8fd6d8a321781513b8d6b2887b41247a623de79c` has Pages build/deploy jobs SUCCESS (workflow #48517249367) and Server Release Pack SUCCESS (#48517251141). The new compact-menu implementation/test is `944c060d4ccbd54661f5381c8630b54289145e4c`; on checkpoint HEAD `6744860f819e0ba1f395209b6166f1d3fccffa17`, Pages build/deploy and Server Release Pack are queued/in progress; Quality Sentinels/Graphify exact-head result not yet established. No workflow settings were changed and no manual deployment was performed.
 - No exact-head browser result yet. No published-site, owner VPS/provider, iOS/iPadOS or native-device acceptance claimed.
 - Owner/environment gates: production settings/DNS/secrets/permissions, paid resources, VPS credentials/hardware and real-device audio.
 
