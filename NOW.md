@@ -1,7 +1,7 @@
 # aLandi — NOW / live checkpoint
 
 - Repository: `DorpNay/skills-github-pages`, branch `main`.
-- Live main HEAD before this checkpoint update: `83bcdf17f1d6e7dd677106e6496a7fb10a5496f6`; this NOW refresh is a direct documentation child.
+- Live main HEAD before this checkpoint update: `5e3d575285fe4ff66960f1a72fac79a1a2fb8c30`; this NOW refresh is a direct documentation child.
 - Latest functional UI + E2E source SHA: `83bcdf17f1d6e7dd677106e6496a7fb10a5496f6`. Changes are committed directly to main; no PR was opened.
 - Open PRs: none. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
 - Exact Actions on code/test SHA `83bcdf17...`: Quality Sentinels #48655724171 PENDING (no jobs assigned yet); Graphify #48655724281 SUCCESS; Server Release Pack #48655724315 SUCCESS; Pages #48655723300 SUCCESS. No PR-triggered workflow run; combined status API returned no contexts.
