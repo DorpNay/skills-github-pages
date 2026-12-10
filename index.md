@@ -3420,6 +3420,7 @@ permalink: /
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);
+      updateBrandLogoControl();
       renderAgentWorkMenu(agentRuntimeActiveRun,agentRuntimeActiveRun?.latestSnapshot);
       const languageSummary=$('languageSummary');if(languageSummary)languageSummary.textContent=lang==='en'?'EN ▾':'RU ▾';
       const sidebarLanguageSummary=$('languageSummarySidebar');if(sidebarLanguageSummary)sidebarLanguageSummary.textContent=lang==='en'?'EN ▾':'RU ▾';
