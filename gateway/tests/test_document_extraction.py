@@ -209,7 +209,7 @@ def test_extracts_rtf_visible_text_unicode_and_ignores_metadata_destinations():
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["text"] == "Hello world\\nCafé Ж"
+    assert payload["text"] == "Hello world\nCafé Ж"
     assert payload["parser"] == "local-rtf-control-parser"
     assert payload["format_capability"]["id"] == "extract.rtf"
     assert payload["format_capability"]["input_format"] == "application/rtf"
