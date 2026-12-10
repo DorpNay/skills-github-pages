@@ -1328,7 +1328,29 @@ permalink: /
      @keyframes alandi-neon-breathe { 0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 44%,transparent),0 0 10px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)}50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--ui-tiffany) 82%,transparent),0 0 24px color-mix(in srgb,var(--ui-tiffany) 52%,transparent),inset 0 0 12px color-mix(in srgb,var(--ui-tiffany) 16%,transparent)} }
      #inputArea #sendBtn:hover:not(:disabled),#inputArea .composer-plus-trigger:hover:not(:disabled),#functionsMenu>summary:hover { animation:alandi-neon-breathe 1.25s ease-in-out infinite; }.agent-work-state-chip[data-state="running"],.agent-work-state-chip[data-state="verifying"] { animation:alandi-neon-breathe 1.8s ease-in-out infinite; }
      html[data-motion="reduced"] button:hover:not(:disabled),html[data-motion="off"] button:hover:not(:disabled) { box-shadow:none;animation:none!important; }@media(prefers-reduced-motion:reduce){#inputArea #sendBtn:hover:not(:disabled),#inputArea .composer-plus-trigger:hover:not(:disabled),.agent-work-state-chip[data-state="running"],.agent-work-state-chip[data-state="verifying"]{animation:none!important}}
-</style>
+
+    /* Owner UX refinement: compact chrome, legible glyphs, clearer activity and Tiffany edge light. */
+    .app-header .header-icon { width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;font-size:22px!important;line-height:1!important; }
+    .app-header .header-icon::before { inset:-5px!important; }
+    .settings-header-actions [data-action="close-settings"] { width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;padding:0!important;font-size:32px!important;font-weight:400!important;line-height:1!important; }
+    .settings-header-actions [data-action="close-settings"]::first-letter { font-size:32px!important; }
+    .header-preference-stack { align-items:stretch!important;gap:5px!important; }
+    .header-preference-stack .header-language-select,#homeThemeToggle { width:44px!important;min-width:44px!important;height:34px!important;min-height:34px!important;border:1px solid var(--ui-border)!important;border-radius:9px!important; }
+    #homeThemeToggle { display:grid!important;place-items:center!important;font-size:21px!important; }
+    .clock-face { width:58px!important;height:58px!important; }
+    .clock-digital { font-size:15px!important;letter-spacing:-.035em!important; }
+    @media(max-width:640px){.clock-face{width:52px!important;height:52px!important}.clock-digital{font-size:13px!important}.app-header .header-icon{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}.header-preference-stack .header-language-select,#homeThemeToggle{width:40px!important;min-width:40px!important;height:32px!important;min-height:32px!important}}
+    .composer-popover-option>span:first-child,.toolbar-menu-option>span:first-child { font-size:20px!important; }
+    #inputArea .composer-tool,.composer-tool,#sendBtn,#stopBtn { font-size:21px!important; }
+    #agentWorkProgressBar,#agentRunChatProgressBar,#agentRuntimeProgressBar { height:13px!important;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 92%,var(--ui-text-muted)) 0 3px,transparent 3px 6px)!important; }
+    #agentWorkProgressFill,#agentRunChatProgressFill,#agentRuntimeProgressFill { background:repeating-linear-gradient(90deg,var(--ui-tiffany-bright) 0 4px,var(--ui-tiffany) 4px 6px,transparent 6px 8px)!important;box-shadow:0 0 8px var(--ui-tiffany),0 0 18px color-mix(in srgb,var(--ui-tiffany) 65%,transparent)!important; }
+    .composer-tool:hover:not(:disabled),.toolbar-menu>summary:hover,.toolbar-menu-option:hover,.composer-popover-option:hover,.settings-header-actions button:hover:not(:disabled) { border-color:var(--ui-tiffany)!important;box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 17px color-mix(in srgb,var(--ui-tiffany) 34%,transparent)!important; }
+    .composer-tool:focus-visible,.toolbar-menu>summary:focus-visible,.toolbar-menu-option:focus-visible,.composer-popover-option:focus-visible { outline:2px solid var(--ui-tiffany)!important;outline-offset:3px!important;box-shadow:0 0 20px color-mix(in srgb,var(--ui-tiffany) 40%,transparent)!important; }
+    @media(prefers-reduced-motion:no-preference){.composer-tool:hover:not(:disabled),.toolbar-menu>summary:hover,.settings-header-actions button:hover:not(:disabled){animation:alandi-edge-breathe 1.25s ease-in-out infinite alternate}}
+    @keyframes alandi-edge-breathe{from{box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 10px color-mix(in srgb,var(--ui-tiffany) 22%,transparent)}to{box-shadow:0 0 0 2px var(--ui-tiffany-soft),0 0 23px color-mix(in srgb,var(--ui-tiffany) 48%,transparent)}}
+    @media(prefers-reduced-motion:reduce){.composer-tool:hover:not(:disabled),.toolbar-menu>summary:hover,.settings-header-actions button:hover:not(:disabled){animation:none!important}}
+
+  </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -3804,11 +3826,9 @@ permalink: /
       if(!manifest){meter.textContent=english?'No model request context has been recorded yet.':'Контекст запроса к модели ещё не записан.';return;}
       const historyNotice=manifest.historyExcludedMessages
         ?(english?` · ${manifest.historyExcludedMessages} older messages omitted`:` · исключено старых сообщений: ${manifest.historyExcludedMessages}`):'';
-      const budgetNotice=manifest.contextBudgetExceededChars
-        ?(english?` · current turn exceeds the estimated history window by ${manifest.contextBudgetExceededChars.toLocaleString()} chars`:` · текущий запрос превышает оценочное окно истории на ${manifest.contextBudgetExceededChars.toLocaleString()} знаков`):'';
       meter.textContent=english
-        ?`Approx. ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} input tokens · ${manifest.sources.length} sources · ${manifest.attachmentCount} images not token-counted${historyNotice}${budgetNotice}`
-        :`Приблизительно ${manifest.estimatedInputTokens.toLocaleString()} / ${manifest.inputBudgetTokens.toLocaleString()} входных токенов · источников: ${manifest.sources.length} · изображений без оценки: ${manifest.attachmentCount}${historyNotice}${budgetNotice}`;
+        ?`Request context · ${manifest.sources.length} sources · ${manifest.attachmentCount} images${historyNotice}`
+        :`Контекст запроса · источников: ${manifest.sources.length} · изображений: ${manifest.attachmentCount}${historyNotice}`;
       for(const source of manifest.sources.slice(0,12)){
         const item=document.createElement('li');item.className='break-words rounded bg-gray-900/60 px-2 py-1';
         const messageCount=Number.isSafeInteger(source.messageCount)&&source.messageCount>0?(english?` · ${source.messageCount} messages`:` · сообщений: ${source.messageCount}`):'';
