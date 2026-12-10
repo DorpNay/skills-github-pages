@@ -788,7 +788,7 @@ def _extract_epub_document(data: bytes, _max_chars: int) -> str:
 
 
 def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
-    if not data.lstrip().startswith(b"{\\\\rtf"):
+    if not data.lstrip().startswith(b"{\\rtf"):
         raise HTTPException(400, "RTF signature is invalid")
     source = data.decode("latin-1")
     output: list[str] = []
@@ -814,7 +814,7 @@ def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
             stack.pop()
             index += 1
             continue
-        if char != "\\\\":
+        if char != "\\":
             if not stack[-1][0]:
                 if fallback_to_skip:
                     fallback_to_skip -= 1
@@ -826,7 +826,7 @@ def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
         if index >= len(source):
             raise HTTPException(400, "RTF control sequence is truncated")
         control = source[index]
-        if control in "{}\\\\":
+        if control in "{}\\":
             if not stack[-1][0]:
                 if fallback_to_skip:
                     fallback_to_skip -= 1
@@ -854,11 +854,11 @@ def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
             continue
         if not control.isalpha():
             if control == "~" and not stack[-1][0] and not fallback_to_skip:
-                output.append("\\u00a0")
+                output.append("\u00a0")
             elif control == "_" and not stack[-1][0] and not fallback_to_skip:
-                output.append("\\u2011")
+                output.append("\u2011")
             elif control == "-" and not stack[-1][0] and not fallback_to_skip:
-                output.append("\\u00ad")
+                output.append("\u00ad")
             index += 1
             continue
         start = index
@@ -892,33 +892,33 @@ def _extract_rtf_document(data: bytes, _max_chars: int) -> str:
         elif word == "uc" and number is not None:
             stack[-1] = (hidden, max(0, min(number, 16)))
         elif word in {"par", "line", "row"}:
-            output.append("\\n")
+            output.append("\n")
         elif word == "tab":
-            output.append("\\t")
+            output.append("\t")
         elif word == "emdash":
-            output.append("\\u2014")
+            output.append("\u2014")
         elif word == "endash":
-            output.append("\\u2013")
+            output.append("\u2013")
         elif word == "bullet":
-            output.append("\\u2022")
+            output.append("\u2022")
         elif word == "lquote":
-            output.append("\\u2018")
+            output.append("\u2018")
         elif word == "rquote":
-            output.append("\\u2019")
+            output.append("\u2019")
         elif word == "ldblquote":
-            output.append("\\u201c")
+            output.append("\u201c")
         elif word == "rdblquote":
-            output.append("\\u201d")
+            output.append("\u201d")
         elif word == "bin" and number is not None:
             if number < 0 or number > len(source) - index:
                 raise HTTPException(400, "RTF binary payload length is invalid")
             index += number
     if len(stack) != 1:
         raise HTTPException(400, "RTF group structure is incomplete")
-    text = "".join(output).replace("\\r", "\\n")
-    text = re.sub(r"[ \\t]+", " ", text)
-    text = re.sub(r" *\\n *", "\\n", text)
-    text = re.sub(r"\\n{3,}", "\\n\\n", text).strip()
+    text = "".join(output).replace("\r", "\n")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r" *\n *", "\\n", text)
+    text = re.sub(r"\n{3,}", "\\n\\n", text).strip()
     if not text:
         raise HTTPException(422, "RTF contains no extractable text")
     return text
