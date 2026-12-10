@@ -40,6 +40,7 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   const choices = page.locator('#sharedModeChoices');
   const notebook = page.locator('[data-shared-mode="notebook"]');
   const alandi = page.locator('[data-shared-mode="alandi"]');
+  const basePalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
   await expect(strip).toBeVisible();
   await expect(nav).not.toHaveClass(/return-signal/);
   await expect(nav.locator('xpath=..')).toHaveClass(/mode-hint-row/);
@@ -62,6 +63,8 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
     await notebook.click({ timeout: 3000 });
     await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    const notebookPalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
+    expect(notebookPalette.chat).toBe(basePalette.chat);expect(notebookPalette.sidebar).toBe(basePalette.sidebar);expect(notebookPalette.accent).not.toBe(basePalette.accent);
     await expect(strip).toContainText('aNoteBooki');
     // Selection now auto-collapses. Reopen and tap the active mode to close it without changing mode.
     await closeSidebar(page);
@@ -81,6 +84,17 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
     await strip.click({timeout:3000});
     await alandi.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    await strip.click({timeout:3000});
+    const coding=page.locator('[data-shared-mode="coding"]');
+    await expect(coding.locator('.shared-mode-icon')).toContainText('⌘');
+    await coding.click({timeout:3000});
+    await expect(page.locator('body')).toHaveAttribute('data-app-mode','coding');
+    await expect(strip).toHaveAttribute('aria-expanded','false');
+    const codingPalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
+    expect(codingPalette.chat).toBe(basePalette.chat);expect(codingPalette.sidebar).toBe(basePalette.sidebar);expect(codingPalette.accent).not.toBe(notebookPalette.accent);
+    await strip.click({timeout:3000});
+    await alandi.click({timeout:3000});
+    await expect(strip).toHaveAttribute('aria-expanded','false');
   });
   await test.step('show and clear the pageshow return signal', async () => {
     await page.evaluate(() => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); window.dispatchEvent(event); });
