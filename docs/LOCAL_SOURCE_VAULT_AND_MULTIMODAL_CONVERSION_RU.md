@@ -262,3 +262,8 @@ The local Source Vault extraction registry now includes `.pptx` as a bounded par
 The same local registry now accepts `.odt` text documents. The adapter validates the first uncompressed ODF `mimetype` entry, reads only `content.xml` through the existing bounded ZIP/DTD-rejecting XML path, and emits headings and paragraph text in document order. It has no new runtime dependency and no disk/network extraction path. Layout, styles, images, annotations and embedded media are omitted. Code commit: `8efe387e7274742456b09a6cc94634448109e447`.
 
 The Project Sources picker and its pre-confirmation staging path now accept `.odt` and `.pptx` alongside the existing formats; the extraction request is still sent only after the user confirms the import queue. Frontend commit: `438897d50749dd079797d98600a2d28fd6241516`. The Gateway extraction flag remains default-off and was not activated on the owner host.
+
+
+### Implementation update — 2026-12-10: OpenDocument presentation extraction
+
+The local registry now supports `.odp` slide text using the standard-library ZIP/XML stack. It validates the first uncompressed ODF presentation `mimetype`, reads only `content.xml`, follows slide order, caps at 80 slides and uses the shared archive/DTD protections. Layout, images, charts, speaker notes, animation and embedded media are omitted. Project Sources picker/staging accepts ODP as well. Gateway commit: `14e3836ed80915ec688d83fe29e8b83858ab9188`; frontend commit: `f71cee586a8825f1af9d1cb7eaf5781064cf08fc`.
