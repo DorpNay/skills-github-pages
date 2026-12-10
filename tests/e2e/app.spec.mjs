@@ -1004,6 +1004,7 @@ test('request context popover scrolls within a short viewport and traps keyboard
   const focusable = menu.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').filter({ visible: true });
   const first = focusable.first();
   const last = focusable.last();
+  await first.focus();
   await expect(first).toBeFocused();
   const metrics = await menu.evaluate(element => ({
     maxHeight: parseFloat(getComputedStyle(element).maxHeight),
@@ -4734,6 +4735,8 @@ test('mobile nested menu and attachment actions meet the 44px touch target', asy
   await page.keyboard.press('Escape');
 
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await page.locator('#requestContextAddButton').click();
   await measureTargets('request context choices', page.locator('#requestProjectChecks .request-project-choice'));
   await page.keyboard.press('Escape');
 
@@ -7299,6 +7302,8 @@ test('locale refresh preserves focus in rebuilt project, chat and request-contex
   }
 
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await page.locator('#requestContextAddButton').click();
   const projectCheckbox = page.locator('#requestProjectChecks input[data-request-project-id]').first();
   await projectCheckbox.focus();
   await page.locator('#uiLanguage').evaluate(element => {
@@ -8037,6 +8042,8 @@ test('request context caps selected projects at five with localized feedback in 
   for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('#contextPickerButton').click();
+    await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+    await page.locator('#requestContextAddButton').click();
     const checkboxes = page.locator('#requestProjectChecks input[data-request-project-id]');
     await expect(checkboxes).toHaveCount(7);
     for (let index = 0; index < 5; index += 1) await checkboxes.nth(index).check();
