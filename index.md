@@ -3828,7 +3828,7 @@ permalink: /
             selectedRequestProjectIds.add(project.id);
           } else selectedRequestProjectIds.delete(project.id);
           saveRequestContextForActiveChat();
-          updateRequestContextButton();
+          updateRequestContextButton();renderRequestProjectChoices();
         });
         const text=document.createElement('span');text.className='min-w-0 flex-1';
         const title=document.createElement('span');title.className='block font-medium';title.textContent=project.name;
