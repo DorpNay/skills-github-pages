@@ -85,7 +85,6 @@ test('message edit dialog is localized, keyboard accessible, validates input and
   await page.locator('[data-action="chat-action-cancel"]').last().click();
   await expect(modal).toBeHidden();
 
-  await page.locator('#uiLanguage').selectOption('en');
   await page.evaluate(() => localStorage.setItem('ai_ui_language_v1', 'en'));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#chatBox [data-message-index="2"] [data-action="edit-message"]').click();
