@@ -374,7 +374,7 @@ def _agent_run_catalog():
         "profiles": [
             {"id": profile_id, "label": profile_id, "status": "configured",
              "tools": [], "filesystem": False, "network": False, "independent_process": False}
-            for profile_id in ("general", "coder", "reviewer", "researcher")
+            for profile_id in ("general", "coder", "reviewer", "researcher", "analyst", "test_engineer", "security_auditor", "source_curator")
         ],
         "strategies": [
             {"id": "single", "label": "One specialist", "status": "available", "task_count": 1,
@@ -436,7 +436,7 @@ def test_agent_run_catalog_v1_reports_only_current_bounded_runtime():
     assert catalog.tools_enabled is False
     assert catalog.filesystem_enabled is False
     assert catalog.network_enabled is False
-    assert {profile.id for profile in catalog.profiles} == {"general", "coder", "reviewer", "researcher"}
+    assert {profile.id for profile in catalog.profiles} == {"general", "coder", "reviewer", "researcher", "analyst", "test_engineer", "security_auditor", "source_curator"}
     assert {strategy.id for strategy in catalog.strategies} == {"single", "team_review", "coder_review"}
 
     unsafe = _agent_run_catalog()
