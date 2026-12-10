@@ -10243,6 +10243,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     function openChatActionDialog(mode,id,returnFocus=null) {
       const chat=chats.find(item=>item.id===id);if(!chat)return;
       const english=getUiLanguage()==='en',modal=$('chatActionModal'),name=$('chatActionName'),select=$('chatActionProject');
+      $('chatActionMessage').classList.add('hidden');name.classList.remove('hidden');select.classList.add('hidden');
+      $('chatActionFieldLabel').htmlFor='chatActionName';
+      $('chatActionForm').querySelector('[type="submit"]').textContent=english?'Save':'Сохранить';
       if(mode!=='rename'&&!projects.length){showToast(english?'Create a project first.':'Сначала создай проект.','error');returnFocus?.focus({preventScroll:true});return;}
       chatActionReturnFocus=returnFocus||document.activeElement;
       modal.dataset.chatId=id;modal.dataset.mode=mode;
