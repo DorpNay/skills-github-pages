@@ -4501,19 +4501,39 @@ permalink: /
     function renderProjectSourceStaging(){
       const section=$('projectSourceStaging'),list=$('projectSourceStagingList'),importButton=$('projectSourcesImportButton'),clearButton=$('projectSourcesClearButton');
       if(!section||!list)return;
-      const visible=projectSourceStaging.length>0;
+      const visible=projectSourceStaging.length>0,english=getUiLanguage()==='en';
       section.hidden=!visible;section.classList.toggle('hidden',!visible);
       list.replaceChildren();
       for(const entry of projectSourceStaging){
         const row=document.createElement('article');row.className='flex items-start gap-2 rounded-md border border-gray-800 bg-gray-950/50 p-2';
-        const details=document.createElement('div');details.className='min-w-0 flex-1';
-        const name=document.createElement('p');name.className='break-words font-semibold text-gray-100';name.textContent=entry.file.name;
+        const details=document.createElement('div');details.className='min-w-0 flex-1 space-y-1';
+        const extension=(entry.file.name.match(/\.[^.]+$/)?.[0]||'');
+        const defaultBase=entry.file.name.slice(0,entry.file.name.length-extension.length);
+        if(typeof entry.destinationBaseName!=='string')entry.destinationBaseName=defaultBase;
+        const nameRow=document.createElement('div');nameRow.className='flex min-w-0 items-center gap-1';
+        const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=220;nameInput.value=entry.destinationBaseName;
+        nameInput.className='min-w-0 flex-1 rounded-md border border-gray-700 bg-gray-900 px-2 py-1 text-[11px] text-gray-100';
+        nameInput.setAttribute('aria-label',english?'Destination filename without extension':'Имя файла назначения без расширения');
+        nameInput.addEventListener('input',()=>{entry.destinationBaseName=nameInput.value;});
+        const extensionLabel=document.createElement('span');extensionLabel.className='shrink-0 text-[10px] text-gray-500';extensionLabel.textContent=extension;
+        nameRow.append(nameInput,extensionLabel);
         const projectName=projects.find(project=>project.id===entry.projectId)?.name||entry.projectId;
-        const facts=document.createElement('p');facts.className='mt-1 break-words text-gray-500';facts.textContent=formatProjectSourceSize(entry.file.size)+' · '+(entry.file.type||'application/octet-stream')+' · '+projectName;
-        const digest=document.createElement('p');digest.className='mt-1 break-all font-mono text-gray-600';digest.textContent='SHA-256 · '+entry.sha256;
-        details.append(name,facts,digest);
-        const remove=document.createElement('button');remove.type='button';remove.dataset.action='remove-project-source-staged-file';remove.dataset.stagingId=entry.id;remove.className='min-h-10 min-w-10 shrink-0 rounded-lg border border-gray-700 px-2 text-[10px] text-gray-300';remove.textContent=projectSourcesText('projectSourcesRemoveStaged');remove.disabled=projectSourceStagingBusy||projectSourcesBusy;
-        row.append(details,remove);list.appendChild(row);
+        const facts=document.createElement('p');facts.className='break-words text-gray-500';facts.textContent=formatProjectSourceSize(entry.file.size)+' · '+(entry.file.type||'application/octet-stream')+' · '+projectName;
+        const digest=document.createElement('p');digest.className='break-all font-mono text-gray-600';digest.textContent='SHA-256 · '+entry.sha256;
+        details.append(nameRow,facts,digest);
+        const actions=document.createElement('div');actions.className='flex shrink-0 flex-col gap-1';
+        const officeExtensions=new Set(['doc','docx','odt','rtf','xls','xlsx','ods','ppt','pptx','odp']);
+        const sourceExtension=extension.replace(/^\./,'').toLowerCase();
+        if(officeExtensions.has(sourceExtension)){
+          const convert=document.createElement('button');convert.type='button';convert.dataset.action='convert-project-source-staged-file';convert.dataset.stagingId=entry.id;
+          convert.className='min-h-9 min-w-10 rounded-lg border border-cyan-800 px-2 text-[10px] text-cyan-200';
+          convert.textContent=english?'PDF':'PDF';convert.title=english?'Convert this file to PDF before import':'Конвертировать файл в PDF перед импортом';
+          convert.disabled=projectSourceStagingBusy||projectSourcesBusy||Boolean(entry.provenance)||!projectSourcesConversionAvailable;
+          actions.append(convert);
+        }
+        const remove=document.createElement('button');remove.type='button';remove.dataset.action='remove-project-source-staged-file';remove.dataset.stagingId=entry.id;remove.className='min-h-9 min-w-10 rounded-lg border border-gray-700 px-2 text-[10px] text-gray-300';remove.textContent=projectSourcesText('projectSourcesRemoveStaged');remove.disabled=projectSourceStagingBusy||projectSourcesBusy;
+        actions.append(remove);
+        row.append(details,actions);list.appendChild(row);
       }
       const targetId=selectedProjectSourceId();
       const queueMatches=Boolean(targetId)&&projectSourceStaging.every(entry=>entry.projectId===targetId);
@@ -4548,7 +4568,7 @@ permalink: /
           let sha256='';
           try{sha256=await sha256FileHex(file);}catch(_){rejection='projectSourcesHashUnavailable';continue;}
           if(projectSourceStaging.some(entry=>entry.projectId===projectId&&entry.sha256===sha256))continue;
-          projectSourceStaging.push({id:crypto.randomUUID(),projectId,file,sha256});accepted++;
+          projectSourceStaging.push({id:crypto.randomUUID(),projectId,file,sha256,destinationBaseName:file.name.replace(/\.[^.]+$/,'')});accepted++;
           renderProjectSourceStaging();
         }
         if(accepted)setProjectSourcesStatus('projectSourcesStagingReady',{prefix:String(accepted)+' · '});
@@ -4587,8 +4607,9 @@ permalink: /
         if(type!=='application/pdf')throw new Error('The local converter did not return a PDF.');
         const output=await response.blob();
         if(output.size<8||output.size>32*1024*1024)throw new Error('The converted PDF is empty or exceeds the 32 MiB limit.');
-        const stem=entry.file.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}._ -]+/gu,'_').trim()||'document';
+        const stem=String(entry.destinationBaseName||entry.file.name.replace(/\.[^.]+$/,'')).replace(/[^\p{L}\p{N}._ -]+/gu,'_').trim().slice(0,220)||'document';
         const converted=new File([output],stem+'.pdf',{type:'application/pdf',lastModified:Date.now()});
+        entry.destinationBaseName=stem;
         const originalFile=entry.file,sourceName=entry.file.name,sourceSha256=entry.sha256,sourceSizeBytes=entry.file.size;
         const digest=await sha256FileHex(converted);
         entry.provenance={sourceName,sourceSha256,sourceSizeBytes,originalFile,engine:response.headers.get('x-alandi-converter')||'LibreOffice'};
@@ -4607,15 +4628,26 @@ permalink: /
       if(projectSourceStagingBusy||projectSourcesBusy||!projectSourceStaging.length)return;
       if(!projectId||projectSourceStaging.some(entry=>entry.projectId!==projectId)){setProjectSourcesStatus('projectSourcesQueueDifferentProject');return;}
       const projectName=projects.find(project=>project.id===projectId)?.name||projectId;
-      const names=projectSourceStaging.map(entry=>entry.file.name).join('\n');
+      const prepared=[];
+      for(const entry of projectSourceStaging){
+        const extension=(entry.file.name.match(/\.[^.]+$/)?.[0]||'');
+        const base=String(entry.destinationBaseName||entry.file.name.slice(0,entry.file.name.length-extension.length)).trim();
+        if(!base||base==='.'||base==='..'||base.length>220||/[\\/\u0000-\u001f]/.test(base)){
+          setProjectSourcesStatus('projectSourcesUnsupported',{suffix:getUiLanguage()==='en'?' · destination names must be plain filenames':' · укажи корректное имя файла без пути'});return;
+        }
+        const destinationName=base+extension;
+        const uploadFile=destinationName===entry.file.name?entry.file:new File([entry.file],destinationName,{type:entry.file.type||'application/octet-stream',lastModified:entry.file.lastModified||Date.now()});
+        prepared.push({entry,file:uploadFile});
+      }
+      const names=prepared.map(item=>item.file.name).join('\n');
       if(!confirm(projectSourcesText('projectSourcesImportConfirm')+'\n\n'+projectName+'\n'+names))return;
       projectSourceStagingBusy=true;renderProjectSourceStaging();
       try{
-        for(const entry of [...projectSourceStaging]){
+        for(const item of prepared){
           if(selectedProjectSourceId()!==projectId)break;
-          const imported=await uploadProjectSource(entry.file,entry.sha256,projectId,entry.provenance||null);
+          const imported=await uploadProjectSource(item.file,item.entry.sha256,projectId,item.entry.provenance||null);
           if(!imported)break;
-          projectSourceStaging=projectSourceStaging.filter(item=>item.id!==entry.id);
+          projectSourceStaging=projectSourceStaging.filter(entry=>entry.id!==item.entry.id);
           renderProjectSourceStaging();
         }
       }finally{
