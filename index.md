@@ -1774,6 +1774,7 @@ permalink: /
       <form id="chatActionForm" class="space-y-3">
         <label id="chatActionFieldLabel" for="chatActionName" class="block text-sm">Название</label>
         <input id="chatActionName" class="w-full rounded-xl border px-3 py-3 bg-transparent" maxlength="120" autocomplete="off">
+        <textarea id="chatActionMessage" class="hidden w-full min-h-40 max-h-[55dvh] resize-y rounded-xl border px-3 py-3 bg-transparent text-sm leading-relaxed" maxlength="30000" rows="7" aria-labelledby="chatActionFieldLabel" aria-describedby="chatActionHelp"></textarea>
         <select id="chatActionProject" aria-labelledby="chatActionFieldLabel" aria-describedby="chatActionHelp" class="hidden w-full rounded-xl border px-3 py-3 bg-transparent"></select>
         <p id="chatActionHelp" class="text-xs text-gray-500">Изменение применяется только к выбранному чату.</p>
         <footer class="flex justify-end gap-2 pt-1"><button type="button" data-action="chat-action-cancel" class="rounded-xl border px-3 py-2.5 text-sm">Отмена</button><button type="submit" data-action="chat-action-save" class="rounded-xl bg-blue-600 text-white px-4 py-2.5 text-sm font-medium">Сохранить</button></footer>
@@ -10229,7 +10230,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     let chatActionReturnFocus = null;
     function closeChatActionDialog() {
       const modal=$('chatActionModal'),chatId=modal.dataset.chatId,returnFocus=chatActionReturnFocus;
-      modal.classList.add('hidden');modal.removeAttribute('data-chat-id');modal.removeAttribute('data-mode');
+      modal.classList.add('hidden');modal.removeAttribute('data-chat-id');modal.removeAttribute('data-mode');modal.removeAttribute('data-message-index');
       chatActionReturnFocus=null;
       requestAnimationFrame(()=>{
         if(returnFocus?.isConnected&&!returnFocus.closest('[inert]')){returnFocus.focus({preventScroll:true});return;}
@@ -10261,9 +10262,53 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
       modal.classList.remove('hidden');requestAnimationFrame(()=>mode==='rename'?name.focus():select.focus());
     }
+    function openMessageEditDialog(messageIndex,returnFocus=null) {
+      const chat=getCurrentChat(),message=chat?.messages?.[messageIndex],english=getUiLanguage()==='en';
+      if(!chat||!Number.isInteger(messageIndex)||messageIndex<0||messageIndex>=chat.messages.length||message?.role!=='user'||typeof message.content!=='string'||message.streaming)return;
+      const modal=$('chatActionModal'),field=$('chatActionMessage');
+      chatActionReturnFocus=returnFocus||document.activeElement;
+      modal.dataset.chatId=chat.id;modal.dataset.mode='edit-message';modal.dataset.messageIndex=String(messageIndex);
+      $('chatActionTitle').textContent=english?'Edit message':'Изменить сообщение';
+      $('chatActionFieldLabel').textContent=english?'Message':'Сообщение';
+      $('chatActionFieldLabel').htmlFor='chatActionMessage';
+      $('chatActionHelp').textContent=english?'The original chat stays unchanged. The revised turn will continue in a new branch.':'Исходный диалог останется без изменений. Исправленный запрос продолжится в новой ветке.';
+      $('chatActionName').classList.add('hidden');$('chatActionProject').classList.add('hidden');field.classList.remove('hidden');field.value=message.content;
+      const submit=$('chatActionForm').querySelector('[type="submit"]');submit.textContent=english?'Continue in new branch':'Продолжить в новой ветке';
+      modal.classList.remove('hidden');requestAnimationFrame(()=>{field.focus();field.setSelectionRange(field.value.length,field.value.length);});
+    }
+    async function createEditedMessageBranch(messageIndex,edited) {
+      const source=getCurrentChat(),english=getUiLanguage()==='en';
+      if(!source||source.activeAgentRunId||!Number.isInteger(messageIndex)||messageIndex<0||messageIndex>=source.messages.length)return;
+      const original=source.messages[messageIndex];
+      if(original?.role!=='user'||typeof original.content!=='string'||original.streaming)return;
+      if(!edited.trim()){showToast(english?'A message cannot be empty.':'Сообщение не может быть пустым.','error');$('chatActionMessage').focus();return;}
+      if(edited.length>30000){showToast(english?'Messages are limited to 30,000 characters.':'Лимит сообщения — 30 000 символов.','error');$('chatActionMessage').focus();return;}
+      if(edited===original.content){closeChatActionDialog();return;}
+      const branchMessages=JSON.parse(JSON.stringify(source.messages.slice(0,messageIndex+1)));
+      branchMessages[branchMessages.length-1].content=edited;
+      branchMessages.forEach(message=>{if(message&&typeof message==='object')message.id=globalThis.crypto?.randomUUID?.()||projectIdNew();});
+      const suffix=english?' — edited branch':' — новая ветка';
+      const branch=createChat(((source.title||(english?'New chat':'Новый чат')).slice(0,100)+suffix).slice(0,120),branchMessages,source.projectId||null);
+      for(const key of ['processingMode','searchMode','deepResearchMethod','multiAgentEnabled','agentRuntimeStrategy','skillPreset','customSkillName','customSkillInstructions','skillGoal','skillOutputMode','agentTeamSize','agentTeamScenario','agentTeamCustomScenario','agentRolePreset','agentCustomRoles','executionMode']) {
+        if(source[key]!==undefined)branch[key]=source[key];
+      }
+      branch.projectMemoryEnabled=false;branch.privateMemoryUsed=source.privateMemoryUsed===true;
+      branch.branchParentChatId=source.id;branch.branchParentMessageIndex=messageIndex;
+      const previousChats=chats,previousCurrentId=currentChatId;
+      if(!updateState([branch,...chats],branch.id)){
+        chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;
+      }
+      closeChatActionDialog();
+      showToast(english?'Edited branch created. Regenerating from the revised message…':'Создана новая ветка. Перегенерирую ответ с изменённого сообщения…');
+      await sendMessage(true);
+    }
     function saveChatActionDialog() {
       const modal=$('chatActionModal'),chat=chats.find(item=>item.id===modal.dataset.chatId),mode=modal.dataset.mode,english=getUiLanguage()==='en';
       if(!chat){closeChatActionDialog();return;}
+      if(mode==='edit-message') {
+        const messageIndex=Number(modal.dataset.messageIndex),edited=$('chatActionMessage').value;
+        void createEditedMessageBranch(messageIndex,edited);return;
+      }
       if(mode==='rename') {
         const next=$('chatActionName').value.trim().slice(0,120);
         if(!next){showToast(english?'Chat name cannot be empty.':'Название не может быть пустым.','error');$('chatActionName').focus();return;}
@@ -10281,38 +10326,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       renderProjectNavigation();renderChatList();renderProjectUI({preserveDraft:true});closeChatActionDialog();
       showToast(projectId?(english?'Chat moved to project.':'Чат перемещён в проект.'):(english?'Chat detached from project.':'Чат извлечён из проекта.'));
     }
-    async function editChatMessage(messageIndex) {
-       const source=getCurrentChat(),english=getUiLanguage()==='en';
-       if(!Number.isInteger(messageIndex)||messageIndex<0||messageIndex>=source.messages.length)return;
-       const original=source.messages[messageIndex];
-       if(original?.role!=='user'||typeof original.content!=='string'||original.streaming)return;
-       const edited=window.prompt(
-         english?'Edit this message. The original conversation will stay unchanged; the revised turn starts in a new branch.':'Измени сообщение. Исходный диалог останется без изменений; продолжение начнётся в новой ветке.',
-         original.content
-       );
-       if(edited===null)return;
-       if(!edited.trim()){showToast(english?'A message cannot be empty.':'Сообщение не может быть пустым.','error');return;}
-       if(edited.length>30000){showToast(english?'Messages are limited to 30,000 characters.':'Лимит сообщения — 30 000 символов.','error');return;}
-       if(edited===original.content)return;
-       const branchMessages=JSON.parse(JSON.stringify(source.messages.slice(0,messageIndex+1)));
-       branchMessages[branchMessages.length-1].content=edited;
-       branchMessages.forEach(message=>{if(message&&typeof message==='object')message.id=globalThis.crypto?.randomUUID?.()||projectIdNew();});
-       const suffix=english?' — edited branch':' — новая ветка';
-       const branch=createChat(((source.title||(english?'New chat':'Новый чат')).slice(0,100)+suffix).slice(0,120),branchMessages,source.projectId||null);
-       for(const key of ['processingMode','searchMode','deepResearchMethod','multiAgentEnabled','agentRuntimeStrategy','skillPreset','customSkillName','customSkillInstructions','skillGoal','skillOutputMode','agentTeamSize','agentTeamScenario','agentTeamCustomScenario','agentRolePreset','agentCustomRoles','executionMode']) {
-         if(source[key]!==undefined)branch[key]=source[key];
-       }
-       branch.projectMemoryEnabled=false;
-       branch.privateMemoryUsed=source.privateMemoryUsed===true;
-       branch.branchParentChatId=source.id;
-       branch.branchParentMessageIndex=messageIndex;
-       const previousChats=chats,previousCurrentId=currentChatId;
-       if(!updateState([branch,...chats],branch.id)){
-         chats=previousChats;currentChatId=previousCurrentId;renderChatList();renderActiveChat();renderProjectUI({preserveDraft:true});return;
-       }
-       showToast(english?'Edited branch created. Regenerating from the revised message…':'Создана новая ветка. Перегенерирую ответ с изменённого сообщения…');
-       await sendMessage(true);
-     }
      async function regenerateChatMessage(messageIndex) {
        const source=getCurrentChat(),english=getUiLanguage()==='en';
        if(!source||source.activeAgentRunId||!Number.isInteger(messageIndex)||messageIndex<1||messageIndex>=source.messages.length)return;
@@ -11449,7 +11462,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'voice-chat-preview': await startVoiceConversation(); break;
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
           case 'copy-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
-           case 'edit-message': await editChatMessage(Number(control.dataset.messageIndex)); break;
+           case 'edit-message': openMessageEditDialog(Number(control.dataset.messageIndex),control); break;
            case 'regenerate-message': await regenerateChatMessage(Number(control.dataset.messageIndex)); break;
           case 'return-to-branch-parent': {
             const parentId=control.dataset.parentChatId,parentIndex=Number(control.dataset.parentMessageIndex);
