@@ -955,6 +955,30 @@ test('composer plus groups pin, context, model dialogue and agents without an Ag
   expect(await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').evaluate(el=>getComputedStyle(el).fontSize)).toBe('24px');
 });
 
+test('local knowledge catalog reports disabled and unverified packs without pretending retrieval is active', async ({ page }) => {
+  let searchCalls=0;
+  await page.route('http://127.0.0.1:4173/v1/knowledge/kiwix/packs',async route=>{
+    expect(route.request().method()).toBe('GET');
+    expect(route.request().headers().authorization).toBe('Bearer e2e-local-key');
+    await route.fulfill({json:{
+      provider:'kiwix',enabled:false,rag_enabled:true,availability:'not_verified',
+      packs:[{id:'wikipedia-en-mini',title:'Wikipedia English mini',filename:'wikipedia-en-mini.zim',language_codes:['eng'],size_bytes:1048576,sha256:'a'.repeat(64),snapshot_date:'2026-11-01',content_license:'CC BY-SA',availability:'not_verified'}]
+    }});
+  });
+  await page.addInitScript(()=>localStorage.setItem('ai_alandi_cloud_base_url','http://127.0.0.1:4173/v1'));
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{document.getElementById('cloudApiKey').value='e2e-local-key';});
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#knowledgePacksDetails > summary').click();
+  await page.locator('#composerPlusMenu [data-action="load-knowledge-packs"]').click();
+  await expect(page.locator('#knowledgePacksStatus')).toContainText('Kiwix');
+  await expect(page.locator('#knowledgePacksStatus')).toContainText('выключен');
+  await expect(page.locator('#knowledgePacksList')).toContainText('Wikipedia English mini');
+  await expect(page.locator('#knowledgePacksList')).toContainText('not_verified');
+  await expect(page.locator('#knowledgePacksDetails input[type="checkbox"]')).toHaveCount(0);
+  expect(searchCalls).toBe(0);
+});
+
 test('composer popover dims the page and the first outside tap only dismisses it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
