@@ -208,6 +208,19 @@ def test_worker_cancellation_fences_task_and_deletes_encrypted_payloads(tmp_path
     asyncio.run(scenario())
 
 
+def test_worker_exposes_eight_bounded_specialist_profiles():
+    profiles = AgentRunWorker.profiles()
+    assert {item["id"] for item in profiles} == {
+        "general", "coder", "reviewer", "researcher",
+        "analyst", "test_engineer", "security_auditor", "source_curator",
+    }
+    assert all(
+        item["tools"] == [] and item["filesystem"] is False
+        and item["network"] is False and item["independent_process"] is False
+        for item in profiles
+    )
+
+
 def test_worker_rejects_unapproved_model_and_unknown_profile_before_persisting(tmp_path):
     calls = 0
 
