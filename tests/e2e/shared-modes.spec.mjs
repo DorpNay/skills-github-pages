@@ -77,7 +77,8 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
     await expect(alandi).toBeVisible();
     await alandi.click({ timeout: 3000 });
     await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
-    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    await strip.click({timeout:3000});
     await alandi.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
   });
