@@ -267,3 +267,8 @@ The Project Sources picker and its pre-confirmation staging path now accept `.od
 ### Implementation update — 2026-12-10: OpenDocument presentation extraction
 
 The local registry now supports `.odp` slide text using the standard-library ZIP/XML stack. It validates the first uncompressed ODF presentation `mimetype`, reads only `content.xml`, follows slide order, caps at 80 slides and uses the shared archive/DTD protections. Layout, images, charts, speaker notes, animation and embedded media are omitted. Project Sources picker/staging accepts ODP as well. Gateway commit: `14e3836ed80915ec688d83fe29e8b83858ab9188`; frontend commit: `f71cee586a8825f1af9d1cb7eaf5781064cf08fc`.
+
+
+### Implementation update — 2026-12-10: OpenDocument spreadsheet extraction
+
+The local registry now supports `.ods` cell text with the existing bounded standard-library ZIP/XML adapter. It validates the first uncompressed ODF spreadsheet `mimetype`, reads `content.xml`, preserves sheet/row order, caps at 20 sheets and 10000 rows per sheet, and does not expand repeated row/cell declarations. Formulas, styles, charts and embedded objects are omitted. Project Sources picker/staging accepts ODS. Gateway commit: `262309897ce938ffe9d6436ef8ee89872f3eff93`; frontend commit: `bbaf0c4cda8c644471f53784385f74004b6ba622`.
