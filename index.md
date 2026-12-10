@@ -3826,7 +3826,6 @@ permalink: /
       const focusedProjectId=document.activeElement?.dataset.requestProjectId||'';
       for(const id of [...selectedRequestProjectIds])if(!projects.some(project=>project.id===id))selectedRequestProjectIds.delete(id);
       box.replaceChildren();
-      const english=getUiLanguage()==='en';
       if(!projects.length){const empty=document.createElement('p');empty.className='p-3 text-xs text-gray-500';empty.textContent=english?'Create a project in the sidebar first.':'Сначала создай проект в левом меню.';box.appendChild(empty);}
       for(const project of projects) {
         const label=document.createElement('label');label.className='request-project-choice';
