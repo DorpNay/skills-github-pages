@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" role="img">
+  <title>aLandi logo directions</title>
+  <defs>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8fffea"/><stop offset=".55" stop-color="#35cdbd"/><stop offset="1" stop-color="#087e83"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#b9c5d0"/><stop offset="1" stop-color="#718092"/></linearGradient>
+    <linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42556a"/><stop offset="1" stop-color="#142536"/></linearGradient>
+  </defs>
+  <symbol id="alandi-mark" viewBox="0 0 120 120">
+    <path d="M58 8C42 8 34 26 24 43L8 70c-10 18 3 39 23 39h16L31 81l27-47c4-7 13-7 17 0l28 48c4 7-1 15-9 15H62c-8 0-13 8-9 15 3 5 8 8 15 8h22c24 0 39-26 27-47L82 25C76 14 68 8 58 8Z" fill="url(#teal)"/>
+    <path d="M58 8C68 8 76 14 82 25l29 48c5 8 5 18 0 26-5 9-14 14-25 14H68c-8 0-14-5-16-12-2-7 3-14 11-14h32c8 0 13-8 9-15L76 34c-4-7-13-7-17 0L31 81 8 70l16-27C34 26 42 8 58 8Z" fill="url(#silver)" opacity=".96"/>
+    <path d="M8 70 31 81l16 28H31C11 109-2 88 8 70Z" fill="url(#deep)"/>
+  </symbol>
+  <symbol id="alandi-wordmark" viewBox="0 0 420 120">
+    <text x="8" y="83" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="82" font-weight="650" letter-spacing="-5" fill="#e8eef4">a</text>
+    <text x="55" y="83" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="82" font-weight="650" letter-spacing="-5" fill="#e8eef4">Landi</text>
+    <path d="M13 96h25" stroke="url(#teal)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="370" cy="73" r="5" fill="url(#teal)"/>
+  </symbol>
+</svg>
