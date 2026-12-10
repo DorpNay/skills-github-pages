@@ -2,7 +2,7 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live main HEAD at checkpoint refresh: ff60ed80cfbd22d95cd214f90806265111c1fb12 (this checkpoint update will be its direct documentation child). Last functional UI/test commit: f817d9a1df19c32aefa70bb5666fc5b4b589a676.
+- Live main HEAD at checkpoint refresh: 7ac7c7b446ba76dd85e0d16c23d18bb98337ab57 (this checkpoint update will be its direct documentation child). Last functional UI commit: ef7c4cec05037c59c04177ecab3446900d0acfe6.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
@@ -13,6 +13,7 @@
 - Projects/Chats sidebar allocation, settings IA, collapsed RU/EN long explanations and unified attachment entry are implemented.
 - P0.35.11 AgentRun status is PARTIAL: typed server states, durable event-sequence replay/dedup, reconnect observation, cancellation/error states, truthful task-count progress and explicit idle/no-event state.
 - Exact browser/device, RU/EN, responsive and accessibility acceptance remains open.
+- 2026-12-10: P0.35.4 dual aLandi logo directions are now implemented as original SVG symbols in `assets/brand/alandi-logos.svg`; header exposes a persistent RU/EN accessible variant switch plus double-click/touch double-tap shortcuts. Implementation SHA `ef7c4cec05037c59c04177ecab3446900d0acfe6`; SVG blob SHA `3774afc60277fb699bad421580e5a4eae980712d`. Visual/device review remains open.
 
 ## P1.5 — browser-local Coding Workspace IMPLEMENTED; exact-head browser verification pending
 - Searchable tree; staged create/rename/delete; diff review; explicit approval; local recovery/rollback/restore; stale-source/hash checks; protected secret/system/VCS/dependency paths excluded. No directory deletion or host shell.
