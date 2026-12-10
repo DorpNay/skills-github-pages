@@ -1306,6 +1306,22 @@ permalink: /
       .app-header #activeChatTitle { top:16px!important;width:calc(100% + 46px)!important; }
     }
 
+
+     /* aLandi 2026-12: compact controls with legible icons, neutral silver/pearl surfaces and stronger active feedback. */
+     :root,html[data-theme="dark"] { --ui-bg:#101419;--ui-surface:#1a2026;--ui-surface-raised:#252d35;--ui-border:#53616d;--ui-text:#f1f4f6;--ui-text-muted:#b7c2ca;--ui-tiffany:#68e8d0;--ui-tiffany-bright:#b7fff2;--ui-tiffany-soft:rgba(104,232,208,.16);--ui-primary:#177f76; }
+     html[data-theme="light"] { --ui-bg:#f5f4ef;--ui-surface:#fffefa;--ui-surface-raised:#ecebe5;--ui-border:#c9cbc7;--ui-text:#1d292c;--ui-text-muted:#536368;--ui-primary:#08776c;--ui-tiffany:#08776c;--ui-tiffany-bright:#075f58;--ui-tiffany-soft:rgba(8,119,108,.12);--ui-info:#315f92;--ui-link:#245c8a; }
+     .header-preferences { align-items:center; }.header-preference-stack { display:flex;flex-direction:column;gap:3px; }.header-preference-stack .header-language-select { width:44px;min-width:44px;min-height:28px;height:28px;padding:0 4px;border-radius:7px;font-size:10px; }
+     #homeThemeToggle { display:grid;place-items:center;font-size:18px!important;line-height:1; }.settings-header-actions [data-action="close-settings"] { min-width:44px;min-height:44px;font-size:24px;line-height:1;font-weight:500; }.settings-header-actions button,.header-icon,.composer-tool { font-size:18px;line-height:1; }
+     .clock-face { width:64px;height:64px; }.clock-digital { font-size:13px;letter-spacing:-.06em; }@media(max-width:640px){.clock-face{width:54px;height:54px}.clock-digital{font-size:11px}.header-preference-stack .header-language-select{width:42px;min-width:42px}}
+     #executionModeToggle { display:none!important; }#inputArea { gap:8px;padding:8px;border:1px solid var(--ui-border);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--ui-surface-raised) 86%,transparent),var(--ui-surface));box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 24px rgba(0,0,0,.12); }
+     #inputArea #userInput { min-height:46px;padding:11px 13px;border-radius:13px;background:color-mix(in srgb,var(--ui-bg) 92%,var(--ui-surface));font-size:15px;line-height:1.5; }#inputArea .composer-tool { width:42px;min-width:42px;height:42px;padding:0;font-size:21px; }#inputArea .composer-plus-trigger { border-color:color-mix(in srgb,var(--ui-tiffany) 60%,var(--ui-border));color:var(--ui-tiffany-bright);font-size:25px;box-shadow:0 0 14px color-mix(in srgb,var(--ui-tiffany) 15%,transparent); }#inputArea #sendBtn,#inputArea #stopBtn { min-width:44px;min-height:44px;border-radius:13px;font-size:20px; }#composerFooter { padding:8px 10px max(8px,env(safe-area-inset-bottom)); }
+     .composer-plus-menu { width:min(94vw,370px);max-height:min(68dvh,540px);overflow-y:auto; }.composer-plus-menu .composer-popover-option { min-height:52px;padding:9px 10px; }.composer-plus-menu .composer-popover-option > span:first-child { width:38px;height:38px;font-size:20px; }.composer-plus-details { border:1px solid var(--ui-border);border-radius:12px;padding:0 10px;background:color-mix(in srgb,var(--ui-surface-raised) 72%,transparent); }.composer-plus-details > summary { display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer;font-size:12px; }.composer-plus-details > summary > span { display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--ui-border);border-radius:10px;color:var(--ui-tiffany);font-size:19px; }
+     #twoModelToolbar { display:flex;flex-direction:column;align-items:stretch;padding:0 0 9px; }#twoModelToolbar button,#twoModelToolbar select { min-height:40px;font-size:12px; }#twoModelHint { line-height:1.45; }.composer-tool-coming { display:grid;gap:3px;padding:10px 12px;border:1px dashed var(--ui-border);border-radius:11px;opacity:.7; }.composer-tool-coming strong { font-size:12px;color:var(--ui-text); }.composer-tool-coming small { font-size:10px;line-height:1.4;color:var(--ui-text-muted); }
+     .composer-context-add { display:flex;align-items:center;gap:7px;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--ui-tiffany);border-radius:10px;color:var(--ui-tiffany-bright);font-size:12px;font-weight:750; }.request-context-chip { display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 7px 5px 10px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 48%,var(--ui-border));border-radius:999px;background:var(--ui-tiffany-soft);font-size:10px; }.request-context-chip button { display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:16px;color:var(--ui-text-muted); }.request-context-chip button:hover { color:var(--ui-danger);background:color-mix(in srgb,var(--ui-danger) 12%,transparent); }
+     #searchStatus { padding:9px 13px;font-size:12px;background:color-mix(in srgb,var(--ui-surface-raised) 90%,transparent)!important; }#thinkingTime { font-size:12px!important;font-weight:700; }#statusText { font-size:12px;font-weight:650; }.status-thinking-dots > span { width:5px;height:5px;flex-basis:5px;box-shadow:0 0 7px var(--ui-tiffany); }
+     #agentWorkProgressBar,#agentRunChatProgressBar,#agentRuntimeProgressBar { height:11px!important;border:1px solid var(--ui-border);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 78%,transparent) 0 4px,transparent 4px 7px)!important;border-radius:999px; }#agentWorkProgressFill,#agentRunChatProgressFill,#agentRuntimeProgressFill { background:repeating-linear-gradient(90deg,var(--ui-tiffany) 0 5px,color-mix(in srgb,var(--ui-tiffany-bright) 65%,var(--ui-tiffany)) 5px 6px,transparent 6px 8px)!important;box-shadow:0 0 12px color-mix(in srgb,var(--ui-tiffany) 55%,transparent); }.agent-work-state-chip[data-state="running"],.agent-work-state-chip[data-state="verifying"] { border-color:var(--ui-tiffany);color:var(--ui-tiffany-bright);box-shadow:0 0 14px color-mix(in srgb,var(--ui-tiffany) 22%,transparent); }
+     .toolbar-menu-panel { border-color:color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-border));box-shadow:0 18px 48px rgba(0,0,0,.3),0 0 18px color-mix(in srgb,var(--ui-tiffany) 8%,transparent); }.toolbar-menu-option { border-radius:10px; }#functionsMenu .toolbar-menu-option { min-height:52px;padding:9px 11px; }#functionsMenu .toolbar-menu-option strong { display:block;font-size:13px; }#functionsMenu .toolbar-menu-option small { display:block;font-size:10px;line-height:1.4;color:var(--ui-text-muted); }
+     .function-panel-surface { border:1px solid color-mix(in srgb,var(--ui-tiffany) 25%,var(--ui-border));border-radius:20px;background:var(--ui-surface);box-shadow:var(--ui-shadow-dialog),0 0 28px color-mix(in srgb,var(--ui-tiffany) 7%,transparent); }.function-panel-close { width:44px!important;height:44px!important;font-size:24px!important; }button:hover:not(:disabled),button:focus-visible:not(:disabled) { box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 36%,transparent),0 0 16px color-mix(in srgb,var(--ui-tiffany) 19%,transparent); }#inputArea #sendBtn:hover:not(:disabled),#inputArea .composer-plus-trigger:hover { box-shadow:0 0 0 1px var(--ui-tiffany),0 0 22px color-mix(in srgb,var(--ui-tiffany) 44%,transparent),inset 0 0 12px color-mix(in srgb,var(--ui-tiffany) 15%,transparent); }html[data-motion="reduced"] button:hover:not(:disabled),html[data-motion="off"] button:hover:not(:disabled) { box-shadow:none; }
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -1606,7 +1622,7 @@ permalink: /
       </span>
     </span>
     <button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant" aria-label="Переключить вариант логотипа" title="Переключить вариант логотипа" aria-pressed="false">⇄</button>
-    <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button>      </div>
+    <div class="header-preferences flex items-center gap-1.5 shrink-0"><div class="header-preference-stack"><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-language-select">☼</button></div><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button></div>
   </header>
   <div class="agent-work-dock" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
         <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов" title="Состояние работы агентов">
@@ -1713,14 +1729,9 @@ permalink: /
     <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
   </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
-    <div id="twoModelToolbar" class="items-center gap-1.5 flex-wrap" aria-label="Управляемый диалог моделей">
-      <button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Диалог моделей</button>
-      <label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Модель B</span><select id="twoModelSelect" aria-label="Модель B"></select></label>
-      <span id="twoModelHint" class="text-[10px] text-gray-500">A отвечает первой; ты управляешь передачей хода B.</span>
-    </div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
-      <button id="contextPickerButton" type="button" data-action="toggle-request-context" aria-label="Выбрать контекст для следующего запроса" aria-expanded="false" title="Контекст этого запроса: выбрать проекты" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5 relative">◎<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
+      <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
       <button id="executionModeToggle" type="button" data-mode="direct" aria-label="Режим выполнения Direct. Переключить на AgentRun" title="Direct · обычный чат. Нажми, чтобы переключить на AgentRun" class="composer-tool rounded-xl border border-gray-700 px-2 py-2.5 w-[38px] min-w-[38px] text-[11px] font-semibold">D</button>
       <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Прикрепить файл, фото или видео" data-i18n-aria-label="attachUnifiedAria" title="Прикрепить файл, фото или видео" aria-expanded="false" class="composer-tool composer-attach-button rounded-xl border border-gray-700 px-2.5 py-2">📎</button>
       <input type="file" id="mediaAttachmentInput" class="hidden" accept="image/*,video/*" multiple>
@@ -1730,13 +1741,25 @@ permalink: /
       <button id="sendBtn" type="button" data-action="send" class="bg-blue-600 hover:bg-blue-500 px-3 py-2.5 rounded-xl font-bold text-sm shrink-0" aria-label="Отправить сообщение">➤</button>
       <button id="stopBtn" type="button" data-action="stop" class="hidden composer-stop px-3 py-2.5 rounded-xl font-bold text-sm shrink-0" aria-label="Остановить генерацию">⏹</button>
     </div>
+    <div id="composerPlusMenu" class="composer-popover hidden composer-plus-menu" role="group" aria-label="Дополнительные действия">
+      <button type="button" data-action="toggle-composer-pin" class="composer-popover-option"><span aria-hidden="true">⌖</span><span><strong data-i18n="composerPin">Закрепить поле ввода</strong><small data-i18n="composerPinHelp">Переместить поле ввода в верхнюю часть экрана.</small></span></button>
+      <button type="button" data-action="toggle-request-context" class="composer-popover-option"><span aria-hidden="true">◎</span><span><strong data-i18n="composerAddContext">Добавить контекст</strong><small data-i18n="composerAddContextHelp">Выбрать проекты для следующего сообщения и управлять добавленным контекстом.</small></span></button>
+      <details id="twoModelControls" class="composer-plus-details"><summary><span aria-hidden="true">⇄</span><strong data-i18n="composerTwoModels">Диалог двух моделей</strong></summary>
+        <div id="twoModelToolbar" class="items-center gap-1.5 flex-wrap" aria-label="Управляемый диалог моделей"><button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Диалог моделей</button><label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Модель B</span><select id="twoModelSelect" aria-label="Модель B"></select></label><span id="twoModelHint" class="text-[10px] text-gray-500">A отвечает первой; ты управляешь передачей хода B.</span></div>
+      </details>
+      <button type="button" data-action="open-function-panel" data-function="agents" class="composer-popover-option"><span aria-hidden="true">◈</span><span><strong data-i18n="composerAgents">Агенты</strong><small data-i18n="composerAgentsHelp">Открыть панель заданий и AgentRun.</small></span></button>
+      <div class="composer-tool-coming" aria-disabled="true"><strong data-i18n="composerWebPage">Веб-страница</strong><small data-i18n="composerWebPageHelp">Парсер и добавление в контекст подключаются после согласования Gateway API.</small></div>
+      <div class="composer-tool-coming" aria-disabled="true"><strong data-i18n="composerLibrary">Библиотека и базы знаний</strong><small data-i18n="composerLibraryHelp">Выбор источников и усиленный поиск появятся после подключения scoped retrieval.</small></div>
+    </div>
     <div id="attachmentMenu" class="composer-popover hidden" role="group" aria-label="Добавить вложение">
       <button type="button" data-action="choose-media" class="composer-popover-option"><span aria-hidden="true">▧</span><span><strong data-i18n="attachMediaTitle">Фото или видео</strong><small data-i18n="attachMediaHelp">Изображения и выбор кадров из ролика</small></span></button>
       <button type="button" data-action="choose-any-file" class="composer-popover-option"><span aria-hidden="true">▤</span><span><strong data-i18n="attachAnyFileTitle">Файл любого формата</strong><small data-i18n="attachAnyFileHelp">Системный выбор нескольких файлов; доступность разбора зависит от формата.</small></span></button>
     </div>
     <div id="requestContextMenu" class="composer-popover context-popover hidden" role="dialog" aria-label="Контекст следующего запроса" aria-describedby="requestContextHelp">
-      <div class="flex items-center justify-between gap-2 px-1 pb-1"><div class="min-w-0"><h3 class="text-xs font-semibold" data-i18n="requestContextTitle">Контекст запроса</h3><p id="requestContextHelp" class="sr-only">Дополнительные проекты только для следующего сообщения.</p></div><button type="button" data-action="clear-request-context" data-i18n="clearRequestContext" aria-label="Снять выбор проектов" class="rounded-md px-2 py-1 text-[10px] text-gray-400 hover:text-white">Сбросить</button></div>
-      <div id="requestProjectChecks" class="max-h-48 overflow-y-auto space-y-1"></div>
+      <div class="flex items-center justify-between gap-2 px-1 pb-1"><div class="min-w-0"><h3 class="text-xs font-semibold" data-i18n="requestContextTitle">Контекст запроса</h3><p id="requestContextHelp" class="sr-only">Выбранные проекты прикрепляются только к следующему сообщению.</p></div></div>
+      <div id="requestContextSelectedList" class="flex flex-wrap gap-1.5" aria-live="polite"></div>
+      <button type="button" id="requestContextAddButton" data-action="show-request-projects" class="composer-context-add">＋ <span data-i18n="composerAddContext">Добавить контекст</span></button>
+      <div id="requestProjectChecks" class="hidden max-h-48 overflow-y-auto space-y-1"></div>
       <details id="lastContextSummary" class="mt-2 border-t border-gray-700 pt-2"><summary id="lastContextSummaryTitle" data-i18n="lastContextSummaryTitle" class="cursor-pointer text-[10px] font-semibold text-gray-400">Состав последнего запроса</summary><p id="contextUsageMeter" class="text-[10px] text-gray-400" role="status" aria-live="polite">Контекст запроса к модели ещё не записан.</p><ul id="contextSourceList" class="max-h-28 overflow-y-auto space-y-1 text-[10px] text-gray-400"></ul></details>
       <p class="mt-2 border-t border-gray-700 pt-2 text-[10px] text-gray-500" data-i18n="requestContextLimitHint">Не более пяти дополнительных проектов.</p>
     </div>
@@ -3788,6 +3811,8 @@ permalink: /
     }
     function renderRequestProjectChoices() {
       const box=$('requestProjectChecks');if(!box)return;
+      const selectedList=$('requestContextSelectedList');
+      if(selectedList){selectedList.replaceChildren();const english=getUiLanguage()==='en';for(const id of selectedRequestProjectIds){const project=projects.find(item=>item.id===id);if(!project)continue;const chip=document.createElement('span');chip.className='request-context-chip';const name=document.createElement('span');name.textContent=project.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label',(english?'Remove context: ':'Удалить контекст: ')+project.name);remove.dataset.action='remove-request-project-context';remove.dataset.projectId=id;chip.append(name,remove);selectedList.append(chip);}if(!selectedRequestProjectIds.size){const empty=document.createElement('p');empty.className='text-[10px] text-gray-500';empty.textContent=english?'No additional context selected.':'Дополнительный контекст не добавлен.';selectedList.append(empty);}}
       const hadFocus=box.contains(document.activeElement);
       const focusedProjectId=document.activeElement?.dataset.requestProjectId||'';
       for(const id of [...selectedRequestProjectIds])if(!projects.some(project=>project.id===id))selectedRequestProjectIds.delete(id);
@@ -3828,18 +3853,18 @@ permalink: /
       const viewportTop=viewport?.offsetTop||0,viewportHeight=viewport?.height||window.innerHeight;
       const footerTop=footer.getBoundingClientRect().top;
       const maxHeight=Math.max(0,Math.min(viewportHeight-16,footerTop-viewportTop-16));
-      ['attachmentMenu','requestContextMenu','voiceMenu'].forEach(id=>{
+      ['composerPlusMenu','attachmentMenu','requestContextMenu','voiceMenu'].forEach(id=>{
         const menu=$(id);if(!menu||menu.classList.contains('hidden'))return;
         menu.style.maxHeight=maxHeight+'px';menu.style.overflowY='auto';menu.style.overscrollBehavior='contain';
       });
     }
     function syncComposerPopoverScrim() {
-      const open = ['attachmentMenu','requestContextMenu','voiceMenu'].some(id => !$(id).classList.contains('hidden'));
+      const open = ['composerPlusMenu','attachmentMenu','requestContextMenu','voiceMenu'].some(id => !$(id).classList.contains('hidden'));
       $('composerPopoverScrim').classList.toggle('hidden', !open);
       if(open)requestAnimationFrame(syncComposerPopoverViewport);
     }
     function closeComposerPopovers() {
-      ['attachmentMenu','requestContextMenu'].forEach(id=>{
+      ['composerPlusMenu','attachmentMenu','requestContextMenu'].forEach(id=>{
         const menu=$(id);menu.classList.add('hidden');menu.style.maxHeight='';menu.style.overflowY='';menu.style.overscrollBehavior='';
       });
       $('attachTextButton').setAttribute('aria-expanded','false');
@@ -3847,7 +3872,7 @@ permalink: /
       syncComposerPopoverScrim();
     }
     function activeComposerPopover(){
-      for(const [id,triggerId] of [['attachmentMenu','attachTextButton'],['requestContextMenu','contextPickerButton'],['voiceMenu','voiceUnavailableButton']]){
+      for(const [id,triggerId] of [['composerPlusMenu','contextPickerButton'],['attachmentMenu','attachTextButton'],['requestContextMenu','contextPickerButton'],['voiceMenu','voiceUnavailableButton']]){
         const menu=$(id);if(menu&&!menu.classList.contains('hidden'))return {menu,trigger:$(triggerId)};
       }
       return null;
@@ -11387,6 +11412,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'paste-provider-key': await pasteIntoField('apiKey');break;
           case 'paste-aservi-key': await pasteIntoField('cloudApiKey');break;
           case 'connect-alandi-aservi': await connectAlandiAServi();break;
+          case 'toggle-composer-plus': { const menu=$('composerPlusMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('contextPickerButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled])')?.focus({preventScroll:true});});}break; }
+          case 'toggle-composer-pin': { const next=$('composerPosition').value==='top'?'bottom':'top';$('composerPosition').value=next;applyComposerPosition(next);safeSet(STORAGE.composerPosition,next);const english=getUiLanguage()==='en';showToast(english?(next==='top'?'Composer pinned above the chat.':'Composer returned to the bottom.'):(next==='top'?'Поле ввода закреплено сверху.':'Поле ввода возвращено вниз.'));closeComposerPopovers();break; }
+          case 'show-request-projects': { const box=$('requestProjectChecks');box.classList.remove('hidden');renderRequestProjectChoices();box.querySelector('input:not([disabled])')?.focus({preventScroll:true});break; }
+          case 'remove-request-project-context': { selectedRequestProjectIds.delete(control.dataset.projectId);saveRequestContextForActiveChat();renderRequestProjectChoices();break; }
           case 'attach-text-file': {
             const menu=$('attachmentMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('attachTextButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled])')?.focus({preventScroll:true});});}break;
           }
