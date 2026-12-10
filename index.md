@@ -4611,6 +4611,26 @@ permalink: /
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),60000);
       try{const response=await fetch(config.baseUrl+path,{...options,headers:{Accept:'application/json',Authorization:'Bearer '+config.key,...(options.headers||{})},credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});const payload=await response.json().catch(()=>null);if(!response.ok)throw new Error(String(payload?.detail||payload?.error?.message||('HTTP '+response.status)).slice(0,240));if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('Gateway returned an invalid source response.');return payload;}finally{clearTimeout(timeout);}
     }
+    let knowledgePacksBusy=false;
+    function formatKnowledgePackSize(bytes){const value=Number(bytes)||0;if(value<1024*1024)return (value/1024).toFixed(0)+' KiB';if(value<1024**3)return (value/(1024*1024)).toFixed(1)+' MiB';return (value/(1024**3)).toFixed(2)+' GiB';}
+    async function loadKnowledgePacks(){
+      if(knowledgePacksBusy)return;knowledgePacksBusy=true;const status=$('knowledgePacksStatus'),list=$('knowledgePacksList'),button=$('composerPlusMenu')?.querySelector('[data-action="load-knowledge-packs"]'),english=getUiLanguage()==='en';
+      if(status)status.textContent=memoryUiText('knowledgePacksLoading');if(button)button.disabled=true;if(list)list.replaceChildren();
+      try{
+        const config=getAlandiGatewayConfig(),payload=await projectSourcesRequest(config,'/knowledge/kiwix/packs');
+        if(payload.provider!=='kiwix'||typeof payload.enabled!=='boolean'||!Array.isArray(payload.packs)||payload.packs.length>100)throw new Error('catalog_schema_invalid');
+        if(status)status.textContent=payload.enabled?memoryUiText('knowledgePacksEnabled'):memoryUiText('knowledgePacksDisabled');
+        for(const pack of payload.packs){
+          if(!pack||typeof pack.id!=='string'||!/^[a-z0-9][a-z0-9-]{1,79}$/.test(pack.id)||typeof pack.title!=='string'||!Number.isSafeInteger(pack.size_bytes)||pack.size_bytes<=0)continue;
+          const card=document.createElement('article');card.className='rounded-lg border border-gray-700 bg-gray-900/50 p-2 space-y-1';
+          const title=document.createElement('strong');title.className='block break-words text-[11px] text-gray-100';title.textContent=pack.title;
+          const meta=document.createElement('p');meta.className='text-[9px] leading-relaxed text-gray-400';meta.textContent=['ID: '+pack.id,memoryUiText('knowledgePacksSnapshot')+': '+String(pack.snapshot_date||'—'),memoryUiText('knowledgePacksLanguage')+': '+(Array.isArray(pack.language_codes)?pack.language_codes.join(', '):'—'),memoryUiText('knowledgePacksSize')+': '+formatKnowledgePackSize(pack.size_bytes),String(pack.availability||'not_verified')].join(' · ');
+          const license=document.createElement('p');license.className='text-[9px] leading-relaxed text-gray-500';license.textContent=String(pack.content_license||'');card.append(title,meta,license);list?.append(card);
+        }
+        if(list&&!list.childElementCount){const empty=document.createElement('p');empty.className='text-[10px] text-gray-500';empty.textContent=english?'No pinned packs were returned.':'Закреплённые базы не найдены.';list.append(empty);}
+      }catch(error){if(status)status.textContent=String(error?.message||'')===memoryUiText('helperMemoryNoConfig')?memoryUiText('knowledgePacksNoConfig'):memoryUiText('knowledgePacksError');}
+      finally{knowledgePacksBusy=false;if(button)button.disabled=false;}
+    }
     async function downloadProjectSourceArtifact(documentId,artifactId){
       if(projectSourcesBusy||!documentId||!artifactId)return;
       const projectId=selectedProjectSourceId();if(!projectId){setProjectSourcesStatus('projectSourcesNoProject');return;}
