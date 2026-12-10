@@ -64,6 +64,8 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
     await expect(strip).toHaveAttribute('aria-expanded', 'true');
     await expect(strip).toContainText('aNoteBooki');
     await expect(notebook).toBeVisible();
+    // The mobile drawer intentionally overlays the header; close it before using the header switcher again.
+    await closeSidebar(page);
     await notebook.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'false');
   });
