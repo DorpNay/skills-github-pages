@@ -272,3 +272,8 @@ The local registry now supports `.odp` slide text using the standard-library ZIP
 ### Implementation update — 2026-12-10: OpenDocument spreadsheet extraction
 
 The local registry now supports `.ods` cell text with the existing bounded standard-library ZIP/XML adapter. It validates the first uncompressed ODF spreadsheet `mimetype`, reads `content.xml`, preserves sheet/row order, caps at 20 sheets and 10000 rows per sheet, and does not expand repeated row/cell declarations. Formulas, styles, charts and embedded objects are omitted. Project Sources picker/staging accepts ODS. Gateway commit: `262309897ce938ffe9d6436ef8ee89872f3eff93`; frontend commit: `bbaf0c4cda8c644471f53784385f74004b6ba622`.
+
+
+### Implementation update — 2026-12-10: staged destination naming and Office conversion
+
+Project Sources staging now lets the owner edit each destination base name before the queue is sent; the selected project remains the explicit destination scope, and path separators/control characters are rejected. Office entries expose a PDF conversion action only when the Gateway capability reports it available. Conversion shows a layout-fidelity warning, retains the original file/hash in the derivation metadata, and changes the staged destination extension to `.pdf`. The final queue confirmation lists the exact destination names. Frontend commit: `6db38db04f000482a329b48d0bfe3f30036566ae`; fidelity notice commit: `a684339079860bbcd52f081a2e537361c9b2089f`. No upload or conversion is initiated before the owner confirms the queue.
