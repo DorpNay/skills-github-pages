@@ -389,3 +389,44 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
   }
 });
 
+
+
+test('all secondary menu choices share the compact visual scale while retaining coarse-pointer hit areas', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    const fixtures = [
+      ['attachment', '#attachmentMenu', 'composer-popover-option'],
+      ['context', '#requestContextMenu', 'request-project-choice'],
+      ['voice', '#voiceMenu', 'voice-menu-option'],
+      ['toolbar', '#searchModeMenu', 'toolbar-menu-option']
+    ];
+    for (const [id, selector, className] of fixtures) {
+      const host = document.querySelector(selector);
+      if (!host) throw new Error('Missing menu host: ' + selector);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.dataset.compactFixture = id;
+      button.textContent = id;
+      host.append(button);
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const id of ['attachment', 'context', 'voice', 'toolbar']) {
+    const button = page.locator('[data-compact-fixture="' + id + '"]');
+    const geometry = await button.evaluate(el => {
+      const style = getComputedStyle(el), rect = el.getBoundingClientRect();
+      return { height: rect.height, minHeight: style.minHeight, fontSize: style.fontSize };
+    });
+    expect(geometry.height, id + ' menu option should be visually compact').toBeLessThanOrEqual(36);
+    expect(parseFloat(geometry.fontSize), id + ' menu text should use compact type').toBeLessThanOrEqual(11);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const coarse = await page.locator('[data-compact-fixture="attachment"]').evaluate(el => {
+    const pseudo = getComputedStyle(el, '::before');
+    return { height: el.getBoundingClientRect().height, inset: pseudo.inset, position: pseudo.position };
+  });
+  expect(coarse.height).toBeLessThanOrEqual(36);
+  expect(coarse.position).toBe('absolute');
+  expect(coarse.inset).toMatch(/-7px/);
+});

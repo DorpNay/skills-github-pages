@@ -965,7 +965,8 @@ permalink: /
     #settingsModal button,#settingsModal summary,#projectSettingsModal button,#projectSettingsModal summary,
     #functionPanelModal button,#functionPanelModal summary,#chatActionModal button,#chatActionModal summary,
     #traceModal button,#traceModal summary,.chat-row-menu-panel button,.language-menu-panel button,
-    #twoModelToolbar button,#twoModelToolbar select,.settings-header-actions button{
+    #attachmentMenu .composer-popover-option,#requestContextMenu .request-project-choice,#voiceMenu .voice-menu-option,
+    .toolbar-menu-option,#twoModelToolbar button,#twoModelToolbar select,.settings-header-actions button{
       min-height:30px!important;padding:5px 8px!important;font-size:10px!important;line-height:1.25!important;border-radius:8px!important
     }
     #sidebar button,#sidebar summary,#settingsModal button,#projectSettingsModal button,#functionPanelModal button,
@@ -973,7 +974,9 @@ permalink: /
     #modeToolbar button,#modeToolbar summary,.settings-header-actions button{position:relative}
     #sidebar button::before,#sidebar summary::before,#settingsModal button::before,#projectSettingsModal button::before,
     #functionPanelModal button::before,#chatActionModal button::before,#traceModal button::before,
-    .chat-row-menu-panel button::before,.language-menu-panel button::before,#modeToolbar button::before,
+    .chat-row-menu-panel button::before,.language-menu-panel button::before,
+    #attachmentMenu .composer-popover-option::before,#requestContextMenu .request-project-choice::before,
+    #voiceMenu .voice-menu-option::before,.toolbar-menu-option::before,#modeToolbar button::before,
     #modeToolbar summary::before,.settings-header-actions button::before{content:"";position:absolute;inset:-7px}
     #sidebar .sidebar-section-create{flex-basis:30px!important;width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:15px!important}
     #sidebar .chat-row-menu summary{width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;font-size:15px!important}
@@ -1012,7 +1015,9 @@ permalink: /
     @media(pointer:coarse){
       #sidebar button::before,#sidebar summary::before,#settingsModal button::before,#projectSettingsModal button::before,
       #functionPanelModal button::before,#chatActionModal button::before,#traceModal button::before,
-      .chat-row-menu-panel button::before,.language-menu-panel button::before,#modeToolbar button::before,
+      .chat-row-menu-panel button::before,.language-menu-panel button::before,
+      #attachmentMenu .composer-popover-option::before,#requestContextMenu .request-project-choice::before,
+      #voiceMenu .voice-menu-option::before,.toolbar-menu-option::before,#modeToolbar button::before,
       #modeToolbar summary::before,.settings-header-actions button::before{inset:-7px}
       #inputArea .composer-tool::before{inset:-6px}
     }
