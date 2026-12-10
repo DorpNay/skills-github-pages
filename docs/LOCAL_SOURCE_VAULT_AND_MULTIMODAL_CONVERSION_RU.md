@@ -277,3 +277,5 @@ The local registry now supports `.ods` cell text with the existing bounded stand
 ### Implementation update — 2026-12-10: staged destination naming and Office conversion
 
 Project Sources staging now lets the owner edit each destination base name before the queue is sent; the selected project remains the explicit destination scope, and path separators/control characters are rejected. Office entries expose a PDF conversion action only when the Gateway capability reports it available. Conversion shows a layout-fidelity warning, retains the original file/hash in the derivation metadata, and changes the staged destination extension to `.pdf`. The final queue confirmation lists the exact destination names. Frontend commit: `6db38db04f000482a329b48d0bfe3f30036566ae`; fidelity notice commit: `a684339079860bbcd52f081a2e537361c9b2089f`. No upload or conversion is initiated before the owner confirms the queue.
+
+Renamed imports preserve the original upload filename separately from the chosen derived/destination name in artifact metadata; the source bytes and digest remain unchanged. Frontend fix: `7ed38827442a8bb52edf35290a08e6b865bf697c`.
