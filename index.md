@@ -184,6 +184,15 @@ permalink: /
     .cloud-key-row button:hover,.composer-tool:hover:not(:disabled),.header-icon:hover { border-color:var(--ui-tiffany);background:var(--ui-tiffany-soft); }
     .app-header { background:var(--ui-surface)!important;border-color:var(--ui-border)!important; }
     .brand-wordmark { display:inline-block;background:linear-gradient(120deg,var(--ui-text),var(--ui-tiffany-bright));color:transparent;background-clip:text;-webkit-background-clip:text;white-space:nowrap;user-select:none; }
+    #brandIdentity { display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;flex:0 0 auto; }
+    #brandLogoVisual { display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;cursor:default;touch-action:manipulation; }
+    #brandMarkSymbol { display:block;width:34px;height:34px;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ui-tiffany) 22%,transparent)); }
+    #brandWordmarkSymbol { display:none;width:88px;height:30px;overflow:visible; }
+    #brandIdentity[data-logo-variant="wordmark"] #brandMarkSymbol { display:none; }
+    #brandIdentity[data-logo-variant="wordmark"] #brandWordmarkSymbol { display:block; }
+    #brandLogoSwitch { display:grid;place-items:center;width:28px;height:28px;min-width:28px;border:1px solid var(--ui-border);border-radius:9px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:12px;line-height:1; }
+    #brandLogoSwitch:hover,#brandLogoSwitch:focus-visible { color:var(--ui-tiffany-bright);border-color:var(--ui-tiffany);outline-offset:2px; }
+    @media(max-width:480px){#brandMarkSymbol{width:28px;height:28px}#brandLogoVisual,#brandIdentity{min-width:28px;min-height:28px}#brandWordmarkSymbol{width:72px;height:25px}#brandLogoSwitch{width:26px;height:26px;min-width:26px}}
     .header-chat-title { flex:1;min-width:0;max-width:none;line-height:1.2; }
     .active-project-title { display:inline-flex;align-items:center;width:fit-content;max-width:100%;min-width:0;margin-bottom:3px;padding:2px 7px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:9px;font-weight:850;line-height:1.2;letter-spacing:.075em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
     .active-project-title[data-context="project"] { color:var(--ui-tiffany-bright);background:color-mix(in srgb,var(--ui-tiffany) 12%,var(--ui-surface));border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border)); }
@@ -1483,7 +1492,13 @@ permalink: /
       <div class="clock-face" aria-hidden="true"><span class="clock-digital" id="clockDigital">00:00</span><span class="clock-hand clock-hour" id="clockHour"></span><span class="clock-hand clock-minute" id="clockMinute"></span><span class="clock-hand clock-second" id="clockSecond"></span><span class="clock-pin"></span></div>
       <span id="clockAccessible" class="sr-only" aria-live="off">Местное время</span>
     </div>
-    <span id="brandWordmark" class="brand-wordmark font-bold text-lg tracking-tight shrink-0">aLandi</span>
+    <span id="brandIdentity" data-logo-variant="mark" class="shrink-0" aria-label="aLandi">
+      <span id="brandLogoVisual" aria-hidden="true" title="aLandi">
+        <svg id="brandMarkSymbol" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
+        <svg id="brandWordmarkSymbol" viewBox="0 0 420 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-wordmark"></use></svg>
+      </span>
+    </span>
+    <button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant" aria-label="Переключить вариант логотипа" title="Переключить вариант логотипа" aria-pressed="false">⇄</button>
     <div class="header-preferences flex items-center gap-1.5 shrink-0"><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-icon">☼</button><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button>      </div>
   </header>
   <div class="agent-work-dock" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
@@ -3453,6 +3468,24 @@ permalink: /
     function toggleHomeTheme(){
       const next=document.documentElement.dataset.theme==='light'?'dark':'light';
       if($('uiTheme'))$('uiTheme').value=next;applyAppearance(next,$('uiMotion').value);safeSet('ai_ui_theme_v2',next);updateHomeThemeButton();
+    }
+    function updateBrandLogoControl(){
+      const variant=$('brandIdentity')?.dataset.logoVariant==='wordmark'?'wordmark':'mark';
+      const label=getUiLanguage()==='en'
+        ? (variant==='mark'?'Switch to the aLandi wordmark':'Switch to the aLandi emblem')
+        : (variant==='mark'?'Переключить на текстовый логотип aLandi':'Переключить на эмблему aLandi');
+      const control=$('brandLogoSwitch');
+      if(control){control.setAttribute('aria-label',label);control.title=label;control.setAttribute('aria-pressed',String(variant==='wordmark'));}
+    }
+    function setBrandLogoVariant(variant){
+      const next=variant==='wordmark'?'wordmark':'mark';
+      const identity=$('brandIdentity');if(!identity)return;
+      identity.dataset.logoVariant=next;
+      safeSet('ai_brand_logo_variant_v1',next);
+      updateBrandLogoControl();
+    }
+    function toggleBrandLogoVariant(){
+      setBrandLogoVariant($('brandIdentity')?.dataset.logoVariant==='wordmark'?'mark':'wordmark');
     }
     function updateClockFace(){
       const now=new Date(),hours=now.getHours(),minutes=now.getMinutes(),seconds=now.getSeconds();
@@ -11129,6 +11162,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'close-function-panel': closeFunctionPanel();break;
           case 'apply-skill-quiz': applySkillQuiz();break;
           case 'toggle-theme-cycle': toggleHomeTheme();break;
+          case 'toggle-logo-variant': toggleBrandLogoVariant();break;
           case 'paste-provider-key': await pasteIntoField('apiKey');break;
           case 'paste-aservi-key': await pasteIntoField('cloudApiKey');break;
           case 'connect-alandi-aservi': await connectAlandiAServi();break;
@@ -11595,6 +11629,16 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       $('messageViewerModal').addEventListener('keydown',event=>{
         if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeMessageViewer();return;}
         if(event.key==='Tab')trapProjectModalTab($('messageViewerModal'),event);
+      });
+      setBrandLogoVariant(safeGet('ai_brand_logo_variant_v1')==='wordmark'?'wordmark':'mark');
+      const brandVisual=$('brandLogoVisual');
+      brandVisual?.addEventListener('dblclick',toggleBrandLogoVariant);
+      let lastBrandTouch=0;
+      brandVisual?.addEventListener('pointerup',event=>{
+        if(event.pointerType!=='touch')return;
+        const now=Date.now();
+        if(lastBrandTouch&&now-lastBrandTouch<360){event.preventDefault();toggleBrandLogoVariant();lastBrandTouch=0;}
+        else lastBrandTouch=now;
       });
       updateClockFace();if(clockTimer)clearInterval(clockTimer);clockTimer=setInterval(updateClockFace,1000);
       if(pollinationsAuthMessage) showToast(pollinationsAuthMessage,pollinationsAuthMessage.startsWith('Pollinations подключён')?'success':'error');
