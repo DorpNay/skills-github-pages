@@ -1265,6 +1265,23 @@ permalink: /
       .app-header *,#sidebar * { scroll-behavior:auto!important;transition-duration:.01ms!important; }
     }
 
+
+    /* Desktop control density is consistent across chat, toolbars and modal surfaces. */
+    @media(pointer:fine) {
+      #chatBox button,.toolbar-menu button,#settingsModal button,#projectSettingsModal button,
+      #sourceVaultModal button,#agentRunChatStatus button,#functionsModal button {
+        min-height:30px!important;padding:6px 9px!important;font-size:10px!important;line-height:1.25!important;border-radius:8px;
+      }
+      #chatBox button[class*="min-w-"],.toolbar-menu button[class*="min-w-"],
+      #settingsModal .settings-header-actions button { min-width:30px!important; }
+      #chatBox .message-actions button,.message-viewer-actions button {
+        width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:2px!important;
+      }
+      #sidebar .sidebar-section-create,#sidebar .project-create-row,#sidebar .chat-create-row {
+        width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;
+      }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
