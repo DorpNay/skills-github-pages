@@ -9572,3 +9572,31 @@ test('AgentRun idle projection shows no invented progress or lifecycle events', 
   await expect(page.locator('#agentWorkRunId')).toBeEmpty();
   await expect(page.locator('#agentWorkMenuPanel')).not.toContainText(/%|MUST_NOT_RENDER/);
 });
+
+
+test('compact controls retain legible glyphs, enlarged clock and clean aServi copy', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-action="toggle-settings"]').click();
+  await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
+  await expect(page.locator('#cloudCardTitle')).toHaveText('Мой сервер');
+  await expect(page.locator('#cloudSettingsCard')).not.toContainText(/budget|бюджет/i);
+  const measurements = await page.evaluate(() => {
+    const px = selector => Number.parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
+    const width = selector => Number.parseFloat(getComputedStyle(document.querySelector(selector)).width);
+    return {
+      closeGlyph: px('#settingsModal .settings-header-actions [data-action="close-settings"]'),
+      headerGlyph: px('.app-header .header-icon'),
+      clockGlyph: px('#clockDigital'),
+      clockWidth: width('#aLandiClock .clock-face'),
+      languageWidth: width('#uiLanguage'),
+      themeWidth: width('#homeThemeToggle'),
+      progressHeight: Number.parseFloat(getComputedStyle(document.querySelector('#agentWorkProgressBar')).height)
+    };
+  });
+  expect(measurements.closeGlyph).toBeGreaterThanOrEqual(30);
+  expect(measurements.headerGlyph).toBeGreaterThanOrEqual(20);
+  expect(measurements.clockGlyph).toBeGreaterThanOrEqual(13);
+  expect(measurements.clockWidth).toBeGreaterThanOrEqual(52);
+  expect(Math.abs(measurements.languageWidth - measurements.themeWidth)).toBeLessThanOrEqual(1);
+  expect(measurements.progressHeight).toBeGreaterThanOrEqual(12);
+});
