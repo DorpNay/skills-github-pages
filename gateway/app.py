@@ -981,6 +981,62 @@ def _extract_odp_document(data: bytes, _max_chars: int) -> str:
     return _extract_odp(data)
 
 
+def _extract_ods(data: bytes) -> str:
+    archive, entries = _bounded_zip_entries(data)
+    try:
+        mimetype = entries.get("mimetype")
+        expected = b"application/vnd.oasis.opendocument.spreadsheet"
+        if (not archive.infolist() or archive.infolist()[0].filename != "mimetype"
+                or mimetype is None or mimetype.file_size != len(expected)
+                or mimetype.compress_type != zipfile.ZIP_STORED):
+            raise HTTPException(400, "ODS package must begin with an uncompressed mimetype entry")
+        try:
+            if archive.read(mimetype) != expected:
+                raise HTTPException(400, "ODS mimetype entry is invalid")
+        except (zipfile.BadZipFile, OSError, zlib.error):
+            raise HTTPException(400, "ODS mimetype entry is invalid") from None
+        if "content.xml" not in entries:
+            raise HTTPException(400, "ODS package is missing content.xml")
+        root = _xml_from_archive(archive, entries, "content.xml")
+        office_ns = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+        table_ns = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+        body = root.find(office_ns + "body")
+        spreadsheet = body.find(office_ns + "spreadsheet") if body is not None else None
+        if spreadsheet is None:
+            raise HTTPException(400, "ODS package has no spreadsheet body")
+        sheets = list(spreadsheet.iter(table_ns + "table"))
+        if not sheets:
+            raise HTTPException(422, "ODS workbook contains no sheets")
+        if len(sheets) > 20:
+            raise HTTPException(413, "ODS exceeds the 20-sheet extraction limit")
+        output = []
+        for sheet in sheets:
+            output.append("[Sheet: " + sheet.attrib.get(table_ns + "name", "Sheet") + "]")
+            row_count = 0
+            for row in sheet.iter(table_ns + "table-row"):
+                row_count += 1
+                if row_count > 10_000:
+                    raise HTTPException(413, "ODS sheet exceeds the 10000-row extraction limit")
+                values = []
+                for cell in row.findall(table_ns + "table-cell"):
+                    value = _xml_text_content(cell)
+                    if value:
+                        values.append(value)
+                if values:
+                    output.append(" | ".join(values))
+        if not any(line != "[Sheet: Sheet]" and not line.startswith("[Sheet: ") for line in output):
+            raise HTTPException(422, "ODS contains no extractable cell text")
+        return "\n".join(output)
+    finally:
+        archive.close()
+
+
+def _extract_ods_document(data: bytes, _max_chars: int) -> str:
+    if not data.startswith(b"PK"):
+        raise HTTPException(400, "ODS archive signature is invalid")
+    return _extract_ods(data)
+
+
 def _unavailable_document_capability(
     capability_id: str,
     operation: str,
@@ -1092,6 +1148,23 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
             compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
         ),
         available=True, adapter=_extract_xlsx_document,
+    ),
+    DocumentFormatCapability(
+        id="extract.ods", operation="model_facing_extraction",
+        input_format="application/vnd.oasis.opendocument.spreadsheet",
+        output_format="text/plain; charset=utf-8", extensions=(".ods",), parser_id="local-ods-xml",
+        engine="python-zipfile-elementtree", engine_version=_PYTHON_ENGINE_VERSION,
+        engine_license="PSF-2.0", engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=_PYTHON_OOXML_SOURCE_URLS,
+        fidelity="Cell text in sheet/row order for up to 20 sheets and 10000 rows per sheet; repeated cell/row expansion, formulas, styles, charts and embedded objects are omitted.",
+        limits=DocumentResourceLimits(
+            max_sheets=20,
+            max_archive_entries=DOCUMENT_MAX_ARCHIVE_ENTRIES,
+            max_expanded_archive_bytes=DOCUMENT_MAX_EXPANDED_BYTES,
+            max_compression_ratio=DOCUMENT_MAX_COMPRESSION_RATIO,
+            compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
+        ),
+        available=True, adapter=_extract_ods_document,
     ),
     DocumentFormatCapability(
         id="extract.odp", operation="model_facing_extraction",
@@ -1450,7 +1523,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, PPTX, ODP, HTML, EPUB, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
