@@ -1324,7 +1324,7 @@ permalink: /
                     <button type="button" data-action="select-project-source-file" class="min-h-11 flex-1 rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-[11px]" data-i18n="projectSourcesAdd">Добавить файл</button>
                     <button type="button" data-action="refresh-project-sources" class="min-h-11 rounded-lg border border-gray-700 px-3 py-2 text-[11px]" data-i18n="projectSourcesRefresh">Обновить список</button>
                   </div>
-                  <input id="projectSourceFileInput" type="file" class="hidden" multiple accept=".pdf,.docx,.odt,.xlsx,.pptx,.odp,.html,.epub,.txt,.md,.csv,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.presentation,text/html,application/epub+zip,text/plain,text/markdown,text/csv,application/json">
+                  <input id="projectSourceFileInput" type="file" class="hidden" multiple accept=".pdf,.docx,.odt,.xlsx,.ods,.pptx,.odp,.html,.epub,.txt,.md,.csv,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.presentation,text/html,application/epub+zip,text/plain,text/markdown,text/csv,application/json">
                   <section id="projectSourceStaging" class="hidden rounded-lg border border-cyan-800/50 bg-cyan-950/10 p-2 space-y-2" aria-labelledby="projectSourceStagingTitle" hidden>
                     <div><h4 id="projectSourceStagingTitle" class="text-[11px] font-semibold" data-i18n="projectSourcesQueueTitle">Очередь импорта</h4><details class="compact-explainer"><summary data-i18n="compactImportApproval">Импорт — только после подтверждения</summary><p class="mt-1 text-[10px] leading-relaxed text-gray-400" data-i18n="projectSourcesQueueHelp">Файлы остаются в памяти этой вкладки. SHA-256, размер и целевой проект проверяются до отправки. Данные не отправляются, пока ты не подтвердишь импорт.</p></details></div>
                     <div id="projectSourceStagingList" class="max-h-48 space-y-1 overflow-y-auto text-[10px]" aria-live="polite"></div>
@@ -3508,7 +3508,7 @@ permalink: /
     }
     function isLocalDocumentFile(file) {
       const ext=(String(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
-      return ['pdf','docx','odt','xlsx','pptx','odp','epub'].includes(ext);
+      return ['pdf','docx','odt','xlsx','ods','pptx','odp','epub'].includes(ext);
     }
     function isLocalAudioFile(file) {
       const ext=(String(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
@@ -4625,7 +4625,7 @@ permalink: /
     async function uploadProjectSource(file,stagedDigest='',targetProjectId='',provenance=null){
       let config=null,createdDocumentId='';
       const projectId=targetProjectId||selectedProjectSourceId();if(!projectId||projectId!==selectedProjectSourceId()){setProjectSourcesStatus('projectSourcesNoProject');return false;}if(!file){setProjectSourcesStatus('projectSourcesSelectFile');return false;}
-      const extension=String(file.name.split('.').pop()||'').toLowerCase();if(!['pdf','docx','odt','xlsx','pptx','odp','html','epub','txt','md','csv','json'].includes(extension)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(file.size>PROJECT_SOURCE_MAX_BYTES){setProjectSourcesStatus('projectSourcesTooLarge');return false;}if(file.name.length>255||/[\u0000-\u001f]/.test(file.name)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(projectSourcesBusy)return false;
+      const extension=String(file.name.split('.').pop()||'').toLowerCase();if(!['pdf','docx','odt','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json'].includes(extension)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(file.size>PROJECT_SOURCE_MAX_BYTES){setProjectSourcesStatus('projectSourcesTooLarge');return false;}if(file.name.length>255||/[\u0000-\u001f]/.test(file.name)){setProjectSourcesStatus('projectSourcesUnsupported');return false;}if(projectSourcesBusy)return false;
       projectSourcesBusy=true;syncProjectSourcesControls();
       try{
         config=getAlandiGatewayConfig();const capabilities=await projectSourcesRequest(config,'/capabilities');if(capabilities?.documents?.extraction!==true||capabilities?.rag?.enabled!==true)throw new Error(projectSourcesText('projectSourcesDisabled'));
