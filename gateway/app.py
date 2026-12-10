@@ -887,6 +887,48 @@ def _extract_pptx_document(data: bytes, _max_chars: int) -> str:
     return _extract_pptx(data)
 
 
+def _extract_odt(data: bytes) -> str:
+    archive, entries = _bounded_zip_entries(data)
+    try:
+        mimetype = entries.get("mimetype")
+        expected = b"application/vnd.oasis.opendocument.text"
+        if (not archive.infolist() or archive.infolist()[0].filename != "mimetype"
+                or mimetype is None or mimetype.file_size != len(expected)
+                or mimetype.compress_type != zipfile.ZIP_STORED):
+            raise HTTPException(400, "ODT package must begin with an uncompressed mimetype entry")
+        try:
+            if archive.read(mimetype) != expected:
+                raise HTTPException(400, "ODT mimetype entry is invalid")
+        except (zipfile.BadZipFile, OSError, zlib.error):
+            raise HTTPException(400, "ODT mimetype entry is invalid") from None
+        if "content.xml" not in entries:
+            raise HTTPException(400, "ODT package is missing content.xml")
+        root = _xml_from_archive(archive, entries, "content.xml")
+        office_ns = "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}"
+        text_ns = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+        body = root.find(office_ns + "body")
+        content = body.find(office_ns + "text") if body is not None else None
+        if content is None:
+            raise HTTPException(400, "ODT package has no text body")
+        paragraphs = []
+        for node in content.iter():
+            if node.tag in {text_ns + "p", text_ns + "h"}:
+                value = _xml_text_content(node)
+                if value:
+                    paragraphs.append(value)
+        if not paragraphs:
+            raise HTTPException(422, "ODT contains no extractable text")
+        return "\n".join(paragraphs)
+    finally:
+        archive.close()
+
+
+def _extract_odt_document(data: bytes, _max_chars: int) -> str:
+    if not data.startswith(b"PK"):
+        raise HTTPException(400, "ODT archive signature is invalid")
+    return _extract_odt(data)
+
+
 def _unavailable_document_capability(
     capability_id: str,
     operation: str,
@@ -998,6 +1040,22 @@ DOCUMENT_FORMAT_CAPABILITIES: tuple[DocumentFormatCapability, ...] = (
             compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
         ),
         available=True, adapter=_extract_xlsx_document,
+    ),
+    DocumentFormatCapability(
+        id="extract.odt", operation="model_facing_extraction",
+        input_format="application/vnd.oasis.opendocument.text",
+        output_format="text/plain; charset=utf-8", extensions=(".odt",), parser_id="local-odt-xml",
+        engine="python-zipfile-elementtree", engine_version=_PYTHON_ENGINE_VERSION,
+        engine_license="PSF-2.0", engine_license_url=_PYTHON_LICENSE_URL,
+        engine_source_urls=_PYTHON_OOXML_SOURCE_URLS,
+        fidelity="Paragraph and heading text in document order; styles, page layout, images, comments, annotations and embedded media are omitted.",
+        limits=DocumentResourceLimits(
+            max_archive_entries=DOCUMENT_MAX_ARCHIVE_ENTRIES,
+            max_expanded_archive_bytes=DOCUMENT_MAX_EXPANDED_BYTES,
+            max_compression_ratio=DOCUMENT_MAX_COMPRESSION_RATIO,
+            compression_ratio_check_min_bytes=DOCUMENT_COMPRESSION_RATIO_CHECK_MIN_BYTES,
+        ),
+        available=True, adapter=_extract_odt_document,
     ),
     DocumentFormatCapability(
         id="extract.pptx", operation="model_facing_extraction",
@@ -1323,7 +1381,7 @@ def extract_local_document(filename: str, data: bytes, max_chars: int) -> tuple[
         )
         if unavailable is not None:
             raise HTTPException(415, unavailable.unavailable_reason or "Document format is unavailable")
-        raise HTTPException(415, "Supported formats: PDF, DOCX, XLSX, PPTX, HTML, EPUB, TXT, MD, CSV and JSON")
+        raise HTTPException(415, "Supported formats: PDF, DOCX, ODT, XLSX, PPTX, HTML, EPUB, TXT, MD, CSV and JSON")
     if not data:
         raise HTTPException(400, "Document body is empty")
     text = capability.adapter(data, max_chars)
