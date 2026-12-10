@@ -403,11 +403,23 @@ test('all secondary menu choices share the compact visual scale while retaining 
     for (const [id, selector, className] of fixtures) {
       const host = document.querySelector(selector);
       if (!host) throw new Error('Missing menu host: ' + selector);
+      const disclosure = host.closest('details');
+      if (disclosure) disclosure.open = true;
+      host.hidden = false;
+      host.classList.remove('hidden');
+      host.style.setProperty('display', 'block', 'important');
+      host.style.setProperty('position', 'fixed', 'important');
+      host.style.setProperty('left', '0', 'important');
+      host.style.setProperty('top', '0', 'important');
+      host.style.setProperty('width', '260px', 'important');
+      host.style.setProperty('visibility', 'hidden', 'important');
+      host.style.setProperty('pointer-events', 'none', 'important');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = className;
       button.dataset.compactFixture = id;
       button.textContent = id;
+      button.style.width = '220px';
       host.append(button);
     }
   });
@@ -416,17 +428,22 @@ test('all secondary menu choices share the compact visual scale while retaining 
     const button = page.locator('[data-compact-fixture="' + id + '"]');
     const geometry = await button.evaluate(el => {
       const style = getComputedStyle(el), rect = el.getBoundingClientRect();
-      return { height: rect.height, minHeight: style.minHeight, fontSize: style.fontSize };
+      const hit = getComputedStyle(el, '::before');
+      return {
+        height: rect.height,
+        fontSize: style.fontSize,
+        hitWidth: Number.parseFloat(hit.width),
+        hitHeight: Number.parseFloat(hit.height),
+        hitPosition: hit.position,
+        hitInset: hit.inset
+      };
     });
+    expect(geometry.height, id + ' menu option should be visually compact').toBeGreaterThan(0);
     expect(geometry.height, id + ' menu option should be visually compact').toBeLessThanOrEqual(36);
     expect(parseFloat(geometry.fontSize), id + ' menu text should use compact type').toBeLessThanOrEqual(11);
+    expect(geometry.hitPosition, id + ' hit region should be positioned independently').toBe('absolute');
+    expect(geometry.hitWidth, id + ' hit region should span the option').toBeGreaterThanOrEqual(220);
+    expect(geometry.hitHeight, id + ' hit region should preserve a 44px target').toBeGreaterThanOrEqual(44);
+    expect(geometry.hitInset, id + ' hit region should extend beyond the visual control').toMatch(/-7px/);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  const coarse = await page.locator('[data-compact-fixture="attachment"]').evaluate(el => {
-    const pseudo = getComputedStyle(el, '::before');
-    return { height: el.getBoundingClientRect().height, inset: pseudo.inset, position: pseudo.position };
-  });
-  expect(coarse.height).toBeLessThanOrEqual(36);
-  expect(coarse.position).toBe('absolute');
-  expect(coarse.inset).toMatch(/-7px/);
 });
