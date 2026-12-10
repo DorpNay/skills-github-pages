@@ -72,6 +72,7 @@ test('message edit dialog is localized, keyboard accessible, validates input and
   await page.locator('[data-action="chat-action-cancel"]').last().click();
   await expect(modal).toBeHidden();
 
+  await page.locator('[data-action="toggle-sidebar"]').click();
   const chatRow = page.locator('#chatList [data-chat-id="' + SOURCE_CHAT_ID + '"]');
   await chatRow.locator('.chat-row-menu summary').click();
   await chatRow.locator('[data-action="chat-rename"]').click();
@@ -85,7 +86,9 @@ test('message edit dialog is localized, keyboard accessible, validates input and
   await expect(modal).toBeHidden();
 
   await page.locator('#uiLanguage').selectOption('en');
-  await edit.click();
+  await page.evaluate(() => localStorage.setItem('ai_ui_language_v1', 'en'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#chatBox [data-message-index="2"] [data-action="edit-message"]').click();
   await expect(page.locator('#chatActionTitle')).toHaveText('Edit message');
   await expect(page.locator('#chatActionHelp')).toContainText('The original chat stays unchanged');
   await expect(field).toBeFocused();
