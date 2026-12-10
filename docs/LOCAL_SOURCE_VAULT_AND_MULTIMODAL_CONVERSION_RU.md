@@ -245,3 +245,13 @@ The Source Vault extraction registry now exposes text/html and application/epub+
 - Limits: 8 MiB upload input, shared bounded ZIP limits (500 entries, 20 MiB expanded total, 200:1 compression ratio guard), at most 40 text chapters, and the existing output-character cap.
 - Known fidelity gaps: HTML is UTF-8 only; EPUB foreign-content fallback chains, standalone SVG spine documents, layout, CSS, images, audio/video, footnotes, annotations and OCR are not preserved. This is not a full EPUB reading system or HTML sanitizer.
 - Exact backend verification: SHA ea2c0255998d7c4fdc3a2f9d52ce0c68ab0cd205; Lite Gateway Tests #48255752641 passed on Python 3.12/3.13/3.14 (532 each); Server Release Pack #48255752663, Graphify #48255752688 and Pages #48255750830 succeeded. Browser E2E staging test is present but Quality Sentinels #48255397625 remains pending; do not mark browser acceptance VERIFIED.
+
+
+### Implementation update — 2026-12-10: PowerPoint text extraction
+
+The local Source Vault extraction registry now includes `.pptx` as a bounded parser adapter implemented with Python standard-library `zipfile` and `xml.etree.ElementTree` (PSF-2.0; no new runtime dependency).
+
+- The parser follows slide order from `ppt/presentation.xml` and its relationship file, rejects external slide relationships and any target outside `ppt/slides/`, and uses the existing archive entry/expanded-size/compression-ratio preflight plus DTD-rejecting XML parser.
+- It extracts text runs in slide order, labels each slide, and caps a presentation at 80 slides. The registry exposes the capability and its fidelity/limits to the existing UI.
+- It intentionally omits images, charts, layout, speaker notes, animations and embedded media. This is text extraction, not faithful conversion or OCR. No source bytes are persisted by this parser.
+- Code commit: `b0b2bca9d6d6802fb3b494ea5a18fd3264d05a4c`. Runtime activation remains controlled by `ALANDI_DOCUMENT_EXTRACTION_ENABLED`; no host setting was changed.
