@@ -255,3 +255,8 @@ The local Source Vault extraction registry now includes `.pptx` as a bounded par
 - It extracts text runs in slide order, labels each slide, and caps a presentation at 80 slides. The registry exposes the capability and its fidelity/limits to the existing UI.
 - It intentionally omits images, charts, layout, speaker notes, animations and embedded media. This is text extraction, not faithful conversion or OCR. No source bytes are persisted by this parser.
 - Code commit: `b0b2bca9d6d6802fb3b494ea5a18fd3264d05a4c`. Runtime activation remains controlled by `ALANDI_DOCUMENT_EXTRACTION_ENABLED`; no host setting was changed.
+
+
+### Implementation update — 2026-12-10: OpenDocument text extraction
+
+The same local registry now accepts `.odt` text documents. The adapter validates the first uncompressed ODF `mimetype` entry, reads only `content.xml` through the existing bounded ZIP/DTD-rejecting XML path, and emits headings and paragraph text in document order. It has no new runtime dependency and no disk/network extraction path. Layout, styles, images, annotations and embedded media are omitted. Code commit: `8efe387e7274742456b09a6cc94634448109e447`.
