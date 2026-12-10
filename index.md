@@ -1292,6 +1292,20 @@ permalink: /
     .app-header .clock-digital { z-index:6!important; }
     .app-header .clock-pin { z-index:7!important; }
 
+
+    /* Header overlap stacking: let positioned clock children and the chat title share the header stacking context. */
+    .app-header .header-chat-title { position:relative!important;z-index:auto!important;isolation:auto!important; }
+    .app-header #activeChatTitle { position:absolute!important;left:0!important;top:17px!important;z-index:5!important;width:calc(100% + 58px)!important;max-width:none!important;overflow:visible!important;white-space:nowrap!important;text-overflow:clip!important;mix-blend-mode:difference!important;pointer-events:none; }
+    .app-header #aLandiClock { position:relative!important;z-index:auto!important;isolation:auto!important; }
+    .app-header .clock-face { position:relative;z-index:auto!important;overflow:visible!important; }
+    .app-header .clock-digital { z-index:6!important; }
+    .app-header .clock-hand { z-index:7!important;mix-blend-mode:difference!important; }
+    .app-header .clock-pin { z-index:8!important; }
+    .app-header #brandIdentity,.app-header #brandLogoSwitch,.app-header .header-preferences { position:relative;z-index:9!important; }
+    @media(max-width:640px) {
+      .app-header #activeChatTitle { top:16px!important;width:calc(100% + 46px)!important; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
