@@ -918,6 +918,7 @@ test('composer plus groups pin, context, model dialogue and agents without an Ag
       id:'plus-context-project',name:'Pinned project context',description:'',instructions:'Use this only for the next request.',
       memoryScope:'project-only',memory:[],createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z'
     }]));
+    const chats=JSON.parse(localStorage.getItem('ai_chats_v87')||'[]');const current=localStorage.getItem('ai_current_chat_v87');const chat=chats.find(item=>item.id===current);if(chat)chat.projectId='plus-context-project';localStorage.setItem('ai_chats_v87',JSON.stringify(chats));
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('#executionModeToggle')).toBeHidden();
@@ -939,6 +940,11 @@ test('composer plus groups pin, context, model dialogue and agents without an Ag
   await expect(page.locator('#requestContextPins')).toBeHidden();
   await expect(page.locator('#requestContextCount')).toHaveText('0');
   await page.locator('#composerPopoverScrim').click({position:{x:5,y:5}});
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="open-project-sources"]').click();
+  await expect(page.locator('#projectSettingsModal')).toBeVisible();
+  await expect(page.locator('#projectSourcesDetails')).toBeVisible();
+  await page.locator('#projectSettingsModal [data-action="close-project-settings"]').click();
   await page.locator('#contextPickerButton').click();
   await page.locator('#twoModelControls > summary').click();
   await expect(page.locator('#twoModelToolbar')).toBeVisible();
