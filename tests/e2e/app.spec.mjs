@@ -2072,6 +2072,35 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   await expect(dialogue.locator('.comparison-grid')).toHaveCSS('grid-template-columns',/minmax\(0px, 1fr\)/);
 });
 
+test('two-model auto mode passes model A output to model B with fresh consent', async ({ page }) => {
+  const requests=[];
+  await page.route('https://api.groq.com/openai/v1/chat/completions',async route=>{
+    const payload=route.request().postDataJSON();requests.push(payload);
+    const content=payload.model==='openai/gpt-oss-120b'
+      ? 'Model A establishes the initial position.'
+      : 'Model B automatically reviews the initial position.';
+    const frames=[
+      {id:'auto-dialogue-'+requests.length,model:payload.model,choices:[{index:0,delta:{role:'assistant',content},finish_reason:null}]},
+      {id:'auto-dialogue-'+requests.length,model:payload.model,choices:[{index:0,delta:{},finish_reason:'stop'}]}
+    ].map(frame=>'data: '+JSON.stringify(frame)+'\\n\\n').join('')+'data: [DONE]\\n\\n';
+    await route.fulfill({status:200,headers:{'content-type':'text/event-stream; charset=utf-8'},body:frames});
+  });
+  await configureTwoModelChat(page);
+  await page.locator('#twoModelAutoMode').check();
+  await expect(page.locator('#twoModelAutoMode')).toBeChecked();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#userInput').fill('Compare explicit state with implicit state.');
+  await page.locator('#sendBtn').click();
+  await expect.poll(()=>requests.length,{timeout:10000}).toBe(2);
+  expect(requests[0].model).toBe('openai/gpt-oss-120b');
+  expect(requests[1].model).toBe('qwen/qwen3.8-27b');
+  expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'assistant',content:expect.stringContaining('Model A establishes the initial position.')}));
+  const dialogue=page.locator('#chatBox .comparison-message');
+  await expect(dialogue).toContainText('Model A establishes the initial position.');
+  await expect(dialogue).toContainText('Model B automatically reviews the initial position.');
+  await expect(dialogue.locator('.comparison-pane-status')).toHaveText(['Готово','Готово']);
+});
+
 test('two-model dialogue preserves the draft and sends nothing when shared memory is enabled', async ({ page }) => {
   const requests=[];
   await configureTwoModelChat(page);
