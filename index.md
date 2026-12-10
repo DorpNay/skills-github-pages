@@ -1761,7 +1761,7 @@ permalink: /
   <div id="functionPanelModal" class="hidden fixed inset-0 z-[66] bg-black/80 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="functionPanelTitle">
     <section class="function-panel-surface w-full max-w-3xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5 space-y-4">
       <header class="flex items-start justify-between gap-3">
-        <div class="min-w-0"><h2 id="functionPanelTitle" class="font-bold text-base">Функции</h2><p id="functionPanelDescription" class="function-panel-muted mt-1 text-xs leading-relaxed"></p></div>
+        <div class="min-w-0"><h2 id="functionPanelTitle" class="font-bold text-base">Функции</h2><p id="functionPanelDescription" class="function-panel-muted mt-1 text-xs leading-relaxed"></p><details id="functionPanelMore" class="compact-explainer mt-1"><summary id="functionPanelMoreSummary">Подробнее</summary><p id="functionPanelMoreText" class="mt-2 function-panel-muted text-[10px] leading-relaxed"></p></details></div>
         <button type="button" data-action="close-function-panel" class="function-panel-action function-panel-action-secondary function-panel-close shrink-0" data-i18n-aria-label="functionPanelClose" aria-label="Закрыть">✕</button>
       </header>
       <section id="researchFunctionSettings" class="hidden space-y-3">
@@ -7951,7 +7951,16 @@ let agentRuntimeRefreshPromise = null;
       const text = UI_TEXT[getUiLanguage()];
       ['agentFunctionSettings','researchFunctionSettings','skillFunctionSettings','connectorFunctionStatus'].forEach(id => $(id)?.classList.add('hidden'));
       $('functionPanelTitle').textContent = text[view[1]];
-      $('functionPanelDescription').textContent = text[view[2]];
+      const concise = {
+        agents: getUiLanguage()==='en'?'Run bounded tasks through the Gateway.':'Запуск ограниченных задач через Gateway.',
+        research: getUiLanguage()==='en'?'Research with a staged, source-based workflow.':'Исследование по этапам с опорой на источники.',
+        skills: getUiLanguage()==='en'?'Set response instructions for this chat.':'Задай инструкции ответа для этого чата.',
+        connectors: getUiLanguage()==='en'?'View the status of available integrations.':'Статус доступных интеграций.'
+      };
+      $('functionPanelDescription').textContent = concise[kind];
+      $('functionPanelMoreText').textContent = text[view[2]];
+      $('functionPanelMoreSummary').textContent = getUiLanguage()==='en'?'Details':'Подробнее';
+      $('functionPanelMore').open = false;
       $(view[0])?.classList.remove('hidden');
       $('functionPanelModal').classList.remove('hidden');
       syncModalBackgroundInert();
