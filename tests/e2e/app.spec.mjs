@@ -4665,12 +4665,12 @@ test('narrow mobile composer gives the draft a usable second row', async ({ page
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 740 });
     const metrics = await page.evaluate(() => {
-      const ids = ['contextPickerButton', 'executionModeToggle', 'attachTextButton', 'voiceUnavailableButton', 'userInput', 'sendBtn'];
+      const ids = ['contextPickerButton', 'attachTextButton', 'voiceUnavailableButton', 'userInput', 'sendBtn'];
       const rects = Object.fromEntries(ids.map(id => {
         const rect = document.getElementById(id).getBoundingClientRect();
         return [id, { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }];
       }));
-      const tools = ids.slice(0, 4).map(id => rects[id]);
+      const tools = ids.slice(0, 3).map(id => rects[id]);
       return {
         rects,
         toolsShareRow: tools.every(rect => Math.abs(rect.y - tools[0].y) < 2),
@@ -4684,7 +4684,7 @@ test('narrow mobile composer gives the draft a usable second row', async ({ page
     expect(metrics.inputBelowTools, `draft input should move below tools at ${width}px`).toBe(true);
     expect(metrics.sendSharesInputRow, `send should stay beside the draft at ${width}px`).toBe(true);
     expect(metrics.rects.userInput.width, `draft width at ${width}px`).toBeGreaterThanOrEqual(200);
-    for (const id of ['contextPickerButton', 'executionModeToggle', 'attachTextButton', 'voiceUnavailableButton', 'sendBtn']) {
+    for (const id of ['contextPickerButton', 'attachTextButton', 'voiceUnavailableButton', 'sendBtn']) {
       expect(metrics.rects[id].width, `${id} hit target width at ${width}px`).toBeGreaterThanOrEqual(44);
       expect(metrics.rects[id].height, `${id} hit target height at ${width}px`).toBeGreaterThanOrEqual(44);
     }
@@ -6345,7 +6345,7 @@ test('AgentRun persists the selected safe strategy and submits it without escala
 
 test('chat composer defaults to Direct execution mode', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#executionModeToggle')).toHaveText('D');
+  await expect(page.locator('#executionModeToggle')).toBeHidden();
   const saved = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     const id = localStorage.getItem('ai_current_chat_v87');
@@ -6414,8 +6414,9 @@ test('AgentRun composer sends bounded chat history and returns output to the sam
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('#executionModeToggle')).toHaveAttribute('aria-pressed', 'false');
-  await page.locator('#executionModeToggle').click();
-  await expect(page.locator('#executionModeToggle')).toHaveText('A');
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-agent-run-mode"]').click();
+  await expect(page.locator('#executionModeToggle')).toHaveAttribute('data-mode', 'agent');
   await expect(page.locator('#executionModeToggle')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
@@ -6504,8 +6505,9 @@ test('AgentRun chat status is visible, collapsible, safe and resumable from the 
     return route.fulfill({ status: 404, json: { detail: 'not found' } });
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('#executionModeToggle').click();
-  await expect(page.locator('#executionModeToggle')).toHaveText('A');
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-agent-run-mode"]').click();
+  await expect(page.locator('#executionModeToggle')).toHaveAttribute('data-mode', 'agent');
   await page.locator('#userInput').fill('Show the live status surface.');
   await page.locator('#sendBtn').click();
   const status = page.locator('#agentRunChatStatus');
@@ -7155,7 +7157,7 @@ test('long project navigation stays internally scrollable without hiding the cha
 test('keyboard Tab order traverses toolbar, composer and sidebar without losing focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const rootSequence = ['#modeFast', '#modeDeep', '#searchModeSummary', '#functionsMenuSummary', '#contextPickerButton', '#executionModeToggle', '#attachTextButton', '#voiceUnavailableButton', '#userInput', '#sendBtn'];
+  const rootSequence = ['#modeFast', '#modeDeep', '#searchModeSummary', '#functionsMenuSummary', '#contextPickerButton', '#attachTextButton', '#voiceUnavailableButton', '#userInput', '#sendBtn'];
   await page.locator(rootSequence[0]).focus();
   for (const selector of rootSequence.slice(1)) {
     await page.keyboard.press('Tab');
@@ -7175,7 +7177,7 @@ test('root controls expose visible keyboard focus and consistent mobile touch ge
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
 
-  for (const selector of ['#uiLanguage', '#modeFast', '#modeDeep', '#searchModeSummary', '#functionsMenuSummary', '#contextPickerButton', '#executionModeToggle', '#attachTextButton', '#voiceUnavailableButton', '#sendBtn']) {
+  for (const selector of ['#uiLanguage', '#modeFast', '#modeDeep', '#searchModeSummary', '#functionsMenuSummary', '#contextPickerButton', '#attachTextButton', '#voiceUnavailableButton', '#sendBtn']) {
     const control = page.locator(selector);
     await expect(control, selector).toBeVisible();
     await control.focus();
