@@ -2,14 +2,14 @@
 
 ## Repository
 - Repository: DorpNay/skills-github-pages; branch main.
-- Live HEAD at checkpoint authoring: b7c3d32b669916b49049b6e579ee171e06edc3ea.
+- Live HEAD before this P0.5 compact-menu slice: 8fd6d8a321781513b8d6b2887b41247a623de79c. Functional UI/test commit: 944c060d4ccbd54661f5381c8630b54289145e4c; documentation refresh follows.
 - Open PRs: 0. PRs #201/#202/#203 were closed as superseded after useful implementation, tests and research were ported to main. No branches were deleted.
 - Open Issues: #111, #197, #198.
 - Canonical records: AGENTS.md; docs/ALANDI_MASTER_PLAN_RU.md; INTEL.md; docs/ENGINEERING_PLAYBOOK.md.
 
 ## P0 — compact ergonomic shell; IMPLEMENTED, exact browser/device acceptance pending
 - Header composition: project title first, fixed clock next; chat title shares the project title's left edge and crosses the transparent clock face with difference blending; digits/hands remain above. Full title supports ArrowLeft/ArrowRight/Home/End.
-- Compact visual scale covers header/clock, message actions, composer, menus, model toolbar, settings, dialogs and AgentRun dock; coarse-pointer hit regions remain enlarged and editable text stays readable.
+- Compact visual scale covers header/clock, message actions, composer, menus, model toolbar, settings, dialogs and AgentRun dock; coarse-pointer hit regions remain enlarged and editable text stays readable. 2026-12-10: attachment, request-context, voice and toolbar submenu options were added to the same compact scale with expanded pseudo-element hit regions; regression is in tests/e2e/landing.spec.mjs.
 - Projects/Chats sidebar allocation, settings IA, collapsed RU/EN long explanations and unified attachment entry are implemented.
 - P0.35.11 AgentRun status is PARTIAL: typed server states, durable event-sequence replay/dedup, reconnect observation, cancellation/error states, truthful task-count progress and explicit idle/no-event state.
 - Exact browser/device, RU/EN, responsive and accessibility acceptance remains open.
@@ -36,9 +36,9 @@
 
 ## Checks and blockers
 - On prior exact HEAD 9e894642fcd78716faaf6eb9b8469a0f3f90362f, Quality Sentinels #48311616944 failed only the root app smoke: 27 passed, 1 failed. Failure was test sequencing: mobile drawer intentionally covered the header mode selector. Regression now closes the drawer before reusing the header control.
-- Fix commit/test SHA: b7c3d32b669916b49049b6e579ee171e06edc3ea. Exact-head Quality Sentinels #48517150841 and Graphify #48517150746 are running; standard Pages build/deployment workflow #48517147911 is also running from the main push. No manual deployment or Pages configuration change was made.
+- Fix commit/test SHA: b7c3d32b669916b49049b6e579ee171e06edc3ea. The later checkpoint SHA `8fd6d8a321781513b8d6b2887b41247a623de79c` has Pages build/deploy jobs SUCCESS (workflow #48517249367) and Server Release Pack SUCCESS (#48517251141). The new compact-menu implementation/test is `944c060d4ccbd54661f5381c8630b54289145e4c`; exact-head Quality Sentinels/Graphify/browser result not yet established. No workflow settings were changed and no manual deployment was performed.
 - No exact-head browser result yet. No published-site, owner VPS/provider, iOS/iPadOS or native-device acceptance claimed.
 - Owner/environment gates: production settings/DNS/secrets/permissions, paid resources, VPS credentials/hardware and real-device audio.
 
 ## Next
-1. Resolve exact-head CI on b7c3d32; fix any remaining product failure, not the assertions. Then continue remaining P0–P8 acceptance from the canonical master plan.
+1. Run/resolve focused Quality Sentinels for the compact-menu implementation on the latest main SHA, then continue the next unfinished P0 acceptance slice. P1–P8 remain substantially incomplete/partial as recorded in the canonical master plan.
