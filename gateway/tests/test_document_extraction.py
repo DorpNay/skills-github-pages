@@ -196,9 +196,9 @@ def test_extracts_utf8_text_and_marks_content_as_non_cached():
 
 def test_extracts_rtf_visible_text_unicode_and_ignores_metadata_destinations():
     source = (
-        b"{\\\\rtf1\\\\ansi{\\\\fonttbl{\\\\f0 Arial;}}"
-        b"\\\\viewkind4\\\\uc1 Hello \\\\b world\\\\b0\\\\par "
-        b"Caf\\\\'e9 \\\\u1046?{\\\\*\\\\generator hidden metadata;}}"
+        b"{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}"
+        b"\\viewkind4\\uc1 Hello \\b world\\b0\\par "
+        b"Caf\\'e9 \\u1046?{\\*\\generator hidden metadata;}}"
     )
     with client(config(document_extraction_enabled=True)) as app:
         response = app.post(
@@ -225,7 +225,7 @@ def test_rtf_extraction_rejects_invalid_signature_and_unbalanced_groups():
         )
         unbalanced = app.post(
             "/v1/documents/extract?filename=notes.rtf",
-            content=b"{\\\\rtf1 text",
+            content=b"{\\rtf1 text",
             headers=AUTH,
         )
 
