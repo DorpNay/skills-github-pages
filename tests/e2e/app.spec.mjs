@@ -911,6 +911,43 @@ test('request context stays project-only', async ({ page }) => {
   await expect(page.locator('#requestContextMenu')).toBeHidden();
 });
 
+test('composer plus groups pin, context, model dialogue and agents without an AgentRun field button', async ({ page }) => {
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{
+    localStorage.setItem('ai_projects_v1',JSON.stringify([{
+      id:'plus-context-project',name:'Pinned project context',description:'',instructions:'Use this only for the next request.',
+      memoryScope:'project-only',memory:[],createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z'
+    }]));
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#executionModeToggle')).toBeHidden();
+  await page.locator('#contextPickerButton').click();
+  await expect(page.locator('#composerPlusMenu')).toBeVisible();
+  await expect(page.locator('#composerPlusMenu [data-action="open-function-panel"]')).toContainText('Агенты');
+  await expect(page.locator('#twoModelToolbar')).toBeHidden();
+  await page.locator('#composerPlusMenu [data-action="toggle-composer-pin"]').click();
+  await expect(page.locator('#composerPosition')).toHaveValue('top');
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await expect(page.locator('#requestContextMenu')).toBeVisible();
+  await expect(page.locator('#requestContextAddButton')).toBeVisible();
+  await page.locator('#requestContextAddButton').click();
+  await page.locator('#requestProjectChecks input[data-request-project-id="plus-context-project"]').check();
+  await expect(page.locator('#requestContextPins')).toBeVisible();
+  await expect(page.locator('#requestContextPins')).toContainText('Pinned project context');
+  await page.locator('#requestContextPins [data-action="remove-request-project-context"]').click();
+  await expect(page.locator('#requestContextPins')).toBeHidden();
+  await page.locator('#composerPopoverScrim').click({position:{x:5,y:5}});
+  await page.locator('#contextPickerButton').click();
+  await page.locator('#twoModelControls > summary').click();
+  await expect(page.locator('#twoModelToolbar')).toBeVisible();
+  await expect(page.locator('#twoModelAutoMode')).toBeVisible();
+  const language=await page.locator('#uiLanguage').boundingBox();
+  const theme=await page.locator('#homeThemeToggle').boundingBox();
+  expect(theme.y).toBeGreaterThan(language.y);
+  expect(await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').evaluate(el=>getComputedStyle(el).fontSize)).toBe('24px');
+});
+
 test('composer popover dims the page and the first outside tap only dismisses it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
