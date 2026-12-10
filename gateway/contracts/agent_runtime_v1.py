@@ -17,7 +17,7 @@ class AgentRunScopeKindV1(StrEnum):
     GLOBAL = "global"
 
 
-AgentRunProfileIdV1 = Literal["general", "coder", "reviewer", "researcher"]
+AgentRunProfileIdV1 = Literal["general", "coder", "reviewer", "researcher", "analyst", "test_engineer", "security_auditor", "source_curator"]
 AgentRunStrategyIdV1 = Literal["single", "team_review", "coder_review"]
 AgentRunModelId = Annotated[str, Field(min_length=1, max_length=180)]
 AgentRunIdentifier = Annotated[
@@ -100,7 +100,7 @@ class AgentRunCapabilityCatalogV1(ContractModel):
     """Runtime-backed catalogue; no catalog entry can grant a tool or host capability."""
 
     schema_version: Literal["1.0"] = "1.0"
-    profiles: list[AgentRunProfileV1] = Field(min_length=1, max_length=4)
+    profiles: list[AgentRunProfileV1] = Field(min_length=1, max_length=8)
     strategies: list[AgentRunStrategyV1] = Field(min_length=1, max_length=3)
     models: list[AgentRunModelId] = Field(default_factory=list, max_length=128)
     worker_concurrency: Literal[1]
@@ -111,7 +111,7 @@ class AgentRunCapabilityCatalogV1(ContractModel):
 
     @model_validator(mode="after")
     def enforce_fixed_catalogue_and_unique_models(self) -> "AgentRunCapabilityCatalogV1":
-        expected_profiles = {"general", "coder", "reviewer", "researcher"}
+        expected_profiles = {"general", "coder", "reviewer", "researcher", "analyst", "test_engineer", "security_auditor", "source_curator"}
         expected_strategies = {"single", "team_review", "coder_review"}
         profile_ids = [profile.id for profile in self.profiles]
         strategy_ids = [strategy.id for strategy in self.strategies]
