@@ -372,7 +372,7 @@ def _agent_run_catalog():
     return {
         "schema_version": "1.0",
         "profiles": [
-            {"id": profile_id, "label": profile_id, "status": "configured",
+            {"id": profile_id, "label": profile_id, "description": "Bounded role description", "status": "configured",
              "tools": [], "filesystem": False, "network": False, "independent_process": False}
             for profile_id in ("general", "coder", "reviewer", "researcher", "analyst", "test_engineer", "security_auditor", "source_curator")
         ],
