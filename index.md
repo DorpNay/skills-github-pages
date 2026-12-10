@@ -4643,7 +4643,7 @@ permalink: /
         const actions=document.createElement('div');actions.className='flex shrink-0 flex-col gap-1';
         const officeExtensions=new Set(['doc','docx','odt','rtf','xls','xlsx','ods','ppt','pptx','odp']);
         const sourceExtension=extension.replace(/^\./,'').toLowerCase();
-        const extractableExtensions=new Set(['pdf','docx','odt','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json']);
+        const extractableExtensions=new Set(['pdf','docx','odt','rtf','xlsx','ods','pptx','odp','html','epub','txt','md','csv','json']);
         if(!extractableExtensions.has(sourceExtension)){
           const warning=document.createElement('p');warning.className='text-[9px] leading-relaxed text-amber-300/80';
           warning.textContent=projectSourcesConversionAvailable
