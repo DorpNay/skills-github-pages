@@ -82,6 +82,16 @@ PROFILE_LABELS = {
     "security_auditor": "Security auditor / Аудитор безопасности",
     "source_curator": "Source curator / Куратор источников",
 }
+PROFILE_DESCRIPTIONS = {
+    "general": "Общая задача · General task",
+    "coder": "Черновики кода по предоставленному тексту · Code drafts from supplied text",
+    "reviewer": "Критика, проверка фактов и рисков · Critique, fact and risk review",
+    "researcher": "Синтез только переданных источников · Synthesis of supplied sources only",
+    "analyst": "Метрики, таблицы и расчёты · Metrics, tables and calculations",
+    "test_engineer": "Тест-кейсы и регрессионные сценарии · Test cases and regressions",
+    "security_auditor": "Границы доверия и модели угроз · Trust boundaries and threat review",
+    "source_curator": "Происхождение, версии и доказательства · Provenance, versions and evidence",
+}
 
 
 class AgentRunBusy(AgentRunError):
@@ -147,7 +157,7 @@ class AgentRunWorker:
     @staticmethod
     def profiles() -> list[dict[str, Any]]:
         return [
-            {"id": profile_id, "label": PROFILE_LABELS[profile_id], "status": "configured",
+            {"id": profile_id, "label": PROFILE_LABELS[profile_id], "description": PROFILE_DESCRIPTIONS[profile_id], "status": "configured",
              "tools": [], "filesystem": False, "network": False, "independent_process": False}
             for profile_id in PROFILE_PROMPTS
         ]
