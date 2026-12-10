@@ -194,6 +194,45 @@ def test_extracts_utf8_text_and_marks_content_as_non_cached():
     assert response.json()["parser"] == "local-utf8"
 
 
+def test_extracts_rtf_visible_text_unicode_and_ignores_metadata_destinations():
+    source = (
+        b"{\\\\rtf1\\\\ansi{\\\\fonttbl{\\\\f0 Arial;}}"
+        b"\\\\viewkind4\\\\uc1 Hello \\\\b world\\\\b0\\\\par "
+        b"Caf\\\\'e9 \\\\u1046?{\\\\*\\\\generator hidden metadata;}}"
+    )
+    with client(config(document_extraction_enabled=True)) as app:
+        response = app.post(
+            "/v1/documents/extract?filename=notes.rtf",
+            content=source,
+            headers=AUTH,
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["text"] == "Hello world\\nCafé Ж"
+    assert payload["parser"] == "local-rtf-control-parser"
+    assert payload["format_capability"]["id"] == "extract.rtf"
+    assert payload["format_capability"]["input_format"] == "application/rtf"
+    assert payload["format_capability"]["engine_license"] == "PSF-2.0"
+
+
+def test_rtf_extraction_rejects_invalid_signature_and_unbalanced_groups():
+    with client(config(document_extraction_enabled=True)) as app:
+        invalid = app.post(
+            "/v1/documents/extract?filename=notes.rtf",
+            content=b"plain text",
+            headers=AUTH,
+        )
+        unbalanced = app.post(
+            "/v1/documents/extract?filename=notes.rtf",
+            content=b"{\\\\rtf1 text",
+            headers=AUTH,
+        )
+
+    assert invalid.status_code == 400
+    assert unbalanced.status_code == 400
+
+
 def test_extracts_pdf_text_and_rejects_invalid_or_encrypted_pdf():
     with client(config(document_extraction_enabled=True)) as app:
         response = app.post("/v1/documents/extract?filename=paper.pdf", content=pdf_bytes(), headers=AUTH)
