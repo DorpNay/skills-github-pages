@@ -1199,6 +1199,72 @@ permalink: /
     /* Keep the full chat title keyboard-scrollable at every compact breakpoint. */
     .app-header #activeChatTitle { overflow-x:auto!important;overflow-y:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;scrollbar-width:none; }
     .app-header #activeChatTitle::-webkit-scrollbar { display:none; }
+
+    /* P0 owner visual direction: compact chrome, a title lane crossing the clock, and restrained glass surfaces. */
+    .app-header {
+      position:relative!important;isolation:isolate;min-height:58px;padding:6px 12px!important;
+      gap:8px!important;background:linear-gradient(110deg,rgb(9 14 29 / 96%),rgb(17 23 46 / 90%) 55%,rgb(9 18 34 / 94%))!important;
+      border-bottom:1px solid rgb(139 153 195 / 20%)!important;box-shadow:0 8px 28px rgb(0 0 0 / 20%);
+      backdrop-filter:blur(20px) saturate(135%);
+    }
+    .app-header .header-chat-title { position:relative;z-index:1;flex:1 1 auto;min-width:72px;max-width:none;overflow:visible; }
+    .app-header #activeProjectTitle { display:block;width:fit-content;max-width:min(100%,220px);margin:0 0 2px;padding:0;border:0;background:none;color:var(--ui-text-muted);font-size:clamp(9px,.75vw,11px)!important;font-weight:750;letter-spacing:.025em;text-transform:none;line-height:1.2; }
+    .app-header #activeChatTitle {
+      position:absolute;left:0;top:17px;width:calc(100% + 58px);max-width:none;overflow:hidden!important;
+      color:#fff;font-size:clamp(11px,.9vw,13px)!important;font-weight:650;line-height:1.25;
+      white-space:nowrap;text-overflow:clip!important;mix-blend-mode:difference;z-index:5;pointer-events:none;
+      text-shadow:0 1px 2px rgb(0 0 0 / 18%);
+    }
+    .app-header .clock-shell { position:relative;z-index:2;flex:0 0 48px;width:48px;margin-left:-4px; }
+    .app-header .clock-face { width:44px;height:44px;border-color:rgb(116 224 220 / 58%);background:radial-gradient(circle at 35% 22%,rgb(255 255 255 / 13%),transparent 52%),rgb(10 17 32 / 74%);box-shadow:inset 0 0 14px rgb(104 232 208 / 10%),0 0 18px rgb(48 190 206 / 12%); }
+    .app-header .clock-digital { z-index:6;font-size:10px; }
+    .app-header .clock-hand { z-index:7;mix-blend-mode:difference; }
+    .app-header .clock-pin { z-index:8; }
+    .app-header #brandIdentity,.app-header #brandLogoSwitch,.app-header .header-preferences { position:relative;z-index:9; }
+    .app-header #brandLogoSwitch { width:24px;height:24px;min-width:24px;font-size:10px;border-radius:7px; }
+    .app-header .header-icon { width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:3px!important;border-radius:9px!important;font-size:13px!important; }
+    .app-header .header-language-select { width:32px!important;min-width:32px!important;height:28px!important;min-height:28px!important;padding:0 2px!important;font-size:9px!important; }
+    .app-header .header-preferences { gap:4px!important; }
+    /* Compact visual controls consistently; coarse-pointer hit areas remain separately protected below. */
+    button:not(.header-icon):not(.agent-work-dock button):not(.message-actions button):not(.message-viewer-actions button),
+    [role="button"]:not(.message-actions button) { transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease; }
+    .toolbar-menu-option,.toolbar-menu summary,.sidebar-section-toggle,.project-nav-item,.chat-nav-item,
+    .settings-group>summary,.settings-context-disclosure>summary {
+      min-height:32px!important;padding:6px 9px!important;font-size:11px!important;line-height:1.3!important;border-radius:9px!important;
+    }
+    .sidebar-section-header { gap:5px!important; }
+    .sidebar-section-create,.project-create-row,.chat-create-row { width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;font-size:14px!important;border-radius:8px!important; }
+    #sidebar { background:linear-gradient(180deg,rgb(13 19 37 / 98%),rgb(9 14 27 / 98%))!important;border-color:rgb(139 153 195 / 18%)!important; }
+    #sidebar button { font-size:11px; }
+    #settingsModal .settings-header-actions button { min-width:34px;min-height:30px;padding:5px 8px;font-size:10px; }
+    #settingsModal .settings-group { padding:9px!important;gap:6px!important;border-radius:11px!important; }
+    #settingsModal .settings-group h2,#settingsModal .settings-group h3 { font-size:12px!important;line-height:1.3!important; }
+    #settingsModal .settings-group label,#settingsModal .settings-group p { font-size:10px!important;line-height:1.45!important; }
+    #settingsModal .settings-group button { min-height:30px!important;padding:6px 9px!important;font-size:10px!important; }
+    #chatBox { scrollbar-gutter:stable; }
+    #chatBox .chat-welcome { max-width:900px;margin-inline:auto; }
+    #chatBox .message-actions button,.message-viewer-actions button { width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;font-size:12px!important; }
+    @media(max-width:640px) {
+      .app-header { min-height:54px;padding:5px 7px!important;gap:5px!important; }
+      .app-header #activeProjectTitle { max-width:clamp(72px,25vw,150px);font-size:9px!important; }
+      .app-header #activeChatTitle { top:16px;width:calc(100% + 46px);font-size:10px!important; }
+      .app-header .clock-shell { flex-basis:42px;width:42px;margin-left:-3px; }
+      .app-header .clock-face { width:38px;height:38px; }
+      .app-header .header-icon { width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important; }
+      .app-header #brandMarkSymbol { width:27px;height:27px; }
+      .app-header #brandLogoSwitch { display:none; }
+      .app-header .header-preferences { gap:2px!important; }
+    }
+    @media(pointer:coarse) {
+      .app-header .header-icon,.app-header .header-language-select,.app-header #brandLogoSwitch,
+      .message-actions button,.message-viewer-actions button { min-width:44px!important;min-height:44px!important; }
+      .app-header .header-icon { width:44px!important;height:44px!important; }
+      .message-actions button,.message-viewer-actions button { width:44px!important;height:44px!important; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .app-header *,#sidebar * { scroll-behavior:auto!important;transition-duration:.01ms!important; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
