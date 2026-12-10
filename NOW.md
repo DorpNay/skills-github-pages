@@ -1,23 +1,23 @@
 # aLandi — NOW / live checkpoint
 
 - Repository: `DorpNay/skills-github-pages`, branch `main`.
-- Live main HEAD before this checkpoint update: `8d2bd4d0dad26c28d57fc5eb0ba86fb8e10c7e9f`; this NOW refresh is a direct documentation child.
-- Latest functional UI + E2E source SHA: `398ff006d9dae6152294b950f6bdc304d251caf8`. Changes are committed directly to main; no PR was opened.
+- Live main HEAD before this checkpoint update: `ee3353e1ebecc602d1ebb71c8219d0cac47dfe8a`; this NOW refresh is a direct documentation child.
+- Latest functional UI + E2E source SHA: `450ed876607729d6db8fbf587b2fe3889085fc19`. All requested changes in this slice were committed directly to main; no PR was opened.
 - Open PRs: none. Open Issues: #111 (release gates), #197 (Offline Core/portability), #198 (Direct Chat 2.0).
-- Exact Actions on functional SHA `398ff006...`: Quality Sentinels #48654385889 PENDING; Graphify #48654386333 IN_PROGRESS; Server Release Pack #48654386265 SUCCESS; Pages build/deploy #48654383898 CANCELLED after a later documentation-only push. No PR-triggered workflow run; combined status API returned no contexts.
-- Exact Actions on documentation HEAD `8d2bd4d0...`: Lite Gateway Tests #48654493270 IN_PROGRESS; Pages #48654490602 PENDING. No Quality run was returned for this docs-only SHA. Do not treat any pending run as a pass.
-- **P0.35.14 — PARTIAL IMPLEMENTED, not VERIFIED:** composer plus menu; one-tap composer pin (top/bottom); removable project-context chips beside the composer and in the context panel; AgentRun button removed from the chat field and Agents entry added to plus; model-dialogue controls moved into plus; segmented progress styling, stronger active glow, larger icons/close control/clock, stacked language/theme controls, compact menus, silver/pearl + Tiffany/teal palettes.
-- **P2.22 — IMPLEMENTED extension, not VERIFIED:** ordinary send now invokes the sequential A→B two-model dialogue when enabled. Optional auto-handoff sends A's completed turn to B after a fresh one-request consent; privacy gates, same-provider and text-only limits remain. New E2E covers the auto handoff.
-- Mode selector now uses a horizontal three-choice rail with a distinct icon/accent per mode and automatic collapse; mode changes affect accent/control colors while preserving the underlying canvas/surface.
-- User-visible budget wording was removed from the affected workflow/status copy; internal API/state field names remain unchanged.
-- Regression coverage updated in `tests/e2e/app.spec.mjs` and `tests/e2e/shared-modes.spec.mjs`. Tests have not yet completed on the exact functional SHA; no browser/device VERIFIED claim.
-- URL parsing, Library import and always-on/boostable knowledge databases remain BLOCKED pending a reviewed aServi extraction/retrieval contract, scoped permissions, provenance, deletion and explicit egress consent. The plus menu labels these as unavailable rather than simulating functionality.
-- Design reference: official LibreChat README and MIT LICENSE reviewed; reference-only. No code, assets or private data copied. See `INTEL.md`.
-- Screenshot mentioned by the owner was not present among this session's accessible attachments; visual acceptance against it remains open.
+- Exact Actions on functional SHA `450ed876...`: Quality Sentinels #48655468021 PENDING; Graphify #48655467998 IN_PROGRESS; Pages #48655466354 CANCELLED after later documentation pushes. No PR-triggered workflow run; combined status API returned no contexts.
+- Lite Gateway Tests #48654493270 SUCCESS on docs child `8d2bd4d0...`; gateway files were not changed in this UI slice. Server Release Pack #48654462419 SUCCESS on prior docs child `15b80e5a...`. Neither is a full exact-head UI/browser pass.
+- **P0.35.14 — PARTIAL IMPLEMENTED, not VERIFIED:** plus menu groups pin, project context, AgentRun mode, Agents panel, two-model controls, project sources and local knowledge catalog. One-tap composer pin switches top/bottom; removable project-context chips appear beside the composer and in its context panel. AgentRun is hidden from the composer row but remains reachable from plus and the Agents panel. Project Sources opens the current project's existing import/index manager.
+- **P2.22 — IMPLEMENTED extension, not VERIFIED:** normal send invokes the sequential A→B two-model dialogue when enabled. Optional auto-handoff passes A's completed turn to B only after a fresh one-request consent. Same-provider, text-only and privacy gates remain.
+- The local knowledge UI uses authenticated GET /v1/knowledge/kiwix/packs and displays actual pinned-pack metadata. Gateway reports Kiwix enabled=false by default and each pack availability=not_verified; no archive was activated/downloaded and no retrieval is claimed. Always-on/boost retrieval is BLOCKED pending owner-approved server runtime/pack availability and privacy review. Arbitrary URL parsing is BLOCKED pending a safe Gateway fetch/extract route with SSRF policy and provenance.
+- Mode selector is a horizontal three-choice rail with distinct icons/accents and automatic collapse. Mode changes affect accents and controls while preserving the same canvas/surface. Dark uses graphite/silver neutrals with Tiffany; light uses pearl/warm-neutral surfaces with deep teal.
+- Agent/Skills/Integrations menus, AgentRun status surfaces, composer hierarchy, larger icons/close control/clock and segmented progress styling were refined. Visible workflow/status copy no longer exposes internal budget terminology; internal API/state names remain unchanged.
+- Regression coverage updated in `tests/e2e/app.spec.mjs` and `tests/e2e/shared-modes.spec.mjs`, including plus/context pins, project sources, Kiwix disabled catalog state, AgentRun through plus, two-model auto handoff, and mode accent/background invariants. Exact-head Chromium has not completed; no browser/device VERIFIED claim.
+- LibreChat README and MIT LICENSE were reviewed as a reference only; no code, assets or private data copied. See `INTEL.md`.
+- Owner's screenshot was not present among this session's accessible attachments; visual acceptance against it remains open.
 - No deployment, Pages workflow/settings change, DNS/host/secrets/permissions change, external private-data transfer or paid-resource activation was performed.
-- Status: requested UI slice IMPLEMENTED in source with tests added; Quality/Chromium, published-site, accessibility and real-device acceptance remain OPEN. P0–P8 remain partially implemented; the canonical acceptance registry is `docs/ALANDI_MASTER_PLAN_RU.md`.
+- Canonical acceptance registry remains `docs/ALANDI_MASTER_PLAN_RU.md`; P0–P8 remain partially implemented.
 
 ## Next
-1. Poll Quality Sentinels #48654385889 and inspect the real Chromium job/logs against exact code/test SHA `398ff006...`; fix genuine regressions without weakening assertions.
-2. Confirm Lite Gateway Tests #48654493270 and Pages #48654490602 for current main after the checkpoint commit.
-3. Continue the blocked URL/library/knowledge-source implementation only after the private Gateway API and permission contract is specified; do not invent endpoints or access scopes.
+1. Poll Quality Sentinels #48655468021 and inspect the real Chromium job/logs against exact code/test SHA `450ed876...`; fix genuine regressions without weakening assertions.
+2. Verify current main's Pages and Server Release Pack workflows after the checkpoint commit.
+3. Continue URL extraction and always-on/boostable knowledge retrieval only after the missing safe Gateway/API and owner-approved runtime/pack contracts are resolved.
