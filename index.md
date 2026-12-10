@@ -4524,6 +4524,11 @@ permalink: /
         const actions=document.createElement('div');actions.className='flex shrink-0 flex-col gap-1';
         const officeExtensions=new Set(['doc','docx','odt','rtf','xls','xlsx','ods','ppt','pptx','odp']);
         const sourceExtension=extension.replace(/^\./,'').toLowerCase();
+        if(officeExtensions.has(sourceExtension)&&projectSourcesConversionAvailable){
+          const warning=document.createElement('p');warning.className='text-[9px] leading-relaxed text-amber-300/80';
+          warning.textContent=english?'PDF conversion may change layout; the original is retained.':'Конвертация в PDF может изменить вёрстку; оригинал сохраняется.';
+          details.append(warning);
+        }
         if(officeExtensions.has(sourceExtension)){
           const convert=document.createElement('button');convert.type='button';convert.dataset.action='convert-project-source-staged-file';convert.dataset.stagingId=entry.id;
           convert.className='min-h-9 min-w-10 rounded-lg border border-cyan-800 px-2 text-[10px] text-cyan-200';
