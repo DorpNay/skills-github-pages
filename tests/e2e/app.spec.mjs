@@ -11,6 +11,9 @@ async function configureTwoModelChat(page) {
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#contextPickerButton').click();
+  await expect(page.locator('#composerPlusMenu')).toBeVisible();
+  await page.locator('#twoModelControls > summary').click();
   await expect(page.locator('#twoModelToolbar')).toBeVisible();
   await page.locator('#twoModelToggle').click();
   await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed', 'true');
@@ -901,6 +904,7 @@ test('language switch localizes provider controls without exposing the internal 
 test('request context stays project-only', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
   await expect(page.locator('#requestContextMenu')).toBeVisible();
   await expect(page.locator('#requestContextMenu')).not.toContainText(/connectors|коннектор|scheduler|планировщик/i);
   await page.locator('#composerPopoverScrim').click({ position: { x: 5, y: 5 } });
@@ -956,7 +960,10 @@ test('request context popover scrolls within a short viewport and traps keyboard
   const trigger = page.locator('#contextPickerButton');
   const menu = page.locator('#requestContextMenu');
   await trigger.click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
   await expect(menu).toBeVisible();
+  await page.locator('#requestContextAddButton').click();
+  await expect(page.locator('#requestProjectChecks')).toBeVisible();
   const focusable = menu.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').filter({ visible: true });
   const first = focusable.first();
   const last = focusable.last();
@@ -3594,6 +3601,8 @@ test('request-only project context is sent once and does not change the active c
   page.on('dialog',dialog=>dialog.accept());
   await expect(page.locator('#currentProjectSelect')).toHaveValue('project-alpha');
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await page.locator('#requestContextAddButton').click();
   await page.locator('#requestProjectChecks input[data-request-project-id="project-beta"]').check();
   const sidebarToggle=page.locator('[data-action="toggle-sidebar"]'),box=await sidebarToggle.boundingBox();expect(box).not.toBeNull();
   await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
@@ -3603,6 +3612,8 @@ test('request-only project context is sent once and does not change the active c
   await page.locator('#projectNavigationList .project-nav-select[data-action="select-project-filter"][data-project-id="project-beta"]').click();
   await page.locator('#chatList [data-action="switch-chat"][data-chat-id="chat-beta"]').click();
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await page.locator('#requestContextAddButton').click();
   await expect(page.locator('#requestProjectChecks input[data-request-project-id="project-beta"]')).not.toBeChecked();
   await dismissComposerPopoverWithOutsideTap(page,'#contextPickerButton');
   await page.locator('[data-action="toggle-sidebar"]').click();
@@ -3610,6 +3621,8 @@ test('request-only project context is sent once and does not change the active c
   await page.locator('#projectNavigationList .project-nav-select[data-action="select-project-filter"][data-project-id="project-alpha"]').click();
   await page.locator('#chatList [data-action="switch-chat"][data-chat-id="chat-alpha"]').click();
   await page.locator('#contextPickerButton').click();
+  await page.locator('#composerPlusMenu [data-action="toggle-request-context"]').click();
+  await page.locator('#requestContextAddButton').click();
   await expect(page.locator('#requestProjectChecks input[data-request-project-id="project-beta"]')).toBeChecked();
   await dismissComposerPopoverWithOutsideTap(page,'#contextPickerButton');
   await page.locator('#userInput').fill('Use Beta context for this one request.');await page.locator('#sendBtn').click();
