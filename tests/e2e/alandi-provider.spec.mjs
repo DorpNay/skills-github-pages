@@ -655,6 +655,51 @@ for (const language of ['ru', 'en']) {
     expect(turnRequests[0].request.messages.at(-1).content).toBe('Reply without any implicit web tools.');
     expect(streamRequests).toHaveLength(1);
     expect(legacyCompletionRequests).toEqual([]);
+    await chooseSearchMode(page, 'normal');
+    const originalChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatSection [data-action="new-chat"]').click();
+    const newChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
+    expect(newChatId).toBeTruthy();
+    expect(newChatId).not.toBe(originalChatId);
+
+    const isolatedState = await page.evaluate(({ originalChatId, newChatId }) => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return {
+        originalSearchMode: chats.find(item => item.id === originalChatId)?.searchMode,
+        newSearchMode: chats.find(item => item.id === newChatId)?.searchMode,
+        checkbox: document.querySelector('#toggleSearch')?.checked,
+        legacySearch: localStorage.getItem('ai_web_search')
+      };
+    }, { originalChatId, newChatId });
+    expect(isolatedState).toEqual({
+      originalSearchMode: 'normal',
+      newSearchMode: 'offline',
+      checkbox: false,
+      legacySearch: 'true'
+    });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#chatBox')).toBeVisible();
+    const afterReload = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      const currentId = localStorage.getItem('ai_current_chat_v87');
+      return {
+        currentSearchMode: chats.find(item => item.id === currentId)?.searchMode,
+        checkbox: document.querySelector('#toggleSearch')?.checked
+      };
+    });
+    expect(afterReload).toEqual({ currentSearchMode: 'offline', checkbox: false });
+
+    await page.locator('#appSidebarToggle').click();
+    await page.locator('#chatList .chat-row[data-chat-id="' + originalChatId + '"] [data-action="switch-chat"]').click();
+    const restoredOriginal = await page.evaluate(() => ({
+      currentSearchMode: JSON.parse(localStorage.getItem('ai_chats_v87') || '[]')
+        .find(item => item.id === localStorage.getItem('ai_current_chat_v87'))?.searchMode,
+      checkbox: document.querySelector('#toggleSearch')?.checked
+    }));
+    expect(restoredOriginal).toEqual({ currentSearchMode: 'normal', checkbox: true });
+
   });
 }
 
