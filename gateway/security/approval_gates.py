@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import secrets
 import threading
 import time
@@ -17,6 +18,54 @@ class ApprovalError(ValueError):
     pass
 
 
+def _validate_bounded_json(value: object) -> None:
+    """Reject non-JSON, cyclic or structurally excessive approval arguments before encoding."""
+    stack: list[tuple[object, int, bool]] = [(value, 0, False)]
+    active_containers: set[int] = set()
+    visited = 0
+    string_bytes = 0
+    while stack:
+        current, depth, leaving = stack.pop()
+        if leaving:
+            active_containers.remove(id(current))
+            continue
+        visited += 1
+        if visited > 10_000 or depth > 32:
+            raise ApprovalError("approval arguments exceed structural limits")
+        if isinstance(current, dict):
+            identity = id(current)
+            if identity in active_containers:
+                raise ApprovalError("approval arguments must not contain cycles")
+            active_containers.add(identity)
+            stack.append((current, depth, True))
+            for key, child in current.items():
+                if not isinstance(key, str):
+                    raise ApprovalError("approval argument object keys must be strings")
+                string_bytes += len(key.encode("utf-8"))
+                stack.append((child, depth + 1, False))
+        elif isinstance(current, list):
+            identity = id(current)
+            if identity in active_containers:
+                raise ApprovalError("approval arguments must not contain cycles")
+            active_containers.add(identity)
+            stack.append((current, depth, True))
+            stack.extend((child, depth + 1, False) for child in current)
+        elif isinstance(current, str):
+            string_bytes += len(current.encode("utf-8"))
+        elif current is None or isinstance(current, bool):
+            continue
+        elif isinstance(current, int):
+            if current.bit_length() > 65_536:
+                raise ApprovalError("approval argument integer exceeds structural limits")
+        elif isinstance(current, float):
+            if not math.isfinite(current):
+                raise ApprovalError("approval arguments must contain finite numbers")
+        else:
+            raise ApprovalError("approval arguments must be JSON-compatible data")
+        if string_bytes > 64_000:
+            raise ApprovalError("approval payload exceeds 64 KiB")
+
+
 def canonical_action_digest(action: str, arguments: dict, scope: str) -> str:
     if not isinstance(action, str) or not action or len(action) > 128:
         raise ApprovalError("invalid action")
@@ -24,10 +73,11 @@ def canonical_action_digest(action: str, arguments: dict, scope: str) -> str:
         raise ApprovalError("invalid scope")
     if not isinstance(arguments, dict):
         raise ApprovalError("action arguments must be a JSON object")
+    _validate_bounded_json(arguments)
     try:
         body = json.dumps({"action": action, "arguments": arguments, "scope": scope},
                           ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         raise ApprovalError("action arguments must be bounded JSON data") from exc
     if len(body.encode("utf-8")) > 64_000:
         raise ApprovalError("approval payload exceeds 64 KiB")
