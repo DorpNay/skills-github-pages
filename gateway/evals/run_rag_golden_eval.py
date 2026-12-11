@@ -164,6 +164,7 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
     provenance_completeness: list[float] = []
     latencies: list[float] = []
     query_reports: list[dict[str, Any]] = []
+    per_scope: dict[str, dict[str, Any]] = {}
 
     with tempfile.TemporaryDirectory(prefix="alandi-rag-golden-") as directory:
         rag = LazyGraphRAG(Path(directory) / "rag.sqlite3")
@@ -219,6 +220,23 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
             ndcgs.append(ndcg)
             source_precisions.append(source_precision)
             provenance_completeness.append(provenance)
+            scope_key = f"{scope}:{scope_id}"
+            bucket = per_scope.setdefault(scope_key, {
+                "scope": scope,
+                "scope_id": scope_id,
+                "recalls": [],
+                "reciprocal_ranks": [],
+                "ndcgs": [],
+                "source_precisions": [],
+                "provenance_completeness": [],
+                "latencies": [],
+            })
+            bucket["recalls"].append(recall)
+            bucket["reciprocal_ranks"].append(rr)
+            bucket["ndcgs"].append(ndcg)
+            bucket["source_precisions"].append(source_precision)
+            bucket["provenance_completeness"].append(provenance)
+            bucket["latencies"].append(elapsed_ms)
             query_reports.append({
                 "id": query["id"],
                 "relevant_count": len(relevant),
@@ -241,6 +259,23 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
             })
 
     count = len(dataset["queries"])
+    metrics_by_scope: dict[str, Any] = {}
+    for scope_key, bucket in sorted(per_scope.items()):
+        metrics_by_scope[scope_key] = {
+            "scope": bucket["scope"],
+            "scope_id": bucket["scope_id"],
+            "query_count": len(bucket["recalls"]),
+            "metrics_by_scope": metrics_by_scope,
+        "metrics": {
+                f"recall_at_{top_k}": round(statistics.fmean(bucket["recalls"]), 6),
+                "mrr": round(statistics.fmean(bucket["reciprocal_ranks"]), 6),
+                f"ndcg_at_{top_k}": round(statistics.fmean(bucket["ndcgs"]), 6),
+                f"relevant_source_precision_at_{top_k}": round(statistics.fmean(bucket["source_precisions"]), 6),
+                "provenance_completeness_at_k": round(statistics.fmean(bucket["provenance_completeness"]), 6),
+                "latency_p50_ms": _percentile_ms(bucket["latencies"], 0.50),
+                "latency_p95_ms": _percentile_ms(bucket["latencies"], 0.95),
+            },
+        }
     return {
         "schema_version": 1,
         "evaluator": "alandi-rag-golden-set-v1",

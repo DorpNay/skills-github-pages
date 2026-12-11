@@ -47,7 +47,7 @@ MIRACL provides human-generated monolingual queries and human relevance judgment
 
 The repository contains an offline-only adapter:
 
-\`\`\`bash
+```bash
 python gateway/evals/import_miracl.py \\
   --input en=/path/to/miracl-en-testA.jsonl \\
   --input ru=/path/to/miracl-ru-testA.jsonl \\
@@ -58,16 +58,16 @@ python gateway/evals/import_miracl.py \\
 python gateway/evals/run_rag_golden_eval.py \\
   /tmp/alandi-miracl-testA-150.json --top-k 5 \\
   --output /tmp/alandi-miracl-report.json
-\`\`\`
+```
 
-Export each language's \`testA\` split from the official \`miracl/miracl\` Hugging Face dataset as JSON Lines with \`query_id\`, \`query\`, \`positive_passages\` and \`negative_passages\`. The adapter reads only local files; it never downloads datasets, contacts Hugging Face, calls a model or transmits private data. It deterministically selects 50 rows per language by SHA-256 order, keeps positive and negative judged passages, preserves language-specific scopes, validates MIRACL \`X#Y\` passage IDs and uses the article page URL as source provenance. The resulting 150-query JSON is a local evaluation artifact; do not commit it.
+Export each language's `testA` split from the official `miracl/miracl` Hugging Face dataset as JSON Lines with `query_id`, `query`, `positive_passages` and `negative_passages`. The adapter reads only local files; it never downloads datasets, contacts Hugging Face, calls a model or transmits private data. It deterministically selects 50 rows per language by SHA-256 order, keeps positive and negative judged passages, preserves language-specific scopes, validates MIRACL `X#Y` passage IDs and uses the article page URL as source provenance. The resulting 150-query JSON is a local evaluation artifact; do not commit it.
 
 **License boundary:** the MIRACL topics/qrels and corpus dataset cards declare Apache-2.0. The passage text itself comes from Wikipedia snapshots. Wikipedia text is generally under CC BY-SA 4.0 and GFDL, with possible article-specific imported-content notices. The adapter records the page URL and license notice; keep the generated passage export local and review attribution/share-alike obligations before redistribution. The Apache-2.0 dataset-card label does not erase upstream article terms.
 
-**Metric caveat:** this adapter provides passage-level qrels. The existing evaluator's Recall@k, MRR and nDCG operate on passage IDs. Its \`relevant_source_precision_at_k\` is page-URL-level, so two passages from the same article may share a source URL; do not interpret that metric as passage-level citation correctness. MIRACL does not evaluate aLandi's generated answer citations, private scope graph or target-host latency. Run the same corpus/query export against the baseline and candidate, report per-language metrics and macro averages, then add a separate permissioned aLandi-domain set before claiming product relevance.
+**Metric caveat:** this adapter provides passage-level qrels. The existing evaluator's Recall@k, MRR and nDCG operate on passage IDs. Its `relevant_source_precision_at_k` is page-URL-level, so two passages from the same article may share a source URL; do not interpret that metric as passage-level citation correctness. MIRACL does not evaluate aLandi's generated answer citations, private scope graph or target-host latency. Run the same corpus/query export against the baseline and candidate. The evaluator now emits both query-weighted overall metrics and `metrics_by_scope` entries (one per language scope); report per-language values and their macro average, then add a separate permissioned aLandi-domain set before claiming product relevance.
 
 References:
 - MIRACL homepage and testA counts: https://project-miracl.github.io/
 - MIRACL dataset card / annotation schema: https://huggingface.co/datasets/miracl/miracl
-- MIRACL passage corpus and \`X#Y\` IDs: https://huggingface.co/datasets/miracl/miracl-corpus
+- MIRACL passage corpus and `X#Y` IDs: https://huggingface.co/datasets/miracl/miracl-corpus
 - Wikipedia reuse and attribution: https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from gateway.evals.import_miracl import MiraclImportError, build_miracl_dataset
-from gateway.evals.run_rag_golden_eval import load_dataset
+from gateway.evals.run_rag_golden_eval import evaluate_dataset, load_dataset
 
 
 LANGUAGES = ("en", "ru", "th")
@@ -67,6 +67,23 @@ def test_imports_bounded_trilingual_miracl_qrels_and_preserves_scope(tmp_path: P
     dataset_path = tmp_path / "converted-miracl.json"
     dataset_path.write_text(json.dumps(dataset, ensure_ascii=False), encoding="utf-8")
     load_dataset(dataset_path)
+
+
+def test_miracl_sample_reports_separate_language_scope_metrics(tmp_path: Path) -> None:
+    dataset = build_miracl_dataset(_write_inputs(tmp_path), queries_per_language=2)
+    report = evaluate_dataset(dataset, top_k=5)
+
+    assert report["dataset_query_count"] == 6
+    assert set(report["metrics_by_scope"]) == {
+        "benchmark:miracl-testA-en",
+        "benchmark:miracl-testA-ru",
+        "benchmark:miracl-testA-th",
+    }
+    for metrics in report["metrics_by_scope"].values():
+        assert metrics["query_count"] == 2
+        assert 0 <= metrics["metrics"]["recall_at_5"] <= 1
+        assert 0 <= metrics["metrics"]["ndcg_at_5"] <= 1
+
 
 
 def test_selection_is_stable_and_query_count_is_exact(tmp_path: Path) -> None:
