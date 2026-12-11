@@ -27,6 +27,32 @@ def test_action_digest_rejects_non_json_or_oversized_arguments(arguments):
         canonical_action_digest("workspace.write", arguments, "project:alpha")
 
 
+def test_action_digest_rejects_deep_or_cyclic_json_before_encoding():
+    nested = {}
+    cursor = nested
+    for _ in range(40):
+        cursor["child"] = {}
+        cursor = cursor["child"]
+    with pytest.raises(ApprovalError, match="structural limits"):
+        canonical_action_digest("workspace.write", nested, "project:alpha")
+
+    cyclic = []
+    cyclic.append(cyclic)
+    with pytest.raises(ApprovalError, match="cycles"):
+        canonical_action_digest("workspace.write", {"items": cyclic}, "project:alpha")
+
+
+@pytest.mark.parametrize("arguments", [{1: "non-string key"}, {"items": (1, 2)}])
+def test_action_digest_rejects_non_json_container_shapes(arguments):
+    with pytest.raises(ApprovalError):
+        canonical_action_digest("workspace.write", arguments, "project:alpha")
+
+
+def test_action_digest_rejects_invalid_unicode_without_leaking_encoding_errors():
+    with pytest.raises(ApprovalError, match="valid Unicode"):
+        canonical_action_digest("workspace.write", {"value": "\ud800"}, "project:alpha")
+
+
 @pytest.mark.parametrize(
     ("action", "arguments", "scope"),
     [
