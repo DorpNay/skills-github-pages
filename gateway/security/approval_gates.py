@@ -33,6 +33,8 @@ def _validate_bounded_json(value: object) -> None:
         if visited > 10_000 or depth > 32:
             raise ApprovalError("approval arguments exceed structural limits")
         if isinstance(current, dict):
+            if len(current) > 10_000 - visited:
+                raise ApprovalError("approval arguments exceed structural limits")
             identity = id(current)
             if identity in active_containers:
                 raise ApprovalError("approval arguments must not contain cycles")
@@ -41,12 +43,16 @@ def _validate_bounded_json(value: object) -> None:
             for key, child in current.items():
                 if not isinstance(key, str):
                     raise ApprovalError("approval argument object keys must be strings")
+                if len(key) > 64_000:
+                    raise ApprovalError("approval payload exceeds 64 KiB")
                 try:
                     string_bytes += len(key.encode("utf-8"))
                 except UnicodeError as exc:
                     raise ApprovalError("approval argument keys must be valid Unicode") from exc
                 stack.append((child, depth + 1, False))
         elif isinstance(current, list):
+            if len(current) > 10_000 - visited:
+                raise ApprovalError("approval arguments exceed structural limits")
             identity = id(current)
             if identity in active_containers:
                 raise ApprovalError("approval arguments must not contain cycles")
@@ -54,6 +60,8 @@ def _validate_bounded_json(value: object) -> None:
             stack.append((current, depth, True))
             stack.extend((child, depth + 1, False) for child in current)
         elif isinstance(current, str):
+            if len(current) > 64_000:
+                raise ApprovalError("approval payload exceeds 64 KiB")
             try:
                 string_bytes += len(current.encode("utf-8"))
             except UnicodeError as exc:
