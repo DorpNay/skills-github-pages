@@ -6,19 +6,141 @@ function openDb(){return new Promise((resolve,reject)=>{assert(indexedDB,'Indexe
 function read(name,method,arg){return openDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(name,'readonly'),s=tx.objectStore(name),r=arg===undefined?s[method]():s[method](arg);let result;r.onsuccess=()=>result=r.result;r.onerror=()=>reject(r.error||new Error('Ошибка чтения.'));tx.oncomplete=()=>{db.close();resolve(result);};tx.onerror=()=>{db.close();reject(tx.error||new Error('Ошибка транзакции.'));};tx.onabort=()=>{db.close();reject(tx.error||new Error('Транзакция отменена.'));};}));}
 function readIndex(name,index,arg){return openDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(name,'readonly'),r=tx.objectStore(name).index(index).getAll(arg);let result;r.onsuccess=()=>result=r.result;r.onerror=()=>reject(r.error||new Error('Ошибка чтения индекса.'));tx.oncomplete=()=>{db.close();resolve(result);};tx.onerror=()=>{db.close();reject(tx.error||new Error('Ошибка транзакции индекса.'));};tx.onabort=()=>{db.close();reject(tx.error||new Error('Транзакция индекса отменена.'));};}));}
 function write(names,fn){return openDb().then(db=>new Promise((resolve,reject)=>{const tx=db.transaction(names,'readwrite');let result;try{result=fn(tx);}catch(e){try{tx.abort();}catch{}db.close();reject(e);return;}tx.oncomplete=()=>{db.close();resolve(result);};tx.onerror=()=>{db.close();reject(tx.error||new Error('Не удалось сохранить.'));};tx.onabort=()=>{db.close();reject(tx.error||new Error('Сохранение отменено.'));};}));}
+function mutateNotebook(key,names,mutate){
+ return openDb().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(Array.from(new Set([...names,'notebooks'])),'readwrite');
+  let result,failure;
+  const fail=error=>{failure=error;try{tx.abort();}catch{}};
+  const request=tx.objectStore('notebooks').get(key);
+  request.onsuccess=()=>{
+   try{
+    const notebook=request.result;
+    assert(notebook,'Блокнот не найден.');
+    mutate(tx,notebook,value=>{result=value;},fail);
+   }catch(error){fail(error);}
+  };
+  request.onerror=()=>fail(request.error||new Error('Не удалось прочитать блокнот.'));
+  tx.oncomplete=()=>{db.close();resolve(result);};
+  tx.onerror=()=>{db.close();reject(failure||tx.error||new Error('Не удалось изменить блокнот.'));};
+  tx.onabort=()=>{db.close();reject(failure||tx.error||new Error('Изменение блокнота отменено.'));};
+ }));
+}
+function mutateNotebookForItem(key,mutate){
+ return openDb().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(['items','notebooks','events'],'readwrite');
+  let result,failure;
+  const fail=error=>{failure=error;try{tx.abort();}catch{}};
+  const itemRequest=tx.objectStore('items').get(key);
+  itemRequest.onsuccess=()=>{
+   try{
+    const item=itemRequest.result;
+    assert(item,'Материал не найден.');
+    const notebookRequest=tx.objectStore('notebooks').get(item.notebookId);
+    notebookRequest.onsuccess=()=>{
+     try{
+      const notebook=notebookRequest.result;
+      assert(notebook&&!notebook.archivedAt,'Сначала восстанови архивный блокнот.');
+      mutate(tx,item,notebook,value=>{result=value;},fail);
+     }catch(error){fail(error);}
+    };
+    notebookRequest.onerror=()=>fail(notebookRequest.error||new Error('Не удалось прочитать блокнот.'));
+   }catch(error){fail(error);}
+  };
+  itemRequest.onerror=()=>fail(itemRequest.error||new Error('Не удалось прочитать материал.'));
+  tx.oncomplete=()=>{db.close();resolve(result);};
+  tx.onerror=()=>{db.close();reject(failure||tx.error||new Error('Не удалось изменить материал.'));
+  };
+  tx.onabort=()=>{db.close();reject(failure||tx.error||new Error('Изменение материала отменено.'));};
+ }));
+}
 async function listNotebooks(){return(await read('notebooks','getAll')||[]).filter(n=>!n.archivedAt).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));}
 async function listArchivedNotebooks(){return(await read('notebooks','getAll')||[]).filter(n=>Boolean(n.archivedAt)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));}
-async function renameNotebook(key,title){title=text(title,100);assert(title,'Укажи название блокнота.');const old=await getNotebook(key);assert(old,'Блокнот не найден.');assert(!old.archivedAt,'Сначала восстанови архивный блокнот.');const stamp=now(),next={...old,title,updatedAt:stamp};await write(['notebooks','events'],tx=>{tx.objectStore('notebooks').put(next);tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_renamed',createdAt:stamp});});return next;}
-async function archiveNotebook(key){const old=await getNotebook(key);assert(old,'Блокнот не найден.');assert(!old.archivedAt,'Блокнот уже находится в архиве.');const stamp=now(),next={...old,archivedAt:stamp,updatedAt:stamp};await write(['notebooks','events'],tx=>{tx.objectStore('notebooks').put(next);tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_archived',createdAt:stamp});});return next;}
-async function restoreNotebook(key){const old=await getNotebook(key);assert(old,'Блокнот не найден.');assert(old.archivedAt,'Блокнот не находится в архиве.');const stamp=now(),next={...old,archivedAt:null,updatedAt:stamp};await write(['notebooks','events'],tx=>{tx.objectStore('notebooks').put(next);tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_restored',createdAt:stamp});});return next;}
+async function renameNotebook(key,title){
+ title=text(title,100);assert(title,'Укажи название блокнота.');
+ return mutateNotebook(key,['events'],(tx,old,done)=>{
+  assert(!old.archivedAt,'Сначала восстанови архивный блокнот.');
+  const stamp=now(),next={...old,title,updatedAt:stamp};
+  tx.objectStore('notebooks').put(next);
+  tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_renamed',createdAt:stamp});
+  done(next);
+ });
+}
+async function archiveNotebook(key){
+ return mutateNotebook(key,['events'],(tx,old,done)=>{
+  assert(!old.archivedAt,'Блокнот уже находится в архиве.');
+  const stamp=now(),next={...old,archivedAt:stamp,updatedAt:stamp};
+  tx.objectStore('notebooks').put(next);
+  tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_archived',createdAt:stamp});
+  done(next);
+ });
+}
+async function restoreNotebook(key){
+ return mutateNotebook(key,['events'],(tx,old,done)=>{
+  assert(old.archivedAt,'Блокнот не находится в архиве.');
+  const stamp=now(),next={...old,archivedAt:null,updatedAt:stamp};
+  tx.objectStore('notebooks').put(next);
+  tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_restored',createdAt:stamp});
+  done(next);
+ });
+}
 async function getNotebook(key){return(await read('notebooks','get',key))||null;}
 async function createNotebook(title){title=text(title,100);assert(title,'Укажи название блокнота.');const stamp=now(),n={schemaVersion:1,id:id(),title,projectId:null,chatId:null,autoTransfer:false,createdAt:stamp,updatedAt:stamp};await write(['notebooks','events'],tx=>{tx.objectStore('notebooks').add(n);tx.objectStore('events').add({id:id(),notebookId:n.id,type:'notebook_created',createdAt:stamp});return n;});return n;}
-async function updateNotebook(key,changes){const old=await getNotebook(key);assert(old,'Блокнот не найден.');assert(!old.archivedAt,'Сначала восстанови архивный блокнот.');const n={...old,projectId:typeof changes.projectId==='string'&&changes.projectId?changes.projectId:null,chatId:typeof changes.chatId==='string'&&changes.chatId?changes.chatId:null,updatedAt:now()};await write(['notebooks','events'],tx=>{tx.objectStore('notebooks').put(n);tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_scope_updated',createdAt:n.updatedAt});return n;});return n;}
+async function updateNotebook(key,changes){
+ return mutateNotebook(key,['events'],(tx,old,done)=>{
+  assert(!old.archivedAt,'Сначала восстанови архивный блокнот.');
+  const n={...old,projectId:typeof changes.projectId==='string'&&changes.projectId?changes.projectId:null,chatId:typeof changes.chatId==='string'&&changes.chatId?changes.chatId:null,updatedAt:now()};
+  tx.objectStore('notebooks').put(n);
+  tx.objectStore('events').add({id:id(),notebookId:key,type:'notebook_scope_updated',createdAt:n.updatedAt});
+  done(n);
+ });
+}
 async function listItems(key){return(await readIndex('items','notebookId',IDBKeyRange.only(key))||[]).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));}
-async function addItem(key,item){const n=await getNotebook(key);assert(n,'Блокнот не найден.');assert(!n.archivedAt,'Сначала восстанови архивный блокнот.');const stamp=now(),record={schemaVersion:1,id:id(),notebookId:key,projectId:n.projectId,chatId:n.chatId,createdAt:stamp,updatedAt:stamp,...item},next={...n,updatedAt:stamp};await write(['items','notebooks','events'],tx=>{tx.objectStore('items').add(record);tx.objectStore('notebooks').put(next);tx.objectStore('events').add({id:id(),notebookId:key,type:record.type+'_created',itemId:record.id,createdAt:stamp});return record;});return record;}
+async function addItem(key,item){
+ return mutateNotebook(key,['items','events'],(tx,n,done)=>{
+  assert(!n.archivedAt,'Сначала восстанови архивный блокнот.');
+  const stamp=now(),record={schemaVersion:1,id:id(),notebookId:key,projectId:n.projectId,chatId:n.chatId,createdAt:stamp,updatedAt:stamp,...item},next={...n,updatedAt:stamp};
+  tx.objectStore('items').add(record);
+  tx.objectStore('notebooks').put(next);
+  tx.objectStore('events').add({id:id(),notebookId:key,type:record.type+'_created',itemId:record.id,createdAt:stamp});
+  done(record);
+ });
+}
 async function addNote(key,title,body){title=text(title,140);body=text(body,30000);assert(title&&body,'Заполни заголовок и текст заметки.');return addItem(key,{type:'note',title,body,provenance:{kind:'user_authored',capturedAt:now(),origin:'aNoteBooki'}});}
 async function addSourceReference(key,title,raw){title=text(title,160);assert(title,'Укажи название источника.');let url;try{url=new URL(String(raw).trim());}catch{throw new Error('Проверь URL источника.');}assert(['http:','https:'].includes(url.protocol),'Разрешены только HTTP и HTTPS ссылки.');assert(!url.username&&!url.password,'URL_CREDENTIALS_NOT_ALLOWED');return addItem(key,{type:'source_reference',sourceType:'web',title,url:url.href,provenance:{kind:'user_supplied_reference',locator:url.href,capturedAt:now(),fetched:false}});}
-async function addTextFiles(key,files){const notebook=await getNotebook(key);assert(notebook,'Блокнот не найден.');assert(!notebook.archivedAt,'Сначала восстанови архивный блокнот.');assert(Array.isArray(files)&&files.length>0&&files.length<=10,'Импортируй от 1 до 10 файлов.');const existing=await listItems(key),seen=new Set(existing.map(x=>x.sha256).filter(Boolean)),stamp=now(),records=[];let totalBytes=0;for(const file of files){const fileName=text(file.fileName,200),content=String(file.content??''),byteSize=Number(file.byteSize),sha256=String(file.sha256||'');assert(/\.(txt|md|csv|json|html?)$/i.test(fileName),'Поддерживаются только TXT, Markdown, CSV, JSON и HTML.');assert(Number.isInteger(byteSize)&&byteSize>0&&byteSize<=MAX_FILE_BYTES,'Размер файла должен быть от 1 байта до 2 МБ.');totalBytes+=byteSize;assert(totalBytes<=8388608,'Общий размер импорта не должен превышать 8 МБ.');assert(new TextEncoder().encode(content).byteLength<=MAX_FILE_BYTES,'Извлечённый текст превышает 2 МБ.');assert(!content.includes(String.fromCharCode(0)),'Бинарные данные не поддерживаются.');assert(/^[a-f0-9]{64}$/.test(sha256),'Некорректный SHA-256.');assert(!seen.has(sha256),'Этот файл уже есть в блокноте или выбран повторно (совпадает SHA-256).');seen.add(sha256);records.push({schemaVersion:1,id:id(),notebookId:key,projectId:notebook.projectId,chatId:notebook.chatId,createdAt:stamp,updatedAt:stamp,type:'source_file',sourceType:'local_text',title:fileName,fileName,mimeType:text(file.mimeType,120),byteSize,sha256,extractedText:content,provenance:{kind:'user_selected_file',sourceName:fileName,sha256,parser:'browser-text-v1',capturedAt:stamp,originalBytesRetained:false}});}const next={...notebook,updatedAt:stamp};await write(['items','notebooks','events'],tx=>{for(const record of records){tx.objectStore('items').add(record);tx.objectStore('events').add({id:id(),notebookId:key,type:'source_file_created',itemId:record.id,createdAt:stamp});}tx.objectStore('notebooks').put(next);return records;});return records;}
+async function addTextFiles(key,files){
+ assert(Array.isArray(files)&&files.length>0&&files.length<=10,'Импортируй от 1 до 10 файлов.');
+ return mutateNotebook(key,['items','events'],(tx,notebook,done,fail)=>{
+  assert(!notebook.archivedAt,'Сначала восстанови архивный блокнот.');
+  const existingRequest=tx.objectStore('items').index('notebookId').getAll(IDBKeyRange.only(key));
+  existingRequest.onsuccess=()=>{
+   try{
+    const seen=new Set(existingRequest.result.map(x=>x.sha256).filter(Boolean));
+    const stamp=now(),records=[];
+    let totalBytes=0;
+    for(const file of files){
+     const fileName=text(file.fileName,200),content=String(file.content??''),byteSize=Number(file.byteSize),sha256=String(file.sha256||'');
+     assert(/\.(txt|md|csv|json|html?)$/i.test(fileName),'Поддерживаются только TXT, Markdown, CSV, JSON и HTML.');
+     assert(Number.isInteger(byteSize)&&byteSize>0&&byteSize<=MAX_FILE_BYTES,'Размер файла должен быть от 1 байта до 2 МБ.');
+     totalBytes+=byteSize;assert(totalBytes<=8388608,'Общий размер импорта не должен превышать 8 МБ.');
+     assert(new TextEncoder().encode(content).byteLength<=MAX_FILE_BYTES,'Извлечённый текст превышает 2 МБ.');
+     assert(!content.includes(String.fromCharCode(0)),'Бинарные данные не поддерживаются.');
+     assert(/^[a-f0-9]{64}$/.test(sha256),'Некорректный SHA-256.');
+     assert(!seen.has(sha256),'Этот файл уже есть в блокноте или выбран повторно (совпадает SHA-256).');
+     seen.add(sha256);
+     records.push({schemaVersion:1,id:id(),notebookId:key,projectId:notebook.projectId,chatId:notebook.chatId,createdAt:stamp,updatedAt:stamp,type:'source_file',sourceType:'local_text',title:fileName,fileName,mimeType:text(file.mimeType,120),byteSize,sha256,extractedText:content,provenance:{kind:'user_selected_file',sourceName:fileName,sha256,parser:'browser-text-v1',capturedAt:stamp,originalBytesRetained:false}});
+    }
+    const next={...notebook,updatedAt:stamp};
+    for(const record of records){
+     tx.objectStore('items').add(record);
+     tx.objectStore('events').add({id:id(),notebookId:key,type:'source_file_created',itemId:record.id,createdAt:stamp});
+    }
+    tx.objectStore('notebooks').put(next);
+    done(records);
+   }catch(error){fail(error);}
+  };
+  existingRequest.onerror=()=>fail(existingRequest.error||new Error('Не удалось проверить существующие файлы.'));
+ });
+}
 async function addTextFile(key,fileName,mimeType,byteSize,sha256,content){return(await addTextFiles(key,[{fileName,mimeType,byteSize,sha256,content}]))[0];}
 async function addKiwixArticle(key,article,pack){
  const notebook=await getNotebook(key);assert(notebook,'Блокнот не найден.');
@@ -54,7 +176,24 @@ async function addSourceChatTurn(key,payload){
  const sourceSelectionKey=JSON.stringify(sourceIds.map(sourceId=>[sourceId,hashes[sourceId]]));
  return addItem(key,{type:'source_chat_turn',title:'Вопрос к источникам: '+question.slice(0,90),question,answer,model:text(payload.model,160),provider:'aServi',selectedSourceIds:sourceIds,selectedSourceHashes:hashes,sourceSelectionKey,evidence,invalidCitationIds,citationStatus:!citations.length?'missing':invalidCitationIds.length?'unresolved':'ids_resolved',citationValidationLevel:'exact_evidence_id_membership_only',claimVerification:'not_performed',provenance:{kind:'explicit_source_grounded_chat',createdAt:now(),provider:'aServi',retrieval:'browser_lexical_bounded',searchTools:false,externalFallback:false,evidenceCurrent:true}});
 }
-async function deleteItem(key){const item=await read('items','get',key);assert(item,'Материал не найден.');const notebook=await getNotebook(item.notebookId);assert(notebook&&!notebook.archivedAt,'Сначала восстанови архивный блокнот.');const stamp=now(),related=await listItems(item.notebookId),affected=related.filter(x=>x.type==='source_chat_turn'&&(x.selectedSourceIds||[]).includes(key)&&x.provenance?.evidenceCurrent!==false);await write(['items','events'],tx=>{tx.objectStore('items').delete(key);tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'item_deleted',itemId:key,createdAt:stamp});for(const turn of affected){tx.objectStore('items').put({...turn,updatedAt:stamp,provenance:{...turn.provenance,evidenceCurrent:false,invalidatedAt:stamp,invalidatedBySourceId:key}});tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'source_chat_evidence_invalidated',itemId:turn.id,sourceId:key,createdAt:stamp});}});}
+async function deleteItem(key){
+ return mutateNotebookForItem(key,(tx,item,notebook,done,fail)=>{
+  const relatedRequest=tx.objectStore('items').index('notebookId').getAll(IDBKeyRange.only(item.notebookId));
+  relatedRequest.onsuccess=()=>{
+   try{
+    const stamp=now(),affected=relatedRequest.result.filter(x=>x.type==='source_chat_turn'&&(x.selectedSourceIds||[]).includes(key)&&x.provenance?.evidenceCurrent!==false);
+    tx.objectStore('items').delete(key);
+    tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'item_deleted',itemId:key,createdAt:stamp});
+    for(const turn of affected){
+     tx.objectStore('items').put({...turn,updatedAt:stamp,provenance:{...turn.provenance,evidenceCurrent:false,invalidatedAt:stamp,invalidatedBySourceId:key}});
+     tx.objectStore('events').add({id:id(),notebookId:item.notebookId,type:'source_chat_evidence_invalidated',itemId:turn.id,sourceId:key,createdAt:stamp});
+    }
+    done();
+   }catch(error){fail(error);}
+  };
+  relatedRequest.onerror=()=>fail(relatedRequest.error||new Error('Не удалось проверить связанные материалы.'));
+ });
+}
 async function exportNotebook(key){const notebook=await getNotebook(key);assert(notebook,'Блокнот не найден.');return{schemaVersion:1,exportedAt:now(),notebook,items:await listItems(key)};}
 async function importNotebook(bundle){
  const raw=JSON.stringify(bundle??{}),bytes=new TextEncoder().encode(raw).byteLength;

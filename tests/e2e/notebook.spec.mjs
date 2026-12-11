@@ -463,3 +463,42 @@ test('Notebook lifecycle supports rename, reversible archive and restore without
   });
   expect(retained).toBe(true);
 });
+
+
+test('Notebook archive and item writes remain atomic across tabs', async ({ page }) => {
+  const peer = await page.context().newPage();
+  await Promise.all([
+    page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' }),
+    peer.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' })
+  ]);
+
+  const outcomes = [];
+  for (let index = 0; index < 8; index += 1) {
+    const notebookId = await page.evaluate(async index => {
+      const notebook = await window.AlandiNotebookStore.createNotebook('Concurrent archive ' + index);
+      await window.AlandiNotebookStore.addNote(notebook.id, 'Seed note', 'Keep this source after archiving.');
+      return notebook.id;
+    }, index);
+
+    const [archiveSucceeded, addSucceeded] = await Promise.all([
+      page.evaluate(id => window.AlandiNotebookStore.archiveNotebook(id).then(() => true, () => false), notebookId),
+      peer.evaluate(id => window.AlandiNotebookStore.addNote(id, 'Concurrent note', 'This write must serialize with archive.').then(() => true, () => false), notebookId)
+    ]);
+    const snapshot = await page.evaluate(async id => {
+      const notebook = await window.AlandiNotebookStore.getNotebook(id);
+      const items = await window.AlandiNotebookStore.listItems(id);
+      return {
+        archived: Boolean(notebook && notebook.archivedAt),
+        seedRetained: items.some(item => item.title === 'Seed note'),
+        concurrentWriteRetained: items.some(item => item.title === 'Concurrent note')
+      };
+    }, notebookId);
+    outcomes.push({ archiveSucceeded, addSucceeded, ...snapshot });
+  }
+
+  await peer.close();
+  expect(outcomes.every(result =>
+    result.archiveSucceeded && result.archived && result.seedRetained
+      && result.concurrentWriteRetained === result.addSucceeded
+  )).toBe(true);
+});
