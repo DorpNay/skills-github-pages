@@ -83,6 +83,15 @@ class DirectChatContextManifestV1(ContractModel):
     sources: list[DirectChatContextSourceV1] = Field(max_length=64)
 
     @model_validator(mode="after")
+    def require_coherent_token_budget(self) -> "DirectChatContextManifestV1":
+        if self.outputReserveTokens > self.contextWindowTokens:
+            raise ValueError("context output reserve must not exceed the model context window")
+        available_input = self.contextWindowTokens - self.outputReserveTokens
+        if self.inputBudgetTokens > available_input:
+            raise ValueError("context input budget plus output reserve must fit the model context window")
+        return self
+
+    @model_validator(mode="after")
     def require_unique_text_only_sources(self) -> "DirectChatContextManifestV1":
         ids = [source.id for source in self.sources]
         if len(ids) != len(set(ids)):

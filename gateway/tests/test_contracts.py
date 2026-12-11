@@ -194,6 +194,15 @@ def test_direct_chat_turn_v1_contracts_are_backward_compatible_and_bound_to_turn
         }})
 
     with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "outputReserveTokens": manifest["contextWindowTokens"] + 1,
+        }})
+    with pytest.raises(ValidationError):
+        DirectChatTurnCreateV1.model_validate({**payload, "context_manifest": {
+            **manifest, "inputBudgetTokens": manifest["contextWindowTokens"],
+        }})
+
+    with pytest.raises(ValidationError):
         DirectChatTurnCreateV1.model_validate({**payload, "schema_version": "2.0"})
     with pytest.raises(ValidationError):
         DirectChatTurnCreateV1.model_validate({**payload, "unexpected": True})
