@@ -66,7 +66,7 @@ async function chooseSearchMode(page, mode) {
 }
 async function setDeepResearchMethod(page, method) {
   await page.locator('#functionsMenuSummary').click();
-  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
+  await page.locator('#functionsMenu #functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
   await page.locator('#deepResearchMethodSelect').selectOption(method);
   await page.locator('#functionPanelModal .function-panel-close[data-action="close-function-panel"]').click();
 }
@@ -239,7 +239,7 @@ test('sidebar uses compact section actions and gives collapsed Projects space to
     localStorage.setItem('ai_projects_v1', JSON.stringify(projects));
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await expect(page.locator('#sidebar h2')).toHaveText('💬 Проекты и чаты');
   const collapsed = await page.evaluate(() => ({
     projectHeight: document.getElementById('projectPanel').getBoundingClientRect().height,
@@ -341,10 +341,11 @@ test('sidebar is a localized navigation landmark with an announced toggle state'
 
 test('sidebar order puts Projects and Chats first and keeps memory discreet', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const positions = await page.locator('#sidebar').evaluate(sidebar => [
     sidebar.querySelector('#projectPanel'),
     sidebar.querySelector('#chatSection'),
+    sidebar.querySelector('#workspaceSection'),
     sidebar.querySelector('#memoryPanel')
   ].map(el => Array.prototype.indexOf.call(sidebar.children, el)));
   expect(positions.every(Number.isInteger)).toBe(true);
@@ -354,6 +355,7 @@ test('sidebar order puts Projects and Chats first and keeps memory discreet', as
   await expect(page.locator('#projectPanel [data-action="open-project-create"]')).toBeVisible();
   await expect(page.locator('#chatNavToggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#chatSection [data-action="new-chat"]')).toBeVisible();
+  await expect(page.locator('#workspaceSection')).not.toHaveAttribute('open', '');
   await expect(page.locator('#memoryToolsDetails')).not.toHaveAttribute('open', '');
   await expect(page.locator('#projectStatusLine')).toHaveClass(/sr-only/);
   await expect(page.locator('#memoryStatusLine')).toBeVisible(); // Status remains available while details are collapsed.
@@ -438,7 +440,7 @@ test('project creation closes on Escape and restores focus to a visible control'
   expect(stopTarget?.height || 0).toBeGreaterThanOrEqual(44);
   await stop.evaluate(element => element.classList.add('hidden'));
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await expect(page.locator('#projectCreateModal')).toBeVisible();
   await expect(page.locator('#projectSettingsModal')).toBeHidden();
@@ -460,14 +462,15 @@ test('project creation closes on Escape and restores focus to a visible control'
 });
 
 test('mobile project and chat navigation controls meet the 44px touch target', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
 
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Mobile target project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   await expect(page.locator('#projectCreateModal')).toBeHidden();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
 
   const projectNavigation = page.locator('#projectNavigationList');
   if (await projectNavigation.evaluate(element => element.classList.contains('hidden'))) {
@@ -492,6 +495,7 @@ test('mobile project and chat navigation controls meet the 44px touch target', a
   ];
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
+    await ensureSidebarOpen(page);
     for (const [label, control] of controls) {
       await expect(control, label + ' at ' + width + 'px').toBeVisible();
       const rect = await control.boundingBox();
@@ -530,7 +534,7 @@ test('mobile sidebar and modal close controls meet the 44px touch target', async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const sidebarClose = await page.locator('#sidebar [data-action="close-sidebar"]').boundingBox();
   expect(sidebarClose?.width || 0).toBeGreaterThanOrEqual(44);
   expect(sidebarClose?.height || 0).toBeGreaterThanOrEqual(44);
@@ -542,7 +546,7 @@ test('mobile sidebar and modal close controls meet the 44px touch target', async
   expect(settingsClose?.height || 0).toBeGreaterThanOrEqual(44);
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   const projectClose = await page.locator('#projectCreateModal [data-action="close-project-create"]').boundingBox();
   expect(projectClose?.width || 0).toBeGreaterThanOrEqual(44);
@@ -641,7 +645,7 @@ test('composer text attachment validation and unsupported-file warning localize 
 test('Research and Agent function panels update their dynamic copy when language changes', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenu > summary').click();
-  await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
   await expect(page.locator('#deepResearchMethodSelect option[value="none"]')).toHaveText('Обычный ответ');
   await expect(page.locator('#deepResearchMethodSelect option[value="multi_step_evidence_report"]')).toHaveText('Многоэтапный отчёт с доказательствами');
   await expect(page.locator('#functionPanelDescription')).toHaveText('Исследование по этапам с опорой на источники.');
@@ -757,7 +761,7 @@ test('provider settings validate Cloudflare ID and model before persisting, with
 test('project create modal labels, options and close name are localized in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const openCreate = async () => {
-    await page.locator('[data-action="toggle-sidebar"]').click();
+    await ensureSidebarOpen(page);
     await page.locator('#projectPanel [data-action="open-project-create"]').click();
   };
   await openCreate();
@@ -782,7 +786,7 @@ test('project create modal labels, options and close name are localized in RU an
 
 test('project create and edit forms announce required names and clear corrected errors', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   await expect(page.locator('#projectCreateNameInput')).toHaveAttribute('aria-invalid', 'true');
@@ -797,7 +801,7 @@ test('project create and edit forms announce required names and clear corrected 
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   await expect(page.locator('#projectCreateModal')).toBeHidden();
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
   await projectRow.locator('[data-action="open-project-settings"]').click();
@@ -818,12 +822,12 @@ test('project create and edit forms announce required names and clear corrected 
 test('mobile Project Settings uses a safe-area full-height sheet with compact readable fields', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Mobile settings sheet');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   await expect(page.locator('#projectCreateModal')).toBeHidden();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
   await projectRow.locator('[data-action="open-project-settings"]').click();
@@ -869,7 +873,7 @@ test('mobile Project Settings uses a safe-area full-height sheet with compact re
 
 test('project quick actions open a separate create form and persist the chosen memory scope', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await expect(page.locator('#projectNavToggle').compareDocumentPosition ? page.locator('#projectPanel [data-action="open-project-create"]') : page.locator('#projectPanel')).toBeVisible();
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await expect(page.locator('#projectCreateModal')).toBeVisible();
@@ -1064,7 +1068,7 @@ test('request context popover scrolls within a short viewport and traps keyboard
 test('chat action menu stays inside a shortened visual viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const menu = page.locator('#sidebar .chat-row-menu').first();
   const trigger = menu.locator('summary');
   await expect(trigger).toBeVisible();
@@ -1109,7 +1113,7 @@ test('chat action menu stays inside a shortened visual viewport', async ({ page 
 test('first outside tap dismisses an open chat row menu without activating the control underneath', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const menu = page.locator('#sidebar .chat-row-menu').first();
   await expect(menu).toBeVisible();
   await menu.locator('summary').click();
@@ -1152,35 +1156,25 @@ test('chat and AgentRun status accessible names follow the active RU/EN locale',
   }
 });
 
-test('aNoteBooki sidebar shortcut uses the shared mode and localizes its accessible name', async ({ page }) => {
+test('aNoteBooki is reachable from the compact mode selector, not a sidebar button', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
-  const notebookShortcut = page.locator('#sidebar [data-action="open-notebook-mode"]');
-  await expect(notebookShortcut).toHaveAccessibleName('Открыть aNoteBooki Notebook');
-  await expect(notebookShortcut.locator('[data-i18n="notebookLinkDescriptor"]')).toHaveText('Блокнот');
-
+  await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
+  const selector = page.locator('#sharedModeSelect');
+  await expect(selector).toBeVisible();
+  await expect(selector).toHaveAttribute('aria-label', /.+/);
+  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
   await page.locator('#uiLanguage').selectOption('en');
-  await expect(notebookShortcut).toHaveAccessibleName('Open aNoteBooki Notebook');
-  await expect(notebookShortcut.locator('[data-i18n="notebookLinkDescriptor"]')).toHaveText('Notebook');
+  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-
   await page.locator('#uiLanguage').selectOption('ru');
-  await expect(notebookShortcut).toHaveAccessibleName('Открыть aNoteBooki Notebook');
-  await expect(notebookShortcut.locator('[data-i18n="notebookLinkDescriptor"]')).toHaveText('Блокнот');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-
-  await notebookShortcut.click();
+  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
+  await selector.selectOption('notebook');
   await expect(page).toHaveURL(/#mode=notebook$/);
   await expect(page.locator('#notebookModePanel')).toBeVisible();
-  await expect(page.locator('#agentWorkSummary')).toBeVisible();
-  await page.locator('#agentWorkSummary').click();
-  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
-  await page.locator('#sharedModeStrip').click();
-  await page.locator('#sharedModeChoices [data-shared-mode="coding"]').click();
+  await selector.selectOption('coding');
   await expect(page).toHaveURL(/#mode=coding$/);
-  await expect(page.locator('#agentWorkSummary')).toBeVisible();
-  await page.locator('#agentWorkSummary').click();
-  await expect(page.locator('#agentWorkMenuPanel')).toBeVisible();
+  await expect(page.locator('#codingModePanel')).toBeVisible();
 });
 
 test('published app boots with aServi selected and concise navigation', async ({ page }) => {
@@ -1276,13 +1270,13 @@ test('provider keys, Tavily key, and model settings remain isolated across switc
 });
 test('chat creation persists after reload without calling a model', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const chats = page.locator('#chatList button[data-action="switch-chat"]');
   const before = await chats.count();
   await page.locator('#sidebar [data-action="new-chat"]').click();
   await expect(chats).toHaveCount(before + 1);
   await page.reload();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await expect(page.locator('#chatList button[data-action="switch-chat"]')).toHaveCount(before + 1);
 });
 
@@ -2579,7 +2573,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'e2e-project-model',choices:[{message:{role:'assistant',content:'Project scope verified.'}}]})});
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
 
   async function createProject(name, instructions) {
     await page.locator('#projectPanel [data-action="open-project-create"]').click();
@@ -2723,7 +2717,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
 
 test('deleting a project removes its chats but preserves other projects and chats', async ({ page }) => {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   async function createProject(name) {
     await page.locator('#projectPanel [data-action="open-project-create"]').click();
     await page.locator('#projectCreateNameInput').fill(name);
@@ -3408,7 +3402,7 @@ test('local helper suggests compact project-memory facts without saving them aut
     localStorage.setItem('ai_alandi_cloud_model','qwen3.5:4b');
   });
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Helper suggestion project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -3507,7 +3501,7 @@ test('local helper Gateway failures never expose backend diagnostics in RU and E
     localStorage.setItem('ai_alandi_cloud_model','qwen3.5:4b');
   });
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Helper error privacy');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -3587,7 +3581,7 @@ test('sidebar separates project selection from the shared Chats list', async ({ 
     localStorage.setItem('ai_current_chat_v87','chat-alpha');
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await expect(page.locator('#projectNavToggle')).toHaveAttribute('aria-expanded','false');
   await expect(page.locator('#projectNavigationList')).toBeHidden();
   await expect(page.locator('#chatNavToggle')).toHaveAttribute('aria-expanded','true');
@@ -3722,7 +3716,7 @@ test('request-only project context is sent once and does not change the active c
   await page.locator('#requestContextAddButton').click();
   await expect(page.locator('#requestProjectChecks input[data-request-project-id="project-beta"]')).not.toBeChecked();
   await dismissComposerPopoverWithOutsideTap(page,'#contextPickerButton');
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   if(await page.locator('#projectNavigationList').evaluate(el=>el.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
   await page.locator('#projectNavigationList .project-nav-select[data-action="select-project-filter"][data-project-id="project-alpha"]').click();
   await page.locator('#chatList [data-action="switch-chat"][data-chat-id="chat-alpha"]').click();
@@ -3825,7 +3819,7 @@ test('browser storage warning is localized in English', async ({ page }) => {
 test('toast announces successful actions politely and errors assertively', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const toast = page.locator('#toast');
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Toast semantics');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -3912,7 +3906,7 @@ test('project memory scope edits the selected project, not the active chat proje
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   if (await page.locator('#projectNavigationList').evaluate(el => el.classList.contains('hidden'))) {
     await page.locator('#projectNavToggle').click();
   }
@@ -3933,7 +3927,7 @@ test('project memory scope edits the selected project, not the active chat proje
   });
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   if (await page.locator('#projectNavigationList').evaluate(el => el.classList.contains('hidden'))) {
     await page.locator('#projectNavToggle').click();
   }
@@ -3954,7 +3948,7 @@ test('clear history preserves the chat and other project data', async ({ page })
     localStorage.setItem('ai_current_chat_v87','chat-alpha');
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   if(await page.locator('#projectNavigationList').evaluate(el=>el.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
   await page.locator('#projectNavigationList .project-nav-select[data-action="select-project-filter"][data-project-id="project-alpha"]').click();
   const alphaRow=page.locator('#chatList [data-chat-id="chat-alpha"]');
@@ -3979,7 +3973,7 @@ test('clearing a non-active project chat preserves the active chat and both proj
     localStorage.setItem('ai_current_chat_v87','chat-alpha');
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   if(await page.locator('#projectNavigationList').evaluate(el=>el.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
   await page.locator('#projectNavigationList .project-nav-select[data-action="select-project-filter"][data-project-id="project-beta"]').click();
   const betaRow=page.locator('#chatList .chat-row[data-chat-id="chat-beta"]');
@@ -4552,7 +4546,7 @@ test('mobile composer stays visible at the bottom in new chats across viewport r
 
   const sidebar = page.locator('#sidebar');
   if (await sidebar.evaluate(element => element.classList.contains('-translate-x-full'))) {
-    await page.locator('[data-action="toggle-sidebar"]').click();
+    await ensureSidebarOpen(page);
   }
   await page.locator('#sidebar [data-action="new-chat"]').click();
   await expect(input).toBeVisible();
@@ -4615,7 +4609,7 @@ test('search presets fit one line, localize, and persist per chat', async ({ pag
 
   const sidebar = page.locator('#sidebar');
   if (await sidebar.evaluate(element => element.classList.contains('-translate-x-full'))) {
-    await page.locator('[data-action="toggle-sidebar"]').click();
+    await ensureSidebarOpen(page);
   }
   await page.locator('#sidebar [data-action="new-chat"]').click();
   await expect(page.locator('#modeFast')).toHaveAttribute('aria-pressed', 'true');
@@ -4734,12 +4728,12 @@ test('narrow mobile composer gives the draft a usable second row', async ({ page
 test('mobile nested menu and attachment actions meet the 44px touch target', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Nested menu target project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   await expect(page.locator('#projectCreateModal')).toBeHidden();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const projectNavigation=page.locator('#projectNavigationList');
   if(await projectNavigation.evaluate(element=>element.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
 
@@ -4871,7 +4865,7 @@ test('mobile text-entry controls use 16px without disabling user zoom', async ({
   expect(viewport.toLowerCase()).not.toContain('user-scalable=no');
   expect(viewport.toLowerCase()).not.toContain('maximum-scale=1');
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await expect(page.locator('#projectCreateModal')).toBeVisible();
 
@@ -5929,7 +5923,7 @@ test('long project and chat names stay bounded and remain available as titles on
   }, { projectName: longProject, chatTitle: longChat });
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectNavToggle').click();
   const projectButton = page.locator('.project-nav-select[data-project-id="long-project"]');
   const projectName = projectButton.locator('.project-nav-name');
@@ -5954,7 +5948,7 @@ test('long project and chat names stay bounded and remain available as titles on
 test('owner sidebar contract: balanced Projects and Chats sections, persistent create rows, quiet memory', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
 
   const positions = await page.locator('#sidebar').evaluate(sidebar => [
     sidebar.querySelector('#projectPanel'),
@@ -5993,7 +5987,7 @@ test('owner sidebar contract: balanced Projects and Chats sections, persistent c
 test('project creation is a separate modal and never opens the project editor', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const originalChatId = await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'));
   const opener = page.locator('#projectPanel [data-action="open-project-create"]');
   await opener.click();
@@ -6023,7 +6017,7 @@ test('project creation is a separate modal and never opens the project editor', 
 
 test('selecting a project filters the Chats section and the back arrow restores all chats', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
 
   async function createProject(name) {
     await ensureSidebarOpen(page);
@@ -6124,7 +6118,7 @@ test('project filter preserves active chat context and header shows personal/pro
   }));
   expect(headerGeometry.scrollWidth).toBeLessThanOrEqual(headerGeometry.width + 1);
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const projectList = page.locator('#projectNavigationList');
   if (await projectList.evaluate(element => element.classList.contains('hidden'))) {
     await page.locator('#projectNavToggle').click();
@@ -6185,7 +6179,7 @@ test('project filter preserves active chat context and header shows personal/pro
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('#activeChatTitle')).toHaveText('Personal chat');
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await expect(page.locator('#projectlessNavButton')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#chatList .chat-row')).toHaveCount(1);
   await expect(page.locator('#chatList .chat-row[data-chat-id="chat-personal"]')).toBeVisible();
@@ -6193,7 +6187,7 @@ test('project filter preserves active chat context and header shows personal/pro
 
 test('project editing is available through the right-side three-dot action only', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Editable Project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -6245,7 +6239,7 @@ test('project action menu exports the selected project without switching the act
     localStorage.setItem('ai_current_chat_v87','chat-alpha');
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const list=page.locator('#projectNavigationList');
   if(await list.evaluate(element=>element.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
   const beta=list.locator('[data-project-id="project-beta"]');
@@ -6828,7 +6822,7 @@ test('project sources upload, deduplicate by SHA-256, preview and delete within 
     await route.fulfill({ status: 404, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ detail: 'Unexpected test route' }) });
   });
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Source manager project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -7231,7 +7225,7 @@ test('root controls expose visible keyboard focus and consistent mobile touch ge
     expect(focus.height, selector + ' touch height').toBeGreaterThanOrEqual(44);
   }
 
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
   const invalidName = page.locator('#projectCreateNameInput');
@@ -7274,7 +7268,7 @@ test('live RU EN switching refreshes open runtime surfaces without losing drafts
   await expect(page.locator('#agentTeamSizeValue')).toHaveText('4 роли');
 
   await page.locator('#functionPanelModal .function-panel-close').click();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   const chatMenu = page.locator('#chatList .chat-row-menu').first();
   if (!(await chatMenu.count())) await page.locator('#chatSection [data-action="new-chat"]').click();
   const rowMenu = page.locator('#chatList .chat-row-menu').first();
@@ -7315,7 +7309,7 @@ test('dynamic composer and message action labels refresh after a locale switch',
 
 test('locale refresh preserves focus in rebuilt project, chat and request-context controls', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Locale focus project');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -7356,7 +7350,7 @@ test('locale refresh preserves focus in rebuilt project, chat and request-contex
 
 test('personal and shared memory confirmations use the active locale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#memoryToolsDetails').evaluate(element => { element.open = true; });
   await page.locator('#personalMemoryDetails').evaluate(element => { element.open = true; });
   await page.locator('#memoryInput').fill('Locale privacy regression fact');
@@ -7616,7 +7610,7 @@ test('project source failures are localized and never expose Gateway diagnostics
     }
     await route.fulfill({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ documents: [], count: 0 }) });
   });
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
   await page.locator('#projectCreateNameInput').fill('Localized source errors');
   await page.locator('#projectCreateModal [data-action="create-project"]').click();
@@ -7715,7 +7709,7 @@ test('chat clone and imported-project fallback titles follow the active locale',
 test('personal and shared memory read failures are announced instead of shown as empty in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#chatBox')).toBeVisible();
-  await page.locator('[data-action="toggle-sidebar"]').click();
+  await ensureSidebarOpen(page);
   await page.locator('#memoryToolsDetails').evaluate(element => { element.open = true; });
   await page.locator('#globalMemoryDetails').evaluate(element => { element.open = true; });
   await page.locator('#personalMemoryDetails').evaluate(element => { element.open = true; });
@@ -9783,7 +9777,7 @@ test('empty-chat connection card reports only the browser network hint in RU and
 test('Deep Research catalogue distinguishes one executable method from planned contracts in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenuSummary').click();
-  await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
   const catalogue = page.locator('#researchMethodRoadmapDetails');
   await catalogue.locator('summary').click();
   await expect(catalogue.locator('[data-method-status="planned"]')).toHaveCount(11);

@@ -17,6 +17,9 @@ async function openSidebar(page) {
 async function chooseMode(page, mode) {
   await page.locator('#sharedModeSelect').selectOption(mode);
   await expect(page.locator('body')).toHaveAttribute('data-app-mode', mode);
+  if (mode === 'notebook') await expect(page.locator('#notebookModePanel')).toBeVisible();
+  if (mode === 'coding') await expect(page.locator('#codingModePanel')).toBeVisible();
+  if (mode === 'alandi') await expect(page.locator('#notebookModePanel')).toBeHidden();
 }
 
 async function closeSidebar(page) {
@@ -159,7 +162,7 @@ test('shared modes preserve the root frame and scope Notebook chat to checked so
 
   await chooseMode(page, 'alandi');
   await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
-  await expect(chatBox).toHaveText(normalChatText);
+  expect(await chatBox.innerText()).toBe(normalChatText);
   await expect(page.locator('#projectPanel')).toBeVisible();
   await expect(input).toHaveValue('keep personal draft');
   await expect(input).toHaveAttribute('placeholder', placeholderBefore);

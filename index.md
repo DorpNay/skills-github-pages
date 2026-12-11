@@ -1548,6 +1548,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #sharedModeSwitcher .shared-mode-select{display:block;width:auto;min-width:104px;max-width:132px;min-height:36px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));border-radius:10px;background:var(--ui-surface);color:var(--ui-tiffany-bright);font-size:11px;font-weight:800}
 @media(max-width:420px){#sharedModeSwitcher .shared-mode-select{min-width:94px;max-width:112px}}
 @media(pointer:coarse){#sharedModeSwitcher .shared-mode-select{min-height:44px}}
+/* Touch-sized navigation controls on narrow viewports, independent of pointer emulation. */
+@media(max-width:640px){
+  #sidebar .sidebar-section-toggle,
+  #sidebar .sidebar-section-create,
+  #sidebar #projectlessNavButton,
+  #sidebar #memoryToolsDetails>summary,
+  #sidebar .project-nav-select,
+  #sidebar .chat-row [data-action="switch-chat"]{min-height:44px!important}
+  #sidebar .sidebar-section-create{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
+  #sidebar .project-row-menu summary.project-nav-settings,
+  #sidebar .chat-row-menu summary{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
+}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
