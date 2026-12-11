@@ -27,7 +27,7 @@ except ImportError:  # supports imports when launched with gateway/ as the worki
 
 GRAPH_QUERY_CONCEPT_LIMIT = 12
 
-_WORD = re.compile(r"[^\w'-]+", re.UNICODE)
+_WORD = re.compile(r"[^\w'\-\u0e00-\u0e7f]+", re.UNICODE)
 _STOP = frozenset("""
 a an the and or but to of in on at for with from by as is are was were be been being it
 this that these those i you he she they we my your our their not no do does did can could
@@ -39,9 +39,18 @@ what why how when where which who please tell about into over under again then t
 
 
 def terms(text: str) -> list[str]:
-    return [word for word in _WORD.sub(" ", text.casefold()).split()
-            if len(word) >= 3 and word not in _STOP and not word.isdigit()]
-
+    """Return deterministic lexical terms, using overlapping bigrams for unspaced Thai text."""
+    result: list[str] = []
+    for word in _WORD.sub(" ", text.casefold()).split():
+        segments = re.findall(r"[\u0e00-\u0e7f]+|[^\u0e00-\u0e7f]+", word)
+        for segment in segments:
+            if any("\u0e00" <= char <= "\u0e7f" for char in segment):
+                # Thai script normally omits inter-word spaces. Character bigrams provide
+                # a bounded, dependency-free fallback for partial phrase matching.
+                result.extend(segment[index:index + 2] for index in range(len(segment) - 1))
+            elif len(segment) >= 3 and segment not in _STOP and not segment.isdigit():
+                result.append(segment)
+    return result
 
 def concepts(text: str, limit: int = 24) -> list[str]:
     counts: dict[str, int] = {}
