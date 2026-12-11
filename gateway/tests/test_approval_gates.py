@@ -27,6 +27,11 @@ def test_action_digest_rejects_non_json_or_oversized_arguments(arguments):
         canonical_action_digest("workspace.write", arguments, "project:alpha")
 
 
+def test_action_digest_rejects_wide_containers_before_expanding_the_validation_stack():
+    with pytest.raises(ApprovalError, match="structural limits"):
+        canonical_action_digest("workspace.write", {"items": [None] * 10_001}, "project:alpha")
+
+
 def test_action_digest_rejects_deep_or_cyclic_json_before_encoding():
     nested = {}
     cursor = nested
