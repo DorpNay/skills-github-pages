@@ -32,9 +32,17 @@ def validate_resolved_destination(url: str, resolved_ips: list[str] | tuple[str,
                                   allowed_ports: set[int] | frozenset[int] = frozenset({443})) -> SafeDestination:
     if not isinstance(url, str) or not url or len(url) > 4096 or _CONTROL.search(url):
         raise SSRFRejected("URL must be bounded and contain no control characters")
+    if (
+        not isinstance(allowed_ports, (set, frozenset))
+        or not allowed_ports
+        or any(isinstance(item, bool) or not isinstance(item, int) or not 1 <= item <= 65535
+               for item in allowed_ports)
+    ):
+        raise SSRFRejected("Allowed destination ports must be a non-empty set of valid TCP ports")
     try:
         parsed = urlsplit(url)
-        port = parsed.port or 443
+        explicit_port = parsed.port
+        port = explicit_port if explicit_port is not None else 443
     except ValueError as exc:
         raise SSRFRejected("Invalid URL authority or port") from exc
     if parsed.scheme.lower() != "https":
@@ -52,7 +60,16 @@ def validate_resolved_destination(url: str, resolved_ips: list[str] | tuple[str,
     if not host or host in {"localhost", "localhost.localdomain"} or "." not in host:
         raise SSRFRejected("Non-public or single-label hostnames are not allowed")
     if allowed_hosts is not None:
-        normalized_allow = {item.encode("idna").decode("ascii").lower().rstrip(".") for item in allowed_hosts}
+        if not isinstance(allowed_hosts, (set, frozenset)) or any(
+            not isinstance(item, str) or not item.strip() for item in allowed_hosts
+        ):
+            raise SSRFRejected("Configured hostname allowlist is invalid")
+        try:
+            normalized_allow = {
+                item.encode("idna").decode("ascii").lower().rstrip(".") for item in allowed_hosts
+            }
+        except UnicodeError as exc:
+            raise SSRFRejected("Configured hostname allowlist contains an invalid hostname") from exc
         if host not in normalized_allow:
             raise SSRFRejected("Hostname is not on the configured allowlist")
 
@@ -69,6 +86,8 @@ def validate_resolved_destination(url: str, resolved_ips: list[str] | tuple[str,
         if not isinstance(resolved_ips, (list, tuple)) or not resolved_ips:
             raise SSRFRejected("Host must be resolved and validated before connecting")
         for raw in resolved_ips:
+            if not isinstance(raw, str) or not raw:
+                raise SSRFRejected("DNS returned an invalid address")
             try:
                 parsed_ip = ipaddress.ip_address(raw)
             except (ValueError, TypeError) as exc:
