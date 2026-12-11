@@ -412,3 +412,54 @@ test('Notebook backup import creates an isolated copy and remaps source evidence
   const notebooks = await page.evaluate(() => window.AlandiNotebookStore.listNotebooks());
   expect(notebooks.filter(item => item.title === 'Portable source notebook')).toHaveLength(2);
 });
+
+test('Notebook lifecycle supports rename, reversible archive and restore without deleting sources', async ({ page }) => {
+  await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#newNotebookName').fill('Lifecycle notebook');
+  await page.locator('#createNotebookButton').click();
+  await page.locator('#noteTitle').fill('Retained note');
+  await page.locator('#noteBody').fill('This note must survive archive and restore.');
+  await page.locator('#saveNoteButton').click();
+  await page.locator('#renameNotebookTitle').fill('Renamed lifecycle notebook');
+  await page.locator('#renameNotebookButton').click();
+  await expect(page.locator('#activeNotebookTitle')).toHaveText('Renamed lifecycle notebook');
+  await page.locator('#archiveNotebookButton').click();
+  await expect(page.locator('#notebookList')).not.toContainText('Renamed lifecycle notebook');
+  const archivedGuards = await page.evaluate(async () => {
+    const archived = (await window.AlandiNotebookStore.listArchivedNotebooks())[0];
+    let renameRejected = false, duplicateArchiveRejected = false, addRejected = false, updateRejected = false, deleteRejected = false;
+    const items = await window.AlandiNotebookStore.listItems(archived.id);
+    try { await window.AlandiNotebookStore.renameNotebook(archived.id, 'Should not rename while archived'); } catch { renameRejected = true; }
+    try { await window.AlandiNotebookStore.archiveNotebook(archived.id); } catch { duplicateArchiveRejected = true; }
+    try { await window.AlandiNotebookStore.addNote(archived.id, 'Forbidden', 'Archived notebooks are read-only.'); } catch { addRejected = true; }
+    try { await window.AlandiNotebookStore.updateNotebook(archived.id, { projectId: 'unexpected' }); } catch { updateRejected = true; }
+    try { await window.AlandiNotebookStore.deleteItem(items[0].id); } catch { deleteRejected = true; }
+    const events = await window.AlandiNotebookStore.listEvents(archived.id);
+    return { renameRejected, duplicateArchiveRejected, addRejected, updateRejected, deleteRejected,
+      itemCount: (await window.AlandiNotebookStore.listItems(archived.id)).length, originalItemCount: items.length,
+      events: events.map(event => event.type) };
+  });
+  expect(archivedGuards.renameRejected).toBe(true);
+  expect(archivedGuards.duplicateArchiveRejected).toBe(true);
+  expect(archivedGuards.addRejected).toBe(true);
+  expect(archivedGuards.updateRejected).toBe(true);
+  expect(archivedGuards.deleteRejected).toBe(true);
+  expect(archivedGuards.itemCount).toBe(archivedGuards.originalItemCount);
+  expect(archivedGuards.events).toContain('notebook_renamed');
+  expect(archivedGuards.events).toContain('notebook_archived');
+  await page.locator('#toggleArchivedButton').click();
+  const archivedRow = page.locator('#archivedNotebookList .notebook-row').filter({ hasText: 'Renamed lifecycle notebook' });
+  await expect(archivedRow).toBeVisible();
+  await archivedRow.locator('button').click();
+  await expect(page.locator('#notebookList')).toContainText('Renamed lifecycle notebook');
+  const restoreGuard = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks()).find(item => item.title === 'Renamed lifecycle notebook');
+    try { await window.AlandiNotebookStore.restoreNotebook(notebook.id); return false; } catch { return true; }
+  });
+  expect(restoreGuard).toBe(true);
+  const retained = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks()).find(item => item.title === 'Renamed lifecycle notebook');
+    return (await window.AlandiNotebookStore.listItems(notebook.id)).some(item => item.title === 'Retained note');
+  });
+  expect(retained).toBe(true);
+});
