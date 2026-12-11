@@ -83,8 +83,16 @@ class EvidenceLedger:
             raise EvidenceLedgerError("global scope must use scope_id='global'; other scopes cannot")
         if not isinstance(source_id, str) or not source_id or len(source_id) > 160:
             raise EvidenceLedgerError("source_id must be non-empty text of at most 160 characters")
-        parsed = urlsplit(source_uri) if isinstance(source_uri, str) else None
-        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        if (
+            not isinstance(source_uri, str) or not source_uri or len(source_uri) > 2048
+            or any(ord(char) < 32 or ord(char) == 127 for char in source_uri)
+        ):
+            raise EvidenceLedgerError("source_uri must be a bounded clean HTTPS citation URL")
+        try:
+            parsed = urlsplit(source_uri)
+        except ValueError as exc:
+            raise EvidenceLedgerError("source_uri must be a clean HTTPS citation URL") from exc
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise EvidenceLedgerError("source_uri must be a clean HTTPS citation URL")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
             raise EvidenceLedgerError("confidence must be between 0 and 1")
