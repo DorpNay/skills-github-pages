@@ -9643,7 +9643,7 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const welcome = page.locator('.chat-welcome-shell');
   await expect(welcome).toBeVisible();
-  await expect(welcome.locator('#chatWelcomeTitle')).toContainText('aLandi');
+  await expect(welcome.locator('#chatWelcomeTitle')).toContainText(/Hello|Привет/);
   await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
   await expect(welcome.locator('.chat-welcome-actions .chat-welcome-action')).toHaveCount(4);
   await expect(welcome.locator('.chat-welcome-features .chat-welcome-feature')).toHaveCount(4);
@@ -9657,11 +9657,17 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Recent projects|Недавние проекты/);
 
   const sidebarOfflineToggle = page.locator('#sidebarOfflineToggle');
+  await expect(sidebarOfflineToggle).toHaveAttribute('aria-pressed', /^(true|false)$/);
   const initialOfflineState = await sidebarOfflineToggle.getAttribute('aria-pressed');
   await sidebarOfflineToggle.click();
   await expect(sidebarOfflineToggle).toHaveAttribute('aria-pressed', initialOfflineState === 'true' ? 'false' : 'true');
   await sidebarOfflineToggle.click();
   await expect(sidebarOfflineToggle).toHaveAttribute('aria-pressed', initialOfflineState);
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#sidebarOfflineLabel')).toHaveText('Offline mode');
+  await expect(page.locator('#sidebarOfflineStatus')).toContainText('Web tools');
+  await page.locator('#uiLanguage').selectOption('ru');
+  await expect(page.locator('#sidebarOfflineLabel')).toHaveText('Офлайн-режим');
 
   await page.locator('#modeDeep').click();
   await welcome.locator('[data-action="quick-start"]').click();

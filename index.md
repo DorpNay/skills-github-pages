@@ -4720,7 +4720,7 @@ permalink: /
           const icon = document.createElement('span');
           icon.className = 'chat-welcome-feature-icon';
           icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = ['✦', '◈', '</>','▤'][index];
+          icon.textContent = ['✦', '◈', '▤', '</>'][index];
           const h = document.createElement('h4');
           h.textContent = heading;
           const p = document.createElement('p');
