@@ -10,6 +10,23 @@ class CitationError(ValueError):
     pass
 
 
+def _validate_source_uri(source_uri: object) -> None:
+    if not isinstance(source_uri, str) or not source_uri or len(source_uri) > 2048:
+        raise CitationError("citation source must be a bounded clean HTTPS URL")
+    if ("\\" in source_uri or "?" in source_uri or "#" in source_uri
+            or any(ord(char) < 32 or ord(char) == 127 or char.isspace() for char in source_uri)):
+        raise CitationError("citation source must not contain whitespace, controls, query or fragment")
+    try:
+        parsed = urlsplit(source_uri)
+        port = parsed.port
+    except ValueError as exc:
+        raise CitationError("citation source must be a valid HTTPS URL") from exc
+    if (parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.netloc.endswith(":") or port == 0):
+        raise CitationError("citation source must be a clean HTTPS URL without credentials or invalid port")
+
+
 @dataclass(frozen=True)
 class Citation:
     document_id: str
@@ -31,11 +48,7 @@ class CitationManager:
             raise CitationError("document_id is required and bounded")
         if not isinstance(chunk_id, str) or not chunk_id or len(chunk_id) > 160:
             raise CitationError("chunk_id is required and bounded")
-        parsed = urlsplit(source_uri) if isinstance(source_uri, str) else None
-        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-            raise CitationError("citation source must be an HTTPS URL without embedded credentials")
-        if parsed.query or parsed.fragment:
-            raise CitationError("citation URL must not contain query parameters or fragments")
+        _validate_source_uri(source_uri)
         if not isinstance(source_text, str) or len(source_text) > 5_000_000:
             raise CitationError("source_text must be bounded text")
         if (isinstance(start_offset, bool) or isinstance(end_offset, bool) or

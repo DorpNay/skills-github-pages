@@ -971,11 +971,13 @@ def test_rag_evidence_api_rejects_query_urls_and_invalid_spans(tmp_path):
             json={**payload, "source_uri": "https://example.test/" + "x" * 2048})
         control_url = client.post("/v1/rag/evidence", headers=headers,
             json={**payload, "source_uri": "https://example.test/research-\nevidence"})
+        invalid_port = client.post("/v1/rag/evidence", headers=headers,
+            json={**payload, "source_uri": "https://example.test:abc/research-evidence"})
         invalid_span = client.post("/v1/rag/evidence", headers=headers,
             json={**payload, "start_offset": 0, "end_offset": len(payload["source_text"]) + 1})
     assert query_url.status_code == 400
     assert "must-not-echo" not in query_url.text
-    assert oversized_url.status_code == control_url.status_code == 400
+    assert oversized_url.status_code == control_url.status_code == invalid_port.status_code == 400
     assert invalid_span.status_code == 400
 
 

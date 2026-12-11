@@ -184,6 +184,25 @@ async def test_tool_dag_requires_explicit_approval_for_sensitive_read_and_actor_
     assert calls == ["42"]
 
 
+@pytest.mark.parametrize("source_uri", [
+    "https://example.test:abc/doc",
+    "https://example.test:65536/doc",
+    "https://example.test:0/doc",
+    "https://example.test:/doc",
+    "https://@example.test/doc",
+    "https://example.test/doc with space",
+    "https://example.test/doc?",
+    "https://example.test/doc#",
+])
+def test_exact_citations_reject_malformed_source_urls(source_uri: str) -> None:
+    manager = CitationManager()
+    with pytest.raises(ValueError):
+        manager.create(
+            document_id="doc", chunk_id="chunk", source_uri=source_uri,
+            source_text="A trustworthy source.", start_offset=0, end_offset=12,
+        )
+
+
 def test_exact_citations_reject_changed_source_or_wrong_offsets(tmp_path):
     manager = CitationManager()
     source = "A trustworthy source says the answer is 42."
