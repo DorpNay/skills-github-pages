@@ -77,15 +77,9 @@ class EvidenceLedger:
                   page_number: int | None = None, section: str | None = None,
                   claim_text: str | None = None, confidence: float = 1.0,
                   metadata: dict[str, Any] | None = None) -> str:
-        if scope not in {"conversation", "project", "global"} or not isinstance(scope_id, str) or not scope_id or len(scope_id) > 160:
-            raise EvidenceLedgerError("invalid evidence scope")
-        if (scope == "global") != (scope_id == "global"):
-            raise EvidenceLedgerError("global scope must use scope_id='global'; other scopes cannot")
+        self._validate_record_scope(scope, scope_id)
         if not isinstance(source_id, str) or not source_id or len(source_id) > 160:
             raise EvidenceLedgerError("source_id must be non-empty text of at most 160 characters")
-        parsed = urlsplit(source_uri) if isinstance(source_uri, str) else None
-        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-            raise EvidenceLedgerError("source_uri must be a clean HTTPS citation URL")
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
             raise EvidenceLedgerError("confidence must be between 0 and 1")
         if metadata is None:
@@ -93,13 +87,14 @@ class EvidenceLedger:
         if not isinstance(metadata, dict):
             raise EvidenceLedgerError("metadata must be a bounded JSON object")
         try:
+            self.citations.validate_source_uri(source_uri)
             metadata_json = json.dumps(metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
             if len(metadata_json.encode("utf-8")) > 16_384:
                 raise EvidenceLedgerError("metadata must be a bounded JSON object")
             citation = self.citations.create(document_id=source_id, chunk_id=chunk_id, source_uri=source_uri,
                 source_text=source_text, start_offset=start_offset, end_offset=end_offset,
                 page_number=page_number, section=section)
-        except (CitationError, TypeError, ValueError) as exc:
+        except (CitationError, TypeError, ValueError, RecursionError, UnicodeError) as exc:
             raise EvidenceLedgerError(str(exc)) from exc
         if claim_text is not None and (not isinstance(claim_text, str) or len(claim_text) > 8000):
             raise EvidenceLedgerError("claim_text must be bounded text")
@@ -140,10 +135,10 @@ class EvidenceLedger:
         if not isinstance(metadata, dict):
             raise EvidenceLedgerError("metadata must be a bounded JSON object")
         try:
-            encoded = json.dumps(metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        except (TypeError, ValueError) as exc:
+            encoded = json.dumps(metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        except (TypeError, ValueError, RecursionError, UnicodeError) as exc:
             raise EvidenceLedgerError("metadata must be a bounded JSON object") from exc
-        if len(encoded.encode("utf-8")) > 16_384:
+        if len(encoded) > 16_384:
             raise EvidenceLedgerError("metadata must be a bounded JSON object")
         return metadata
 
