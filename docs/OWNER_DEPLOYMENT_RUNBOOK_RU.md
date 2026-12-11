@@ -52,7 +52,9 @@ sudoedit /etc/alandi-gateway.env
 - ALANDI_ALLOWED_MODELS — только точные model tags, уже установленные на этом хосте;
 - ALANDI_CORS_ORIGINS — точный origin опубликованного Pages/custom domain.
 
-Модельные веса и Ollama устанавливаются отдельно после проверки ресурсов и лицензии. Не включай все модели одновременно. Если основной маршрут использует внешний OpenAI-compatible provider, укажи его в клиентских настройках; не помещай provider key в Git, issue или этот чат.
+Модельные веса и Ollama устанавливаются отдельно после проверки ресурсов и лицензии. Не включай все модели одновременно.
+
+До включения systemd подготовь Python 3.12 virtualenv и установи Gateway dependencies по разделу 3 PACK_README_RU.md. Если совместимого offline cache нет, используй locked uv sync с сетью после проверки OS/architecture; скачивать 13+ GB support-assets для Landing Core не требуется. Установщик release не создаёт Python runtime и не загружает модели. Если основной маршрут использует внешний OpenAI-compatible provider, укажи его в клиентских настройках; не помещай provider key в Git, issue или этот чат.
 
 В Gateway есть отдельный optional SearXNG endpoint. Он выключен по умолчанию (ALANDI_SEARXNG_ENABLED=false) и требует реально работающий SearXNG endpoint. Не включай его с пустым или выдуманным URL. Дополнительные локальные ASR/TTS/document-conversion флаги также оставляй выключенными, пока соответствующие runtime и файлы не установлены и не проверены.
 
