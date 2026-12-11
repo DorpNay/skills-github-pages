@@ -2132,6 +2132,13 @@ test('two-model dialogue pauses for conductor input and sends model A turn to mo
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'assistant',content:expect.stringContaining('First model argues that explicit state improves reliability.')}));
   expect(requests[1].messages).toContainEqual(expect.objectContaining({role:'user',content:direction}));
   await expect(dialogue).toContainText('Second model critiques the first argument and proposes a refinement.');
+  const modelCopies=dialogue.locator('[data-action="copy-comparison-pane"]');
+  await expect(modelCopies).toHaveCount(2);
+  await expect(modelCopies.nth(0)).toHaveAttribute('data-message-text', 'First model argues that explicit state improves reliability.');
+  await expect(modelCopies.nth(1)).toHaveAttribute('data-message-text', 'Second model critiques the first argument and proposes a refinement.');
+  await expect(modelCopies.nth(0)).toHaveAccessibleName(/Скопировать ответ/);
+  await modelCopies.nth(1).click();
+  await expect(page.locator('#toast')).toContainText('Ответ модели скопирован.');
   await expect(dialogue.locator('[data-action="two-model-directive"]')).toHaveCount(5);
   await page.locator('#uiLanguage').selectOption('en');
   await expect(dialogue.locator('.comparison-dialogue-heading')).toContainText('Model dialogue');

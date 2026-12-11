@@ -3596,6 +3596,7 @@ permalink: /
       document.querySelectorAll('#chatBox .message-actions [data-action]').forEach(button=>{
         const action=button.dataset.action;
         const label=action==='copy-message'?(english?'Copy message':'Скопировать сообщение')
+          :action==='copy-comparison-pane'?(english?'Copy model response':'Скопировать ответ модели')
           :action==='view-message'?(english?'Open readable message view':'Открыть полный текст сообщения')
           :action==='speak-message'?(english?'Read message aloud':'Озвучить сообщение'):'';
         if(label){button.setAttribute('aria-label',label);button.title=label;}
@@ -4204,7 +4205,8 @@ permalink: /
           const previous=document.createElement('details');previous.className='comparison-previous-attempts';previous.hidden=!Array.isArray(model.previousAttempts)||!model.previousAttempts.length;
           const retryButton=document.createElement('button');retryButton.type='button';retryButton.dataset.action='retry-comparison-pane';retryButton.dataset.comparisonId=String(message.id||'');retryButton.dataset.comparisonSlot=model.slot;retryButton.className='message-action-icon';retryButton.textContent='↻';retryButton.title=getUiLanguage()==='en'?'Retry this model':'Повторить модель';retryButton.hidden=!['failed','cancelled'].includes(model.state);retryButton.disabled=isGenerating;retryButton.setAttribute('aria-label',getUiLanguage()==='en'?'Retry '+model.model+' only':'Повторить только '+model.model);
           const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.dataset.action='cancel-comparison-pane';cancelButton.dataset.comparisonId=String(message.id||'');cancelButton.dataset.comparisonSlot=model.slot;cancelButton.className='message-action-icon';cancelButton.textContent='■';cancelButton.title=getUiLanguage()==='en'?'Stop this model':'Остановить модель';cancelButton.hidden=model.state!=='running';cancelButton.setAttribute('aria-label',getUiLanguage()==='en'?'Stop '+model.model+' only':'Остановить '+model.model);
-          const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(retryButton,cancelButton);
+          const copyButton=document.createElement('button');copyButton.type='button';copyButton.dataset.action='copy-comparison-pane';copyButton.dataset.messageText=String(model.content||'');copyButton.className='message-action-icon';copyButton.textContent='⧉';copyButton.disabled=!String(model.content||'').trim();copyButton.setAttribute('aria-label',getUiLanguage()==='en'?'Copy '+model.model+' response':'Скопировать ответ '+model.model);copyButton.title=copyButton.getAttribute('aria-label');
+          const paneActions=document.createElement('div');paneActions.className='message-actions comparison-pane-actions';paneActions.append(copyButton,retryButton,cancelButton);
           const status=document.createElement('p');status.className='comparison-pane-status';status.dataset.comparisonStatus=model.slot;status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent=comparisonStatusLabel(model.state,model.failureType,Boolean(model.content));
           pane.append(identity,content,previous,status,paneActions);renderComparisonPreviousAttempts(previous,model);grid.appendChild(pane);
         }
@@ -11826,6 +11828,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'voice-chat-preview': await startVoiceConversation(); break;
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
           case 'copy-message': await copyText(control.dataset.messageText || ''); showToast(getUiLanguage()==='en'?'Message copied.':'Сообщение скопировано.'); break;
+          case 'copy-comparison-pane': {
+            const text=control.dataset.messageText||'';
+            if(!text.trim())break;
+            await copyText(text);
+            showToast(getUiLanguage()==='en'?'Model response copied.':'Ответ модели скопирован.');
+            break;
+          }
            case 'edit-message': openMessageEditDialog(Number(control.dataset.messageIndex),control); break;
            case 'regenerate-message': await regenerateChatMessage(Number(control.dataset.messageIndex)); break;
           case 'return-to-branch-parent': {
