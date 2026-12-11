@@ -85,7 +85,7 @@ async function prepareAlandiProviderRoute(page, language) {
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#uiLanguage').selectOption(language);
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
   await expect(page.locator('#providerPreset')).toBeVisible();
@@ -113,7 +113,7 @@ for (const language of ['ru', 'en']) {
     });
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('[data-action="toggle-settings"]').click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
       await page.locator('#legacyProviderSettings > summary').click();
     }
@@ -310,7 +310,7 @@ test('aServi private gateway route works, stays local, and exposes cache status'
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#providerPreset option[value="alandi"]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
@@ -441,7 +441,7 @@ for (const language of ['ru', 'en']) {
     page.on('dialog', dialog => dialog.accept());
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('[data-action="toggle-settings"]').click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     const aservi = page.locator('#aserviSettingsGroup');
     const thirdParty = page.locator('#legacyProviderSettings');
     const provider = page.locator('#providerPreset');
@@ -461,7 +461,7 @@ for (const language of ['ru', 'en']) {
 
 test('aServi and third-party settings disclosures are mutually exclusive', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
 
   const aservi = page.locator('#aserviSettingsGroup');
   const thirdParty = page.locator('#legacyProviderSettings');
@@ -525,7 +525,7 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
   await page.route('https://api.tavily.com/**', route => { externalSearchRequests.push(route.request().url()); return route.abort(); });
   await page.route('https://*.wikipedia.org/**', route => { externalSearchRequests.push(route.request().url()); return route.abort(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
@@ -905,7 +905,7 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-context-digest-placeholder-key-0123456789');

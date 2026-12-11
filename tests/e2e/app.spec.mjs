@@ -5,7 +5,7 @@ const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 async function configureTwoModelChat(page) {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -66,7 +66,7 @@ async function chooseSearchMode(page, mode) {
 }
 async function setDeepResearchMethod(page, method) {
   await page.locator('#functionsMenuSummary').click();
-  await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
   await page.locator('#deepResearchMethodSelect').selectOption(method);
   await page.locator('#functionPanelModal .function-panel-close[data-action="close-function-panel"]').click();
 }
@@ -89,7 +89,7 @@ async function openAdditionalSettings(page) {
 }
 
 async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill(baseUrl);
@@ -158,7 +158,7 @@ test('touch selection is disabled on controls but preserved for message text and
 
 test('global system prompt is empty by default and obsolete Gemini reset is absent', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#systemPromptInput')).toHaveValue('');
   await expect(page.locator('[data-action="restore-defaults"]')).toHaveCount(0);
 });
@@ -168,20 +168,20 @@ test('legacy built-in assistant instructions are migrated out of the global prom
     localStorage.setItem('ai_system_prompt', 'Ты автономный ИИ-ассистент. Отвечай ясно, проверяй предположения и выдавай структурированные отчёты. Если включён веб-поиск, используй его для актуальной информации.');
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#systemPromptInput')).toHaveValue('');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_system_prompt'))).toBe('');
 
   await page.evaluate(() => localStorage.setItem('ai_system_prompt', 'Свои правила для всех запросов'));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#systemPromptInput')).toHaveValue('');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_system_prompt'))).toBe('');
 });
 
 test('reduced motion disables persistent prompt pulse and voice-menu animation', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
   await page.locator('#uiMotion').selectOption('reduced');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
@@ -198,7 +198,7 @@ test('reduced motion disables persistent prompt pulse and voice-menu animation',
 
 test('global prompt saves explicit owner text and persists an intentional clear', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
 
   await page.locator('#editSystemPrompt').click();
@@ -207,7 +207,7 @@ test('global prompt saves explicit owner text and persists an intentional clear'
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_system_prompt'))).toBe('Only my explicit global instructions.');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
   await expect(page.locator('#systemPromptInput')).toHaveValue('Only my explicit global instructions.');
 
@@ -217,7 +217,7 @@ test('global prompt saves explicit owner text and persists an intentional clear'
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_system_prompt'))).toBe('');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#systemPromptInput')).toHaveValue('');
 });
 
@@ -536,7 +536,7 @@ test('mobile sidebar and modal close controls meet the 44px touch target', async
   expect(sidebarClose?.height || 0).toBeGreaterThanOrEqual(44);
   await page.locator('#sidebar [data-action="close-sidebar"]').click();
 
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   const settingsClose = await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').boundingBox();
   expect(settingsClose?.width || 0).toBeGreaterThanOrEqual(44);
   expect(settingsClose?.height || 0).toBeGreaterThanOrEqual(44);
@@ -577,7 +577,7 @@ test('theme and language are grouped in compact header controls', async ({ page 
 
 test('aServi and third-party settings are separate mutually exclusive modes', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#legacyProviderSettings')).not.toHaveAttribute('open');
   await expect(page.locator('#additionalSettings')).not.toHaveAttribute('open');
@@ -673,7 +673,7 @@ test('Research and Agent function panels update their dynamic copy when language
 
 test('additional Settings controls, privacy copy and transfer actions localize in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#additionalSettings > summary').click();
 
   await expect(page.locator('#uiMotion option[value="auto"]')).toHaveText('Авто');
@@ -700,7 +700,7 @@ test('additional Settings controls, privacy copy and transfer actions localize i
 
 test('third-party provider settings labels and controls localize in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
 
   await expect(page.locator('#providerPreset')).toHaveAttribute('aria-label', 'Сторонний API');
@@ -731,7 +731,7 @@ test('third-party provider settings labels and controls localize in RU and EN', 
 test('provider settings validate Cloudflare ID and model before persisting, with English feedback', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#uiLanguage').selectOption('en');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('cloudflare');
 
@@ -1208,7 +1208,7 @@ test('published app boots with aServi selected and concise navigation', async ({
   await expect(page.locator('#legacyProviderSettings')).not.toHaveAttribute('open');
   await expect(page.locator('#additionalSettings')).not.toHaveAttribute('open');
 
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await expect(page.locator('#providerPreset')).toHaveValue('');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
@@ -1241,7 +1241,7 @@ test('published app boots with aServi selected and concise navigation', async ({
 
 test('provider keys, Tavily key, and model settings remain isolated across switching and reload', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
 
   await page.locator('#providerPreset').selectOption('groq');
@@ -1266,7 +1266,7 @@ test('provider keys, Tavily key, and model settings remain isolated across switc
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_tavily_key'))).toBe('e2e-tavily-placeholder-not-a-real-key');
 
   await page.reload();
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await expect(page.locator('#providerPreset')).toHaveValue('groq');
   await expect(page.locator('#apiKey')).toHaveValue('e2e-groq-placeholder-not-a-real-key');
@@ -1293,7 +1293,7 @@ test('API authentication errors are shown without losing the original user promp
     body: JSON.stringify({ error: { message: 'invalid test credential' } })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1330,7 +1330,7 @@ test('provider connection loads filtered model catalog into selector and key del
     body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1373,7 +1373,7 @@ test('provider connection loads filtered model catalog into selector and key del
 
 test('switching providers explains an empty API key field inline', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
     await page.locator('#legacyProviderSettings > summary').click();
   }
@@ -1401,7 +1401,7 @@ for (const language of ['ru', 'en']) {
     });
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('[data-action="toggle-settings"]').click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
       await page.locator('#legacyProviderSettings > summary').click();
     }
@@ -1442,7 +1442,7 @@ test('catalog remains usable when the saved model is missing from the live provi
     ] })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1470,7 +1470,7 @@ test('refresh all catalogs updates other configured providers for cross-provider
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.setItem('ai_api_key_openrouter', 'e2e-openrouter-catalog-key'));
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('e2e-groq-catalog-key');
@@ -1489,7 +1489,7 @@ test('refresh all catalogs updates other configured providers for cross-provider
 
 test('settings profile exports portable preferences but never API secrets', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#modelName').fill('openai/gpt-oss-120b');
@@ -1523,7 +1523,7 @@ test('settings profile exports portable preferences but never API secrets', asyn
 });
 test('settings profile import reports safe localized errors without leaking parser details', async ({ page }) => {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
   const before=await page.evaluate(()=>localStorage.getItem('ai_system_prompt'));
   for(const [language,expected] of [['ru','Не удалось импортировать профиль настроек'],['en','Could not import the settings profile']]){
@@ -1541,7 +1541,7 @@ test('settings profile import reports safe localized errors without leaking pars
 
 test('settings profile import restores preferences while preserving existing provider and search keys', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1576,7 +1576,7 @@ test('settings profile import restores preferences while preserving existing pro
   await expect(page.locator('#toast')).toContainText('Профиль импортирован');
   expect(await page.evaluate(() => localStorage.getItem('ai_system_prompt'))).toBe('Профильный системный промпт');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await openAdditionalSettings(page);
   await expect(page.locator('[data-action="export-settings-profile"]')).toBeVisible();
@@ -1888,7 +1888,7 @@ test('research trace records prompt fingerprint, run settings, timings, and mode
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1955,7 +1955,7 @@ test('multi-agent preference skips a greeting and shows the actual route', async
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -1980,7 +1980,7 @@ test('401 stops after the selected provider rejects credentials', async ({ page 
     await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'invalid credential' } }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -2009,7 +2009,7 @@ test('ambiguous 503 chat POST is not automatically replayed or sent to another r
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -2052,7 +2052,7 @@ test('model-specific failure tries another model on the same provider first', as
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -2090,7 +2090,7 @@ test('model-specific failure tries another model on the same provider first', as
   await expect(englishAttempts.locator('summary')).toHaveText('Show route attempts (2)');
   await expect(englishAttempts.locator('ol')).toContainText('model unavailable');
   await expect.poll(() => attemptedModels.length).toBe(2);
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await expect(page.locator('#providerPreset')).toHaveValue('groq');
   await expect(page.locator('#modelName')).toHaveValue('qwen/qwen3.8-27b');
@@ -2276,7 +2276,7 @@ test('dynamic chat catalog is used for bounded same-provider model fallback', as
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -2308,7 +2308,7 @@ test('Pollinations catalog discovers text models and aliases without sending a t
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('pollinations');
   await expect(page.locator('#modelPreset option[value="publisher/available-text-model"]')).toHaveCount(1);
@@ -2355,7 +2355,7 @@ test('Pollinations requests use the OAuth token, not the public App Key', async 
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('pollinations');
   await page.locator('#apiKey').fill('pk_e2e-public-app-key');
@@ -2393,7 +2393,7 @@ test('Cloudflare endpoint is built from Account ID and HF uses the Inference Pro
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('cloudflare');
   await page.locator('#cloudflareAccountId').fill(cloudflareId);
@@ -2414,7 +2414,7 @@ test('Cloudflare endpoint is built from Account ID and HF uses the Inference Pro
       body: JSON.stringify({ model: hfModel, choices: [{ message: { role: 'assistant', content: 'Hugging Face route worked.' } }] })
     });
   });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('huggingface');
   await page.locator('#apiKey').fill('not-a-real-huggingface-token');
@@ -2434,7 +2434,7 @@ test('Obsidian Studio and Clean Light preferences persist and respect motion con
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_ui_theme_v2'))).toBe('light');
 
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
   await page.locator('#uiMotion').selectOption('off');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
@@ -2445,7 +2445,7 @@ test('Obsidian Studio and Clean Light preferences persist and respect motion con
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
 
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#additionalSettings > summary').click();
   await page.locator('#uiMotion').selectOption('auto');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'auto');
@@ -2484,7 +2484,7 @@ test('aServi status only turns green after a real model response, and core UX co
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#clockDigital')).toHaveText(/^\d{2}:\d{2}$/);
   await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'disconnected');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#legacyProviderSettings')).not.toHaveAttribute('open');
   await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'disconnected');
   await page.locator('#cloudBaseUrl').fill('https://cloud.example.test/v1');
@@ -2529,7 +2529,7 @@ test('Kilo Auto Free is an ordinary provider, loads the no-key catalog, and rout
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#cloudSettingsCard')).not.toContainText('Kilo Auto Free');
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('kilo');
@@ -2557,7 +2557,7 @@ test('pasting a provider key starts one bounded model-catalog and connection che
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -2689,7 +2689,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
   await page.locator('#projectSettingsModal [data-action="close-project-settings"]').click();
 
   await ensureSidebarClosed(page);
-  await page.locator('[data-action="toggle-settings"]').first().click();
+  await page.locator('.app-header [data-action="toggle-settings"]').first().click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -2778,7 +2778,7 @@ test('xAI accepts structured text response envelopes and authenticates with the 
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('xai');
   await page.locator('#apiKey').fill('e2e-xai-placeholder-key');
@@ -2844,7 +2844,7 @@ test('Deep mode caps tool fan-out, suppresses repeated calls, and still returns 
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3053,7 +3053,7 @@ test('web_search falls back to public sources when Tavily is not configured', as
     }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3128,7 +3128,7 @@ test('Thai public-knowledge search uses Thai Wikipedia and returns a matching so
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3156,7 +3156,7 @@ test('aLandi cloud probe rejects HTTP 200 proxy text as proof of a model connect
     body: 'upstream unavailable: invalid route'
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('https://cloud.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-cloud-placeholder-key');
@@ -3175,7 +3175,7 @@ test('aLandi cloud probe rejects HTTP 200 proxy text as proof of a model connect
 test('aServi URL validation is localized and announced by its field', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#uiLanguage').selectOption('en');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('http://remote.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-cloud-placeholder-key');
@@ -3188,7 +3188,7 @@ test('aServi URL validation is localized and announced by its field', async ({ p
 
 test('aServi connection validates required fields in order and clears corrected errors', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   const connect = page.locator('[data-action="connect-alandi-aservi"]');
 
   await connect.click();
@@ -3221,7 +3221,7 @@ test('aServi connection validates required fields in order and clears corrected 
 test('aServi required field validation is localized in English', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#uiLanguage').selectOption('en');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('[data-action="connect-alandi-aservi"]').click();
   await expect(page.locator('#cloudBaseUrlError')).toHaveText('Enter your server URL.');
   await expect(page.locator('#cloudBaseUrl')).toBeFocused();
@@ -3307,7 +3307,7 @@ test('aLandi cloud remains disconnected when the model answers but gateway healt
     body: JSON.stringify({ model: 'qwen3.5:4b', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('https://unhealthy-cloud.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-cloud-placeholder-key');
@@ -3332,7 +3332,7 @@ test('provider probe cannot mark changed credentials connected after an in-fligh
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3365,7 +3365,7 @@ test('aLandi cloud probe cannot overwrite settings changed while its request is 
     status: 200, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' }, contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
   }));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#cloudBaseUrl').fill('https://race-cloud.example.test/v1');
   await page.locator('#cloudModel').fill('race-cloud-model');
   await page.locator('#cloudApiKey').fill('first-cloud-race-key');
@@ -3383,7 +3383,7 @@ test('aLandi cloud probe cannot overwrite settings changed while its request is 
 
 test('aServi settings remain separate from third-party provider settings', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#cloudBaseUrl')).toBeVisible();
   await expect(page.locator('#providerPreset option[value="alandi"]')).toHaveCount(0);
@@ -3441,7 +3441,7 @@ test('model catalog failures keep localized safe feedback', async ({ page }) => 
     status:502,contentType:'application/json',body:JSON.stringify({detail:'upstream Authorization: Bearer '+leaked})
   }));
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if(!(await page.locator('#legacyProviderSettings').evaluate(el=>el.open)))await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3467,7 +3467,7 @@ for (const language of ['ru', 'en']) {
     });
     await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
     await page.locator('#uiLanguage').selectOption(language);
-    await page.locator('[data-action="toggle-settings"]').click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     if(!(await page.locator('#legacyProviderSettings').evaluate(el=>el.open)))await page.locator('#legacyProviderSettings > summary').click();
     await page.locator('#providerPreset').selectOption('custom');
     await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -3698,7 +3698,7 @@ test('request-only project context is sent once and does not change the active c
     localStorage.setItem('ai_current_chat_v87','chat-alpha');
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('context-e2e');await page.locator('#apiKey').fill('e2e-context-key');
@@ -3752,7 +3752,7 @@ test('image attachment is sent as multimodal content without persisting image by
     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'vision-e2e',choices:[{message:{role:'assistant',content:'Image received.'}}]})});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -4428,7 +4428,7 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) {
     await page.locator('#legacyProviderSettings > summary').click();
   }
@@ -4503,7 +4503,7 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
   await expect(jumpToLatest).toBeVisible();
   await expect(jumpToLatest).toHaveAccessibleName('Перейти к последнему сообщению');
   await expect(jumpToLatest).toHaveAttribute('title', 'В конец чата');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#uiLanguage').selectOption('en');
   await expect(jumpToLatest).toHaveAccessibleName('Jump to latest message');
   await expect(jumpToLatest).toHaveAttribute('title', 'Jump to latest');
@@ -5530,7 +5530,7 @@ test('partially corrupt chat history remains downloadable when recovery backup w
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#recoveryBackupButton')).not.toHaveClass(/hidden/);
   expect(await page.evaluate(() => localStorage.getItem('ai_chats_v87'))).toBe(raw);
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#recoveryBackupButton').click()
@@ -5616,7 +5616,7 @@ test('status tone semantics remain distinct and readable in both themes', async 
 
 test('readability preferences persist and maintain semantic text contrast in both themes', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').first().click();
+  await page.locator('.app-header [data-action="toggle-settings"]').first().click();
   await openAdditionalSettings(page);
   await expect(page.locator('#readingSettings')).toBeVisible();
 
@@ -5794,7 +5794,7 @@ test('mobile settings, function and chat-action dialogs stay inside a short view
   };
 
   const settings = page.locator('#settingsModal');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await assertSurface(settings, settings.locator(':scope > .settings-surface'), 'settings');
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
@@ -5821,7 +5821,7 @@ test('settings and function panels close on backdrop click without leaving a sta
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
 
   const settings = page.locator('#settingsModal');
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(settings).toBeVisible();
   await settings.click({ position: { x: 4, y: 4 } });
   await expect(settings).toBeHidden();
@@ -5882,7 +5882,7 @@ test('Functions and chat-action dialogs trap focus and restore their invoking co
 
 test('settings modal traps keyboard focus and restores its opener', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const opener = page.locator('[data-action="toggle-settings"]');
+  const opener = page.locator('.app-header [data-action="toggle-settings"]');
   const modal = page.locator('#settingsModal');
   await opener.click();
   await expect(modal).toBeVisible();
@@ -6260,7 +6260,7 @@ test('project action menu exports the selected project without switching the act
 
 test('obsolete Tavily Tools and Web Search settings are removed while web scope remains a chat function', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#searchToolsSettings')).toHaveCount(0);
   await expect(page.locator('#tavilyKey')).toHaveCount(0);
   await expect(page.locator('#searchModeSummary')).toBeVisible();
@@ -6963,7 +6963,7 @@ test('UI_TEXT dictionaries have unique RU/EN keys and cover every translated mar
 
 test('global settings are grouped by purpose and localized in Russian and English', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').first().click();
+  await page.locator('.app-header [data-action="toggle-settings"]').first().click();
   await page.locator('#additionalSettings > summary').click();
   await expect(page.locator('#settingsAppearanceGroupTitle')).toHaveText('Внешний вид и доступность');
   await expect(page.locator('#settingsBehaviorGroupTitle')).toHaveText('Поведение и инструкции');
@@ -7448,7 +7448,7 @@ test('system reduced-motion preference is honored in automatic mode and high con
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'auto');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openAdditionalSettings(page);
   const motionDurationMs = () => page.locator('#voiceMenu').evaluate(element => {
     const value=getComputedStyle(element).animationDuration.split(',')[0].trim(),number=parseFloat(value);
@@ -7489,7 +7489,7 @@ test('system reduced-motion preference is honored in automatic mode and high con
 
 test('saved locale is applied on initial load after reload and updates dynamic option copy', async ({ page }) => {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#uiLanguage').selectOption('en');
   await expect(page.locator('#sidebar')).toHaveAttribute('aria-label','Projects and chats');
   await expect(page.locator('[data-i18n="cloudflareAccountHelp"]')).toContainText('The Account ID is not a secret');
@@ -7502,7 +7502,7 @@ test('saved locale is applied on initial load after reload and updates dynamic o
   await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
   await page.reload({waitUntil:'domcontentloaded'});
   await expect(page.locator('#sidebar')).toHaveAttribute('aria-label','Projects and chats');
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#uiLanguage')).toHaveValue('en');
 });
 
@@ -8071,7 +8071,7 @@ test('request context caps selected projects at five with localized feedback in 
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -8495,7 +8495,7 @@ test('chat and project recovery backups download exact source bytes with RU/EN f
   for (const language of ['ru', 'en']) {
     await setUiLanguageInPlace(page, language);
     if (!(await page.locator('#settingsModal').isVisible())) {
-      await page.locator('[data-action="toggle-settings"]').first().click();
+      await page.locator('.app-header [data-action="toggle-settings"]').first().click();
     }
     await expect(page.locator('#recoveryBackupButton')).toBeVisible();
     await readDownload(page.locator('#recoveryBackupButton'), 'ai-chat-recovery-backup.json', chatRaw);
@@ -8556,7 +8556,7 @@ test('root app binds delegated controls after initial load', async ({ page }) =>
 
   const settings = page.locator('#settingsModal');
   await expect(settings).toBeHidden();
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(settings).toBeVisible();
   await page.locator('#settingsModal [data-action="close-settings"]').click();
   await expect(settings).toBeHidden();
@@ -8964,7 +8964,7 @@ test('cross-provider POST requires fresh per-request consent before data transfe
       } }] }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
@@ -9032,7 +9032,7 @@ test('cross-provider fallback fails closed when WebCrypto request binding is una
       body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Must never be sent.' } }] }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
@@ -9084,7 +9084,7 @@ test('cross-provider fallback fails closed when request binding changes after co
       body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Must never be sent.' } }] }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
@@ -9123,7 +9123,7 @@ test('same-provider model fallback requires a fresh one-request approval', async
       body: JSON.stringify({ error: { message: 'model not found' } }) });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
@@ -9583,7 +9583,7 @@ test('AgentRun idle projection shows no invented progress or lifecycle events', 
 
 test('compact controls retain legible glyphs, enlarged clock and clean aServi copy', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#cloudCardTitle')).toHaveText('Мой сервер');
   await expect(page.locator('#cloudSettingsCard')).not.toContainText(/budget|бюджет/i);

@@ -266,7 +266,7 @@ test('shared modes preserve the root frame and scope Notebook chat to checked so
   await page.locator('#sharedNotebookName').fill('Storage failure notebook');
   await page.locator('#sharedNotebookCreate button[type="submit"]').click();
   await expect(page.locator('#sharedNotebookList')).toContainText('Storage failure notebook');
-  await page.locator('#notebookModePanel details').first().locator('summary').click();
+  await page.locator('#notebookModePanel details:has(#sharedNoteForm) > summary').click();
   await page.locator('#sharedNoteTitle').fill('Persisted source');
   await page.locator('#sharedNoteBody').fill('This source is selected before storage becomes unavailable.');
   await page.locator('#sharedNoteForm button[type="submit"]').click();
