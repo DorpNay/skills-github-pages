@@ -9592,7 +9592,8 @@ let agentRuntimeRefreshPromise = null;
           ?total+message.content.reduce((sum,part)=>sum+(part?.type==='text'&&typeof part.text==='string'?part.text.length:0),0):total,0);
         const estimatedInputTokens=Math.ceil(textCharacters/1.25),inputBudgetTokens=Math.max(0,contextWindowTokens-outputReserveTokens),manifestSources=[];
         // Never let a previous turn's manifest authorize or describe this request.
-        chat.lastContextManifest=null;persistChats();
+        chat.lastContextManifest=null;
+        if(!persistChats())throw new Error('direct-chat-context-manifest-reset-not-persisted');
         for(const source of contextCandidates.slice(0,64)){
           const digest=await makeContextSourceDigest(source.id,source.content);
           const characters=Number.isSafeInteger(source.characters)?source.characters:String(source.content||'').length;
@@ -9605,7 +9606,12 @@ let agentRuntimeRefreshPromise = null;
           estimatedInputTokens,inputBudgetTokens,usagePercent:inputBudgetTokens>0?Math.round(estimatedInputTokens/inputBudgetTokens*100):0,textCharacters,attachmentCount:requestImages.length,
           historyExcludedMessages:historyExclusion?.messageCount||0,historyExcludedTurns:historyExclusion?.turnCount||0,historyExcludedCharacters:historyExclusion?.characters||0,
           contextBudgetExceededChars:historyExclusion?.budgetExceededChars||0,sources:manifestSources});
-        if(contextManifest){chat.lastContextManifest=contextManifest;persistChats();}
+        if(!contextManifest)throw new Error('direct-chat-context-manifest-invalid');
+        chat.lastContextManifest=contextManifest;
+        if(!persistChats()){
+          chat.lastContextManifest=null;
+          throw new Error('direct-chat-context-manifest-not-persisted');
+        }
         const localDeterministic = safeGet(STORAGE.provider)==='alandi' && !useSearch && !useMultiAgent && !tools;
         const streamDirect = !tools && !useSearch && !useMultiAgent && requestImages.length === 0;
         const body = { model, messages: apiMessages, stream: streamDirect, ...(localDeterministic ? {temperature:0} : {}) };

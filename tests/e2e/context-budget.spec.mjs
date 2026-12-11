@@ -2,6 +2,80 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+for (const language of ['ru', 'en']) {
+  test('Direct Chat fails closed when the current context manifest cannot be persisted (' + language + ')', async ({ page }) => {
+    let turnRequests = 0;
+    await page.route('https://api.example.test/v1/models', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'context-persist-model', context_length: 8192 }] })
+    }));
+    await page.route('https://api.example.test/v1/chat/completions', async route => {
+      turnRequests += 1;
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ model: 'context-persist-model', choices: [{ message: { role: 'assistant', content: 'Unexpected request.' } }] })
+      });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(locale => {
+      const manifest = {
+        version: 1, createdAt: 1, chatId: 'manifest-persist-chat', provider: 'alandi', model: 'context-persist-model',
+        contextWindowTokens: 8192, outputReserveTokens: 2048, estimatedInputTokens: 100, inputBudgetTokens: 6144,
+        usagePercent: 2, textCharacters: 125, attachmentCount: 0, historyExcludedMessages: 0, historyExcludedTurns: 0,
+        historyExcludedCharacters: 0, contextBudgetExceededChars: 0,
+        estimateMethod: 'characters/1.25; provider tokenizer unavailable', sources: []
+      };
+      localStorage.clear();
+      localStorage.setItem('ai_ui_language_v1', locale);
+      localStorage.setItem('ai_chats_v87', JSON.stringify([{
+        id: 'manifest-persist-chat', title: 'Manifest persistence', messages: [], lastContextManifest: manifest
+      }]));
+      localStorage.setItem('ai_current_chat_v87', 'manifest-persist-chat');
+      const originalSetItem = Storage.prototype.setItem;
+      window.__failManifestReset = false;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'ai_chats_v87' && window.__failManifestReset) {
+          const rows = JSON.parse(String(value));
+          if (rows.some(chat => chat.id === 'manifest-persist-chat' && chat.lastContextManifest === null)) {
+            window.__failManifestReset = false;
+            throw new DOMException('Injected manifest persistence failure', 'QuotaExceededError');
+          }
+        }
+        return originalSetItem.call(this, key, value);
+      };
+    }, language);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
+      await page.locator('#legacyProviderSettings > summary').click();
+    }
+    await page.locator('#providerPreset').selectOption('custom');
+    await page.locator('#baseUrl').fill('https://api.example.test/v1');
+    await page.locator('#modelName').fill('context-persist-model');
+    await page.locator('#apiKey').fill('context-persist-test-key');
+    await page.locator('[data-action="save-settings"]').click();
+    await page.locator('[data-action="refresh-model-catalog"]').click();
+    await expect(page.locator('#modelCatalogStatus')).toContainText(
+      language === 'en' ? '1 text models' : '1 текстовых моделей'
+    );
+    await page.locator('[data-action="close-settings"]').click();
+
+    await page.evaluate(() => { window.__failManifestReset = true; });
+    await page.locator('#userInput').fill('MANIFEST_PERSISTENCE_GUARD');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#sendBtn')).toBeEnabled();
+    await expect(page.locator('#toast')).toBeVisible();
+    expect(turnRequests).toBe(0);
+    const persistedManifest = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === 'manifest-persist-chat')?.lastContextManifest ?? null;
+    });
+    expect(persistedManifest).toBeNull();
+  });
+}
+
 test('known model context window bounds retained conversation history', async ({ page }) => {
   let sent = null;
   await page.route('https://api.example.test/v1/models', route => route.fulfill({
