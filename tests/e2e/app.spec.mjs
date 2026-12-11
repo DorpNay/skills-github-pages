@@ -9692,6 +9692,26 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
+test('empty-chat connection card reports only the browser network hint in RU and EN', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const status = page.locator('#chatWelcomeNetworkStatus');
+  await expect(status).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await expect(status).toHaveAttribute('data-state', 'offline');
+  await expect(status).toContainText('Нет подключения');
+  await expect(status).toContainText('Не проверяет доступность aServi, Gateway или модели.');
+
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(status).toContainText('No network connection');
+  await expect(status).toContainText('Does not verify aServi, Gateway or model availability.');
+
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(status).toHaveAttribute('data-state', 'online');
+  await expect(status).toContainText('Network available');
+  await expect(status).toContainText('Reported by this browser');
+});
+
 test('Deep Research catalogue distinguishes one executable method from planned contracts in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenuSummary').click();

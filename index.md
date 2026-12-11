@@ -1461,6 +1461,14 @@ permalink: /
     .chat-welcome-recent-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px; }
     .chat-welcome-recent-copy small,.chat-welcome-muted { color:var(--ui-text-muted);font-size:10px;line-height:1.4; }
     .chat-welcome-side-card>.chat-welcome-action { min-height:42px;padding:6px 8px;font-size:11px; }
+    .chat-welcome-network-row { display:flex;align-items:center;gap:11px;min-width:0;padding:5px 0 2px; }
+    .chat-welcome-network-indicator { width:38px;height:38px;flex:0 0 38px;border:1px solid var(--ui-border);border-radius:50%;background:var(--ui-surface-raised); }
+    #chatWelcomeNetworkStatus[data-state="online"] .chat-welcome-network-indicator { border-color:rgba(52,211,153,.42);background:rgba(16,185,129,.16);box-shadow:0 0 18px rgba(16,185,129,.13); }
+    #chatWelcomeNetworkStatus[data-state="offline"] .chat-welcome-network-indicator { border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.13); }
+    .chat-welcome-network-copy { display:flex;flex-direction:column;gap:4px;min-width:0; }
+    .chat-welcome-network-copy strong { color:var(--ui-text);font-size:12px;font-weight:800; }
+    .chat-welcome-network-copy small { color:var(--ui-text-muted);font-size:10px;line-height:1.4; }
+    .chat-welcome-network-card .chat-welcome-muted { margin:0;font-size:9px;line-height:1.45; }
     @media(max-width:1180px) { .chat-welcome-grid { grid-template-columns:minmax(0,1fr); }.chat-welcome-side { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:760px) { .chat-welcome-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-projects { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-features { grid-template-columns:1fr; }.chat-welcome-side { grid-template-columns:1fr; }.chat-welcome-hero { min-height:380px;padding:24px 18px; }.chat-welcome-emblem { width:72px;height:72px;flex-basis:72px; }.chat-welcome-prompt { min-height:62px;padding:8px 10px 8px 16px; } }
     @media(max-width:440px) { .chat-welcome-hero { align-items:flex-start; }.chat-welcome-emblem { width:58px;height:58px;flex-basis:58px; }.chat-welcome-actions { gap:7px; }.chat-welcome-action { min-height:48px;padding:7px;font-size:10px;gap:7px; }.chat-welcome-action-icon { width:29px;height:29px;flex-basis:29px; } }
@@ -2518,9 +2526,27 @@ permalink: /
     }
     // navigator.onLine is only a browser connectivity hint, not proof that the Gateway or a provider is reachable.
     let browserConnectivityState = navigator.onLine !== false;
+    function updateWelcomeNetworkStatus(isOnline = navigator.onLine !== false) {
+      const card = $('chatWelcomeNetworkStatus');
+      if (!card) return;
+      const english = getUiLanguage() === 'en';
+      card.dataset.state = isOnline ? 'online' : 'offline';
+      $('chatWelcomeNetworkLabel').textContent = isOnline
+        ? (english ? 'Network available' : 'Сеть доступна')
+        : (english ? 'No network connection' : 'Нет подключения');
+      $('chatWelcomeNetworkDetail').textContent = english
+        ? 'Reported by this browser'
+        : 'По данным браузера';
+      const updated = new Intl.DateTimeFormat(english ? 'en' : 'ru', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+      $('chatWelcomeNetworkUpdated').textContent = english ? 'Updated ' + updated : 'Обновлено: ' + updated;
+      $('chatWelcomeNetworkDisclaimer').textContent = english
+        ? 'Does not verify aServi, Gateway or model availability.'
+        : 'Не проверяет доступность aServi, Gateway или модели.';
+    }
     function announceBrowserConnectivity(isOnline) {
       if (browserConnectivityState === isOnline) return;
       browserConnectivityState = isOnline;
+      updateWelcomeNetworkStatus(isOnline);
       showToast(isOnline
         ? storageMessage('Браузер сообщает о восстановлении сети. Это не подтверждает доступность сервера или провайдера.','Your browser reports that network connectivity has returned. This does not confirm server or provider availability.')
         : storageMessage('Браузер сообщает об отсутствии сети. Локальные чаты остаются доступны; облачные провайдеры и сервер могут не отвечать.','Your browser reports no network connection. Local chats remain available; cloud providers and your server may not respond.'),
@@ -4750,10 +4776,39 @@ permalink: /
           makeAction('open-offline-core-settings', english ? 'Offline Core settings' : 'Настройки Offline Core', '⇩'),
           makeAction('toggle-settings', english ? 'Settings' : 'Настройки', '⚙')
         );
-        side.append(recent, quick);
+        const networkCard = document.createElement('section');
+        networkCard.id = 'chatWelcomeNetworkStatus';
+        networkCard.className = 'chat-welcome-side-card chat-welcome-network-card';
+        networkCard.dataset.state = 'online';
+        networkCard.setAttribute('role', 'status');
+        networkCard.setAttribute('aria-live', 'polite');
+        const networkTitle = document.createElement('h3');
+        networkTitle.textContent = english ? 'Connection status' : 'Состояние подключения';
+        const networkRow = document.createElement('div');
+        networkRow.className = 'chat-welcome-network-row';
+        const networkIndicator = document.createElement('span');
+        networkIndicator.className = 'chat-welcome-network-indicator';
+        networkIndicator.setAttribute('aria-hidden', 'true');
+        const networkCopy = document.createElement('div');
+        networkCopy.className = 'chat-welcome-network-copy';
+        const networkLabel = document.createElement('strong');
+        networkLabel.id = 'chatWelcomeNetworkLabel';
+        const networkDetail = document.createElement('small');
+        networkDetail.id = 'chatWelcomeNetworkDetail';
+        networkCopy.append(networkLabel, networkDetail);
+        networkRow.append(networkIndicator, networkCopy);
+        const networkUpdated = document.createElement('p');
+        networkUpdated.id = 'chatWelcomeNetworkUpdated';
+        networkUpdated.className = 'chat-welcome-muted';
+        const networkDisclaimer = document.createElement('p');
+        networkDisclaimer.id = 'chatWelcomeNetworkDisclaimer';
+        networkDisclaimer.className = 'chat-welcome-muted';
+        networkCard.append(networkTitle, networkRow, networkUpdated, networkDisclaimer);
+        side.append(recent, quick, networkCard);
         grid.append(primary, side);
         shell.appendChild(grid);
         box.appendChild(shell);
+        updateWelcomeNetworkStatus(browserConnectivityState);
         updateJumpToLatest();
         return;
       }
