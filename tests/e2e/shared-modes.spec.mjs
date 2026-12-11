@@ -53,7 +53,7 @@ test('mode selector expands, selects in two steps, collapses and signals on retu
   await test.step('expand the selector', async () => {
     await strip.click({ timeout: 3000 });
     await expect(strip).toHaveAttribute('aria-expanded', 'true');
-    expect((await nav.boundingBox()).height).toBeGreaterThan(collapsedHeight + 10);
+    await expect.poll(async () => (await nav.boundingBox())?.height ?? 0, { timeout: 2000 }).toBeGreaterThan(collapsedHeight + 10);
     await expect(strip).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('[data-shared-mode]')).toHaveCount(3);
     await expect(notebook).toBeVisible();
