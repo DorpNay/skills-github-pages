@@ -1,3 +1,27 @@
-# Архивировано — не использовать как рабочий список
+# aLandi — с чего начать
 
-**С 2026-11-18:** этот прежний план / checklist выведен из рабочего маршрута. Единственный orienter — NOW.md (строки 1–100); план — docs/ALANDI_MASTER_PLAN_RU.md; источники — INTEL.md. Старые checkbox-строки перенесены в единый реестр; прежние статусы не являются текущей проверкой. Файл сохранён только для совместимости ссылок; новые задачи здесь не создавать.
+**Актуальный ориентир на 2026-12-11: RADICAL LANDING DELIVERY.**
+
+Главная задача — выпустить Stage 1 Landing Core на корневом GitHub Pages. Не начинать с архивных P0–P8/V1/V2 списков и не распыляться на Stage 2.
+
+## Порядок чтения
+
+1. [NOW.md](../NOW.md) — актуальный статус и следующий срез.
+2. [Единый мастер-план](ALANDI_MASTER_PLAN_RU.md) — требования Этапа 1 и Этапа 2.
+3. [AGENTS.md](../AGENTS.md) — инженерные правила и приоритет owner instructions.
+4. [Инструкция ChatGPT Project](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md) — правила взаимодействия с проектом.
+5. [Engineering Playbook](ENGINEERING_PLAYBOOK.md) — практический способ быстро реализовывать функции.
+
+## Что сейчас строим
+
+**Этап 1:** красивое root Pages приложение, основной чат, модели, поиск, Fast/Thorough, Internet On/Off, память, проекты, файлы, экспорт, базовое голосовое взаимодействие и chat-native agent. Перед завершением — подготовленный серверный пакет и короткая инструкция первого запуска.
+
+**Этап 2:** полноценный coding sandbox, Offline Core, продвинутая мультиагентность, глубокий Research/RAG/Source Vault, Notebook Studio, расширенное аудио, обучение и широкие provider integrations.
+
+## Быстрые ссылки
+
+- [aLandi Pages](https://dorpnay.github.io/skills-github-pages/)
+- [GitHub main](https://github.com/DorpNay/skills-github-pages/tree/main)
+- [Actions](https://github.com/DorpNay/skills-github-pages/actions)
+- [Внешние источники и решения](../INTEL.md)
+- [Архив прежних планов](archive/README.md)
