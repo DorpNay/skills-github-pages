@@ -123,7 +123,7 @@ class EvidenceLedger:
 
     @staticmethod
     def _validate_record_scope(scope: str, scope_id: str) -> None:
-        if scope not in {"conversation", "project", "global"} or not isinstance(scope_id, str) or not scope_id or len(scope_id) > 160:
+        if not isinstance(scope, str) or scope not in {"conversation", "project", "global"} or not isinstance(scope_id, str) or not scope_id or len(scope_id) > 160:
             raise EvidenceLedgerError("invalid evidence scope")
         if (scope == "global") != (scope_id == "global"):
             raise EvidenceLedgerError("global scope must use scope_id='global'; other scopes cannot")
@@ -186,12 +186,16 @@ class EvidenceLedger:
         if not isinstance(claim_text, str) or not claim_text.strip() or len(claim_text) > 8000:
             raise EvidenceLedgerError("claim_text must be non-empty text of at most 8000 characters")
         allowed_assessments = {"supported", "contradicted", "mixed", "insufficient", "unverified"}
-        if assessment not in allowed_assessments:
+        if not isinstance(assessment, str) or assessment not in allowed_assessments:
             raise EvidenceLedgerError("assessment must be supported, contradicted, mixed, insufficient or unverified")
         confidence = self._validate_record_confidence(confidence)
         evidence_ids = self._validate_record_ids(evidence_ids)
         allowed_relations = {"supports", "contradicts", "qualifies", "context"}
-        if not isinstance(relations, dict) or set(relations) != set(evidence_ids) or any(value not in allowed_relations for value in relations.values()):
+        if (
+            not isinstance(relations, dict)
+            or set(relations) != set(evidence_ids)
+            or any(not isinstance(value, str) or value not in allowed_relations for value in relations.values())
+        ):
             raise EvidenceLedgerError("relations must map every evidence_id to supports, contradicts, qualifies or context")
         relation_values = set(relations.values())
         if assessment == "supported" and not relation_values.intersection({"supports", "qualifies"}):
@@ -270,11 +274,11 @@ class EvidenceLedger:
             raise EvidenceLedgerError("contradiction claim_ids must be unique")
         evidence_ids = self._validate_record_ids(evidence_ids, minimum=2)
         allowed_kinds = {"direct", "partial", "temporal", "scope", "methodological"}
-        if kind not in allowed_kinds:
+        if not isinstance(kind, str) or kind not in allowed_kinds:
             raise EvidenceLedgerError("kind must be direct, partial, temporal, scope or methodological")
         if not isinstance(explanation, str) or not explanation.strip() or len(explanation) > 4000:
             raise EvidenceLedgerError("explanation must be non-empty text of at most 4000 characters")
-        if status not in {"open", "resolved", "accepted", "dismissed"}:
+        if not isinstance(status, str) or status not in {"open", "resolved", "accepted", "dismissed"}:
             raise EvidenceLedgerError("status must be open, resolved, accepted or dismissed")
         confidence = self._validate_record_confidence(confidence)
         if reviewer_mode != "same-model":
@@ -337,10 +341,7 @@ class EvidenceLedger:
         return evidence_id
 
     def list_evidence(self, *, scope: str, scope_id: str, limit: int = 100) -> list[dict[str, Any]]:
-        if scope not in {"conversation", "project", "global"} or not isinstance(scope_id, str) or not scope_id or len(scope_id) > 160:
-            raise EvidenceLedgerError("invalid evidence scope")
-        if (scope == "global") != (scope_id == "global"):
-            raise EvidenceLedgerError("invalid global scope ID")
+        self._validate_record_scope(scope, scope_id)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise EvidenceLedgerError("limit must be between 1 and 500")
         with closing(self._connect()) as db:
@@ -356,10 +357,7 @@ class EvidenceLedger:
     def delete_evidence(self, *, evidence_id: str, scope: str, scope_id: str) -> bool:
         if not isinstance(evidence_id, str) or not evidence_id or len(evidence_id) > 64:
             raise EvidenceLedgerError("invalid evidence ID")
-        if scope not in {"conversation", "project", "global"} or not isinstance(scope_id, str) or not scope_id or len(scope_id) > 160:
-            raise EvidenceLedgerError("invalid evidence scope")
-        if (scope == "global") != (scope_id == "global"):
-            raise EvidenceLedgerError("invalid global scope ID")
+        self._validate_record_scope(scope, scope_id)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT evidence_kind, metadata_json FROM evidence_records WHERE evidence_id=? AND scope=? AND scope_id=?",
