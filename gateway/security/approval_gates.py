@@ -41,7 +41,10 @@ def _validate_bounded_json(value: object) -> None:
             for key, child in current.items():
                 if not isinstance(key, str):
                     raise ApprovalError("approval argument object keys must be strings")
-                string_bytes += len(key.encode("utf-8"))
+                try:
+                    string_bytes += len(key.encode("utf-8"))
+                except UnicodeError as exc:
+                    raise ApprovalError("approval argument keys must be valid Unicode") from exc
                 stack.append((child, depth + 1, False))
         elif isinstance(current, list):
             identity = id(current)
@@ -51,7 +54,10 @@ def _validate_bounded_json(value: object) -> None:
             stack.append((current, depth, True))
             stack.extend((child, depth + 1, False) for child in current)
         elif isinstance(current, str):
-            string_bytes += len(current.encode("utf-8"))
+            try:
+                string_bytes += len(current.encode("utf-8"))
+            except UnicodeError as exc:
+                raise ApprovalError("approval argument strings must be valid Unicode") from exc
         elif current is None or isinstance(current, bool):
             continue
         elif isinstance(current, int):
@@ -77,11 +83,12 @@ def canonical_action_digest(action: str, arguments: dict, scope: str) -> str:
     try:
         body = json.dumps({"action": action, "arguments": arguments, "scope": scope},
                           ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    except (TypeError, ValueError, RecursionError) as exc:
+        encoded = body.encode("utf-8")
+    except (TypeError, ValueError, RecursionError, UnicodeError) as exc:
         raise ApprovalError("action arguments must be bounded JSON data") from exc
-    if len(body.encode("utf-8")) > 64_000:
+    if len(encoded) > 64_000:
         raise ApprovalError("approval payload exceeds 64 KiB")
-    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+    return hashlib.sha256(encoded).hexdigest()
 
 
 @dataclass(frozen=True)
