@@ -13,4 +13,4 @@
 - No DNS/host/secrets/permissions changes, private-data transfer or paid-resource activation.
 
 ## Next
-1. Resolve the pending Quality Sentinels run for `4f78635fbf57ea0eb7e410cd77f8cf5c53715e7d`; the latest documentation-only Pages/release runs are queued and must be observed before the checkpoint is considered current.
+1. Reconcile Quality Sentinels with the implemented localized tool-budget message and owner-provided PNG+SVG-fallback logo contract; rerun exact-head checks and fix any app regression found.

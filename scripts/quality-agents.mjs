@@ -29,7 +29,8 @@ const suites = {
         matches(new RegExp('id="' + id + '"'), 'Missing required UI element #' + id);
       }
       assert.ok(source.includes('<span id="brandIdentity"'), 'The shared aLandi brand identity must exist.');
-      assert.ok(source.includes('<svg id="brandMarkSymbol"'), 'The emblem logo variant must be present.');
+      assert.ok(source.includes('<img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png"'), 'The owner-provided PNG emblem variant must be present.');
+      assert.ok(source.includes('<svg id="brandMarkSymbolFallback"'), 'The accessible vector emblem fallback must be present.');
       assert.ok(source.includes('<svg id="brandWordmarkSymbol"'), 'The wordmark logo variant must be present.');
       assert.ok(source.includes('<button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant"'), 'The logo variant switch must be actionable.');
       assert.ok(source.includes('<details id="functionsMenu"'), 'The owner-approved Functions menu must exist.');
@@ -415,7 +416,8 @@ const suites = {
       includes('const MAX_TOOL_CALLS_PER_DEEP_RUN = 8;', 'Deep mode needs a strict total tool-call budget.');
       includes('seenToolCallKeys.has(toolSignature)', 'Duplicate tool calls must be suppressed within a run.');
       includes('round < maxToolRounds && executedToolCalls < maxToolCallsPerRun', 'The final response round must be reserved from additional tool fan-out.');
-      includes('Бюджет инструментов исчерпан', 'Tool-loop exhaustion must be reported explicitly.');
+      includes('Достигнут лимит вызовов инструментов', 'Tool-loop exhaustion must be reported explicitly in Russian.');
+      includes('The tool-call limit was reached', 'Tool-loop exhaustion must be reported explicitly in English.');
     }]
   ],
   build: [
