@@ -974,6 +974,28 @@ def test_rag_evidence_api_rejects_query_urls_and_invalid_spans(tmp_path):
     assert invalid_span.status_code == 400
 
 
+def test_rag_evidence_api_rejects_excessively_nested_json_without_server_error(tmp_path):
+    config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
+    headers = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
+    # The body is small and syntactically JSON, but exceeds the standard decoder's
+    # supported nesting depth. It must be a bounded client error, never a 500.
+    body = (
+        b'{"scope":"conversation","scope_id":"chat-evidence-1","source_id":"nested",'
+        b'"source_uri":"https://example.test/nested","source_text":"quote",'
+        b'"chunk_id":"S1","start_offset":0,"end_offset":5,"metadata":'
+        + b"[" * 1100 + b"0" + b"]" * 1100 + b"}"
+    )
+    with client_for(config) as client:
+        response = client.post("/v1/rag/evidence", headers=headers, content=body)
+        listing = client.get(
+            "/v1/rag/evidence", headers=headers,
+            params={"scope": "conversation", "scope_id": "chat-evidence-1"},
+        )
+    assert response.status_code == 400
+    assert listing.status_code == 200
+    assert listing.json()["evidence"] == []
+
+
 def test_rag_evidence_api_deletes_only_within_the_requested_scope(tmp_path):
     config = settings(rag_enabled=True, rag_path=str(tmp_path / "rag.sqlite3"))
     headers = {"Authorization": f"Bearer {API_KEY}"}
