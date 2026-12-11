@@ -1359,6 +1359,7 @@ permalink: /
     html[data-theme="light"] #brandMarkSymbol { mix-blend-mode:multiply; }
     .alandi-sidebar-brand { display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 18px;border-bottom:1px solid rgba(128,145,205,.16); }
     .alandi-sidebar-emblem { width:44px;height:44px;flex:0 0 44px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 12px rgba(42,211,208,.22)); }
+    .alandi-sidebar-emblem-fallback { display:none;width:44px;height:44px;flex:0 0 44px;filter:drop-shadow(0 0 12px rgba(42,211,208,.22)); }
     .alandi-sidebar-brand-copy { display:flex;flex-direction:column;gap:1px;min-width:0; }
     .alandi-sidebar-brand-copy strong { color:var(--ui-text);font-size:22px;font-weight:800;letter-spacing:-.055em;line-height:1.1; }
     .alandi-sidebar-brand-copy small { color:var(--ui-text-muted);font-size:9px;letter-spacing:.11em;text-transform:uppercase; }
@@ -1399,6 +1400,7 @@ permalink: /
     html[data-theme="light"] .app-header { background:linear-gradient(105deg,rgba(255,255,255,.97),rgba(239,242,249,.96))!important;border-color:var(--ui-border)!important; }
     html[data-theme="light"] #sidebar { background:linear-gradient(180deg,#fff 0%,#f0f2f8 58%,#edf2f2 100%)!important; }
     html[data-theme="light"] .alandi-sidebar-emblem { mix-blend-mode:multiply;filter:none; }
+    html[data-theme="light"] .alandi-sidebar-emblem-fallback { filter:none; }
     @media(prefers-reduced-motion:reduce) { #sidebar .alandi-sidebar-link { transition:none!important; } }
 
     /* Empty-chat home follows the owner target screenshot without displacing Direct Chat. */
@@ -1454,7 +1456,8 @@ permalink: /
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
   <aside id="sidebar" role="navigation" aria-label="Проекты и чаты" aria-hidden="true" inert class="fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] bg-gray-950 border-r border-gray-800 -translate-x-full transition-transform duration-300 flex flex-col overflow-y-auto overscroll-contain">
     <div class="alandi-sidebar-brand" aria-label="aLandi">
-      <img class="alandi-sidebar-emblem" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async">
+      <img id="sidebarBrandEmblem" class="alandi-sidebar-emblem" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async">
+      <svg id="sidebarBrandEmblemFallback" class="alandi-sidebar-emblem-fallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
       <span class="alandi-sidebar-brand-copy"><strong>aLandi</strong><small>Personal AI workspace</small></span>
     </div>
     <div class="sticky top-0 z-20 bg-gray-950/95 backdrop-blur p-3 border-b border-gray-800 flex justify-between items-center">
@@ -3794,6 +3797,16 @@ permalink: /
     }
     function toggleBrandLogoVariant(){
       setBrandLogoVariant($('brandIdentity')?.dataset.logoVariant==='wordmark'?'mark':'wordmark');
+    }
+    function initializeBrandLogoFallbacks(){
+      const pairs=[['brandMarkSymbol','brandMarkSymbolFallback'],['sidebarBrandEmblem','sidebarBrandEmblemFallback']];
+      for(const [imageId,fallbackId] of pairs){
+        const image=$(imageId),fallback=$(fallbackId);
+        if(!image||!fallback)continue;
+        const showFallback=()=>{image.hidden=true;fallback.style.display='block';};
+        image.addEventListener('error',showFallback,{once:true});
+        if(image.complete&&image.naturalWidth===0)showFallback();
+      }
     }
     function updateClockFace(){
       const now=new Date(),hours=now.getHours(),minutes=now.getMinutes(),seconds=now.getSeconds();
@@ -12243,6 +12256,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const pollinationsAuthMessage=await finishPollinationsOAuth();
       migrateLegacyChatFunctionSettings();
       initializeSettings();
+      initializeBrandLogoFallbacks();
       syncCurrentChatFunctionSettings();
       $('chatBox').addEventListener('scroll', updateJumpToLatest, { passive: true });
       $('messageViewerModal').addEventListener('click', event => {

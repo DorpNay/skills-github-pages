@@ -9628,6 +9628,16 @@ test('desktop workspace shell pins functional navigation and uses the owner embl
 });
 
 
+test('brand emblem falls back to the vector mark when the owner PNG cannot load', async ({ page }) => {
+  await page.route('**/assets/brand/alandi-emblem.png', route => route.abort());
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#brandMarkSymbol')).toBeHidden();
+  await expect(page.locator('#brandMarkSymbolFallback')).toBeVisible();
+  await expect(page.locator('#sidebarBrandEmblem')).toBeHidden();
+  await expect(page.locator('#sidebarBrandEmblemFallback')).toBeVisible();
+});
+
+
 test('empty-chat home presents real project and navigation actions', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });

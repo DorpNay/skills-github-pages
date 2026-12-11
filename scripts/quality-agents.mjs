@@ -31,6 +31,9 @@ const suites = {
       assert.ok(source.includes('<span id="brandIdentity"'), 'The shared aLandi brand identity must exist.');
       assert.ok(source.includes('<img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png"'), 'The owner-provided PNG emblem variant must be present.');
       assert.ok(source.includes('<svg id="brandMarkSymbolFallback"'), 'The accessible vector emblem fallback must be present.');
+      assert.ok(source.includes('function initializeBrandLogoFallbacks()'), 'Failed emblem images must activate the vector fallback.');
+      assert.ok(source.includes("image.addEventListener('error',showFallback,{once:true})"), 'The emblem fallback must react to image load errors.');
+      assert.ok(source.includes('image.complete&&image.naturalWidth===0'), 'The emblem fallback must handle an image that failed before initialization.');
       assert.ok(source.includes('<svg id="brandWordmarkSymbol"'), 'The wordmark logo variant must be present.');
       assert.ok(source.includes('<button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant"'), 'The logo variant switch must be actionable.');
       assert.ok(source.includes('<details id="functionsMenu"'), 'The owner-approved Functions menu must exist.');
