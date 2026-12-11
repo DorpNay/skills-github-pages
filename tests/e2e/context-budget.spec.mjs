@@ -33,8 +33,10 @@ for (const language of ['ru', 'en']) {
           id: 'manifest-persist-chat', title: 'Manifest persistence', messages: [], lastContextManifest: manifest
         }]));
         localStorage.setItem('ai_current_chat_v87', 'manifest-persist-chat');
+      }, language);
+      await page.addInitScript(stage => {
         const originalSetItem = Storage.prototype.setItem;
-        window.__failManifestStage = null;
+        window.__failManifestStage = stage;
         Storage.prototype.setItem = function(key, value) {
           if (key === 'ai_chats_v87' && window.__failManifestStage) {
             const row = JSON.parse(String(value)).find(chat => chat.id === 'manifest-persist-chat');
@@ -48,7 +50,7 @@ for (const language of ['ru', 'en']) {
           }
           return originalSetItem.call(this, key, value);
         };
-      }, language);
+      }, failureStage);
       await page.reload({ waitUntil: 'domcontentloaded' });
 
       await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
@@ -66,10 +68,7 @@ for (const language of ['ru', 'en']) {
       );
       await page.locator('[data-action="close-settings"]').click();
 
-      await page.evaluate(stage => {
-        document.getElementById('toast')?.classList.add('hidden');
-        window.__failManifestStage = stage;
-      }, failureStage);
+      await page.evaluate(() => { document.getElementById('toast')?.classList.add('hidden'); });
       await page.locator('#userInput').fill('MANIFEST_PERSISTENCE_GUARD');
       await page.locator('#sendBtn').click();
       await expect(page.locator('#sendBtn')).toBeEnabled();
