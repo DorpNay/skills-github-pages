@@ -175,8 +175,8 @@ const suites = {
       includes('function normalizeLastContextManifest(value)', 'Direct Chat context manifest must be normalized before durable submission.');
       includes('!/^[a-f0-9]{64}$/.test(item.digest)', 'Direct Chat source digests must be valid SHA-256 values before the Gateway contract is called.');
       includes('async function makeContextSourceDigest(sourceId, content)', 'Direct Chat context source digests must fail closed without the Web Crypto SHA-256 primitive.');
-      const manifestResetGuard = "chat.lastContextManifest=null;\\n        if(!persistChats())throw new Error('direct-chat-context-manifest-reset-not-persisted');";
-      const manifestWriteGuard = "if(!persistChats()){\\n          chat.lastContextManifest=null;\\n          throw new Error('direct-chat-context-manifest-not-persisted');\\n        }";
+      const manifestResetGuard = "chat.lastContextManifest=null;\n        if(!persistChats())throw new Error('direct-chat-context-manifest-reset-not-persisted');";
+      const manifestWriteGuard = "if(!persistChats()){\n          chat.lastContextManifest=null;\n          throw new Error('direct-chat-context-manifest-not-persisted');\n        }";
       includes(manifestResetGuard, 'A previous turn manifest must be cleared and its reset persisted before current-turn digest generation.');
       includes("if(!contextManifest)throw new Error('direct-chat-context-manifest-invalid');", 'An invalid current-turn manifest must abort before any network transfer.');
       includes(manifestWriteGuard, 'A failed current-turn manifest write must clear the in-memory manifest and abort.');
