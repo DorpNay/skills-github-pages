@@ -153,6 +153,32 @@ def test_retrieval_uses_rrf_without_losing_scope_or_source_metadata(tmp_path) ->
     assert all("concept_graph" in result["retrieval_path"] for result in results)
 
 
+def test_thai_unspaced_query_retrieves_partial_phrase_with_scoped_provenance(tmp_path):
+    rag = LazyGraphRAG(tmp_path / "rag-thai.sqlite3")
+    rag.initialize()
+    content = "เอกสารนี้อธิบายแนวทางการจัดเก็บข้อมูลอย่างปลอดภัยสำหรับโครงการ"
+    rag.ingest_document(
+        "thai-doc-alpha", "https://example.test/thai-alpha",
+        [{"chunk_id": "thai-1", "content": content}],
+        scope="project", scope_id="alpha",
+    )
+    rag.ingest_document(
+        "thai-doc-beta", "https://example.test/thai-beta",
+        [{"chunk_id": "thai-1", "content": content}],
+        scope="project", scope_id="beta",
+    )
+
+    results = rag.retrieve(
+        "จัดเก็บข้อมูลอย่างปลอดภัย", scope="project", scope_id="alpha", top_k=5,
+    )
+
+    assert len(results) == 1
+    assert results[0]["document_id"] == "thai-doc-alpha"
+    assert results[0]["scope_id"] == "alpha"
+    assert results[0]["source_uri"] == "https://example.test/thai-alpha"
+    assert "concept_graph" in results[0]["retrieval_path"]
+
+
 def test_source_record_preserves_bounded_attribution_and_blockref_offsets(tmp_path):
     rag = LazyGraphRAG(tmp_path / "rag-attribution.sqlite3")
     rag.initialize()
