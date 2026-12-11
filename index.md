@@ -4643,12 +4643,15 @@ permalink: /
           ? 'Ready for new tasks, ideas and discoveries.'
           : 'Готов к новым задачам, идеям и открытиям.';
         copy.append(title, description);
-        const emblem = document.createElement('img');
-        emblem.className = 'chat-welcome-emblem';
-        emblem.src = 'assets/brand/alandi-emblem.png';
-        emblem.alt = '';
+        // The approved welcome target uses the abstract aLandi mark; keep the
+        // photographic owner emblem as the header/sidebar source asset.
+        const emblem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        emblem.classList.add('chat-welcome-emblem');
+        emblem.setAttribute('viewBox', '0 0 120 120');
         emblem.setAttribute('aria-hidden', 'true');
-        emblem.decoding = 'async';
+        const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-mark');
+        emblem.appendChild(emblemUse);
         const prompt = document.createElement('button');
         prompt.type = 'button';
         prompt.className = 'chat-welcome-prompt';
