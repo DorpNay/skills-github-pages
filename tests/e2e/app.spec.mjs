@@ -9638,20 +9638,42 @@ test('brand emblem falls back to the vector mark when the owner PNG cannot load'
 });
 
 
-test('empty-chat home presents real project and navigation actions', async ({ page }) => {
+test('empty-chat workspace actions map to real project, file, offline and voice flows', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const welcome = page.locator('.chat-welcome-shell');
   await expect(welcome).toBeVisible();
   await expect(welcome.locator('#chatWelcomeTitle')).toContainText('aLandi');
-  await expect(welcome.locator('.chat-welcome-actions [data-action="open-project-create"]')).toBeVisible();
+  await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
+  await expect(welcome.locator('.chat-welcome-actions .chat-welcome-action')).toHaveCount(4);
+  await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Quick start|Быстрый старт/);
+  await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Agents and tools|Агенты и инструменты/);
+  await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Work with files|Работа с файлами/);
+  await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Voice and audio|Голос и аудио/);
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Quick actions|Быстрые действия/);
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Recent projects|Недавние проекты/);
-  await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
-  await welcome.locator('.chat-welcome-prompt').click();
+
+  await page.locator('#modeDeep').click();
+  await welcome.locator('[data-action="quick-start"]').click();
+  await expect(page.locator('#modeFast')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#userInput')).toBeFocused();
+
   await welcome.locator('.chat-welcome-actions [data-action="open-function-panel"][data-function="agents"]').click();
   await expect(page.locator('#functionPanelModal')).toBeVisible();
+  await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
+
+  const fileChooser = page.waitForEvent('filechooser');
+  await welcome.locator('.chat-welcome-actions [data-action="choose-any-file"]').click();
+  await fileChooser;
+
+  await welcome.locator('.chat-welcome-actions [data-action="open-voice-menu"]').click();
+  await expect(page.locator('#voiceMenu')).toBeVisible();
+  await page.locator('#voiceUnavailableButton').click();
+  await expect(page.locator('#voiceMenu')).toBeHidden();
+
+  await welcome.locator('.chat-welcome-side [data-action="open-offline-core-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
 test('Deep Research catalogue distinguishes one executable method from planned contracts in RU and EN', async ({ page }) => {

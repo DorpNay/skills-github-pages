@@ -1436,7 +1436,8 @@ permalink: /
     .chat-welcome-project-card strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px; }
     .chat-welcome-project-card small { color:var(--ui-text-muted);font-size:10px; }
     .chat-welcome-project-empty { grid-column:1/-1;padding:17px;border:1px dashed var(--ui-border);border-radius:14px;color:var(--ui-text-muted);font-size:12px;line-height:1.5; }
-    .chat-welcome-features { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
+    .chat-welcome-features { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+    @media(max-width:1180px) { .chat-welcome-features { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     .chat-welcome-feature { padding:14px;border:1px solid var(--ui-border);border-radius:15px;background:var(--ui-surface); }
     .chat-welcome-feature-icon { display:grid;place-items:center;width:34px;height:34px;margin-bottom:9px;border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-tiffany-bright);font-size:18px; }
     .chat-welcome-feature h4 { margin:0 0 5px;color:var(--ui-text);font-size:12px;font-weight:800; }
@@ -4640,12 +4641,13 @@ permalink: /
         hero.append(emblem, copy, prompt);
         primary.appendChild(hero);
 
-        const makeAction = (action, label, icon, functionName) => {
+        const makeAction = (action, label, icon, functionName, processingMode) => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'chat-welcome-action';
           button.dataset.action = action;
           if (functionName) button.dataset.function = functionName;
+          if (processingMode) button.dataset.processingMode = processingMode;
           const symbol = document.createElement('span');
           symbol.className = 'chat-welcome-action-icon';
           symbol.setAttribute('aria-hidden', 'true');
@@ -4658,10 +4660,10 @@ permalink: /
         const actionRow = document.createElement('div');
         actionRow.className = 'chat-welcome-actions';
         actionRow.append(
-          makeAction('open-project-create', english ? 'New project' : 'Новый проект', '＋'),
-          makeAction('open-function-panel', english ? 'Agents' : 'Агенты', '◈', 'agents'),
-          makeAction('open-project-sources', english ? 'Project sources' : 'Источники проекта', '▤'),
-          makeAction('open-function-panel', english ? 'Research' : 'Исследования', '⌕', 'research')
+          makeAction('quick-start', english ? 'Quick start' : 'Быстрый старт', '⚡'),
+          makeAction('open-function-panel', english ? 'Agents and tools' : 'Агенты и инструменты', '◈', 'agents'),
+          makeAction('choose-any-file', english ? 'Work with files' : 'Работа с файлами', '▤'),
+          makeAction('open-voice-menu', english ? 'Voice and audio' : 'Голос и аудио', '🎙')
         );
         primary.appendChild(actionRow);
 
@@ -4738,7 +4740,8 @@ permalink: /
         quick.appendChild(quickTitle);
         quick.append(
           makeAction('open-project-create', english ? 'Create project' : 'Создать проект', '＋'),
-          makeAction('open-function-panel', english ? 'Open integrations' : 'Открыть интеграции', '⌘', 'connectors'),
+          makeAction('choose-any-file', english ? 'Upload files' : 'Загрузить файлы', '↥'),
+          makeAction('open-offline-core-settings', english ? 'Offline Core settings' : 'Настройки Offline Core', '⇩'),
           makeAction('toggle-settings', english ? 'Settings' : 'Настройки', '⚙')
         );
         side.append(recent, quick);
@@ -11974,6 +11977,16 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
               try { await SharedMemoryDB.delete(control.dataset.memoryId); }
               catch (_) { showToast(english?'Could not delete the shared memory item. Check browser storage.':'Не удалось удалить факт из общей памяти. Проверь хранилище браузера.','error'); }
             }
+            break;
+          }
+          case 'quick-start': setProcessingMode('fast'); $('userInput')?.focus({ preventScroll: true }); break;
+          case 'open-voice-menu': showVoiceMenu(); break;
+          case 'open-offline-core-settings': {
+            toggleSettings(true);
+            requestAnimationFrame(() => {
+              const section = $('offlineCoreSettings');
+              if (section) { section.open = true; section.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+            });
             break;
           }
           case 'toggle-settings': toggleSettings(true); break;
