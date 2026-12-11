@@ -175,7 +175,16 @@ const suites = {
       includes('function normalizeLastContextManifest(value)', 'Direct Chat context manifest must be normalized before durable submission.');
       includes('!/^[a-f0-9]{64}$/.test(item.digest)', 'Direct Chat source digests must be valid SHA-256 values before the Gateway contract is called.');
       includes('async function makeContextSourceDigest(sourceId, content)', 'Direct Chat context source digests must fail closed without the Web Crypto SHA-256 primitive.');
-      includes('chat.lastContextManifest=null;persistChats();', 'A failed current-turn digest must never reuse a previous turn context manifest.');
+      const manifestResetGuard = "chat.lastContextManifest=null;\\n        if(!persistChats())throw new Error('direct-chat-context-manifest-reset-not-persisted');";
+      const manifestWriteGuard = "if(!persistChats()){\\n          chat.lastContextManifest=null;\\n          throw new Error('direct-chat-context-manifest-not-persisted');\\n        }";
+      includes(manifestResetGuard, 'A previous turn manifest must be cleared and its reset persisted before current-turn digest generation.');
+      includes("if(!contextManifest)throw new Error('direct-chat-context-manifest-invalid');", 'An invalid current-turn manifest must abort before any network transfer.');
+      includes(manifestWriteGuard, 'A failed current-turn manifest write must clear the in-memory manifest and abort.');
+      assert.ok(
+        source.indexOf(manifestResetGuard) < source.indexOf(manifestWriteGuard)
+          && source.indexOf(manifestWriteGuard) < source.indexOf('data = await requestChatCompletion'),
+        'The current-turn manifest must be reset and persisted before digesting, then written and persisted before the completion request.'
+      );
       includes('!Number.isFinite(value.expiresAt)', 'Exact response cache entries without a finite, unexpired TTL must be rejected.');
       includes('contextSources: systemContextSources.map', 'Exact response cache keys must bind source identity, scope and content.');
       includes("if (!subtle || typeof subtle.digest !== 'function' || typeof TextEncoder !== 'function') return null;", 'Cache-key generation must fail closed when Web Crypto SHA-256 is unavailable.');
