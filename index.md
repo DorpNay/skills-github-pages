@@ -1543,6 +1543,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 @media(max-width:640px){#settingsModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#settingsModal textarea,#settingsModal select,#projectSettingsModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#projectSettingsModal textarea,#projectSettingsModal select,#projectCreateModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#projectCreateModal textarea,#projectCreateModal select{font-size:16px!important}}
 /* Keep legacy Notebook shortcuts out of the sidebar even during cached-script transitions. */
 #sidebar .shared-mode-nav-shortcut,#sidebar [data-shared-mode="notebook"],#sidebar [data-action="open-notebook-mode"],#sidebar [data-i18n-aria-label="notebookOpenAria"],#sidebar [data-i18n="notebookLinkDescriptor"],#sidebar a[href*="/notebook/"],#sidebar a[href*="#mode=notebook"]{display:none!important}
+/* Keep the mode control compact despite legacy ID-specific strip rules. */
+#sharedModeSwitcher{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;height:auto!important;min-height:36px;align-items:center;justify-content:center;overflow:visible}
+#sharedModeSwitcher .shared-mode-select{display:block;width:auto;min-width:104px;max-width:132px;min-height:36px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));border-radius:10px;background:var(--ui-surface);color:var(--ui-tiffany-bright);font-size:11px;font-weight:800}
+@media(max-width:420px){#sharedModeSwitcher .shared-mode-select{min-width:94px;max-width:112px}}
+@media(pointer:coarse){#sharedModeSwitcher .shared-mode-select{min-height:44px}}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
