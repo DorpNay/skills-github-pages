@@ -9645,7 +9645,9 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(welcome).toBeVisible();
   await expect(welcome.locator('#chatWelcomeTitle')).toContainText(/Hello|Привет/);
   await expect(welcome.locator('.chat-welcome-emblem')).toHaveJSProperty('tagName', 'svg');
-  await expect(welcome.locator('.chat-welcome-emblem use')).toHaveAttribute('href', 'assets/brand/alandi-logos.svg#alandi-mark');
+  await expect(welcome.locator('.chat-welcome-emblem use')).toHaveAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
+  await expect(page.locator('#brandMarkSymbol')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
+  await expect(page.locator('#sidebarBrandEmblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
   await expect(welcome.locator('.chat-welcome-actions .chat-welcome-action')).toHaveCount(4);
   await expect(welcome.locator('.chat-welcome-features .chat-welcome-feature')).toHaveCount(4);
   await expect(welcome.locator('.chat-welcome-features')).toContainText(/Development|Разработка/);

@@ -1427,7 +1427,7 @@ permalink: /
     .chat-welcome-hero h2 { margin:0 0 8px;color:#fff;font-size:clamp(24px,3vw,38px);font-weight:850;letter-spacing:-.045em;line-height:1.08; }
     .chat-welcome-hero p:not(.chat-welcome-eyebrow) { margin:0;color:rgba(247,248,255,.94);font-size:14px;line-height:1.55; }
     .chat-welcome-hero small { display:block;margin-top:11px;color:rgba(228,233,255,.78);font-size:11px; }
-    .chat-welcome-emblem { width:92px;height:92px;flex:0 0 92px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)); }
+    .chat-welcome-emblem { width:92px;height:92px;flex:0 0 92px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)) drop-shadow(0 0 18px rgba(139,92,246,.24)); }
     .chat-welcome-actions { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
     .chat-welcome-action { display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:54px;padding:9px 13px;border:1px solid var(--ui-border);border-radius:15px;background:linear-gradient(140deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);font-size:12px;font-weight:750;text-align:left; }
     .chat-welcome-action:hover,.chat-welcome-action:focus-visible { border-color:var(--ui-tiffany)!important;box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 18px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)!important; }
@@ -4652,7 +4652,7 @@ permalink: /
         emblem.setAttribute('viewBox', '0 0 120 120');
         emblem.setAttribute('aria-hidden', 'true');
         const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-mark');
+        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
         emblem.appendChild(emblemUse);
         const prompt = document.createElement('button');
         prompt.type = 'button';
