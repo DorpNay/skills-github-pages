@@ -5598,7 +5598,7 @@ permalink: /
       const file=event.target.files?.[0];event.target.value='';if(!file)return;
       const en=getUiLanguage()==='en';
       const copy={
-        tooLarge:en?'Project bundle exceeds the 15 MiB file limit.':'Пакет проекта превышает лимит 15 МиБ.',
+        tooLarge:en?'Project bundle exceeds the supported size limit (15 MiB manual, 32 MiB workspace restore).':'Пакет проекта превышает лимит (15 МиБ для ручного импорта, 32 МиБ для восстановления workspace).',
         invalidJson:en?'The selected file is not valid JSON.':'Выбранный файл не содержит корректный JSON.',
         format:en?'The project bundle format or version is not supported.':'Формат или версия пакета проекта не поддерживается.',
         name:en?'The project name must not be empty.':'Название проекта не может быть пустым.',
@@ -5616,6 +5616,7 @@ permalink: /
         let bundle;
         try{bundle=JSON.parse(await file.text());}catch(_){reject('invalidJson');}
         if(bundle?.format!=='alandi-project-bundle'||bundle?.version!==1||!bundle.project||typeof bundle.project.name!=='string'||!Array.isArray(bundle.chats))reject('format');
+        if(file.size>15*1024*1024&&bundle.portableImport!==true){showToast(copy.tooLarge,'error');return;}
         if(!bundle.project.name.trim())reject('name');
         if(bundle.chats.length>500)reject('chatLimit');
         if(bundle.chats.some(chat=>!chat||typeof chat!=='object'||Array.isArray(chat)||!Array.isArray(chat.messages)))reject('chatShape');
@@ -10954,7 +10955,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const file=event.target.files?.[0];event.target.value='';if(!file)return;
       const en=getUiLanguage()==='en';
       const copy={
-        tooLarge:en?'The chat export exceeds the 15 MiB file limit.':'Экспорт чатов превышает лимит 15 МиБ.',
+        tooLarge:en?'Chat export exceeds the supported size limit (15 MiB manual, 32 MiB workspace restore).':'Экспорт чатов превышает лимит (15 МиБ вручную, 32 МиБ для восстановления workspace).',
         invalidJson:en?'The selected file is not valid JSON.':'Выбранный файл не содержит корректный JSON.',
         format:en?'The file is not a valid aLandi chat export.':'Файл не является корректным экспортом чатов aLandi.',
         chatLimit:en?'The export must contain between 1 and 500 chats.':'Экспорт должен содержать от 1 до 500 чатов.',
@@ -13096,7 +13097,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if (body.chats.length > 1000 || body.projects.length > 200) throw new Error('Workspace backup exceeds local project or chat limits.');
         const projectIds = new Set();
         for (const project of body.projects) {
-          if (!project || typeof project.id !== 'string' || !project.id || typeof project.name !== 'string' || !project.name.trim()
+          if (!project || typeof project.id !== 'string' || !project.id || project.id.length > 128 || typeof project.name !== 'string' || !project.name.trim()
               || projectIds.has(project.id)) throw new Error('Workspace backup contains an invalid or duplicate project.');
           projectIds.add(project.id);
         }
@@ -13110,6 +13111,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           totalMessages += chat.messages.length;
         }
         if (totalMessages > 50000) throw new Error('Workspace backup exceeds the 50,000-message limit.');
+        if (!db) await initDB();
         await window.AlandiMemoryPortability.validateBundle(body.memory);
         const memoryPreview = await window.AlandiMemoryPortability.previewImport(body.memory);
         if (memoryPreview.conflicts.length) throw new Error('Memory import stopped because existing IDs contain different content. No data was changed.');

@@ -81,7 +81,7 @@ test('desktop folder creation writes all six aLandi directories and excludes cre
   expect(saved.backup).not.toContain('PORTABLE_SECRET_SENTINEL');
 });
 
-test('ZIP fallback exports and imports chats, projects and memory without credentials', async ({ browser }) => {
+test('ZIP fallback round-trips chat and project data idempotently without credentials', async ({ browser }) => {
   const sourceContext = await browser.newContext({ acceptDownloads: true });
   const sourcePage = await sourceContext.newPage();
   await seedPortableData(sourcePage);
