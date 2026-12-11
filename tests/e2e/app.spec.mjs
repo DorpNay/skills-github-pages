@@ -9693,6 +9693,58 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
+test('chat export folder checks write permission, writes JSON and can be revoked', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__aLandiExportWrites = [];
+    const fileHandle = {
+      createWritable: async () => ({
+        write: async content => window.__aLandiExportWrites.push(String(content)),
+        close: async () => { window.__aLandiExportClosed = true; }
+      })
+    };
+    const directoryHandle = {
+      kind: 'directory',
+      name: 'Exports',
+      queryPermission: async () => 'granted',
+      requestPermission: async () => 'granted',
+      getFileHandle: async (name, options) => {
+        window.__aLandiExportName = name;
+        window.__aLandiExportOptions = options;
+        return fileHandle;
+      }
+    };
+    window.showDirectoryPicker = async options => {
+      window.__aLandiExportPickerOptions = options;
+      return directoryHandle;
+    };
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await ensureSidebarOpen(page);
+  await page.locator('#chatSection [data-action="new-chat"]').click();
+  const row = page.locator('#chatList .chat-row-menu').first();
+  await row.locator('summary').click();
+  await row.locator('[data-action="select-chat-export-folder"]').click();
+  await row.locator('summary').click();
+  await expect(row.locator('[data-export-status]')).toContainText(/Папка выбрана|Folder selected/);
+  await expect(row.locator('[data-action="export-chat-folder"]')).toBeVisible();
+  await row.locator('[data-action="export-chat-folder"]').click();
+  await page.waitForFunction(() => window.__aLandiExportWrites?.length === 1 && window.__aLandiExportClosed === true);
+  const saved = await page.evaluate(() => ({
+    name: window.__aLandiExportName,
+    options: window.__aLandiExportOptions,
+    picker: window.__aLandiExportPickerOptions,
+    payload: window.__aLandiExportWrites[0]
+  }));
+  expect(saved.name).toMatch(/^alandi-chat-.*\.json$/);
+  expect(saved.options).toEqual({ create: true });
+  expect(saved.picker).toEqual({ id: 'alandi-chat-export', mode: 'readwrite' });
+  expect(JSON.parse(saved.payload)).toHaveLength(1);
+  await row.locator('summary').click();
+  await row.locator('[data-action="revoke-chat-export-folder"]').click();
+  await row.locator('summary').click();
+  await expect(row.locator('[data-export-status]')).toContainText(/Папка экспорта не выбрана|No export folder selected/);
+});
+
 test('empty-chat connection card reports only the browser network hint in RU and EN', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });

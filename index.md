@@ -2276,6 +2276,8 @@ permalink: /
             ), 'error');
       }).catch(() => {});
     }
+    let chatExportDirectoryHandle = null;
+    let chatExportDirectoryState = 'not-selected';
     let processingMode = 'fast';
     const selectedRequestProjectIds = new Set();
     const requestProjectContextByChat = new Map();
@@ -5686,7 +5688,14 @@ permalink: /
       const summary=document.createElement('summary');summary.textContent='⋯';summary.setAttribute('aria-label',getUiLanguage()==='en'?'Chat actions':'Действия чата');summary.title=summary.getAttribute('aria-label');
       const panel=document.createElement('div');panel.className='chat-row-menu-panel';
       const project=chat.projectId?projects.find(item=>item.id===chat.projectId):null,english=getUiLanguage()==='en';
-      const actions=[['chat-rename',english?'Rename':'Переименовать'],['chat-clone',english?'Clone':'Клонировать'],['export-chat',english?'Export chat':'Экспортировать чат'],['import-chats',english?'Import chats…':'Импортировать чаты…'],['chat-project',project?(english?'Move / detach from project':'Переместить / извлечь из проекта'):(english?'Add to project':'Добавить в проект')],['chat-clear',english?'Clear history':'Очистить историю'],['delete-chat',english?'Delete chat':'Удалить чат']];
+      const exportStatus=document.createElement('p');
+      exportStatus.dataset.exportStatus='true';
+      exportStatus.className='px-2 py-1 text-xs text-gray-400';
+      exportStatus.setAttribute('role','status');
+      exportStatus.setAttribute('aria-live','polite');
+      exportStatus.textContent=chatExportDirectoryStatusText(english);
+      panel.appendChild(exportStatus);
+      const actions=[['chat-rename',english?'Rename':'Переименовать'],['chat-clone',english?'Clone':'Клонировать'],['export-chat',english?'Export chat':'Экспортировать чат'],['select-chat-export-folder',english?'Choose export folder…':'Выбрать папку экспорта…'],['export-chat-folder',english?'Save chat to export folder':'Сохранить чат в папку экспорта'],['revoke-chat-export-folder',english?'Revoke folder access':'Отозвать доступ к папке'],['import-chats',english?'Import chats…':'Импортировать чаты…'],['chat-project',project?(english?'Move / detach from project':'Переместить / извлечь из проекта'):(english?'Add to project':'Добавить в проект')],['chat-clear',english?'Clear history':'Очистить историю'],['delete-chat',english?'Delete chat':'Удалить чат']];
       actions.forEach(([action,label])=>{const button=document.createElement('button');button.type='button';button.dataset.action=action;button.dataset.chatId=chat.id;button.textContent=label;if(action==='delete-chat')button.className='danger';panel.appendChild(button);});
       menu.append(summary,panel);
       bindPositionedActionMenu(menu,summary,panel);
@@ -10845,6 +10854,84 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
       showToast(getUiLanguage()==='en'?'Chat exported.':'Чат экспортирован.');
     }
+    function chatExportFilename(chat) {
+      return 'alandi-chat-'+(chat.title||'chat').toLowerCase().replace(/[^a-z0-9а-яё_-]+/gi,'-').slice(0,48)+'-'+new Date().toISOString().slice(0,10)+'.json';
+    }
+    function chatExportDirectoryStatusText(english) {
+      if(chatExportDirectoryState==='granted'&&chatExportDirectoryHandle) return english
+        ? 'Folder selected for this tab; write permission is checked on every export.'
+        : 'Папка выбрана для этой вкладки; право записи проверяется при каждом экспорте.';
+      if(chatExportDirectoryState==='denied') return english
+        ? 'Folder permission is not granted. Choose the folder again or use browser download.'
+        : 'Нет разрешения на папку. Выбери её заново или используй загрузку браузера.';
+      if(chatExportDirectoryState==='unsupported') return english
+        ? 'Folder export is unavailable here; browser download remains available.'
+        : 'Экспорт в папку здесь недоступен; обычная загрузка браузера работает.';
+      if(chatExportDirectoryState==='error') return english
+        ? 'The last folder export failed. Check permission and available disk space.'
+        : 'Последний экспорт в папку не удался. Проверь разрешение и свободное место.';
+      return english
+        ? 'No export folder selected. Browser download remains available.'
+        : 'Папка экспорта не выбрана. Обычная загрузка браузера доступна.';
+    }
+    async function selectChatExportDirectory() {
+      const english=getUiLanguage()==='en';
+      if(typeof window.showDirectoryPicker!=='function') {
+        chatExportDirectoryHandle=null;chatExportDirectoryState='unsupported';renderChatList();
+        showToast(english?'Folder export is not supported in this browser. Use Export chat to download a JSON file.':'Этот браузер не поддерживает экспорт в папку. Используй «Экспортировать чат» для загрузки JSON.','error');
+        return false;
+      }
+      try {
+        const handle=await window.showDirectoryPicker({id:'alandi-chat-export',mode:'readwrite'});
+        let permission=await handle.queryPermission({mode:'readwrite'});
+        if(permission!=='granted'&&typeof handle.requestPermission==='function') permission=await handle.requestPermission({mode:'readwrite'});
+        if(permission!=='granted') {
+          chatExportDirectoryHandle=null;chatExportDirectoryState='denied';renderChatList();
+          showToast(english?'Folder write permission was not granted.':'Разрешение на запись в папку не предоставлено.','error');
+          return false;
+        }
+        chatExportDirectoryHandle=handle;chatExportDirectoryState='granted';renderChatList();
+        showToast(english?'Export folder selected for this tab.':'Папка экспорта выбрана для этой вкладки.');
+        return true;
+      } catch(error) {
+        if(error?.name==='AbortError') return false;
+        chatExportDirectoryState='error';renderChatList();
+        showToast(english?'Could not select the export folder.':'Не удалось выбрать папку экспорта.','error');
+        return false;
+      }
+    }
+    async function exportChatToDirectory(id) {
+      const english=getUiLanguage()==='en',chat=chats.find(item=>item.id===id);
+      if(!chat){showToast(english?'Chat not found.':'Чат не найден.','error');return;}
+      if(!chatExportDirectoryHandle) {
+        showToast(english?'Choose an export folder first.':'Сначала выбери папку экспорта.','error');
+        return;
+      }
+      let writable=null;
+      try {
+        let permission=await chatExportDirectoryHandle.queryPermission({mode:'readwrite'});
+        if(permission!=='granted'&&typeof chatExportDirectoryHandle.requestPermission==='function') permission=await chatExportDirectoryHandle.requestPermission({mode:'readwrite'});
+        if(permission!=='granted') {
+          chatExportDirectoryState='denied';renderChatList();
+          showToast(english?'Folder write permission is unavailable. Choose the folder again.':'Нет разрешения на запись в папку. Выбери папку заново.','error');
+          return;
+        }
+        const fileHandle=await chatExportDirectoryHandle.getFileHandle(chatExportFilename(chat),{create:true});
+        writable=await fileHandle.createWritable();
+        await writable.write(JSON.stringify([chat],null,2));
+        await writable.close();writable=null;
+        chatExportDirectoryState='granted';renderChatList();
+        showToast(english?'Chat saved to the selected folder.':'Чат сохранён в выбранную папку.');
+      } catch(error) {
+        try { await writable?.abort?.(); } catch(_) {}
+        chatExportDirectoryState='error';renderChatList();
+        showToast(english?'Could not write the chat export. Check permission and disk space.':'Не удалось записать экспорт чата. Проверь разрешение и свободное место.','error');
+      }
+    }
+    function revokeChatExportDirectory() {
+      chatExportDirectoryHandle=null;chatExportDirectoryState='not-selected';renderChatList();
+      showToast(getUiLanguage()==='en'?'aLandi no longer uses the selected export folder. Browser permission can be managed in site settings.':'aLandi больше не использует выбранную папку. Разрешение браузера можно изменить в настройках сайта.');
+    }
     async function importChats(event) {
       const file=event.target.files?.[0];event.target.value='';if(!file)return;
       const en=getUiLanguage()==='en';
@@ -12014,6 +12101,18 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             focusChatRowMenu(chatId);break;
           }
           case 'export-chat': control.closest('.chat-row-menu')?.removeAttribute('open');exportChatById(control.dataset.chatId);break;
+          case 'select-chat-export-folder': {
+            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            await selectChatExportDirectory();focusChatRowMenu(chatId);break;
+          }
+          case 'export-chat-folder': {
+            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            await exportChatToDirectory(chatId);focusChatRowMenu(chatId);break;
+          }
+          case 'revoke-chat-export-folder': {
+            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            revokeChatExportDirectory();focusChatRowMenu(chatId);break;
+          }
           case 'import-chats': control.closest('.chat-row-menu')?.removeAttribute('open');$('importFile').click();break;
           case 'export-settings-profile': exportSettingsProfile(); break;
           case 'import-settings-profile': $('settingsProfileFile').click(); break;
