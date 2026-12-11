@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from gateway.rag.lazy_graph_rag import LazyGraphRAG, reciprocal_rank_fusion
+from gateway.rag.lazy_graph_rag import LazyGraphRAG, reciprocal_rank_fusion, terms
 
 
 def test_rrf_prefers_candidates_consistently_ranked_by_both_retrievers() -> None:
@@ -153,6 +153,32 @@ def test_retrieval_uses_rrf_without_losing_scope_or_source_metadata(tmp_path) ->
     assert all("concept_graph" in result["retrieval_path"] for result in results)
 
 
+def test_thai_unspaced_query_retrieves_partial_phrase_with_scoped_provenance(tmp_path):
+    rag = LazyGraphRAG(tmp_path / "rag-thai.sqlite3")
+    rag.initialize()
+    content = "เอกสารนี้อธิบายแนวทางการจัดเก็บข้อมูลอย่างปลอดภัยสำหรับโครงการ"
+    rag.ingest_document(
+        "thai-doc-alpha", "https://example.test/thai-alpha",
+        [{"chunk_id": "thai-1", "content": content}],
+        scope="project", scope_id="alpha",
+    )
+    rag.ingest_document(
+        "thai-doc-beta", "https://example.test/thai-beta",
+        [{"chunk_id": "thai-1", "content": content}],
+        scope="project", scope_id="beta",
+    )
+
+    results = rag.retrieve(
+        "จัดเก็บข้อมูลอย่างปลอดภัย", scope="project", scope_id="alpha", top_k=5,
+    )
+
+    assert len(results) == 1
+    assert results[0]["document_id"] == "thai-doc-alpha"
+    assert results[0]["scope_id"] == "alpha"
+    assert results[0]["source_uri"] == "https://example.test/thai-alpha"
+    assert "concept_graph" in results[0]["retrieval_path"]
+
+
 def test_source_record_preserves_bounded_attribution_and_blockref_offsets(tmp_path):
     rag = LazyGraphRAG(tmp_path / "rag-attribution.sqlite3")
     rag.initialize()
@@ -210,3 +236,23 @@ def test_source_record_rejects_unbounded_attribution_metadata(tmp_path):
             [{"chunk_id": "chunk-1", "content": "A bounded article chunk."}],
             scope="project", scope_id="project-a", metadata=metadata,
         )
+
+
+
+def test_thai_short_query_preserves_combining_marks_and_retrieves_scoped_source(tmp_path):
+    assert terms("นี้") == ["นี", "ี้"]
+
+    rag = LazyGraphRAG(tmp_path / "rag-thai-combining.sqlite3")
+    rag.initialize()
+    rag.ingest_document(
+        "thai-short-query", "https://example.test/thai-short-query",
+        [{"chunk_id": "thai-short-1", "content": "เอกสารนี้อธิบายข้อมูลสำคัญ"}],
+        scope="project", scope_id="thai-combining",
+    )
+
+    results = rag.retrieve("นี้", scope="project", scope_id="thai-combining", top_k=5)
+
+    assert len(results) == 1
+    assert results[0]["document_id"] == "thai-short-query"
+    assert results[0]["scope_id"] == "thai-combining"
+    assert "concept_graph" in results[0]["retrieval_path"]

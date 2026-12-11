@@ -2639,7 +2639,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, config.memory_max_state_bytes))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         if not isinstance(payload, dict) or set(payload) != {"conversation_id", "base_revision", "patch"}:
             raise HTTPException(400, "Expected conversation_id, base_revision, and patch")
@@ -2672,7 +2672,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 64 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         if not isinstance(payload, dict) or set(payload) != {"facts"}:
             raise HTTPException(400, "Expected only a facts array")
@@ -2770,7 +2770,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, config.max_body_bytes)
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         required = {"document_id", "source_uri", "chunks", "scope", "scope_id"}
         optional = {"metadata"}
@@ -2798,7 +2798,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 512 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         required = {"scope", "scope_id", "source_id", "source_uri", "source_text",
                     "chunk_id", "start_offset", "end_offset"}
@@ -2839,7 +2839,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 128 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         required = {"scope", "scope_id", "claim_id", "claim_text", "assessment", "confidence",
                     "evidence_ids", "relations", "rationale", "reviewer_mode", "run_id"}
@@ -2874,7 +2874,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 128 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         required = {"scope", "scope_id", "contradiction_id", "claims", "evidence_ids", "kind",
                     "explanation", "confidence", "reviewer_mode", "run_id"}
@@ -3042,7 +3042,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 64 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         if not isinstance(payload, dict) or set(payload) - {"query", "scope", "scope_id", "top_k"}:
             raise HTTPException(400, "Unexpected RAG query fields")
@@ -3160,7 +3160,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         if not isinstance(payload, dict) or set(payload) - {"pack_id", "query", "limit"}:
             raise HTTPException(400, "Expected only pack_id, query, and optional limit")
@@ -3215,7 +3215,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         if not isinstance(payload, dict) or set(payload) != {"pack_id", "article_path"}:
             raise HTTPException(400, "Expected only pack_id and article_path")
@@ -3277,7 +3277,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, min(config.max_body_bytes, 16 * 1024))
         try:
             payload = json.loads(body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         required = {"pack_id", "article_path", "scope", "scope_id"}
         if not isinstance(payload, dict) or set(payload) != required:
@@ -4067,7 +4067,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, config.max_body_bytes)
         try:
             payload, stream = validate_payload(json.loads(body), config.allowed_models)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
 
         # Very narrow deterministic fast path. General questions always use the main model;
