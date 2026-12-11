@@ -103,6 +103,40 @@ test('project creation and project settings are separate, consistently sized dia
 });
 
 
+test('manual project bundle import always creates a fresh project ID', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Seed project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  const seedId=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai_projects_v1')||'[]').find(project=>project.name==='Seed project')?.id||'');
+  expect(seedId).not.toBe('');
+  const navigation=page.locator('#projectNavigationList');
+  if(await navigation.evaluate(el=>el.classList.contains('hidden')))await page.locator('#projectNavToggle').click();
+  const row=page.locator('#projectNavigationList .project-nav-item[data-project-id="'+seedId+'"]');
+  await row.locator('summary').click();
+  await row.locator('[data-action="open-project-settings"]').click();
+  await expect(page.locator('#projectSettingsModal')).toBeVisible();
+  await page.locator('#projectDataGroup > summary').click();
+  const bundle={
+    format:'alandi-project-bundle',
+    version:1,
+    portableImport:true,
+    project:{id:'portable-source-id',kind:'general',name:'Portable source project',description:'',instructions:'',memoryScope:'project-only',memory:[]},
+    chats:[]
+  };
+  await page.locator('#importProjectFile').setInputFiles({
+    name:'portable-project.json',
+    mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(bundle))
+  });
+  await expect(page.locator('#toast')).toContainText('Импортировано чатов в проект');
+  const imported=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai_projects_v1')||'[]').find(project=>project.name==='Portable source project'));
+  expect(imported).toBeTruthy();
+  expect(imported.id).not.toBe('portable-source-id');
+  expect(imported.id).not.toBe(seedId);
+});
+
 test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
