@@ -545,6 +545,120 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
 
 
 for (const language of ['ru', 'en']) {
+  test('settings profile without explicit web permission keeps Direct Chat tool-free (' + language + ')', async ({ page }) => {
+    const turnRequests = [];
+    const streamRequests = [];
+    const legacyCompletionRequests = [];
+    await page.route('https://alandi.example.test/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const cors = {
+        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+        'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+        'access-control-allow-headers': 'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+        'access-control-expose-headers': 'X-AI-Cache',
+        'cache-control': 'no-store'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      if (url.pathname === '/healthz') return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+      if (url.pathname === '/v1/models') return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+      });
+      if (url.pathname === '/v1/chat/turns' && request.method() === 'POST') {
+        const payload = request.postDataJSON();
+        turnRequests.push(payload);
+        return route.fulfill({
+          status: 202, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ turn_id: payload.turn_id, state: 'queued' })
+        });
+      }
+      if (/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)) {
+        streamRequests.push(request.url());
+        const turnId = url.pathname.split('/')[4];
+        const frames = [
+          'id: 1\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: { content: 'Direct Chat stayed tool-free.' }, finish_reason: null }]
+          }) + '\n\n',
+          'id: 2\ndata: ' + JSON.stringify({
+            id: turnId, model: 'qwen3.5:4b',
+            choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]
+          }) + '\n\n',
+          'data: [DONE]\n\n'
+        ].join('');
+        return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: frames });
+      }
+      if (url.pathname === '/v1/chat/completions') {
+        legacyCompletionRequests.push(request.postDataJSON());
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Unexpected legacy tool route.' } }] })
+        });
+      }
+      return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    });
+
+    await prepareAlandiProviderRoute(page, language);
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudModel').fill('qwen3.5:4b');
+    await page.locator('#cloudApiKey').fill('e2e-profile-default-placeholder-key-0123456789');
+    await page.locator('[data-action="connect-alandi-aservi"]').click();
+    await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+
+    const profile = {
+      format: 'ai-mobile-agent-settings',
+      version: 1,
+      settings: {
+        provider: 'alandi',
+        model: 'qwen3.5:4b',
+        baseUrl: 'https://alandi.example.test/v1',
+        systemPrompt: '',
+        mode: 'fast',
+        multiAgent: false
+        // Version-1 profiles may omit both search and offline fields.
+      }
+    };
+    await page.locator('#settingsProfileFile').setInputFiles({
+      name: 'legacy-direct-default-profile.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(profile))
+    });
+
+    const importedState = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      const currentId = localStorage.getItem('ai_current_chat_v87');
+      const chat = chats.find(item => item.id === currentId);
+      return {
+        searchMode: chat?.searchMode,
+        legacySearch: localStorage.getItem('ai_web_search'),
+        legacyOffline: localStorage.getItem('ai_offline_mode'),
+        checkbox: document.querySelector('#toggleSearch')?.checked
+      };
+    });
+    expect(importedState).toEqual({
+      searchMode: 'offline',
+      legacySearch: 'false',
+      legacyOffline: 'true',
+      checkbox: false
+    });
+
+    await page.locator('[data-action="close-settings"]').click();
+    await page.locator('#userInput').fill('Reply without any implicit web tools.');
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#chatBox')).toContainText('Direct Chat stayed tool-free.', { timeout: 15000 });
+
+    expect(turnRequests).toHaveLength(1);
+    expect(turnRequests[0].request.stream).toBe(true);
+    expect(turnRequests[0].request.tools).toBeUndefined();
+    expect(turnRequests[0].request.tool_choice).toBeUndefined();
+    expect(turnRequests[0].request.messages.at(-1).content).toBe('Reply without any implicit web tools.');
+    expect(streamRequests).toHaveLength(1);
+    expect(legacyCompletionRequests).toEqual([]);
+  });
+}
+
+for (const language of ['ru', 'en']) {
   test('Direct Chat uses the durable server turn API (' + language + ')', async ({ page }) => {
     const turnRequests = [];
     const streamRequests = [];

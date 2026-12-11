@@ -129,17 +129,19 @@ Studio — отдельное рабочее окно для составлен�
 
 This document preserves earlier semantic findings, but current binding requirements are in docs/MASTER_TASK_REGISTRY_ADDENDUM_2026-11-02_RU.md §K.6. Prioritize the full function/mode compatibility matrix and distinct real Agent/Deep Research choices. Remove obsolete Twilio tools and Twilio web-search controls from Settings; eliminate duplicate controls and long explanatory text. Reorganize Settings by task and priority, keep web scope orthogonal to effort, make sound actions single-click and keep memory controls discreet. K.6 wins if this historical design conflicts.
 
-## Current implementation audit — 2026-11-16
+## Current implementation audit — 2026-12-11
 
-This section records the current code behavior and supersedes the historical default values above where they conflict with the owner-directed target in K.6.15.
+This section records the current code behavior. Historical findings above are not current where they conflict with this audit or the owner-directed K.6.15 target.
 
-- createChat() initializes searchMode: normal.
-- The hidden toggleSearch checkbox is authored as checked, and initialization treats a missing legacy ai_web_search flag as enabled.
-- The send path sets useSearch from that checkbox and, when true, attaches web_search, public_knowledge_search and read_webpage tool schemas with tool_choice: auto. Thus a new chat can send web tools to the model without an explicit per-request opt-in.
-- The main chat also retains multiAgentEnabled / agentModeControl and the legacy runMultiAgentResearch pipeline, separately from the durable AgentRun agentRuntimeStrategy selector. This is a duplicate orchestration surface, not one unified execution strategy.
-- **Target, not yet implemented:** ordinary chat defaults to direct model execution with no web/tool schema; search is explicitly enabled per chat/request; missing legacy flags do not opt users into web access; existing intentional choices are migrated safely; AgentRun becomes the sole supported specialist orchestration contract after equivalent chat-context and result-return behavior is verified.
-- processingMode remains independent from web access and from Deep Research method selection. Deep Research methods must represent distinct research procedures, not repeat Thorough/effort.
-- Required regression coverage: new chat default request body, legacy chat migration, imported chat profiles, explicit web opt-in/offline, per-chat persistence, tool-call absence/presence, and AgentRun versus direct execution routing.
+- createChat() initializes every new personal/project/clone chat with searchMode: offline and executionMode: direct.
+- The hidden toggleSearch checkbox has no checked HTML default; initialization enables it only when the legacy ai_web_search storage value is explicitly "true". A missing legacy flag therefore does not enable web access.
+- Per-chat searchMode is restored and persisted independently. A chat with an explicit normal/more setting retains that choice; a newly created chat starts offline rather than inheriting the previous chat's web setting.
+- Settings profile v1 import previously treated omitted search/offline fields as enabled. The import now requires settings.search === true and offline !== true before enabling web access; absent fields resolve to offline. The mirrored legacy keys and checkbox are written from the same normalized mode.
+- Exact request-boundary regression covers RU/EN profile import with omitted search fields, asserts offline persistence and checkbox state, sends a Direct Chat turn, and verifies the durable request contains neither tools nor tool_choice. Existing explicit web-search E2E continues to cover tool presence and private SearXNG routing.
+- The send path only attaches web_search, public_knowledge_search and read_webpage schemas when the active chat explicitly enables online search and the app-wide offline gate is not active.
+- The main chat still retains legacy multiAgentEnabled / runMultiAgentResearch separately from AgentRun agentRuntimeStrategy. Consolidating specialist orchestration onto AgentRun remains open; do not represent it as completed by this search-default fix.
+- processingMode remains independent from web access and from Deep Research method selection.
+- Remaining regression scope: legacy chat migration with deliberately persisted per-chat settings, imported chat bundles, explicit web opt-in/offline, per-chat persistence across reload/tab changes, full function/mode matrix, and AgentRun versus direct routing.
 
 
 ## Owner update — 2026-11-28: default workflow and settings order

@@ -6692,7 +6692,7 @@ permalink: /
           : settings.baseUrl.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/i, '');
         const nextChatSettings = {
           processingMode: settings.mode === 'deep' ? 'deep' : 'fast',
-          searchMode: settings.offline === true || settings.search === false ? 'offline' : 'normal',
+          searchMode: settings.offline === true || settings.search !== true ? 'offline' : 'normal',
           deepResearchMethod: settings.multiAgent === true ? 'multi_step_evidence_report' : 'none',
           multiAgentEnabled: settings.multiAgent === true
         };
@@ -6701,9 +6701,9 @@ permalink: /
           [STORAGE.baseUrl, baseUrl],
           [STORAGE.model, settings.model.trim()],
           [STORAGE.mode, nextChatSettings.processingMode],
-          [STORAGE.search, String(settings.search !== false)],
+          [STORAGE.search, String(settings.search === true && settings.offline !== true)],
           [STORAGE.multiAgent, String(settings.multiAgent === true)],
-          [STORAGE.offline, String(settings.offline === true)],
+          [STORAGE.offline, String(settings.offline === true || settings.search !== true)],
           [STORAGE.systemPrompt, normalizeUserSystemPrompt(settings.systemPrompt)],
           ...(settings.provider === 'cloudflare' ? [[STORAGE.cloudflareAccountId, settings.cloudflareAccountId]] : []),
           [STORAGE.searchMode, nextChatSettings.searchMode],
@@ -6764,7 +6764,7 @@ permalink: /
         $('baseUrl').value = baseUrl;
         $('modelName').value = settings.model.trim();
         $('systemPromptInput').value = normalizeUserSystemPrompt(settings.systemPrompt);
-        $('toggleSearch').checked = settings.search !== false;
+        $('toggleSearch').checked = nextChatSettings.searchMode !== 'offline';
         $('toggleMultiAgent').checked = nextChatSettings.deepResearchMethod !== 'none';
         if ($('deepResearchMethodSelect')) $('deepResearchMethodSelect').value = nextChatSettings.deepResearchMethod;
         processingMode = nextChatSettings.processingMode;
@@ -6772,7 +6772,7 @@ permalink: /
         $('modelName').value = settings.model.trim();
         $('baseUrl').value = baseUrl;
         $('systemPromptInput').value = String(settings.systemPrompt || DEFAULT_SYSTEM);
-        $('toggleSearch').checked = settings.search !== false;
+        $('toggleSearch').checked = nextChatSettings.searchMode !== 'offline';
         $('toggleMultiAgent').checked = nextChatSettings.deepResearchMethod !== 'none';
         if ($('deepResearchMethodSelect')) $('deepResearchMethodSelect').value = nextChatSettings.deepResearchMethod;
         if (nextReadability) applyReadabilitySettings(nextReadability);
