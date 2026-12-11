@@ -1446,7 +1446,7 @@ permalink: /
     .chat-welcome-project-card strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px; }
     .chat-welcome-project-card small { color:var(--ui-text-muted);font-size:10px; }
     .chat-welcome-project-empty { grid-column:1/-1;padding:17px;border:1px dashed var(--ui-border);border-radius:14px;color:var(--ui-text-muted);font-size:12px;line-height:1.5; }
-    .chat-welcome-features { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+    .chat-welcome-features { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
     @media(max-width:1180px) { .chat-welcome-features { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     .chat-welcome-feature { padding:14px;border:1px solid var(--ui-border);border-radius:15px;background:var(--ui-surface); }
     .chat-welcome-feature-icon { display:grid;place-items:center;width:34px;height:34px;margin-bottom:9px;border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-tiffany-bright);font-size:18px; }
@@ -4826,22 +4826,22 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (!projects.length) {
           const empty = document.createElement('div');
           empty.className = 'chat-welcome-project-empty';
-          empty.textContent = english ? 'Create a project to keep its chats and sources together.' : 'Создай проект, чтобы объединить связанные чаты и источники.';
+          empty.textContent = english ? 'Create a project to keep its chats and project rules together.' : 'Создай проект, чтобы объединить связанные чаты и правила проекта.';
           projectGrid.appendChild(empty);
         }
         projectSection.append(projectHeading, projectGrid);
         const features = document.createElement('section');
         features.className = 'chat-welcome-features';
         const featureItems = english
-          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['Agents', 'Launch bounded tasks when you need execution.'], ['Sources', 'Keep project documents and context in one place.'], ['Development', 'Build, inspect and improve your code workspace.']]
-          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['Агенты', 'Запускай ограниченные задачи, когда нужно выполнение.'], ['Источники', 'Храни документы и контекст внутри проекта.'], ['Разработка', 'Пиши, анализируй и улучшай свой код.']];
+          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['Agents', 'Launch bounded tasks when you need execution.'], ['Development', 'Build, inspect and improve your code workspace.']]
+          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['Агенты', 'Запускай ограниченные задачи, когда нужно выполнение.'], ['Разработка', 'Пиши, анализируй и улучшай свой код.']];
         featureItems.forEach(([heading, body], index) => {
           const card = document.createElement('article');
           card.className = 'chat-welcome-feature';
           const icon = document.createElement('span');
           icon.className = 'chat-welcome-feature-icon';
           icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = ['✦', '◈', '▤', '</>'][index];
+          icon.textContent = ['✦', '◈', '</>'][index];
           const h = document.createElement('h4');
           h.textContent = heading;
           const p = document.createElement('p');

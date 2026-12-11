@@ -82,6 +82,8 @@ test('Workspace is a collapsed tile after Projects and Chats; project sources li
   await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
   await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
   await expect(page.locator('#composerPlusMenu [data-action="open-project-sources"]')).toHaveCount(0);
+  await expect(page.locator('.chat-welcome-feature')).toHaveCount(3);
+  await expect(page.locator('.chat-welcome-feature').filter({hasText:/Источники|Sources/})).toHaveCount(0);
   const sources=page.locator('#projectSettingsModal #projectSourcesDetails');
   await expect(sources).toHaveCount(1);
   await expect(sources).not.toHaveAttribute('open','');
