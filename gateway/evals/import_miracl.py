@@ -154,7 +154,7 @@ def build_miracl_dataset(
                     record = {
                         "document_id": document_id,
                         "source_uri": passage["source_uri"],
-                        "scope": "benchmark",
+                        "scope": "project",
                         "scope_id": f"miracl-testA-{language}",
                         "chunks": [{"chunk_id": "passage", "content": passage["content"]}],
                     }
@@ -168,7 +168,7 @@ def build_miracl_dataset(
             queries.append({
                 "id": f"miracl-{language}-{query_id}",
                 "query": row["query"],
-                "scope": "benchmark",
+                "scope": "project",
                 "scope_id": f"miracl-testA-{language}",
                 "relevant_chunks": [
                     {"document_id": document_id, "chunk_id": "passage"}

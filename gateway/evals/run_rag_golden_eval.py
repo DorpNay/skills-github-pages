@@ -265,7 +265,7 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
             "scope": bucket["scope"],
             "scope_id": bucket["scope_id"],
             "query_count": len(bucket["recalls"]),
-        "metrics": {
+            "metrics": {
                 f"recall_at_{top_k}": round(statistics.fmean(bucket["recalls"]), 6),
                 "mrr": round(statistics.fmean(bucket["reciprocal_ranks"]), 6),
                 f"ndcg_at_{top_k}": round(statistics.fmean(bucket["ndcgs"]), 6),

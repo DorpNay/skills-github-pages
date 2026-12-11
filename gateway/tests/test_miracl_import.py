@@ -75,9 +75,9 @@ def test_miracl_sample_reports_separate_language_scope_metrics(tmp_path: Path) -
 
     assert report["dataset_query_count"] == 6
     assert set(report["metrics_by_scope"]) == {
-        "benchmark:miracl-testA-en",
-        "benchmark:miracl-testA-ru",
-        "benchmark:miracl-testA-th",
+        "project:miracl-testA-en",
+        "project:miracl-testA-ru",
+        "project:miracl-testA-th",
     }
     for metrics in report["metrics_by_scope"].values():
         assert metrics["query_count"] == 2
