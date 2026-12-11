@@ -275,6 +275,27 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
                 "latency_p95_ms": _percentile_ms(bucket["latencies"], 0.95),
             },
         }
+    macro_scope_metrics = {
+        "scope_count": len(per_scope),
+        "aggregation": "unweighted arithmetic mean of per-scope metric means",
+        "metrics": {
+            f"recall_at_{top_k}": round(statistics.fmean(
+                statistics.fmean(bucket["recalls"]) for bucket in per_scope.values()
+            ), 6),
+            "mrr": round(statistics.fmean(
+                statistics.fmean(bucket["reciprocal_ranks"]) for bucket in per_scope.values()
+            ), 6),
+            f"ndcg_at_{top_k}": round(statistics.fmean(
+                statistics.fmean(bucket["ndcgs"]) for bucket in per_scope.values()
+            ), 6),
+            f"relevant_source_precision_at_{top_k}": round(statistics.fmean(
+                statistics.fmean(bucket["source_precisions"]) for bucket in per_scope.values()
+            ), 6),
+            "provenance_completeness_at_k": round(statistics.fmean(
+                statistics.fmean(bucket["provenance_completeness"]) for bucket in per_scope.values()
+            ), 6),
+        },
+    }
     return {
         "schema_version": 1,
         "evaluator": "alandi-rag-golden-set-v1",
@@ -283,6 +304,7 @@ def evaluate_dataset(dataset: dict[str, Any], *, top_k: int = 5) -> dict[str, An
         "chunk_count": sum(len(doc["chunks"]) for doc in dataset["documents"]),
         "top_k": top_k,
         "metrics_by_scope": metrics_by_scope,
+        "macro_scope_metrics": macro_scope_metrics,
         "metrics": {
             f"recall_at_{top_k}": round(statistics.fmean(recalls), 6),
             "mrr": round(statistics.fmean(reciprocal_ranks), 6),

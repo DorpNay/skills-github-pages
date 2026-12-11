@@ -74,6 +74,9 @@ def test_miracl_sample_reports_separate_language_scope_metrics(tmp_path: Path) -
     report = evaluate_dataset(dataset, top_k=5)
 
     assert report["dataset_query_count"] == 6
+    assert report["macro_scope_metrics"]["scope_count"] == 3
+    assert report["macro_scope_metrics"]["aggregation"].startswith("unweighted arithmetic mean")
+    assert 0 <= report["macro_scope_metrics"]["metrics"]["recall_at_5"] <= 1
     assert set(report["metrics_by_scope"]) == {
         "project:miracl-testA-en",
         "project:miracl-testA-ru",
