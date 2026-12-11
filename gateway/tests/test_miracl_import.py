@@ -56,12 +56,14 @@ def test_imports_bounded_trilingual_miracl_qrels_and_preserves_scope(tmp_path: P
         "miracl-testA-en", "miracl-testA-ru", "miracl-testA-th"
     }
     russian = next(query for query in dataset["queries"] if query["id"].startswith("miracl-ru-"))
+    selected_index = int(russian["id"].rsplit("-", 1)[1])
+    expected_document_id = f"miracl-ru-{100 + selected_index}#0"
     assert russian["relevant_chunks"] == [{
-        "document_id": "miracl-ru-100#0",
+        "document_id": expected_document_id,
         "chunk_id": "passage",
     }]
-    russian_document = next(doc for doc in dataset["documents"] if doc["document_id"] == "miracl-ru-100#0")
-    assert russian_document["source_uri"] == "https://ru.wikipedia.org/?curid=100"
+    russian_document = next(doc for doc in dataset["documents"] if doc["document_id"] == expected_document_id)
+    assert russian_document["source_uri"] == f"https://ru.wikipedia.org/?curid={100 + selected_index}"
     dataset_path = tmp_path / "converted-miracl.json"
     dataset_path.write_text(json.dumps(dataset, ensure_ascii=False), encoding="utf-8")
     load_dataset(dataset_path)
