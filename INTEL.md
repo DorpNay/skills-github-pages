@@ -3331,3 +3331,18 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - The recipe uses Common Voice 7.0, Kaldi and Docker; the README says GPU is required for the tdnn-chain training path and its inference example expects 16 kHz mono audio. The archive has no declared model-weight license, immutable checksum or reproducible source-to-artifact provenance.
 - **Verdict: DEFER.** Do not download, execute or redistribute until explicit model rights, immutable provenance/digest and current RU/EN/TH evaluation are available.
 - **Evidence level:** PRIMARY-VERIFIED for model cards, paper, source release/tag and metadata; not technically trialed in aLandi. No model was downloaded, extracted, installed or activated.
+
+
+## 2026-12-11 — P2 Direct Chat budget arithmetic and P8 workflow pin audit
+
+### P2 durable context manifest
+
+- **Implementation:** exact-SHA commit `7265531fb79a0d2ae0f9996c36a567d9114e63aa` adds a Pydantic model validator to `DirectChatContextManifestV1`. It rejects `outputReserveTokens > contextWindowTokens` and rejects `inputBudgetTokens > contextWindowTokens - outputReserveTokens`. Regression cases cover both boundaries in `gateway/tests/test_contracts.py`.
+- **Verification:** Lite Gateway Tests run [#48695721791](https://github.com/DorpNay/skills-github-pages/actions/runs/48695721791) passed all Python 3.12/3.13/3.14 contract/security jobs and OpenAPI-to-TypeScript generation on the exact commit. Graphify [#48695721806](https://github.com/DorpNay/skills-github-pages/actions/runs/48695721806) and Server Release Pack [#48695721739](https://github.com/DorpNay/skills-github-pages/actions/runs/48695721739) also passed on the same SHA.
+- **Limit:** this proves arithmetic consistency, not provider-tokenizer accuracy, multimodal token accounting or live-model acceptance.
+
+### P8 immutable GitHub Actions references
+
+- **Audit scope:** all 21 tracked files under `.github/workflows/` on the same source revision were inspected. Every `uses:` action or reusable-workflow reference found was pinned to a full 40-character hexadecimal commit SHA; no branch/tag-only reference was found.
+- **Enforcement evidence:** the repository already runs `scripts/check-action-pinning.mjs` from the Quality Sentinel integrity job and the Server Release Pack workflow. The Server Release Pack completed successfully on exact SHA `7265531fb79a0d2ae0f9996c36a567d9114e63aa`; this is repository-level immutable-reference enforcement, not a substitute for periodic upstream provenance review.
+- **Ruleset limitation:** live ruleset `28710692` is active but contains only `copilot_code_review` and `deletion` rules. It does not require PR review/status checks or block force pushes. Classic branch-protection read returned 403. Repository governance remains BLOCKED pending owner-authorized settings work; no settings were changed.
