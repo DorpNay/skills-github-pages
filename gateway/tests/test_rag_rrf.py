@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from gateway.rag.lazy_graph_rag import LazyGraphRAG, reciprocal_rank_fusion
+from gateway.rag.lazy_graph_rag import LazyGraphRAG, reciprocal_rank_fusion, terms
 
 
 def test_rrf_prefers_candidates_consistently_ranked_by_both_retrievers() -> None:
@@ -236,3 +236,23 @@ def test_source_record_rejects_unbounded_attribution_metadata(tmp_path):
             [{"chunk_id": "chunk-1", "content": "A bounded article chunk."}],
             scope="project", scope_id="project-a", metadata=metadata,
         )
+
+
+
+def test_thai_short_query_preserves_combining_marks_and_retrieves_scoped_source(tmp_path):
+    assert terms("นี้") == ["นี", "ี้"]
+
+    rag = LazyGraphRAG(tmp_path / "rag-thai-combining.sqlite3")
+    rag.initialize()
+    rag.ingest_document(
+        "thai-short-query", "https://example.test/thai-short-query",
+        [{"chunk_id": "thai-short-1", "content": "เอกสารนี้อธิบายข้อมูลสำคัญ"}],
+        scope="project", scope_id="thai-combining",
+    )
+
+    results = rag.retrieve("นี้", scope="project", scope_id="thai-combining", top_k=5)
+
+    assert len(results) == 1
+    assert results[0]["document_id"] == "thai-short-query"
+    assert results[0]["scope_id"] == "thai-combining"
+    assert "concept_graph" in results[0]["retrieval_path"]

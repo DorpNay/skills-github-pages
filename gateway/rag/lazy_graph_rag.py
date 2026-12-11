@@ -27,7 +27,7 @@ except ImportError:  # supports imports when launched with gateway/ as the worki
 
 GRAPH_QUERY_CONCEPT_LIMIT = 12
 
-_WORD = re.compile(r"[^\w'-]+", re.UNICODE)
+_WORD = re.compile(r"[^\w'\-\u0e00-\u0e7f]+", re.UNICODE)
 _STOP = frozenset("""
 a an the and or but to of in on at for with from by as is are was were be been being it
 this that these those i you he she they we my your our their not no do does did can could
