@@ -48,15 +48,15 @@ MIRACL provides human-generated monolingual queries and human relevance judgment
 The repository contains an offline-only adapter:
 
 ```bash
-python gateway/evals/import_miracl.py \\
-  --input en=/path/to/miracl-en-testA.jsonl \\
-  --input ru=/path/to/miracl-ru-testA.jsonl \\
-  --input th=/path/to/miracl-th-testA.jsonl \\
-  --queries-per-language 50 \\
+python gateway/evals/import_miracl.py \
+  --input en=/path/to/miracl-en-testA.jsonl \
+  --input ru=/path/to/miracl-ru-testA.jsonl \
+  --input th=/path/to/miracl-th-testA.jsonl \
+  --queries-per-language 50 \
   --output /tmp/alandi-miracl-testA-150.json
 
-python gateway/evals/run_rag_golden_eval.py \\
-  /tmp/alandi-miracl-testA-150.json --top-k 5 \\
+python gateway/evals/run_rag_golden_eval.py \
+  /tmp/alandi-miracl-testA-150.json --top-k 5 \
   --output /tmp/alandi-miracl-report.json
 ```
 
