@@ -3,43 +3,105 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 
-test('agent status is a compact translucent popover outside the header and project context is last', async ({ page }) => {
+test('agent status stays outside the header and project/chat context are separate disclosures', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const agent = page.locator('#agentWorkMenu');
+  const agent=page.locator('#agentWorkMenu');
   await expect(agent).toBeAttached();
-  expect(await agent.evaluate(el => el.closest('.app-header'))).toBeNull();
-  const dock = await page.locator('.agent-work-dock').evaluate(el => ({ top:getComputedStyle(el).top, bottom:getComputedStyle(el).bottom, left:el.getBoundingClientRect().left }));
+  expect(await agent.evaluate(el=>el.closest('.app-header'))).toBeNull();
+  const dock=await page.locator('.agent-work-dock').evaluate(el=>({top:getComputedStyle(el).top,bottom:getComputedStyle(el).bottom,left:el.getBoundingClientRect().left}));
   expect(dock.top).toBe('auto');
   expect(Number.parseFloat(dock.bottom)).toBeGreaterThan(0);
   expect(dock.left).toBeLessThan(24);
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
   await expect(page.locator('#twoModelToolbar')).toBeVisible();
   await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed','false');
-  const context = page.locator('#projectContextGroup');
-  await expect(context).toBeAttached();
-  await expect(context).not.toHaveAttribute('open', '');
-  await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open', '');
-  await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open', '');
-  for (const selector of ['#offlineCoreSettings > summary', '#settingsPrivacyGroup > summary', '#settingsTransferGroup > summary', '#settingsAppearanceGroup > summary']) {
-    const summary = page.locator(selector);
+  const headerMetrics=await page.evaluate(()=>{
+    const header=document.querySelector('.app-header'),title=document.querySelector('#activeChatTitle'),logo=document.querySelector('#brandIdentity');
+    const h=header.getBoundingClientRect(),t=title.getBoundingClientRect(),l=logo.getBoundingClientRect();
+    return {height:h.height,titlePosition:getComputedStyle(title).position,titleWithin:t.left>=h.left&&t.right<=h.right,logoWidth:l.width,logoHeight:l.height};
+  });
+  expect(headerMetrics.height).toBeLessThanOrEqual(76);
+  expect(headerMetrics.titlePosition).toBe('static');
+  expect(headerMetrics.titleWithin).toBe(true);
+  expect(headerMetrics.logoWidth).toBeGreaterThan(0);
+  expect(headerMetrics.logoHeight).toBeGreaterThan(0);
+  const projectContext=page.locator('#projectContextGroup'),chatContext=page.locator('#chatContextGroup');
+  await expect(projectContext).toBeAttached();
+  await expect(chatContext).toBeAttached();
+  await expect(projectContext).not.toHaveAttribute('open','');
+  await expect(chatContext).not.toHaveAttribute('open','');
+  await expect(projectContext.locator('#projectSummary')).toHaveCount(0);
+  await expect(chatContext.locator('#projectSummary')).toHaveCount(1);
+  await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open','');
+  await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open','');
+  for(const selector of ['#offlineCoreSettings > summary','#settingsPrivacyGroup > summary','#settingsTransferGroup > summary','#settingsAppearanceGroup > summary']){
+    const summary=page.locator(selector);
     await expect(summary).toBeVisible();
-    expect(await summary.evaluate(el => getComputedStyle(el).fontSize)).toBe('11px');
-    expect((await summary.boundingBox()).height).toBeLessThanOrEqual(34);
+    expect(await summary.evaluate(el=>getComputedStyle(el).fontSize)).toBe('12px');
+    expect((await summary.boundingBox()).height).toBeLessThanOrEqual(46);
   }
-  const order = await page.evaluate(() => {
-    const profile=document.querySelector('#projectProfileGroup'),memory=document.querySelector('#projectMemoryGroup'),sources=document.querySelector('#projectSourcesDetails'),data=document.querySelector('#projectDataGroup'),context=document.querySelector('#projectContextGroup');
-    return [profile,memory,sources,data].every(el => Boolean(el.compareDocumentPosition(context)&Node.DOCUMENT_POSITION_FOLLOWING));
+  const order=await page.evaluate(()=>{
+    const profile=document.querySelector('#projectProfileGroup'),memory=document.querySelector('#projectMemoryGroup'),sources=document.querySelector('#projectSourcesDetails'),data=document.querySelector('#projectDataGroup'),project=document.querySelector('#projectContextGroup'),chat=document.querySelector('#chatContextGroup');
+    const before=(a,b)=>Boolean(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
+    return [before(profile,project),before(memory,project),before(sources,project),before(data,project),before(project,chat)].every(Boolean);
   });
   expect(order).toBeTruthy();
-  const summaryHeight=await context.locator('summary').evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
-  expect(summaryHeight).toBeLessThanOrEqual(33);
-  if (await page.evaluate(() => matchMedia('(min-width:768px) and (pointer:fine)').matches)) {
-    for (const selector of ['#modeFast','#searchModeSummary','#inputArea .composer-tool','#sendBtn']) {
-      const box = await page.locator(selector).first().boundingBox();
-      expect(box.height, selector + ' should be visually compact').toBeLessThanOrEqual(36);
+  for(const context of [projectContext,chatContext]){
+    const height=await context.locator('summary').evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
+    expect(height).toBeGreaterThanOrEqual(42);
+    expect(height).toBeLessThanOrEqual(46);
+  }
+  if(await page.evaluate(()=>matchMedia('(min-width:768px) and (pointer:fine)').matches)){
+    for(const selector of ['#modeFast','#searchModeSummary','#inputArea .composer-tool','#sendBtn']){
+      const box=await page.locator(selector).first().boundingBox();
+      expect(box.height,selector+' should be visually compact').toBeLessThanOrEqual(36);
     }
   }
 });
+
+test('Workspace is a collapsed tile after Projects and Chats; project sources live only in project settings', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const workspace=page.locator('#workspaceSection');
+  await expect(workspace).toBeAttached();
+  await expect(workspace).not.toHaveAttribute('open','');
+  const order=await page.evaluate(()=>{
+    const project=document.querySelector('#projectPanel'),chat=document.querySelector('#chatSection'),workspace=document.querySelector('#workspaceSection');
+    const before=(a,b)=>Boolean(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
+    return before(project,chat)&&before(chat,workspace)&&getComputedStyle(workspace).position==='static';
+  });
+  expect(order).toBeTruthy();
+  await expect(workspace.locator('#workspaceNavigationContent')).toBeHidden();
+  await workspace.locator('summary').click();
+  await expect(workspace).toHaveAttribute('open','');
+  await expect(workspace.locator('[data-action="open-function-panel"][data-function="agents"]')).toBeVisible();
+  await expect(workspace.locator('.coding-workspace-link')).toBeVisible();
+  await expect(workspace.locator('#sidebarOfflineToggle')).toBeVisible();
+  await workspace.locator('summary').click();
+  await expect(workspace).not.toHaveAttribute('open','');
+  await expect(page.locator('#sidebar [data-action="open-project-sources"]')).toHaveCount(0);
+  await expect(page.locator('#composerPlusMenu [data-action="open-project-sources"]')).toHaveCount(0);
+  const sources=page.locator('#projectSettingsModal #projectSourcesDetails');
+  await expect(sources).toHaveCount(1);
+  await expect(sources).not.toHaveAttribute('open','');
+  await expect(page.locator('#projectSettingsModal #chatContextGroup [data-action="open-chat-context-from-settings"]')).toHaveCount(1);
+});
+
+test('project creation and project settings are separate, consistently sized dialogs', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await expect(page.locator('#projectCreateModal')).toBeVisible();
+  await expect(page.locator('#projectSettingsModal')).toBeHidden();
+  await expect(page.locator('#projectCreateModal h2')).toHaveText(/Создать проект|Create project/);
+  const field=page.locator('#projectCreateNameInput');
+  const geometry=await field.evaluate(el=>({width:el.getBoundingClientRect().width,minHeight:getComputedStyle(el).minHeight,fontSize:getComputedStyle(el).fontSize}));
+  expect(geometry.width).toBeGreaterThan(180);
+  expect(parseFloat(geometry.minHeight)).toBeGreaterThanOrEqual(42);
+  expect(geometry.fontSize).toBe('14px');
+  await page.locator('#projectCreateModal [data-action="close-project-create"]').click();
+  await expect(page.locator('#projectCreateModal')).toBeHidden();
+  await expect(page.locator('#projectSettingsModal h2')).toHaveText(/Настройки проекта|Project settings/);
+});
+
 
 test('message action icons use compact visual geometry without losing accessible names', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });

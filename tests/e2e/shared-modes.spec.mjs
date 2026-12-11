@@ -5,24 +5,24 @@ const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 async function openSidebar(page) {
   const sidebar = page.locator('#sidebar');
   const toggle = page.locator('#appSidebarToggle');
-  if (await toggle.getAttribute('aria-expanded') !== 'true') {
-    await toggle.click();
+  if (await page.evaluate(() => matchMedia('(min-width:1024px)').matches)) {
+    await expect(sidebar).toBeVisible();
+    return;
   }
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(sidebar).not.toHaveClass(/-translate-x-full/);
 }
 
 async function chooseMode(page, mode) {
-  const strip = page.locator('#sharedModeStrip');
-  if (await strip.getAttribute('aria-expanded') !== 'true') await strip.click();
-  await page.locator(`[data-shared-mode="${mode}"]`).click();
+  await page.locator('#sharedModeSelect').selectOption(mode);
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode', mode);
 }
 
 async function closeSidebar(page) {
   const sidebar = page.locator('#sidebar');
-  if (!(await sidebar.evaluate(el => el.classList.contains('-translate-x-full')))) {
-    await sidebar.locator('[data-action="close-sidebar"]').click();
-  }
+  if (await page.evaluate(() => matchMedia('(min-width:1024px)').matches)) return;
+  if (!(await sidebar.evaluate(el => el.classList.contains('-translate-x-full')))) await sidebar.locator('[data-action="close-sidebar"]').click();
   await expect(sidebar).toHaveClass(/-translate-x-full/);
 }
 
@@ -33,87 +33,40 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('mode selector expands, selects in two steps, collapses and signals on return', async ({ page }) => {
+test('mode selector stays compact and switching modes never opens the sidebar', async ({ page }) => {
   await page.goto(APP_PATH);
-  const nav = page.locator('#sharedModeSwitcher');
-  const strip = page.locator('#sharedModeStrip');
-  const choices = page.locator('#sharedModeChoices');
-  const notebook = page.locator('[data-shared-mode="notebook"]');
-  const alandi = page.locator('[data-shared-mode="alandi"]');
-  const basePalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
-  await expect(strip).toBeVisible();
-  await expect(nav).not.toHaveClass(/return-signal/);
-  await expect(nav.locator('xpath=..')).toHaveClass(/mode-hint-row/);
-  expect((await nav.boundingBox()).width).toBeGreaterThan(90);
-  await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
-  await expect(strip).toContainText('aLandi');
-  const collapsedHeight = (await nav.boundingBox()).height;
-  await expect(choices).toBeHidden();
-
-  await test.step('expand the selector', async () => {
-    await strip.click({ timeout: 3000 });
-    await expect(strip).toHaveAttribute('aria-expanded', 'true');
-    await expect.poll(async () => (await nav.boundingBox())?.height ?? 0, { timeout: 2000 }).toBeGreaterThan(collapsedHeight + 10);
-    await expect(strip).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('[data-shared-mode]')).toHaveCount(3);
-    await expect(notebook).toBeVisible();
-    await expect(notebook).toBeEnabled();
-  });
-  await test.step('select Notebook and collapse the same selection', async () => {
-    await notebook.click({ timeout: 3000 });
-    await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
-    await expect(strip).toHaveAttribute('aria-expanded', 'false');
-    const notebookPalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
-    expect(notebookPalette.chat).toBe(basePalette.chat);expect(notebookPalette.sidebar).toBe(basePalette.sidebar);expect(notebookPalette.accent).not.toBe(basePalette.accent);
-    await expect(strip).toContainText('aNoteBooki');
-    // Selection now auto-collapses. Reopen and tap the active mode to close it without changing mode.
-    await closeSidebar(page);
-    await strip.click({timeout:3000});
-    await expect(notebook).toBeVisible();
-    await notebook.click({timeout:3000});
-    await expect(strip).toHaveAttribute('aria-expanded', 'false');
-    await expect(nav.locator('xpath=..')).toHaveCSS('pointer-events', 'auto');
-    await expect(strip).toHaveCSS('pointer-events', 'auto');
-  });
-  await test.step('return to aLandi and collapse', async () => {
-    await strip.click({ timeout: 3000 });
-    await expect(alandi).toBeVisible();
-    await alandi.click({ timeout: 3000 });
-    await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
-    await expect(strip).toHaveAttribute('aria-expanded', 'false');
-    await strip.click({timeout:3000});
-    await alandi.click({ timeout: 3000 });
-    await expect(strip).toHaveAttribute('aria-expanded', 'false');
-    await strip.click({timeout:3000});
-    const coding=page.locator('[data-shared-mode="coding"]');
-    await expect(coding.locator('.shared-mode-icon')).toContainText('⌘');
-    await coding.click({timeout:3000});
-    await expect(page.locator('body')).toHaveAttribute('data-app-mode','coding');
-    await expect(strip).toHaveAttribute('aria-expanded','false');
-    const codingPalette=await page.evaluate(()=>({chat:getComputedStyle(document.querySelector('#chatBox')).backgroundColor,sidebar:getComputedStyle(document.querySelector('#sidebar')).backgroundColor,accent:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim()}));
-    expect(codingPalette.chat).toBe(basePalette.chat);expect(codingPalette.sidebar).toBe(basePalette.sidebar);expect(codingPalette.accent).not.toBe(notebookPalette.accent);
-    await strip.click({timeout:3000});
-    await alandi.click({timeout:3000});
-    await expect(strip).toHaveAttribute('aria-expanded','false');
-  });
-  await test.step('show and clear the pageshow return signal', async () => {
-    await page.evaluate(() => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); window.dispatchEvent(event); });
-    await expect(strip).toHaveAttribute('aria-expanded', 'true');
-    await expect.poll(() => strip.getAttribute('aria-expanded'), { timeout: 2000 }).toBe('false');
-    await expect(nav).toHaveAttribute('data-mode', 'alandi');
-  });
+  const selector=page.locator('#sharedModeSelect'),sidebarToggle=page.locator('#appSidebarToggle');
+  await expect(selector).toBeVisible();
+  await expect(page.locator('#sharedModeStrip')).toHaveCount(0);
+  await expect(page.locator('#sharedModeChoices')).toHaveCount(0);
+  await expect(selector).toHaveValue('alandi');
+  const base=await page.evaluate(()=>({tiffany:getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim(),bg:getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()}));
+  await selector.selectOption('notebook');
+  await expect(selector).toHaveValue('notebook');
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode','notebook');
+  await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('#notebookModePanel')).toBeVisible();
+  await expect(page.locator('#notebookModePanel')).not.toContainText(/Other Studio jobs|Podcast, slides, charts, video, reports and quizzes/i);
+  const notebook=await page.evaluate(()=>({tiffany:getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim(),bg:getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()}));
+  expect(notebook).toEqual(base);
+  await selector.selectOption('coding');
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode','coding');
+  await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
+  await selector.selectOption('alandi');
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode','alandi');
+  await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
+  await page.evaluate(()=>{const event=new Event('pageshow');Object.defineProperty(event,'persisted',{value:true});window.dispatchEvent(event);});
+  await expect(selector).toHaveValue('alandi');
+  await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
 });
 
-test('Notebook sidebar shortcut stays inside the shared root application', async ({ page }) => {
+test('Notebook mode has no sidebar shortcut and is selected from the compact mode control', async ({ page }) => {
   await page.goto(APP_PATH);
-  await openSidebar(page);
-  const shortcut = page.locator('#sidebar [data-action="open-notebook-mode"]');
-  await expect(shortcut).toBeVisible();
+  await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
   await expect(page.locator('#sidebar a[href*="/notebook/"]')).toHaveCount(0);
-
-  await shortcut.click();
+  await page.locator('#sharedModeSelect').selectOption('notebook');
   await expect(page).toHaveURL(/#mode=notebook$/);
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'notebook');
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode','notebook');
   await expect(page.locator('#notebookModePanel')).toBeVisible();
   await expect(page.locator('#projectPanel')).toBeHidden();
   await expect(page.locator('#chatBox')).toBeVisible();
