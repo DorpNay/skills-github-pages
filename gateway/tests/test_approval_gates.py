@@ -50,7 +50,7 @@ def test_action_digest_rejects_non_json_container_shapes(arguments):
 
 def test_action_digest_rejects_invalid_unicode_without_leaking_encoding_errors():
     with pytest.raises(ApprovalError, match="valid Unicode"):
-        canonical_action_digest("workspace.write", {"value": "\\ud800"}, "project:alpha")
+        canonical_action_digest("workspace.write", {"value": "\ud800"}, "project:alpha")
 
 
 @pytest.mark.parametrize(
