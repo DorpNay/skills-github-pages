@@ -17,6 +17,7 @@ LANGUAGES = ("en", "ru", "th")
 MAX_INPUT_BYTES = 50 * 1024 * 1024
 MAX_LINE_BYTES = 2 * 1024 * 1024
 MAX_QUERIES_PER_LANGUAGE = 100
+MAX_INPUT_ROWS = 10_000
 MAX_PASSAGES_PER_QUERY = 50
 MAX_PASSAGE_CHARS = 20_000
 MAX_TOTAL_DOCUMENTS = 5_000
@@ -65,6 +66,8 @@ def _read_rows(path: Path, language: str) -> list[dict[str, Any]]:
                 if query_id in seen_ids:
                     raise MiraclImportError(f"{language} repeats query_id {query_id!r}")
                 seen_ids.add(query_id)
+                if len(seen_ids) > MAX_INPUT_ROWS:
+                    raise MiraclImportError(f"{language} input exceeds {MAX_INPUT_ROWS} rows")
                 query = _text(row.get("query"), f"{language} query {query_id}", 2_000)
                 positive = row.get("positive_passages")
                 negative = row.get("negative_passages")

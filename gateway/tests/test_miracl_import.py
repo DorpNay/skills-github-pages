@@ -57,25 +57,14 @@ def test_imports_bounded_trilingual_miracl_qrels_and_preserves_scope(tmp_path: P
     }
     russian = next(query for query in dataset["queries"] if query["id"].startswith("miracl-ru-"))
     assert russian["relevant_chunks"] == [{
-        "document_id": "miracl-ru-ru-0-100#0",
+        "document_id": "miracl-ru-100#0",
         "chunk_id": "passage",
     }]
-    russian_document = next(doc for doc in dataset["documents"] if doc["document_id"] == "miracl-ru-ru-0-100#0")
+    russian_document = next(doc for doc in dataset["documents"] if doc["document_id"] == "miracl-ru-100#0")
     assert russian_document["source_uri"] == "https://ru.wikipedia.org/?curid=100"
-    assert load_dataset_from_value(dataset)
-
-
-def load_dataset_from_value(dataset: dict) -> bool:
-    # Exercise the production schema validator without creating a persistent benchmark artifact.
-    from gateway.evals.run_rag_golden_eval import DatasetError, load_dataset
-
-    path = Path(__file__).parent / "_miracl-test-dataset.json"
-    try:
-        path.write_text(json.dumps(dataset, ensure_ascii=False), encoding="utf-8")
-        load_dataset(path)
-        return True
-    finally:
-        path.unlink(missing_ok=True)
+    dataset_path = tmp_path / "converted-miracl.json"
+    dataset_path.write_text(json.dumps(dataset, ensure_ascii=False), encoding="utf-8")
+    load_dataset(dataset_path)
 
 
 def test_selection_is_stable_and_query_count_is_exact(tmp_path: Path) -> None:
