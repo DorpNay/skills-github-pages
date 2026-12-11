@@ -40,14 +40,18 @@ test('mode selector stays compact and switching modes never opens the sidebar', 
   await expect(page.locator('#sharedModeStrip')).toHaveCount(0);
   await expect(page.locator('#sharedModeChoices')).toHaveCount(0);
   await expect(selector).toHaveValue('alandi');
-  const base=await page.evaluate(()=>({tiffany:getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim(),bg:getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()}));
+  await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n-aria-label="notebookOpenAria"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n="notebookLinkDescriptor"]')).toHaveCount(0);
+  const base=await page.evaluate(()=>({tiffany:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim(),bright:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-bright').trim(),soft:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-soft').trim(),bg:getComputedStyle(document.body).getPropertyValue('--ui-bg').trim()}));
   await selector.selectOption('notebook');
   await expect(selector).toHaveValue('notebook');
   await expect(page.locator('body')).toHaveAttribute('data-app-mode','notebook');
   await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
   await expect(page.locator('#notebookModePanel')).toBeVisible();
   await expect(page.locator('#notebookModePanel')).not.toContainText(/Other Studio jobs|Podcast, slides, charts, video, reports and quizzes/i);
-  const notebook=await page.evaluate(()=>({tiffany:getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim(),bg:getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim()}));
+  const notebook=await page.evaluate(()=>({tiffany:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim(),bright:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-bright').trim(),soft:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-soft').trim(),bg:getComputedStyle(document.body).getPropertyValue('--ui-bg').trim()}));
   expect(notebook).toEqual(base);
   await selector.selectOption('coding');
   await expect(page.locator('body')).toHaveAttribute('data-app-mode','coding');
@@ -63,6 +67,10 @@ test('mode selector stays compact and switching modes never opens the sidebar', 
 test('Notebook mode has no sidebar shortcut and is selected from the compact mode control', async ({ page }) => {
   await page.goto(APP_PATH);
   await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n-aria-label="notebookOpenAria"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n="notebookLinkDescriptor"]')).toHaveCount(0);
   await expect(page.locator('#sidebar a[href*="/notebook/"]')).toHaveCount(0);
   await page.locator('#sharedModeSelect').selectOption('notebook');
   await expect(page).toHaveURL(/#mode=notebook$/);

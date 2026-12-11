@@ -5,6 +5,10 @@ const NOTEBOOK_PATH = process.env.LIVE_SITE_URL ? './notebook/' : '/notebook/';
 test('root mode selector opens aNoteBooki without a sidebar shortcut', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n-aria-label="notebookOpenAria"]')).toHaveCount(0);
+  await expect(page.locator('#sidebar [data-i18n="notebookLinkDescriptor"]')).toHaveCount(0);
   await expect(page.locator('#sharedModeSelect')).toBeVisible();
   await page.locator('#sharedModeSelect').selectOption('notebook');
   await expect(page).toHaveURL(/#mode=notebook$/);
