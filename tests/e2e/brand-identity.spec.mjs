@@ -56,3 +56,17 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#brandLogoSwitch')).toHaveAttribute('aria-pressed', 'false');
   });
 }
+
+test('header emblem falls back to the original SVG mark when the PNG asset fails', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.route('**/assets/brand/alandi-emblem.png', route => route.abort('failed'));
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('#brandMarkSymbol')).toBeHidden();
+  const fallback = page.locator('#brandMarkSymbolFallback');
+  await expect(fallback).toBeVisible();
+  await expect(fallback.locator('use')).toHaveAttribute(
+    'href',
+    'assets/brand/alandi-logos.svg#alandi-mark'
+  );
+});
