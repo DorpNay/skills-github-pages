@@ -9640,3 +9640,20 @@ test('empty-chat home presents real project and navigation actions', async ({ pa
   await welcome.locator('.chat-welcome-actions [data-action="open-function-panel"][data-function="agents"]').click();
   await expect(page.locator('#functionPanelModal')).toBeVisible();
 });
+
+test('Deep Research catalogue distinguishes one executable method from planned contracts in RU and EN', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
+  const catalogue = page.locator('#researchMethodRoadmapDetails');
+  await catalogue.locator('summary').click();
+  await expect(catalogue.locator('[data-method-status="planned"]')).toHaveCount(11);
+  await expect(catalogue).toContainText('Точечный поиск');
+  await expect(catalogue).toContainText('до 40 записей evidence');
+  await expect(catalogue).toContainText('не включённые кнопки запуска');
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(catalogue).toContainText('Targeted lookup');
+  await expect(catalogue).toContainText('up to 40 evidence records');
+  await expect(catalogue).toContainText('not enabled launch buttons');
+  await expect(page.locator('#deepResearchMethodSelect option')).toHaveCount(2);
+});
