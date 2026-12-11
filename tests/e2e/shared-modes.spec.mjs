@@ -42,6 +42,9 @@ test('mode selector stays compact and switching modes never opens the sidebar', 
   expect(selectorBox.width).toBeLessThanOrEqual(140);
   expect(selectorBox.height).toBeGreaterThanOrEqual(32);
   expect(selectorBox.height).toBeLessThanOrEqual(48);
+  const viewport=page.viewportSize();
+  expect(selectorBox.x).toBeGreaterThanOrEqual(0);
+  expect(selectorBox.x+selectorBox.width).toBeLessThanOrEqual(viewport.width);
   await expect(page.locator('#sharedModeStrip')).toHaveCount(0);
   await expect(page.locator('#sharedModeChoices')).toHaveCount(0);
   await expect(selector).toHaveValue('alandi');
