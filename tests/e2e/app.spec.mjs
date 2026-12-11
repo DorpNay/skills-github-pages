@@ -9646,7 +9646,10 @@ test('empty-chat home presents real project and navigation actions', async ({ pa
   await expect(welcome.locator('#chatWelcomeTitle')).toContainText('aLandi');
   await expect(welcome.locator('.chat-welcome-actions [data-action="open-project-create"]')).toBeVisible();
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Quick actions|Быстрые действия/);
+  await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Recent projects|Недавние проекты/);
   await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
+  await welcome.locator('.chat-welcome-prompt').click();
+  await expect(page.locator('#userInput')).toBeFocused();
   await welcome.locator('.chat-welcome-actions [data-action="open-function-panel"][data-function="agents"]').click();
   await expect(page.locator('#functionPanelModal')).toBeVisible();
 });

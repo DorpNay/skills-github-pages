@@ -1407,19 +1407,25 @@ permalink: /
     .chat-welcome-shell { width:min(100%,1360px);margin:0 auto;padding:8px 0 30px; }
     .chat-welcome-grid { display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:18px;align-items:start; }
     .chat-welcome-primary { display:flex;flex-direction:column;gap:16px;min-width:0; }
-    .chat-welcome-hero { display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:190px;padding:26px 30px;border:1px solid rgba(149,158,255,.3);border-radius:24px;background:linear-gradient(118deg,#233c8e 0%,#3948bd 54%,#7547d5 100%);box-shadow:0 18px 50px rgba(39,50,155,.22),inset 0 1px rgba(255,255,255,.12);color:#fff;overflow:hidden; }
-    .chat-welcome-copy { min-width:0;max-width:720px; }
+    .chat-welcome-hero { position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:480px;padding:42px 28px;border:1px solid rgba(133,151,220,.22);border-radius:22px;background:radial-gradient(ellipse at 18% 8%,rgba(91,54,190,.30),transparent 44%),radial-gradient(ellipse at 92% 82%,rgba(27,130,190,.27),transparent 48%),linear-gradient(145deg,#101329 0%,#11182b 58%,#0d1728 100%);box-shadow:0 18px 50px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.055);color:#fff;overflow:hidden;text-align:center; }
+    .chat-welcome-copy { min-width:0;width:100%;max-width:760px; }
+    .chat-welcome-prompt { display:flex;align-items:center;gap:14px;width:min(100%,840px);min-height:72px;margin-top:14px;padding:10px 14px 10px 22px;border:1px solid rgba(154,163,218,.34);border-radius:28px;background:rgba(25,29,55,.82);color:#aeb5d7;text-align:left;box-shadow:inset 0 1px rgba(255,255,255,.04); }
+    .chat-welcome-prompt:hover,.chat-welcome-prompt:focus-visible { border-color:var(--ui-tiffany);box-shadow:0 0 0 2px var(--ui-tiffany-soft),0 10px 30px rgba(43,87,190,.16); }
+    .chat-welcome-prompt-icon { color:#a78bfa;font-size:22px; }
+    .chat-welcome-prompt-copy { flex:1;min-width:0;font-size:14px; }
+    .chat-welcome-prompt-send { display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:linear-gradient(145deg,#8055ef,#5744d8);color:#fff;font-size:20px;box-shadow:0 6px 20px rgba(102,76,220,.35); }
     .chat-welcome-eyebrow { margin:0 0 10px;color:rgba(224,231,255,.82);font-size:9px;font-weight:850;letter-spacing:.18em; }
     .chat-welcome-hero h2 { margin:0 0 8px;color:#fff;font-size:clamp(24px,3vw,38px);font-weight:850;letter-spacing:-.045em;line-height:1.08; }
     .chat-welcome-hero p:not(.chat-welcome-eyebrow) { margin:0;color:rgba(247,248,255,.94);font-size:14px;line-height:1.55; }
     .chat-welcome-hero small { display:block;margin-top:11px;color:rgba(228,233,255,.78);font-size:11px; }
-    .chat-welcome-emblem { width:112px;height:112px;flex:0 0 112px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)); }
+    .chat-welcome-emblem { width:92px;height:92px;flex:0 0 92px;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 10px 22px rgba(0,0,0,.2)); }
     .chat-welcome-actions { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
     .chat-welcome-action { display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:54px;padding:9px 13px;border:1px solid var(--ui-border);border-radius:15px;background:linear-gradient(140deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);font-size:12px;font-weight:750;text-align:left; }
     .chat-welcome-action:hover,.chat-welcome-action:focus-visible { border-color:var(--ui-tiffany)!important;box-shadow:0 0 0 1px var(--ui-tiffany-soft),0 0 18px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)!important; }
     .chat-welcome-action:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:2px; }
     .chat-welcome-action-icon { display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:linear-gradient(145deg,rgba(80,94,225,.22),rgba(35,190,182,.14));color:var(--ui-tiffany-bright);font-size:19px; }
     .chat-welcome-section,.chat-welcome-side-card { min-width:0;padding:17px;border:1px solid var(--ui-border);border-radius:20px;background:color-mix(in srgb,var(--ui-surface) 94%,transparent);box-shadow:0 12px 34px rgba(0,0,0,.08); }
+    .chat-welcome-side .chat-welcome-projects { grid-template-columns:1fr; }
     .chat-welcome-section-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px; }
     .chat-welcome-section-heading h3,.chat-welcome-side-card h3 { margin:0;color:var(--ui-text);font-size:15px;font-weight:800;letter-spacing:-.02em; }
     .chat-welcome-section-heading>span { display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:8px;background:var(--ui-surface-raised);color:var(--ui-text-muted);font-size:10px;font-weight:750; }
@@ -1446,7 +1452,7 @@ permalink: /
     .chat-welcome-recent-copy small,.chat-welcome-muted { color:var(--ui-text-muted);font-size:10px;line-height:1.4; }
     .chat-welcome-side-card>.chat-welcome-action { min-height:42px;padding:6px 8px;font-size:11px; }
     @media(max-width:1180px) { .chat-welcome-grid { grid-template-columns:minmax(0,1fr); }.chat-welcome-side { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media(max-width:760px) { .chat-welcome-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-projects { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-features { grid-template-columns:1fr; }.chat-welcome-side { grid-template-columns:1fr; }.chat-welcome-hero { min-height:160px;padding:20px; }.chat-welcome-emblem { width:78px;height:78px;flex-basis:78px; } }
+    @media(max-width:760px) { .chat-welcome-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-projects { grid-template-columns:repeat(2,minmax(0,1fr)); }.chat-welcome-features { grid-template-columns:1fr; }.chat-welcome-side { grid-template-columns:1fr; }.chat-welcome-hero { min-height:380px;padding:24px 18px; }.chat-welcome-emblem { width:72px;height:72px;flex-basis:72px; }.chat-welcome-prompt { min-height:62px;padding:8px 10px 8px 16px; } }
     @media(max-width:440px) { .chat-welcome-hero { align-items:flex-start; }.chat-welcome-emblem { width:58px;height:58px;flex-basis:58px; }.chat-welcome-actions { gap:7px; }.chat-welcome-action { min-height:48px;padding:7px;font-size:10px;gap:7px; }.chat-welcome-action-icon { width:29px;height:29px;flex-basis:29px; } }
     html[data-theme="light"] .chat-welcome-section,html[data-theme="light"] .chat-welcome-side-card { background:rgba(255,255,255,.9); }
     @media(prefers-reduced-motion:reduce) { .chat-welcome-action { transition:none!important; } }
@@ -4610,7 +4616,28 @@ permalink: /
         emblem.alt = '';
         emblem.setAttribute('aria-hidden', 'true');
         emblem.decoding = 'async';
-        hero.append(copy, emblem);
+        const prompt = document.createElement('button');
+        prompt.type = 'button';
+        prompt.className = 'chat-welcome-prompt';
+        prompt.setAttribute('aria-label', english ? 'Focus the message composer' : 'Перейти к полю ввода сообщения');
+        const promptIcon = document.createElement('span');
+        promptIcon.className = 'chat-welcome-prompt-icon';
+        promptIcon.setAttribute('aria-hidden', 'true');
+        promptIcon.textContent = '✦';
+        const promptCopy = document.createElement('span');
+        promptCopy.className = 'chat-welcome-prompt-copy';
+        promptCopy.textContent = english ? 'Ask a question or start working…' : 'Задайте вопрос или начните работу…';
+        const promptSend = document.createElement('span');
+        promptSend.className = 'chat-welcome-prompt-send';
+        promptSend.setAttribute('aria-hidden', 'true');
+        promptSend.textContent = '➤';
+        prompt.append(promptIcon, promptCopy, promptSend);
+        prompt.addEventListener('click', () => {
+          const composer = $('userInput');
+          composer?.focus({ preventScroll: true });
+          composer?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        });
+        hero.append(emblem, copy, prompt);
         primary.appendChild(hero);
 
         const makeAction = (action, label, icon, functionName) => {
@@ -4639,7 +4666,7 @@ permalink: /
         primary.appendChild(actionRow);
 
         const projectSection = document.createElement('section');
-        projectSection.className = 'chat-welcome-section';
+        projectSection.className = 'chat-welcome-side-card';
         const projectHeading = document.createElement('div');
         projectHeading.className = 'chat-welcome-section-heading';
         const projectTitle = document.createElement('h3');
@@ -4674,8 +4701,6 @@ permalink: /
           projectGrid.appendChild(empty);
         }
         projectSection.append(projectHeading, projectGrid);
-        primary.appendChild(projectSection);
-
         const features = document.createElement('section');
         features.className = 'chat-welcome-features';
         const featureItems = english
@@ -4699,39 +4724,13 @@ permalink: /
 
         const side = document.createElement('aside');
         side.className = 'chat-welcome-side';
-        const recent = document.createElement('section');
-        recent.className = 'chat-welcome-side-card';
-        const recentTitle = document.createElement('h3');
-        recentTitle.textContent = english ? 'Recent chats' : 'Недавние чаты';
-        recent.appendChild(recentTitle);
-        const otherChats = chats.filter(item => item.id !== chat.id).slice(0, 4);
-        if (otherChats.length) {
-          otherChats.forEach(item => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'chat-welcome-recent';
-            button.dataset.action = 'switch-chat';
-            button.dataset.chatId = item.id;
-            const icon = document.createElement('span');
-            icon.setAttribute('aria-hidden', 'true');
-            icon.textContent = item.projectId ? '▣' : '◌';
-            const text = document.createElement('span');
-            text.className = 'chat-welcome-recent-copy';
-            const name = document.createElement('strong');
-            name.textContent = String(item.title || (english ? 'New chat' : 'Новый чат'));
-            const project = projects.find(value => value.id === item.projectId);
-            const meta = document.createElement('small');
-            meta.textContent = project ? project.name : (english ? 'Personal chat' : 'Личный чат');
-            text.append(name, meta);
-            button.append(icon, text);
-            recent.appendChild(button);
-          });
-        } else {
-          const empty = document.createElement('p');
-          empty.className = 'chat-welcome-muted';
-          empty.textContent = english ? 'Your other chats will appear here.' : 'Здесь появятся остальные чаты.';
-          recent.appendChild(empty);
-        }
+        const recent = projectSection;
+        projectTitle.textContent = english ? 'Recent projects' : 'Недавние проекты';
+        projectHeading.replaceChildren(projectTitle);
+        projectGrid.querySelectorAll('.chat-welcome-project-card').forEach(card => {
+          const meta = card.querySelector('small');
+          if (meta) meta.textContent = english ? 'Open project chats' : 'Открыть чаты проекта';
+        });
         const quick = document.createElement('section');
         quick.className = 'chat-welcome-side-card';
         const quickTitle = document.createElement('h3');
