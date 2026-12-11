@@ -25,8 +25,8 @@ if str(ROOT) not in sys.path:
 
 from gateway.rag.lazy_graph_rag import LazyGraphRAG
 
-MAX_DATASET_BYTES = 10 * 1024 * 1024
-MAX_DOCUMENTS = 500
+MAX_DATASET_BYTES = 50 * 1024 * 1024
+MAX_DOCUMENTS = 5_000
 MAX_QUERIES = 1000
 MAX_TOTAL_CHUNKS = 10_000
 MAX_QUERY_CHARS = 2_000
