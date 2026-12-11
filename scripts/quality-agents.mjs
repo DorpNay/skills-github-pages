@@ -180,9 +180,11 @@ const suites = {
       includes(manifestResetGuard, 'A previous turn manifest must be cleared and its reset persisted before current-turn digest generation.');
       includes("if(!contextManifest)throw new Error('direct-chat-context-manifest-invalid');", 'An invalid current-turn manifest must abort before any network transfer.');
       includes(manifestWriteGuard, 'A failed current-turn manifest write must clear the in-memory manifest and abort.');
+      const completionRequest = "data = await requestChatCompletion(body, signal, round === 0 ?";
+      const completionRequestIndex = source.indexOf(completionRequest, source.indexOf(manifestWriteGuard));
       assert.ok(
         source.indexOf(manifestResetGuard) < source.indexOf(manifestWriteGuard)
-          && source.indexOf(manifestWriteGuard) < source.indexOf('data = await requestChatCompletion'),
+          && completionRequestIndex > source.indexOf(manifestWriteGuard),
         'The current-turn manifest must be reset and persisted before digesting, then written and persisted before the completion request.'
       );
       includes('!Number.isFinite(value.expiresAt)', 'Exact response cache entries without a finite, unexpired TTL must be rejected.');
