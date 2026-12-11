@@ -425,11 +425,28 @@ test('Notebook lifecycle supports rename, reversible archive and restore without
   await expect(page.locator('#activeNotebookTitle')).toHaveText('Renamed lifecycle notebook');
   await page.locator('#archiveNotebookButton').click();
   await expect(page.locator('#notebookList')).not.toContainText('Renamed lifecycle notebook');
+  const archivedGuards = await page.evaluate(async () => {
+    const archived = (await window.AlandiNotebookStore.listArchivedNotebooks())[0];
+    let renameRejected = false, duplicateArchiveRejected = false;
+    try { await window.AlandiNotebookStore.renameNotebook(archived.id, 'Should not rename while archived'); } catch { renameRejected = true; }
+    try { await window.AlandiNotebookStore.archiveNotebook(archived.id); } catch { duplicateArchiveRejected = true; }
+    const events = await window.AlandiNotebookStore.listEvents(archived.id);
+    return { renameRejected, duplicateArchiveRejected, events: events.map(event => event.type) };
+  });
+  expect(archivedGuards.renameRejected).toBe(true);
+  expect(archivedGuards.duplicateArchiveRejected).toBe(true);
+  expect(archivedGuards.events).toContain('notebook_renamed');
+  expect(archivedGuards.events).toContain('notebook_archived');
   await page.locator('#toggleArchivedButton').click();
   const archivedRow = page.locator('#archivedNotebookList .notebook-row').filter({ hasText: 'Renamed lifecycle notebook' });
   await expect(archivedRow).toBeVisible();
   await archivedRow.locator('button').click();
   await expect(page.locator('#notebookList')).toContainText('Renamed lifecycle notebook');
+  const restoreGuard = await page.evaluate(async () => {
+    const notebook = (await window.AlandiNotebookStore.listNotebooks()).find(item => item.title === 'Renamed lifecycle notebook');
+    try { await window.AlandiNotebookStore.restoreNotebook(notebook.id); return false; } catch { return true; }
+  });
+  expect(restoreGuard).toBe(true);
   const retained = await page.evaluate(async () => {
     const notebook = (await window.AlandiNotebookStore.listNotebooks()).find(item => item.title === 'Renamed lifecycle notebook');
     return (await window.AlandiNotebookStore.listItems(notebook.id)).some(item => item.title === 'Retained note');
