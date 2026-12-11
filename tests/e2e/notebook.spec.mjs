@@ -427,14 +427,24 @@ test('Notebook lifecycle supports rename, reversible archive and restore without
   await expect(page.locator('#notebookList')).not.toContainText('Renamed lifecycle notebook');
   const archivedGuards = await page.evaluate(async () => {
     const archived = (await window.AlandiNotebookStore.listArchivedNotebooks())[0];
-    let renameRejected = false, duplicateArchiveRejected = false;
+    let renameRejected = false, duplicateArchiveRejected = false, addRejected = false, updateRejected = false, deleteRejected = false;
+    const items = await window.AlandiNotebookStore.listItems(archived.id);
     try { await window.AlandiNotebookStore.renameNotebook(archived.id, 'Should not rename while archived'); } catch { renameRejected = true; }
     try { await window.AlandiNotebookStore.archiveNotebook(archived.id); } catch { duplicateArchiveRejected = true; }
+    try { await window.AlandiNotebookStore.addNote(archived.id, 'Forbidden', 'Archived notebooks are read-only.'); } catch { addRejected = true; }
+    try { await window.AlandiNotebookStore.updateNotebook(archived.id, { projectId: 'unexpected' }); } catch { updateRejected = true; }
+    try { await window.AlandiNotebookStore.deleteItem(items[0].id); } catch { deleteRejected = true; }
     const events = await window.AlandiNotebookStore.listEvents(archived.id);
-    return { renameRejected, duplicateArchiveRejected, events: events.map(event => event.type) };
+    return { renameRejected, duplicateArchiveRejected, addRejected, updateRejected, deleteRejected,
+      itemCount: (await window.AlandiNotebookStore.listItems(archived.id)).length, originalItemCount: items.length,
+      events: events.map(event => event.type) };
   });
   expect(archivedGuards.renameRejected).toBe(true);
   expect(archivedGuards.duplicateArchiveRejected).toBe(true);
+  expect(archivedGuards.addRejected).toBe(true);
+  expect(archivedGuards.updateRejected).toBe(true);
+  expect(archivedGuards.deleteRejected).toBe(true);
+  expect(archivedGuards.itemCount).toBe(archivedGuards.originalItemCount);
   expect(archivedGuards.events).toContain('notebook_renamed');
   expect(archivedGuards.events).toContain('notebook_archived');
   await page.locator('#toggleArchivedButton').click();
