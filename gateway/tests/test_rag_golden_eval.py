@@ -14,15 +14,18 @@ FIXTURE = Path(__file__).parents[1] / "evals" / "fixtures" / "rag_golden_smoke.j
 def test_smoke_fixture_has_reproducible_retrieval_and_provenance_metrics() -> None:
     report = evaluate_dataset(load_dataset(FIXTURE), top_k=3)
 
-    assert report["dataset_query_count"] == 2
-    assert report["document_count"] == 3
-    assert report["chunk_count"] == 3
+    assert report["dataset_query_count"] == 4
+    assert report["document_count"] == 5
+    assert report["chunk_count"] == 5
     assert 0 <= report["metrics"]["recall_at_3"] <= 1
     assert 0 <= report["metrics"]["mrr"] <= 1
     assert 0 <= report["metrics"]["ndcg_at_3"] <= 1
     assert report["metrics"]["provenance_completeness_at_k"] == 1
     assert report["metrics"]["latency_p50_ms"] is not None
     assert report["metrics"]["latency_p95_ms"] >= report["metrics"]["latency_p50_ms"]
+    query_reports = {item["id"]: item for item in report["queries"]}
+    assert query_reports["russian-project-memory"]["retrieved"][0]["chunk_id"] == "project-memory-boundary"
+    assert query_reports["thai-personal-data"]["retrieved"][0]["chunk_id"] == "thai-data-boundary"
 
 
 def test_retrieval_eval_does_not_leak_chunks_across_project_scopes() -> None:

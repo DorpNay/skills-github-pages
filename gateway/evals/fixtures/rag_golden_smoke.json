@@ -40,6 +40,32 @@
           "content": "Model size on disk is not the same as runtime resident memory or KV cache usage."
         }
       ]
+    },
+    {
+      "document_id": "russian-memory",
+      "source_uri": "https://example.test/docs/russian-memory",
+      "scope": "project",
+      "scope_id": "golden-set",
+      "chunks": [
+        {
+          "chunk_id": "project-memory-boundary",
+          "page_number": 1,
+          "content": "Память проекта должна храниться отдельно от личной памяти и проверять область доступа."
+        }
+      ]
+    },
+    {
+      "document_id": "thai-privacy",
+      "source_uri": "https://example.test/docs/thai-privacy",
+      "scope": "project",
+      "scope_id": "golden-set",
+      "chunks": [
+        {
+          "chunk_id": "thai-data-boundary",
+          "page_number": 1,
+          "content": "ข้อมูลส่วนบุคคลต้องแยกตามโครงการและตรวจสอบสิทธิ์การเข้าถึง"
+        }
+      ]
     }
   ],
   "queries": [
@@ -49,7 +75,10 @@
       "scope": "project",
       "scope_id": "golden-set",
       "relevant_chunks": [
-        {"document_id": "oauth-guide", "chunk_id": "oauth-refresh"}
+        {
+          "document_id": "oauth-guide",
+          "chunk_id": "oauth-refresh"
+        }
       ]
     },
     {
@@ -58,7 +87,34 @@
       "scope": "project",
       "scope_id": "golden-set",
       "relevant_chunks": [
-        {"document_id": "concurrency-guide", "chunk_id": "json-patch-revisions"}
+        {
+          "document_id": "concurrency-guide",
+          "chunk_id": "json-patch-revisions"
+        }
+      ]
+    },
+    {
+      "id": "russian-project-memory",
+      "query": "Как разделять память проекта и личные данные?",
+      "scope": "project",
+      "scope_id": "golden-set",
+      "relevant_chunks": [
+        {
+          "document_id": "russian-memory",
+          "chunk_id": "project-memory-boundary"
+        }
+      ]
+    },
+    {
+      "id": "thai-personal-data",
+      "query": "ข้อมูลส่วนบุคคล",
+      "scope": "project",
+      "scope_id": "golden-set",
+      "relevant_chunks": [
+        {
+          "document_id": "thai-privacy",
+          "chunk_id": "thai-data-boundary"
+        }
       ]
     }
   ]
