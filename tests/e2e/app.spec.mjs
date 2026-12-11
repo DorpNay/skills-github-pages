@@ -9646,12 +9646,22 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(welcome.locator('#chatWelcomeTitle')).toContainText('aLandi');
   await expect(welcome.locator('.chat-welcome-emblem')).toHaveAttribute('src', 'assets/brand/alandi-emblem.png');
   await expect(welcome.locator('.chat-welcome-actions .chat-welcome-action')).toHaveCount(4);
+  await expect(welcome.locator('.chat-welcome-features .chat-welcome-feature')).toHaveCount(4);
+  await expect(welcome.locator('.chat-welcome-features')).toContainText(/Development|Разработка/);
+  await expect(welcome.locator('#chatWelcomeTitle')).toContainText(/Hello|Привет/);
   await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Quick start|Быстрый старт/);
   await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Agents and tools|Агенты и инструменты/);
   await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Work with files|Работа с файлами/);
   await expect(welcome.locator('.chat-welcome-actions')).toContainText(/Voice and audio|Голос и аудио/);
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Quick actions|Быстрые действия/);
   await expect(welcome.locator('.chat-welcome-side-card')).toContainText(/Recent projects|Недавние проекты/);
+
+  const sidebarOfflineToggle = page.locator('#sidebarOfflineToggle');
+  const initialOfflineState = await sidebarOfflineToggle.getAttribute('aria-pressed');
+  await sidebarOfflineToggle.click();
+  await expect(sidebarOfflineToggle).toHaveAttribute('aria-pressed', initialOfflineState === 'true' ? 'false' : 'true');
+  await sidebarOfflineToggle.click();
+  await expect(sidebarOfflineToggle).toHaveAttribute('aria-pressed', initialOfflineState);
 
   await page.locator('#modeDeep').click();
   await welcome.locator('[data-action="quick-start"]').click();

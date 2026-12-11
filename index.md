@@ -1372,6 +1372,15 @@ permalink: /
     #sidebar .alandi-sidebar-quick-actions { display:grid;grid-template-columns:1fr;gap:7px;margin:10px 0 2px;padding:12px 0 0;border-top:1px solid var(--ui-border); }
     #sidebar .alandi-sidebar-quick-actions button { display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 11px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(120deg,color-mix(in srgb,#4e5ce0 16%,var(--ui-surface)),var(--ui-surface-raised));color:var(--ui-text);font-size:11px;font-weight:700;text-align:left; }
     #sidebar .alandi-sidebar-quick-actions button>span:first-child { color:var(--ui-tiffany-bright);font-size:18px; }
+    .alandi-sidebar-offline { display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 12px 4px;padding:12px 10px;border-top:1px solid var(--ui-border);color:var(--ui-text-muted);font-size:12px; }
+    #sidebarOfflineToggle { display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;border:0;background:transparent;color:inherit;text-align:left; }
+    #sidebarOfflineSwitch { position:relative;width:42px;height:24px;flex:0 0 42px;border:1px solid var(--ui-border);border-radius:999px;background:var(--ui-surface-raised);transition:background .18s ease,border-color .18s ease; }
+    #sidebarOfflineSwitch::after { content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ui-text-muted);transition:transform .18s ease,background .18s ease; }
+    #sidebarOfflineToggle[aria-pressed="true"] #sidebarOfflineSwitch { border-color:var(--ui-tiffany);background:color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-surface)); }
+    #sidebarOfflineToggle[aria-pressed="true"] #sidebarOfflineSwitch::after { transform:translateX(18px);background:var(--ui-tiffany-bright); }
+    #sidebarOfflineToggle:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:3px;border-radius:8px; }
+    #sidebarOfflineStatus { display:block;margin-top:1px;color:var(--ui-text-muted);font-size:9px;line-height:1.35; }
+    @media(prefers-reduced-motion:reduce) { #sidebarOfflineSwitch,#sidebarOfflineSwitch::after { transition:none!important; } }
     #sidebar .sidebar-section-header { padding-inline:5px; }
     #sidebar .sidebar-section-toggle { min-height:46px;padding:7px 10px;border:1px solid transparent;border-radius:12px; }
     #sidebar .sidebar-section-toggle:hover { border-color:var(--ui-border);background:var(--ui-surface-raised); }
@@ -1511,6 +1520,10 @@ permalink: /
       <div class="alandi-sidebar-quick-actions" aria-label="Быстрые действия">
         <button type="button" data-action="open-project-create"><span aria-hidden="true">＋</span><span data-i18n="createProject">Создать проект</span></button>
         <button type="button" data-action="open-project-sources"><span aria-hidden="true">↗</span><span data-i18n="projectSourcesTitle">Источники проекта</span></button>
+      </div>
+      <div class="alandi-sidebar-offline">
+        <div><span id="sidebarOfflineLabel">Офлайн-режим</span><small id="sidebarOfflineStatus" aria-live="polite">Веб-инструменты включены</small></div>
+        <button type="button" id="sidebarOfflineToggle" data-action="toggle-offline" aria-pressed="false" aria-describedby="sidebarOfflineStatus" aria-label="Офлайн-режим: веб-инструменты включены"><span id="sidebarOfflineSwitch" aria-hidden="true"></span></button>
       </div>
     </nav>
     <a href="{{ '/workspace/' | relative_url }}" data-i18n-aria-label="codingStudioOpenAria" aria-label="Открыть aCodingi" class="mx-3 my-2 flex min-h-11 items-center gap-3 rounded-xl border border-emerald-900/60 bg-emerald-950/20 px-3 py-3 text-sm font-semibold text-emerald-100 hover:bg-emerald-900/30"><span aria-hidden="true">⌘</span><span>aCodingi</span><span data-i18n="codingStudioLinkDescriptor" class="ml-auto text-[10px] font-normal text-emerald-200/70">Код</span></a>
@@ -4596,21 +4609,14 @@ permalink: /
         hero.className = 'chat-welcome-hero';
         const copy = document.createElement('div');
         copy.className = 'chat-welcome-copy';
-        const eyebrow = document.createElement('p');
-        eyebrow.className = 'chat-welcome-eyebrow';
-        eyebrow.textContent = english ? 'PERSONAL AI WORKSPACE' : 'ПЕРСОНАЛЬНОЕ AI-ПРОСТРАНСТВО';
         const title = document.createElement('h2');
         title.id = 'chatWelcomeTitle';
-        title.textContent = english ? 'Welcome to aLandi' : 'Добро пожаловать в aLandi';
+        title.textContent = english ? 'Hello! 👋' : 'Привет! 👋';
         const description = document.createElement('p');
         description.textContent = english
-          ? 'One calm workspace for direct chat, projects, research and your tools.'
-          : 'Единое пространство для прямого чата, проектов, исследований и инструментов.';
-        const hint = document.createElement('small');
-        hint.textContent = english
-          ? 'Start with a message below, or open a workspace action.'
-          : 'Начни с сообщения внизу или выбери нужное рабочее действие.';
-        copy.append(eyebrow, title, description, hint);
+          ? 'Ready for new tasks, ideas and discoveries.'
+          : 'Готов к новым задачам, идеям и открытиям.';
+        copy.append(title, description);
         const emblem = document.createElement('img');
         emblem.className = 'chat-welcome-emblem';
         emblem.src = 'assets/brand/alandi-emblem.png';
@@ -4706,15 +4712,15 @@ permalink: /
         const features = document.createElement('section');
         features.className = 'chat-welcome-features';
         const featureItems = english
-          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['AgentRun', 'Launch a bounded task when you need execution.'], ['Sources', 'Keep project documents and context in one place.']]
-          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['AgentRun', 'Запускай ограниченную задачу, когда нужно выполнение.'], ['Источники', 'Храни документы и контекст внутри проекта.']];
+          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['Agents', 'Launch bounded tasks when you need execution.'], ['Sources', 'Keep project documents and context in one place.'], ['Development', 'Build, inspect and improve your code workspace.']]
+          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['Агенты', 'Запускай ограниченные задачи, когда нужно выполнение.'], ['Источники', 'Храни документы и контекст внутри проекта.'], ['Разработка', 'Пиши, анализируй и улучшай свой код.']];
         featureItems.forEach(([heading, body], index) => {
           const card = document.createElement('article');
           card.className = 'chat-welcome-feature';
           const icon = document.createElement('span');
           icon.className = 'chat-welcome-feature-icon';
           icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = ['✦', '◈', '▤'][index];
+          icon.textContent = ['✦', '◈', '</>','▤'][index];
           const h = document.createElement('h4');
           h.textContent = heading;
           const p = document.createElement('p');
@@ -7240,8 +7246,20 @@ permalink: /
         summary.title = text[helpKey];
         summary.setAttribute('aria-label', summary.title);
       }
+      const english = getUiLanguage() === 'en';
       const status = $('offlineToggle');
-      if (status) status.textContent = mode === 'offline' ? (getUiLanguage() === 'en' ? 'Web search off' : 'Веб-поиск выключен') : mode === 'more' ? (getUiLanguage() === 'en' ? 'Expanded web search' : 'Расширенный веб-поиск') : (getUiLanguage() === 'en' ? 'Standard web search' : 'Обычный веб-поиск');
+      if (status) status.textContent = mode === 'offline' ? (english ? 'Web search off' : 'Веб-поиск выключен') : mode === 'more' ? (english ? 'Expanded web search' : 'Расширенный веб-поиск') : (english ? 'Standard web search' : 'Обычный веб-поиск');
+      const sidebarToggle = $('sidebarOfflineToggle');
+      if (sidebarToggle) {
+        const offline = mode === 'offline';
+        const label = $('sidebarOfflineLabel');
+        const detail = $('sidebarOfflineStatus');
+        if (label) label.textContent = english ? 'Offline mode' : 'Офлайн-режим';
+        if (detail) detail.textContent = offline ? (english ? 'Web tools are off' : 'Веб-инструменты выключены') : (english ? 'Web tools are on' : 'Веб-инструменты включены');
+        sidebarToggle.setAttribute('aria-pressed', String(offline));
+        sidebarToggle.setAttribute('aria-label', offline ? (english ? 'Offline mode: web tools are off' : 'Офлайн-режим: веб-инструменты выключены') : (english ? 'Offline mode: web tools are on' : 'Офлайн-режим: веб-инструменты включены'));
+        sidebarToggle.title = english ? 'Toggle web tools for this chat. Cloud model APIs may still need the Internet.' : 'Переключить веб-инструменты этого чата. Облачным API моделей всё ещё может требоваться интернет.';
+      }
     }
     function toggleOfflineMode(){setSearchMode(getCurrentChat()?.searchMode==='offline'?'normal':'offline');}
     function renderSkillConfiguration(){
