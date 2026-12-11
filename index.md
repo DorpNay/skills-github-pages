@@ -10855,7 +10855,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       showToast(getUiLanguage()==='en'?'Chat exported.':'Чат экспортирован.');
     }
     function chatExportFilename(chat) {
-      return 'alandi-chat-'+(chat.title||'chat').toLowerCase().replace(/[^a-z0-9а-яё_-]+/gi,'-').slice(0,48)+'-'+new Date().toISOString().slice(0,10)+'.json';
+      return 'alandi-chat-'+(chat.title||'chat').toLowerCase().replace(/[^a-z0-9а-яё_-]+/gi,'-').slice(0,48)+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
     }
     function chatExportDirectoryStatusText(english) {
       if(chatExportDirectoryState==='granted'&&chatExportDirectoryHandle) return english
@@ -10883,8 +10883,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
       try {
         const handle=await window.showDirectoryPicker({id:'alandi-chat-export',mode:'readwrite'});
-        let permission=await handle.queryPermission({mode:'readwrite'});
-        if(permission!=='granted'&&typeof handle.requestPermission==='function') permission=await handle.requestPermission({mode:'readwrite'});
+        const permission=await handle.queryPermission({mode:'readwrite'});
         if(permission!=='granted') {
           chatExportDirectoryHandle=null;chatExportDirectoryState='denied';renderChatList();
           showToast(english?'Folder write permission was not granted.':'Разрешение на запись в папку не предоставлено.','error');
@@ -10909,8 +10908,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
       let writable=null;
       try {
-        let permission=await chatExportDirectoryHandle.queryPermission({mode:'readwrite'});
-        if(permission!=='granted'&&typeof chatExportDirectoryHandle.requestPermission==='function') permission=await chatExportDirectoryHandle.requestPermission({mode:'readwrite'});
+        const permission=await chatExportDirectoryHandle.queryPermission({mode:'readwrite'});
         if(permission!=='granted') {
           chatExportDirectoryState='denied';renderChatList();
           showToast(english?'Folder write permission is unavailable. Choose the folder again.':'Нет разрешения на запись в папку. Выбери папку заново.','error');

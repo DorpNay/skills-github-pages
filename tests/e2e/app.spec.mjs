@@ -9693,9 +9693,11 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
-test('chat export folder checks write permission, writes JSON and can be revoked', async ({ page }) => {
+test('chat export folder rechecks write permission, writes JSON and can be revoked', async ({ page }) => {
   await page.addInitScript(() => {
     window.__aLandiExportWrites = [];
+    window.__aLandiExportPermission = 'granted';
+    window.__aLandiExportPermissionChecks = 0;
     const fileHandle = {
       createWritable: async () => ({
         write: async content => window.__aLandiExportWrites.push(String(content)),
@@ -9705,8 +9707,10 @@ test('chat export folder checks write permission, writes JSON and can be revoked
     const directoryHandle = {
       kind: 'directory',
       name: 'Exports',
-      queryPermission: async () => 'granted',
-      requestPermission: async () => 'granted',
+      queryPermission: async () => {
+        window.__aLandiExportPermissionChecks += 1;
+        return window.__aLandiExportPermission;
+      },
       getFileHandle: async (name, options) => {
         window.__aLandiExportName = name;
         window.__aLandiExportOptions = options;
@@ -9726,18 +9730,27 @@ test('chat export folder checks write permission, writes JSON and can be revoked
   await row.locator('[data-action="select-chat-export-folder"]').click();
   await row.locator('summary').click();
   await expect(row.locator('[data-export-status]')).toContainText(/Папка выбрана|Folder selected/);
-  await expect(row.locator('[data-action="export-chat-folder"]')).toBeVisible();
+
+  await page.evaluate(() => { window.__aLandiExportPermission = 'denied'; });
+  await row.locator('[data-action="export-chat-folder"]').click();
+  await row.locator('summary').click();
+  await expect(row.locator('[data-export-status]')).toContainText(/Нет разрешения|Folder permission is not granted/);
+  expect(await page.evaluate(() => window.__aLandiExportWrites.length)).toBe(0);
+
+  await page.evaluate(() => { window.__aLandiExportPermission = 'granted'; });
   await row.locator('[data-action="export-chat-folder"]').click();
   await page.waitForFunction(() => window.__aLandiExportWrites?.length === 1 && window.__aLandiExportClosed === true);
   const saved = await page.evaluate(() => ({
     name: window.__aLandiExportName,
     options: window.__aLandiExportOptions,
     picker: window.__aLandiExportPickerOptions,
+    checks: window.__aLandiExportPermissionChecks,
     payload: window.__aLandiExportWrites[0]
   }));
   expect(saved.name).toMatch(/^alandi-chat-.*\.json$/);
   expect(saved.options).toEqual({ create: true });
   expect(saved.picker).toEqual({ id: 'alandi-chat-export', mode: 'readwrite' });
+  expect(saved.checks).toBe(3);
   expect(JSON.parse(saved.payload)).toHaveLength(1);
   await row.locator('summary').click();
   await row.locator('[data-action="revoke-chat-export-folder"]').click();
