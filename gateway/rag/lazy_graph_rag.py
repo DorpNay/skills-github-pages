@@ -42,16 +42,15 @@ def terms(text: str) -> list[str]:
     """Return deterministic lexical terms, using overlapping bigrams for unspaced Thai text."""
     result: list[str] = []
     for word in _WORD.sub(" ", text.casefold()).split():
-        segments = re.findall(r"[\\u0e00-\\u0e7f]+|[^\\u0e00-\\u0e7f]+", word)
+        segments = re.findall(r"[\u0e00-\u0e7f]+|[^\u0e00-\u0e7f]+", word)
         for segment in segments:
-            if any("\\u0e00" <= char <= "\\u0e7f" for char in segment):
+            if any("\u0e00" <= char <= "\u0e7f" for char in segment):
                 # Thai script normally omits inter-word spaces. Character bigrams provide
                 # a bounded, dependency-free fallback for partial phrase matching.
                 result.extend(segment[index:index + 2] for index in range(len(segment) - 1))
             elif len(segment) >= 3 and segment not in _STOP and not segment.isdigit():
                 result.append(segment)
     return result
-
 
 def concepts(text: str, limit: int = 24) -> list[str]:
     counts: dict[str, int] = {}
