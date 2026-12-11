@@ -11,7 +11,7 @@ const COPY = {
     heading: 'Папка aLandi',
     directory: 'Создать папку',
     zipExport: 'Скачать ZIP',
-    zipImport: 'Импортировать ZIP',
+    zipImport: 'Импортировать ZIP aLandi',
     privacy: 'Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются. Архив не зашифрован.',
     ready: 'Выбери действие для переноса чатов, проектов и памяти.',
     unsupported: 'Выбор папки недоступен в этом браузере. Скачиваю ZIP-архив.',
@@ -29,7 +29,7 @@ const COPY = {
     heading: 'aLandi folder',
     directory: 'Create folder',
     zipExport: 'Download ZIP',
-    zipImport: 'Import ZIP',
+    zipImport: 'Import aLandi ZIP',
     privacy: 'No API keys or tokens. Remote sources and attachment bytes are not copied. The archive is not encrypted.',
     ready: 'Choose how to transfer chats, projects and memory.',
     unsupported: 'Folder access is unavailable in this browser. Downloading a ZIP archive instead.',
@@ -179,6 +179,7 @@ async function createDirectory() {
   if (typeof window.showDirectoryPicker !== 'function') {
     setStatus(copy('unsupported'), 'warning');
     await exportZip();
+    setStatus(copy('unsupported') + ' ' + copy('zipDone'), 'success');
     return;
   }
   const parent = await window.showDirectoryPicker({ id: 'alandi-workspace', mode: 'readwrite' });

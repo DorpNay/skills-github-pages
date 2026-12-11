@@ -5611,7 +5611,7 @@ permalink: /
         failed:en?'Project import failed. Check that the file is a valid aLandi project bundle.':'Импорт проекта не выполнен. Проверь, что файл является корректным пакетом aLandi.'
       };
       const reject=code=>{throw new Error(code);};
-      if(file.size>15*1024*1024){showToast(copy.tooLarge,'error');return;}
+      if(file.size>32*1024*1024){showToast(copy.tooLarge,'error');return;}
       try{
         let bundle;
         try{bundle=JSON.parse(await file.text());}catch(_){reject('invalidJson');}
@@ -5627,13 +5627,16 @@ permalink: /
         const now=new Date().toISOString();
         const baseName=bundle.project.name.trim().slice(0,78);
         const suffix=en?' (imported)':' (импорт)';
-        let importedName=(baseName+suffix).slice(0,100),serial=2;
+        let importedName=bundle.portableImport===true?baseName:(baseName+suffix).slice(0,100),serial=2;
+        if(bundle.portableImport===true&&projects.some(item=>item.name.toLocaleLowerCase()===importedName.toLocaleLowerCase()))importedName=(baseName+suffix).slice(0,100);
         while(projects.some(item=>item.name.toLocaleLowerCase()===importedName.toLocaleLowerCase())){
           const numbered=en?' (imported '+serial+')':' (импорт '+serial+')';
           importedName=baseName.slice(0,100-numbered.length)+numbered;serial++;
         }
-        const memory=Array.isArray(bundle.project.memory)?bundle.project.memory.filter(v=>v&&typeof v.text==='string').slice(0,500).map(v=>({id:projectIdNew(),text:v.text.slice(0,600),createdAt:String(v.createdAt||now)})):[];
-        const target={id:projectIdNew(),name:importedName,kind:bundle.project.kind==='coding'?'coding':'general',codingWorkspace:bundle.project.kind==='coding'?{schemaVersion:1,rootLabel:'',lastOpenedAt:''}:null,description:typeof bundle.project.description==='string'?bundle.project.description.slice(0,1000):'',instructions:typeof bundle.project.instructions==='string'?bundle.project.instructions.slice(0,6000):'',memoryScope:bundle.project.memoryScope==='project-and-global'?'project-and-global':'project-only',memory,createdAt:now,updatedAt:now};
+        const memoryIds=new Set();
+        const memory=Array.isArray(bundle.project.memory)?bundle.project.memory.filter(v=>v&&typeof v.text==='string').slice(0,500).map(v=>{const keepId=bundle.portableImport===true&&typeof v.id==='string'&&v.id.length<=128&&!memoryIds.has(v.id);const id=keepId?v.id:projectIdNew();memoryIds.add(id);return{id,text:v.text.slice(0,600),createdAt:String(v.createdAt||now)};}):[];
+        const keepProjectId=bundle.portableImport===true&&typeof bundle.project.id==='string'&&bundle.project.id.length<=128&&!projects.some(item=>item.id===bundle.project.id);
+        const target={id:keepProjectId?bundle.project.id:projectIdNew(),name:importedName,kind:bundle.project.kind==='coding'?'coding':'general',codingWorkspace:bundle.project.kind==='coding'?{schemaVersion:1,rootLabel:'',lastOpenedAt:''}:null,description:typeof bundle.project.description==='string'?bundle.project.description.slice(0,1000):'',instructions:typeof bundle.project.instructions==='string'?bundle.project.instructions.slice(0,6000):'',memoryScope:bundle.project.memoryScope==='project-and-global'?'project-and-global':'project-only',memory,createdAt:bundle.portableImport===true&&typeof bundle.project.createdAt==='string'?bundle.project.createdAt:now,updatedAt:bundle.portableImport===true&&typeof bundle.project.updatedAt==='string'?bundle.project.updatedAt:now};
         const previousProjects=projects,previousChats=chats,previousCurrentId=currentChatId,previousSelected=selectedProjectForSettingsId;
         projects=[target,...projects];selectedProjectForSettingsId=target.id;
         const seen=new Set(chats.map(chat=>chat.id));
@@ -10963,7 +10966,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         complete:en?'Import completed: all supported chat content was imported; existing history was preserved.':'Импорт завершён: всё поддерживаемое содержимое чатов перенесено; существующая история сохранена.',
         partial:en?'Import completed partially: unsupported or oversized records and fields were omitted or shortened; existing history was preserved.':'Импорт завершён частично: неподдерживаемые или слишком большие записи и поля пропущены либо сокращены; существующая история сохранена.'
       };
-      if(file.size>15*1024*1024){showToast(copy.tooLarge,'error');return;}
+      const maxImportBytes=file.name==='aLandi-chats.json'?32*1024*1024:15*1024*1024;
+      if(file.size>maxImportBytes){showToast(copy.tooLarge,'error');return;}
       try{
         let imported;
         try{imported=JSON.parse(await file.text());}catch(_){showToast(copy.invalidJson,'error');return;}
@@ -13145,7 +13149,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           const beforeProjectIds = new Set(projects.map(item => item.id));
           const beforeChats = chats.length;
           await importProjectBundle(fileEvent('aLandi-project.json', {
-            format: 'alandi-project-bundle', version: 1, exportedAt: body.exportedAt, project, chats: firstBatch
+            format: 'alandi-project-bundle', version: 1, portableImport: true, exportedAt: body.exportedAt, project, chats: firstBatch
           }));
           const importedProject = projects.find(item => !beforeProjectIds.has(item.id));
           if (!importedProject) throw new Error('Project import did not complete. Check browser storage and available space.');

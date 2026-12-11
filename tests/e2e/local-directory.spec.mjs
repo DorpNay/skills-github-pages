@@ -118,8 +118,19 @@ test('ZIP fallback exports and imports chats, projects and memory without creden
     chats: JSON.parse(localStorage.getItem('ai_chats_v87') || '[]'),
     projects: JSON.parse(localStorage.getItem('ai_projects_v1') || '[]')
   }));
-  expect(restored.chats.some(chat => chat.title === 'Portable chat')).toBe(true);
-  expect(restored.projects.some(project => project.name.startsWith('Portable project'))).toBe(true);
+  expect(restored.chats.filter(chat => chat.id === 'chat-portable')).toHaveLength(1);
+  expect(restored.projects.filter(project => project.id === 'project-portable' && project.name === 'Portable project')).toHaveLength(1);
+
+  await targetPage.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi.zip', mimeType: 'application/zip', buffer: archiveBuffer
+  });
+  await expect(targetPage.locator('#alandiPortableStatus')).toContainText('Импорт завершён');
+  const restoredAgain = await targetPage.evaluate(() => ({
+    chats: JSON.parse(localStorage.getItem('ai_chats_v87') || '[]'),
+    projects: JSON.parse(localStorage.getItem('ai_projects_v1') || '[]')
+  }));
+  expect(restoredAgain.chats.filter(chat => chat.id === 'chat-portable')).toHaveLength(1);
+  expect(restoredAgain.projects.filter(project => project.id === 'project-portable')).toHaveLength(1);
   await sourceContext.close();
   await targetContext.close();
 });
