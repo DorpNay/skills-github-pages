@@ -355,22 +355,24 @@ class ServerPackTests(unittest.TestCase):
         self.assertIn("      - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'", workflow)
 
 
-    def test_owner_runbook_documents_offline_git_bundle_migration_without_mirror(self):
+    def test_owner_runbook_is_stage1_release_handoff(self):
         runbook = MODULE_PATH.parents[1] / "docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md"
         text = runbook.read_text(encoding="utf-8")
         for required in (
-            "git bundle create ../alandi-repository.bundle --all",
-            "git bundle verify ../alandi-repository.bundle",
-            "git clone ../alandi-repository.bundle alandi-local",
-            "git remote remove origin",
-            "git push alternate --all",
-            "git push alternate --tags",
-            "git push --mirror",
-            "git lfs fetch --all",
+            "Stage 1",
+            "Landing Core",
+            "SOURCE.json",
+            "SHA256SUMS",
+            "server_pack.py verify",
+            "server_pack.py install",
+            "--apply",
+            "rollback",
+            "owner-host health check",
         ):
             self.assertIn(required, text)
-        self.assertIn("Не используй `git push --mirror` вслепую", text)
-        self.assertIn("не хранятся в Git", text)
+        self.assertNotIn("git bundle create", text)
+        self.assertNotIn("offline-core-support-assets", text)
+        self.assertNotIn("P0–P8", text)
 
 
     def test_repo_portability_bundle_script_creates_verified_offline_clone(self):
