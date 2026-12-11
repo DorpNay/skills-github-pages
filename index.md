@@ -1541,6 +1541,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 @media(max-width:380px){.app-header{gap:4px!important;padding-inline:6px!important}.app-header #brandIdentity{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}}
 @media(pointer:coarse){.app-header .header-icon,.app-header .header-language-select,#homeThemeToggle{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}}
 @media(max-width:640px){#settingsModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#settingsModal textarea,#settingsModal select,#projectSettingsModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#projectSettingsModal textarea,#projectSettingsModal select,#projectCreateModal input:not([type="checkbox"]):not([type="file"]):not([type="range"]),#projectCreateModal textarea,#projectCreateModal select{font-size:16px!important}}
+/* Keep legacy Notebook shortcuts out of the sidebar even during cached-script transitions. */
+#sidebar .shared-mode-nav-shortcut,#sidebar [data-shared-mode="notebook"],#sidebar [data-action="open-notebook-mode"],#sidebar [data-i18n-aria-label="notebookOpenAria"],#sidebar [data-i18n="notebookLinkDescriptor"],#sidebar a[href*="/notebook/"],#sidebar a[href*="#mode=notebook"]{display:none!important}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
