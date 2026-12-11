@@ -13,6 +13,7 @@ on:
       - 'assets/css/tailwind.input.css'
       - 'scripts/verify-tailwind-output.mjs'
       - 'tests/e2e/**'
+      - 'tests/portable-archive.test.mjs'
       - 'tests/check-action-pinning.test.mjs'
       - 'scripts/audit-inline-js.mjs'
       - 'tests/audit-inline-js.test.mjs'
@@ -35,6 +36,7 @@ on:
       - 'assets/css/tailwind.input.css'
       - 'scripts/verify-tailwind-output.mjs'
       - 'tests/e2e/**'
+      - 'tests/portable-archive.test.mjs'
       - 'tests/check-action-pinning.test.mjs'
       - 'scripts/audit-inline-js.mjs'
       - 'tests/audit-inline-js.test.mjs'
@@ -89,6 +91,8 @@ jobs:
           node-version: 24
       - name: Test immutable action reference parser
         run: node --test tests/check-action-pinning.test.mjs
+      - name: Test aLandi portable ZIP archives
+        run: node --test tests/portable-archive.test.mjs
       - name: Parse app JavaScript and check UI structure
         run: node scripts/quality-agents.mjs integrity
       - name: Parse browser Python worker module

@@ -25,6 +25,7 @@ permalink: /
   <script src="assets/js/anotebooki-store.js" defer></script>
   <script src="assets/js/coding-workspace-store.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
+  <script type="module" src="assets/js/local-directory.js"></script>
   <script id="markedRuntime" async src="assets/js/vendor/marked-18.0.14.min.js"></script>
   <script async src="assets/js/vendor/purify-3.4.16.min.js"></script>
   <style>
@@ -1714,6 +1715,16 @@ permalink: /
       </div>
       <input type="file" id="settingsProfileFile" class="hidden" accept="application/json,.json">
       <details class="compact-explainer"><summary data-i18n="compactSecretsExcluded">Ключи и токены не включаются</summary><p class="text-[10px] leading-relaxed text-gray-500" data-i18n="settingsProfilePrivacyNote">Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.</p></details>
+      <section id="alandiPortableWorkspace" class="rounded-xl border border-gray-700/70 bg-gray-900/40 p-3 space-y-2">
+        <div class="space-y-1"><strong id="alandiPortableHeading" class="block text-xs font-semibold">Папка aLandi</strong><p id="alandiPortablePrivacy" class="text-[10px] leading-relaxed text-gray-400">Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются. Архив не зашифрован.</p></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="alandiDirectoryButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Создать папку</button>
+          <button type="button" id="alandiZipExportButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Скачать ZIP</button>
+          <button type="button" id="alandiZipImportButton" class="col-span-2 rounded-lg border border-gray-700 px-2 py-2 text-xs text-gray-300">Импортировать ZIP</button>
+        </div>
+        <input type="file" id="alandiPortableImportFile" class="hidden" accept=".zip,application/zip,.json,application/json">
+        <p id="alandiPortableStatus" class="text-[10px] leading-relaxed text-gray-500" role="status" aria-live="polite"></p>
+      </section>
           </details>
 
         </div>
@@ -13055,6 +13066,108 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     } else {
         setTimeout(startDirectTurnRecovery, 0);
     }
+
+    window.AlandiPortableTransfer = Object.freeze({
+      async exportSnapshot() {
+        if (!db) await initDB();
+        const memory = await window.AlandiMemoryPortability.buildBundle();
+        const body = {
+          format: 'alandi-portable-workspace', version: 1, exportedAt: new Date().toISOString(),
+          currentChatId: String(currentChatId || ''),
+          chats: JSON.parse(JSON.stringify(chats)), projects: JSON.parse(JSON.stringify(projects)), memory
+        };
+        return { ...body, sha256: await memoryPortableDigest(body) };
+      },
+      async importSnapshot(snapshot) {
+        if (!snapshot || snapshot.format !== 'alandi-portable-workspace' || snapshot.version !== 1
+            || !Array.isArray(snapshot.chats) || !Array.isArray(snapshot.projects) || !snapshot.memory
+            || typeof snapshot.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(snapshot.sha256)) {
+          throw new Error('Unsupported or malformed aLandi workspace backup.');
+        }
+        const body = {
+          format: snapshot.format, version: snapshot.version, exportedAt: snapshot.exportedAt,
+          currentChatId: snapshot.currentChatId, chats: snapshot.chats, projects: snapshot.projects, memory: snapshot.memory
+        };
+        if (await memoryPortableDigest(body) !== snapshot.sha256) throw new Error('Workspace backup SHA-256 does not match.');
+        if (body.chats.length > 1000 || body.projects.length > 200) throw new Error('Workspace backup exceeds local project or chat limits.');
+        const projectIds = new Set();
+        for (const project of body.projects) {
+          if (!project || typeof project.id !== 'string' || !project.id || typeof project.name !== 'string' || !project.name.trim()
+              || projectIds.has(project.id)) throw new Error('Workspace backup contains an invalid or duplicate project.');
+          projectIds.add(project.id);
+        }
+        const chatIds = new Set();
+        let totalMessages = 0;
+        for (const chat of body.chats) {
+          if (!chat || typeof chat.id !== 'string' || !chat.id || !Array.isArray(chat.messages) || chatIds.has(chat.id)) {
+            throw new Error('Workspace backup contains an invalid or duplicate chat.');
+          }
+          chatIds.add(chat.id);
+          totalMessages += chat.messages.length;
+        }
+        if (totalMessages > 50000) throw new Error('Workspace backup exceeds the 50,000-message limit.');
+        await window.AlandiMemoryPortability.validateBundle(body.memory);
+        const memoryPreview = await window.AlandiMemoryPortability.previewImport(body.memory);
+        if (memoryPreview.conflicts.length) throw new Error('Memory import stopped because existing IDs contain different content. No data was changed.');
+
+        const originalChatIds = new Set(chats.map(chat => chat.id));
+        const originalProjectIds = new Set(projects.map(project => project.id));
+        const newChatCount = body.chats.filter(chat => !originalChatIds.has(chat.id)).length;
+        const newProjectCount = body.projects.filter(project => !originalProjectIds.has(project.id)).length;
+        if (chats.length + newChatCount > 1000 || projects.length + newProjectCount > 200) {
+          throw new Error('Import would exceed the local chat or project limit.');
+        }
+        const fileEvent = (name, value) => ({
+          target: { files: [new File([JSON.stringify(value)], name, { type: 'application/json;charset=utf-8' })], value: '' }
+        });
+        let projectsAdded = 0;
+        let chatsAdded = 0;
+        const importChatBatches = async list => {
+          for (let offset = 0; offset < list.length; offset += 500) {
+            const batch = list.slice(offset, offset + 500);
+            const before = chats.length;
+            await importChats(fileEvent('aLandi-chats.json', batch));
+            const added = chats.length - before;
+            if (added <= 0) throw new Error('Chat import did not add data. Check browser storage and available space.');
+            chatsAdded += added;
+          }
+        };
+
+        for (const project of body.projects) {
+          const related = body.chats.filter(chat => chat.projectId === project.id);
+          const existing = projects.find(item => item.id === project.id);
+          const missing = related.filter(chat => !chats.some(item => item.id === chat.id));
+          if (existing) {
+            await importChatBatches(missing);
+            continue;
+          }
+          const firstBatch = missing.slice(0, 500);
+          const beforeProjectIds = new Set(projects.map(item => item.id));
+          const beforeChats = chats.length;
+          await importProjectBundle(fileEvent('aLandi-project.json', {
+            format: 'alandi-project-bundle', version: 1, exportedAt: body.exportedAt, project, chats: firstBatch
+          }));
+          const importedProject = projects.find(item => !beforeProjectIds.has(item.id));
+          if (!importedProject) throw new Error('Project import did not complete. Check browser storage and available space.');
+          projectsAdded += 1;
+          chatsAdded += chats.length - beforeChats;
+          const remaining = missing.slice(500).map(chat => ({ ...chat, projectId: importedProject.id }));
+          await importChatBatches(remaining);
+        }
+
+        const personalOrUnlinked = body.chats.filter(chat => !chat.projectId || !projectIds.has(chat.projectId))
+          .filter(chat => !chats.some(item => item.id === chat.id));
+        await importChatBatches(personalOrUnlinked);
+        const memoryResult = await window.AlandiMemoryPortability.importBundle(body.memory);
+        if (typeof body.currentChatId === 'string' && !originalChatIds.has(body.currentChatId)
+            && chats.some(chat => chat.id === body.currentChatId)) currentChatId = body.currentChatId;
+        renderProjectUI();
+        renderProjectNavigation();
+        renderChatList();
+        renderActiveChat();
+        return { projectsAdded, chatsAdded, memoryAdded: memoryResult.added, memoryIdentical: memoryResult.identical };
+      }
+    });
   })();
 
 </script>
