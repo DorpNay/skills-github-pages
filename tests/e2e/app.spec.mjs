@@ -9707,6 +9707,78 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
+test('aLandi directory export writes the expected folder tree through the granted directory handle', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__aLandiPortableWrites = new Map();
+    window.__aLandiPortablePickerOptions = null;
+    window.confirm = () => true;
+    const makeDirectory = (name, path) => ({
+      kind: 'directory',
+      name,
+      queryPermission: async options => options?.mode === 'readwrite' ? 'granted' : 'denied',
+      getDirectoryHandle: async child => makeDirectory(child, path ? path + '/' + child : child),
+      getFileHandle: async child => ({
+        kind: 'file',
+        name: child,
+        createWritable: async () => ({
+          write: async content => window.__aLandiPortableWrites.set(path + '/' + child, String(content)),
+          close: async () => {}
+        })
+      })
+    });
+    window.showDirectoryPicker = async options => {
+      window.__aLandiPortablePickerOptions = options;
+      return makeDirectory('aLandi', 'aLandi');
+    };
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#alandiDirectoryButton').click();
+  await page.waitForFunction(() => window.__aLandiPortableWrites?.has('aLandi/Backups/backup.json'));
+  const result = await page.evaluate(() => ({
+    picker: window.__aLandiPortablePickerOptions,
+    paths: [...window.__aLandiPortableWrites.keys()],
+    manifest: JSON.parse(window.__aLandiPortableWrites.get('aLandi/Exports/manifest.json')),
+    offlineReadme: window.__aLandiPortableWrites.get('aLandi/Offline-Core/README.txt')
+  }));
+  expect(result.picker).toEqual({ id: 'alandi-workspace', mode: 'readwrite' });
+  expect(result.paths).toEqual(expect.arrayContaining([
+    'aLandi/Chats/index.json',
+    'aLandi/Projects/index.json',
+    'aLandi/Backups/backup.json',
+    'aLandi/Backups/memory.json',
+    'aLandi/Library/README.txt',
+    'aLandi/Exports/manifest.json',
+    'aLandi/Offline-Core/README.txt'
+  ]));
+  expect(result.manifest.format).toBe('alandi-directory-manifest');
+  expect(result.manifest.excluded).toContain('provider credentials');
+  expect(result.offlineReadme).toContain('Reserved for Stage 2');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Папка aLandi создана и заполнена.');
+});
+
+test('aLandi directory action falls back to a portable ZIP when the browser has no directory picker', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = undefined;
+    window.URL.createObjectURL = blob => {
+      window.__aLandiFallbackBlob = blob;
+      return 'blob:https://example.test/alandi-fallback';
+    };
+    window.URL.revokeObjectURL = () => {};
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiDirectoryButton').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^aLandi-\d{4}-\d{2}-\d{2}\.zip$/);
+  await expect(page.locator('#alandiPortableStatus')).toContainText('ZIP-архив aLandi скачан.');
+  const blob = await page.evaluate(() => ({
+    type: window.__aLandiFallbackBlob?.type,
+    size: window.__aLandiFallbackBlob?.size
+  }));
+  expect(blob.type).toBe('application/zip');
+  expect(blob.size).toBeGreaterThan(22);
+});
+
 test('chat export folder rechecks write permission, writes JSON and can be revoked', async ({ page }) => {
   await page.addInitScript(() => {
     window.__aLandiExportWrites = [];
