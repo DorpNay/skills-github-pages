@@ -1571,7 +1571,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #sidebar .sidebar-section-toggle:hover,#sidebar .sidebar-section-create:hover{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany);box-shadow:0 0 0 1px var(--al-glow),0 0 16px var(--al-glow)}
 #sidebar .project-nav-heading,#sidebar .chat-section-summary{min-height:38px;padding:0 9px}
 #sidebar #projectNavigationList,#sidebar #chatNavigationContent{padding:3px 2px 1px}
-#sidebar .project-nav-item,#sidebar .chat-row{border-radius:11px;transition:background .16s,border-color .16s,box-shadow .16s}
+#sidebar .project-main-section{background:linear-gradient(145deg,color-mix(in srgb,var(--ui-tiffany) 8%,var(--ui-surface-raised)),var(--ui-surface))!important}
+    #sidebar .project-nav-item,#sidebar .chat-row{border-radius:11px;transition:background .16s,border-color .16s,box-shadow .16s}
 #sidebar .project-nav-item:hover,#sidebar .chat-row:hover{background:color-mix(in srgb,var(--ui-tiffany-soft) 58%,var(--ui-surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 24%,transparent)}
 #workspaceSection{order:3;margin-top:8px}
 #workspaceSection:not([open]){min-height:48px}
@@ -3808,6 +3809,27 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const size=$('agentTeamSizeValue');if(size){const value=Number($('agentTeamSize')?.value||4);size.textContent=value+' '+(en?(value===1?'agent':'agents'):(value===1?'агент':'агентов'));}
       const mainSkill=$('skillPresetSelect')?.querySelector('option[value="custom"]');if(mainSkill)mainSkill.textContent=en?'Custom option':'Свой вариант';
     }
+    function refreshOpenFunctionPanelLanguage(lang){
+      const views=[
+        {id:'agentFunctionSettings',title:'functionAgentsTitle',description:'functionAgentsDescription',kind:'agents'},
+        {id:'researchFunctionSettings',title:'functionDeepResearchTitle',description:'functionDeepResearchDescription',kind:'research'},
+        {id:'skillFunctionSettings',title:'functionSkillsTitle',description:'functionSkillsDescription',kind:'skills'},
+        {id:'connectorFunctionStatus',title:'functionConnectorsTitle',description:'functionConnectorsDescription',kind:'connectors'}
+      ];
+      const active=views.find(view=>!$(view.id)?.classList.contains('hidden'));
+      if(!active||$('functionPanelModal')?.classList.contains('hidden'))return;
+      const en=lang==='en',text=UI_TEXT[lang];
+      const concise={
+        agents:en?'Run bounded tasks through the Gateway.':'Запуск ограниченных задач через Gateway.',
+        research:en?'Research with a staged, source-based workflow.':'Исследование по этапам с опорой на источники.',
+        skills:en?'Set response instructions for this chat.':'Задай инструкции ответа для этого чата.',
+        connectors:en?'View the status of available integrations.':'Статус доступных интеграций.'
+      };
+      $('functionPanelTitle').textContent=text[active.title];
+      $('functionPanelDescription').textContent=concise[active.kind];
+      $('functionPanelMoreText').textContent=text[active.description];
+      $('functionPanelMoreSummary').textContent=en?'Details':'Подробнее';
+    }
     function syncComposerPlaceholder(){
       const input=$('userInput');if(!input)return;
       const english=getUiLanguage()==='en',width=window.innerWidth||document.documentElement.clientWidth;
@@ -3963,6 +3985,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);
+      refreshOpenFunctionPanelLanguage(lang);
       updateBrandLogoControl();
       renderAgentWorkMenu(agentRuntimeActiveRun,agentRuntimeActiveRun?.latestSnapshot);
       const languageSummary=$('languageSummary');if(languageSummary)languageSummary.textContent=lang==='en'?'EN ▾':'RU ▾';

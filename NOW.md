@@ -42,3 +42,11 @@
 ## Next
 
 1. Consolidate the Stage 1 main-chat path (models, streaming, context, Fast/Thorough, Internet on/off and real online search) before advancing deep features.
+
+
+## Regression fixes — 2026-12-16
+
+- Quality run `49837576183` on `7572f58c5ca6855d8b219bca7785b47f1e204266`: Jekyll build, security, context and integrity sentinels passed; root smoke failed on two stale/incorrect assertions; Chromium run was still in progress at diagnosis.
+- Root smoke failure 1: sidebar cards use gradient backgrounds, so computed `backgroundColor` is transparent for both. The test inspected the wrong CSS property. The project section now also has a subtle Tiffany-tinted gradient, and the test compares actual `backgroundImage` values.
+- Root smoke failure 2: language switching updated select options but did not refresh the open function panel's dynamic title/description/disclosure copy. Added `refreshOpenFunctionPanelLanguage` to update the currently open panel without closing it or resetting disclosure state.
+- These fixes are implemented in the next commit; they are not VERIFIED until a new root smoke and Chromium run passes.

@@ -247,10 +247,11 @@ test('sidebar uses compact section actions and gives collapsed Projects space to
   const collapsed = await page.evaluate(() => ({
     projectHeight: document.getElementById('projectPanel').getBoundingClientRect().height,
     chatHeight: document.getElementById('chatSection').getBoundingClientRect().height,
-    projectSurface: getComputedStyle(document.getElementById('projectPanel')).backgroundColor,
-    chatSurface: getComputedStyle(document.getElementById('chatSection')).backgroundColor
+    projectSurface: getComputedStyle(document.getElementById('projectPanel')).backgroundImage,
+    chatSurface: getComputedStyle(document.getElementById('chatSection')).backgroundImage
   }));
   expect(collapsed.chatHeight).toBeGreaterThan(collapsed.projectHeight * 2);
+  expect(collapsed.projectSurface).not.toBe('none');
   expect(collapsed.projectSurface).not.toBe(collapsed.chatSurface);
   await expect(page.locator('#projectNavToggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#projectPanel [data-action="open-project-create"]')).toBeVisible();
