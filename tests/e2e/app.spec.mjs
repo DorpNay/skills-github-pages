@@ -28,7 +28,10 @@ async function ensureSidebarOpen(page) {
     await page.locator('[data-action="toggle-sidebar"]').click();
   }
   await expect(sidebar).not.toHaveClass(/-translate-x-full/);
-  await expect(sidebar).toHaveCSS('transform', 'none');
+  await expect.poll(() => sidebar.evaluate(element => {
+    const transform = getComputedStyle(element).transform;
+    return transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform);
+  })).toBe(true);
 }
 
 async function ensureSidebarClosed(page) {
@@ -658,7 +661,7 @@ test('Research and Agent function panels update their dynamic copy when language
   });
   await expect(page.locator('#deepResearchMethodSelect option[value="none"]')).toHaveText('Direct chat');
   await expect(page.locator('#deepResearchMethodSelect option[value="multi_step_evidence_report"]')).toHaveText('Multi-step evidence report');
-  await expect(page.locator('#researchWorkflowHelp')).toContainText('Quick/Thorough effort and web access remain separate chat controls; independent agents are not created.');
+  await expect(page.locator('#researchWorkflowHelp')).toContainText('Effort mode and web access remain separate chat controls; independent agents are not created.');
   await expect(page.locator('#functionPanelDescription')).toHaveText('Research with a staged, source-based workflow.');
   await expect(page.locator('#functionPanelMoreSummary')).toHaveText('Details');
   await expect(page.locator('#functionPanelMore')).not.toHaveAttribute('open', '');
