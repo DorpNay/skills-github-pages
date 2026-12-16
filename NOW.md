@@ -59,3 +59,11 @@
 - Implemented opt-in browser persistent-storage protection in Settings → Transfer. The action requests `navigator.storage.persist()` only after an explicit click, checks `persisted()`, shows approximate `estimate()` usage/quota, and warns that persistence is not a backup. Added two E2E tests for grant/deny paths; pending CI.
 
 - Follow-up coverage: E2E suite now contains 245 top-level scenarios. Added cases for already-persisted storage (do not re-request) and unsupported Storage API (do not claim protection). Latest implementation commit `a496d75c9521e279712dd5d6ad777abcb1e64fa1`; test expansion commit `9745e85dfcf57c763def090b72bfdb424d12d81c`. Verification is pending on the current SHA.
+
+
+## Portable workspace import integrity — 2026-12-16
+
+- Implemented preflight conflict detection for workspace restore: an existing project/chat ID with different content now aborts before any project/chat/memory mutation. Exact duplicate IDs are safely skipped.
+- Import completion now reports identical existing chat/project records skipped, rather than silently hiding duplicate behavior.
+- Added a browser regression for identical re-import, project-ID conflict, chat-ID conflict and unchanged local data after rejected imports.
+- Status: IMPLEMENTED; awaiting exact-HEAD Quality/Chromium verification. Current baseline before this increment: `baf9932e94469a3a04fa2e4cf51cd057b8dd0722`.

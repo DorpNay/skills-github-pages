@@ -17,7 +17,7 @@ const COPY = {
     unsupported: 'Выбор папки недоступен в этом браузере. Скачиваю ZIP-архив.',
     directoryDone: 'Папка aLandi создана и заполнена.',
     zipDone: 'ZIP-архив aLandi скачан.',
-    importDone: 'Импорт завершён. Чатов: {chats}, проектов: {projects}, фактов памяти: {memory}.',
+    importDone: 'Импорт завершён. Чатов: {chats}, проектов: {projects}, фактов памяти: {memory}. Совпадающие записи пропущены: чатов {chatsSkipped}, проектов {projectsSkipped}.',
     cancelled: 'Операция отменена.',
     failed: 'Не удалось выполнить перенос: ',
     confirmOverwrite: 'Папка aLandi уже существует. Перезаписать файлы экспорта внутри неё? Остальные файлы останутся без изменений.',
@@ -35,7 +35,7 @@ const COPY = {
     unsupported: 'Folder access is unavailable in this browser. Downloading a ZIP archive instead.',
     directoryDone: 'The aLandi folder was created and populated.',
     zipDone: 'The aLandi ZIP archive was downloaded.',
-    importDone: 'Import complete. Chats: {chats}, projects: {projects}, memory facts: {memory}.',
+    importDone: 'Import complete. Chats: {chats}, projects: {projects}, memory facts: {memory}. Identical records skipped: chats {chatsSkipped}, projects {projectsSkipped}.',
     cancelled: 'Operation cancelled.',
     failed: 'Transfer failed: ',
     confirmOverwrite: 'The aLandi folder already exists. Replace the export files inside it? Other files will remain untouched.',
@@ -219,7 +219,7 @@ async function importFile(file) {
   const message = copy('confirmImport', { chats: snapshot.chats.length, projects: snapshot.projects.length, memory: memoryCount });
   if (!window.confirm(message)) return;
   const result = await window.AlandiPortableTransfer.importSnapshot(snapshot);
-  setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded }), 'success');
+  setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 }), 'success');
 }
 
 async function withBusy(operation) {

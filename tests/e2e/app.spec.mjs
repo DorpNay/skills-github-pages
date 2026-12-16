@@ -9860,6 +9860,53 @@ test('aLandi directory action falls back to a portable ZIP when the browser has 
   expect(blob.size).toBeGreaterThan(22);
 });
 
+test('portable workspace import skips identical IDs and rejects conflicting duplicates without mutation', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await ensureSidebarOpen(page);
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Portable conflict project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  await expect(page.locator('#projectCreateModal')).toBeHidden();
+
+  const baseline = await page.evaluate(() => window.AlandiPortableTransfer.exportSnapshot());
+  const seal = async snapshot => page.evaluate(async value => {
+    const canonical = input => {
+      if (input === null || typeof input !== 'object') return JSON.stringify(input);
+      if (Array.isArray(input)) return '[' + input.map(canonical).join(',') + ']';
+      return '{' + Object.keys(input).sort().map(key => JSON.stringify(key) + ':' + canonical(input[key])).join(',') + '}';
+    };
+    const body = { format:value.format, version:value.version, exportedAt:value.exportedAt,
+      currentChatId:value.currentChatId, chats:value.chats, projects:value.projects, memory:value.memory };
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(body)));
+    value.sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+    return value;
+  }, snapshot);
+
+  const identical = await page.evaluate(value => window.AlandiPortableTransfer.importSnapshot(value), baseline);
+  expect(identical.projectsAdded).toBe(0);
+  expect(identical.chatsAdded).toBe(0);
+  expect(identical.projectsSkipped).toBe(baseline.projects.length);
+  expect(identical.chatsSkipped).toBe(baseline.chats.length);
+
+  const projectConflict = structuredClone(baseline);
+  projectConflict.projects[0].name = 'Conflicting project content';
+  await expect(page.evaluate(async value => {
+    try { await window.AlandiPortableTransfer.importSnapshot(value); return ''; }
+    catch (error) { return String(error.message || error); }
+  }, await seal(projectConflict))).resolves.toMatch(/project ID has different content|ID проекта содержит другие данные/i);
+
+  const chatConflict = structuredClone(baseline);
+  chatConflict.chats[0].title = 'Conflicting chat content';
+  await expect(page.evaluate(async value => {
+    try { await window.AlandiPortableTransfer.importSnapshot(value); return ''; }
+    catch (error) { return String(error.message || error); }
+  }, await seal(chatConflict))).resolves.toMatch(/chat ID has different content|ID чата содержит другие данные/i);
+
+  const after = await page.evaluate(() => window.AlandiPortableTransfer.exportSnapshot());
+  expect(after.projects).toEqual(baseline.projects);
+  expect(after.chats).toEqual(baseline.chats);
+});
+
 test('chat export folder rechecks write permission, writes JSON and can be revoked', async ({ page }) => {
   await page.addInitScript(() => {
     window.__aLandiExportWrites = [];

@@ -13452,8 +13452,29 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
 
         const originalChatIds = new Set(chats.map(chat => chat.id));
         const originalProjectIds = new Set(projects.map(project => project.id));
+        const existingChatsById = new Map(chats.map(chat => [chat.id, chat]));
+        const existingProjectsById = new Map(projects.map(project => [project.id, project]));
+        const english = getUiLanguage() === 'en';
+        for (const project of body.projects) {
+          const existing = existingProjectsById.get(project.id);
+          if (existing && memoryPortableCanonical(existing) !== memoryPortableCanonical(project)) {
+            throw new Error(english
+              ? 'Workspace import stopped: an existing project ID has different content. No data was changed.'
+              : 'Импорт остановлен: существующий ID проекта содержит другие данные. Ничего не изменено.');
+          }
+        }
+        for (const chat of body.chats) {
+          const existing = existingChatsById.get(chat.id);
+          if (existing && memoryPortableCanonical(existing) !== memoryPortableCanonical(chat)) {
+            throw new Error(english
+              ? 'Workspace import stopped: an existing chat ID has different content. No data was changed.'
+              : 'Импорт остановлен: существующий ID чата содержит другие данные. Ничего не изменено.');
+          }
+        }
         const newChatCount = body.chats.filter(chat => !originalChatIds.has(chat.id)).length;
         const newProjectCount = body.projects.filter(project => !originalProjectIds.has(project.id)).length;
+        const chatsSkipped = body.chats.length - newChatCount;
+        const projectsSkipped = body.projects.length - newProjectCount;
         if (chats.length + newChatCount > 1000 || projects.length + newProjectCount > 200) {
           throw new Error('Import would exceed the local chat or project limit.');
         }
@@ -13505,7 +13526,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         renderProjectNavigation();
         renderChatList();
         renderActiveChat();
-        return { projectsAdded, chatsAdded, memoryAdded: memoryResult.added, memoryIdentical: memoryResult.identical };
+        return { projectsAdded, chatsAdded, projectsSkipped, chatsSkipped, memoryAdded: memoryResult.added, memoryIdentical: memoryResult.identical };
       }
     });
   })();
