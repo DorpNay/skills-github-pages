@@ -57,3 +57,5 @@
 - Added an explicit Direct Chat Stop regression: a controllable SSE stream emits partial text, the user clicks Stop, the test verifies the AbortSignal is set, partial output remains visible, Retry is available and the composer returns to idle. This complements the existing incomplete-stream and cross-tab duplicate-turn tests.
 
 - Implemented opt-in browser persistent-storage protection in Settings → Transfer. The action requests `navigator.storage.persist()` only after an explicit click, checks `persisted()`, shows approximate `estimate()` usage/quota, and warns that persistence is not a backup. Added two E2E tests for grant/deny paths; pending CI.
+
+- Follow-up coverage: E2E suite now contains 245 top-level scenarios. Added cases for already-persisted storage (do not re-request) and unsupported Storage API (do not claim protection). Latest implementation commit `a496d75c9521e279712dd5d6ad777abcb1e64fa1`; test expansion commit `9745e85dfcf57c763def090b72bfdb424d12d81c`. Verification is pending on the current SHA.
