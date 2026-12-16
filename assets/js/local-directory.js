@@ -143,7 +143,7 @@ async function buildWorkspaceFiles() {
     format: 'alandi-directory-manifest', version: 1, app: 'aLandi', createdAt: snapshot.exportedAt,
     backupPath: ROOT + '/Backups/backup.json', backupSha256: snapshot.sha256,
     counts: {
-      chats: snapshot.chats.length, projects: snapshot.projects.length,
+      chats: snapshot.chats.length, projects: snapshot.projects.length, attachments: attachments.length,
       personalMemory: snapshot.memory.records.filter(record => record.scope_id === 'private-memory').length,
       sharedMemory: snapshot.memory.records.filter(record => record.scope_id === 'shared-memory').length
     },

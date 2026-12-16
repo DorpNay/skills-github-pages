@@ -9825,10 +9825,13 @@ test('aLandi directory export writes the expected folder tree through the grante
     'aLandi/Backups/backup.json',
     'aLandi/Backups/memory.json',
     'aLandi/Library/README.txt',
+    'aLandi/Library/attachments-index.json',
     'aLandi/Exports/manifest.json',
     'aLandi/Offline-Core/README.txt'
   ]));
   expect(result.manifest.format).toBe('alandi-directory-manifest');
+  expect(result.manifest.counts.attachments).toBe(0);
+  expect(result.manifest.included).toContain('local-attachment-metadata');
   expect(result.manifest.excluded).toContain('provider credentials');
   expect(result.offlineReadme).toContain('Reserved for Stage 2');
   await expect(page.locator('#alandiPortableStatus')).toContainText('Папка aLandi создана и заполнена.');
