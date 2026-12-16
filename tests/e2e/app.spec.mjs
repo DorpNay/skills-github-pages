@@ -9740,6 +9740,28 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
+test('local storage protection does not request persistence again when already granted', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__persistCalls=0;
+    Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>true,persist:async()=>{window.__persistCalls++;return false;},estimate:async()=>({usage:1024*1024,quota:10*1024*1024})}});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('Браузер разрешил постоянное хранилище');
+  expect(await page.evaluate(()=>window.__persistCalls)).toBe(0);
+});
+
+test('local storage protection handles unsupported storage APIs without claiming protection', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator,'storage',{configurable:true,value:undefined}); });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('Оценка хранилища недоступна');
+});
+
 test('local storage protection reports persistent storage grant and estimated usage', async ({ page }) => {
   await page.addInitScript(() => { window.__persistCalls=0; Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>false,persist:async()=>{window.__persistCalls++;return true;},estimate:async()=>({usage:5*1024*1024,quota:100*1024*1024})}}); });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
