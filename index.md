@@ -1560,6 +1560,61 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   #sidebar .project-row-menu summary.project-nav-settings,
   #sidebar .chat-row-menu summary{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
 }
+
+/* aLandi owner-directed Landing polish: one coherent Tiffany component language. */
+:root{--al-card-radius:15px;--al-control-radius:10px;--al-card-gap:9px;--al-glow:color-mix(in srgb,var(--ui-tiffany) 24%,transparent)}
+#sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--ui-surface) 98%,#0b2429),var(--ui-bg))!important;border-color:color-mix(in srgb,var(--ui-tiffany) 22%,var(--ui-border))!important}
+#sidebar .alandi-sidebar-brand{min-height:70px;padding:13px 15px;background:linear-gradient(110deg,color-mix(in srgb,var(--ui-tiffany-soft) 72%,transparent),transparent 72%);border-bottom:1px solid color-mix(in srgb,var(--ui-tiffany) 18%,var(--ui-border))}
+#sidebar .alandi-sidebar-brand-copy strong{letter-spacing:.045em;color:var(--ui-tiffany-bright)}
+#sidebar .sidebar-main-section{margin:8px 10px;padding:9px;gap:7px;border-radius:var(--al-card-radius);border-color:color-mix(in srgb,var(--ui-tiffany) 15%,var(--ui-border));background:linear-gradient(145deg,color-mix(in srgb,var(--ui-surface-raised) 94%,var(--ui-tiffany-soft)),var(--ui-surface));box-shadow:0 5px 18px #00000018}
+#sidebar .sidebar-section-toggle,#sidebar .sidebar-section-create{border-radius:var(--al-control-radius);transition:background .18s,border-color .18s,box-shadow .18s,color .18s}
+#sidebar .sidebar-section-toggle:hover,#sidebar .sidebar-section-create:hover{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany);box-shadow:0 0 0 1px var(--al-glow),0 0 16px var(--al-glow)}
+#sidebar .project-nav-heading,#sidebar .chat-section-summary{min-height:38px;padding:0 9px}
+#sidebar #projectNavigationList,#sidebar #chatNavigationContent{padding:3px 2px 1px}
+#sidebar .project-nav-item,#sidebar .chat-row{border-radius:11px;transition:background .16s,border-color .16s,box-shadow .16s}
+#sidebar .project-nav-item:hover,#sidebar .chat-row:hover{background:color-mix(in srgb,var(--ui-tiffany-soft) 58%,var(--ui-surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 24%,transparent)}
+#workspaceSection{order:3;margin-top:8px}
+#workspaceSection:not([open]){min-height:48px}
+#workspaceSection>.workspace-section-toggle{min-height:42px;padding:4px 9px;border-radius:11px}
+#workspaceSection[open]{border-color:color-mix(in srgb,var(--ui-tiffany) 34%,var(--ui-border));box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 9%,transparent),0 8px 24px #00000025}
+#workspaceNavigationContent .alandi-sidebar-link{border-radius:10px;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+#workspaceNavigationContent .alandi-sidebar-link:hover{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany);box-shadow:0 0 14px var(--al-glow);transform:translateX(2px)}
+#workspaceNavigationContent .coding-workspace-link{background:color-mix(in srgb,var(--ui-tiffany-soft) 38%,var(--ui-surface-raised));border-color:color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-border))}
+#sidebar .project-nav-item [data-action="open-project-settings"],#sidebar .chat-row-menu summary{border-radius:9px}
+#sidebar .project-nav-item [data-action="open-project-settings"]:hover,#sidebar .chat-row-menu summary:hover{color:var(--ui-tiffany-bright);background:var(--ui-tiffany-soft)}
+#projectCreateModal>section,#projectSettingsModal>section{border-color:color-mix(in srgb,var(--ui-tiffany) 27%,var(--ui-border));border-radius:18px;background:linear-gradient(155deg,color-mix(in srgb,var(--ui-surface) 96%,var(--ui-tiffany-soft)),var(--ui-bg));box-shadow:0 24px 80px #0009,0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 8%,transparent)}
+#projectCreateModal header,#projectSettingsModal header{border-color:color-mix(in srgb,var(--ui-tiffany) 18%,var(--ui-border))}
+#projectCreateModal h2,#projectSettingsModal h2{font-size:14px;letter-spacing:.01em;color:var(--ui-tiffany-bright)}
+#projectCreateModal label,#projectSettingsModal label{display:block;margin:3px 0 6px;color:var(--ui-text-muted);font-size:11px;font-weight:650;line-height:1.4}
+#projectCreateModal input:not([type=checkbox]),#projectCreateModal textarea,#projectCreateModal select,#projectSettingsModal input:not([type=checkbox]),#projectSettingsModal textarea,#projectSettingsModal select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--ui-border);border-radius:var(--al-control-radius);background:var(--ui-surface)!important;color:var(--ui-text)!important;font:inherit;font-size:12px;line-height:1.45;box-shadow:inset 0 1px 0 #ffffff08;transition:border-color .18s,box-shadow .18s,background .18s}
+#projectCreateModal textarea,#projectSettingsModal textarea{min-height:84px;resize:vertical}
+#projectCreateModal input:focus,#projectCreateModal textarea:focus,#projectCreateModal select:focus,#projectSettingsModal input:focus,#projectSettingsModal textarea:focus,#projectSettingsModal select:focus{outline:none;border-color:var(--ui-tiffany)!important;box-shadow:0 0 0 3px var(--ui-tiffany-soft),0 0 20px var(--al-glow)}
+#projectCreateModal [data-action="create-project"],#projectSettingsModal [data-action="save-project"]{min-height:44px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 55%,transparent);border-radius:11px;background:linear-gradient(110deg,color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-surface)),color-mix(in srgb,var(--ui-tiffany-bright) 13%,var(--ui-surface)));color:var(--ui-tiffany-bright);font-weight:750;box-shadow:0 0 16px color-mix(in srgb,var(--ui-tiffany) 12%,transparent)}
+#projectSettingsModal .settings-group{border-color:color-mix(in srgb,var(--ui-tiffany) 18%,var(--ui-border));border-radius:13px;background:color-mix(in srgb,var(--ui-surface) 84%,transparent)}
+#projectSettingsModal .settings-group>summary{min-height:42px;display:flex;align-items:center;padding:9px 12px;border-radius:11px;color:var(--ui-text);font-size:12px;font-weight:700}
+#projectSettingsModal .settings-group[open]>summary{color:var(--ui-tiffany-bright);border-bottom:1px solid color-mix(in srgb,var(--ui-tiffany) 16%,var(--ui-border))}
+#projectSettingsModal .settings-context-content{padding:12px;display:grid;gap:9px}
+#projectSettingsModal #projectContextGroup{border-left:2px solid color-mix(in srgb,var(--ui-tiffany) 56%,transparent)}
+#projectSettingsModal #chatContextGroup{border-left:2px solid color-mix(in srgb,var(--ui-tiffany-bright) 40%,transparent)}
+#projectSettingsModal #projectSourcesGroup{margin-top:0;border-radius:13px}
+#projectSettingsModal .settings-context-action{min-height:42px;border-color:color-mix(in srgb,var(--ui-tiffany) 28%,var(--ui-border));background:var(--ui-surface-raised)}
+#projectSettingsModal .settings-context-action:hover{border-color:var(--ui-tiffany);box-shadow:0 0 15px var(--al-glow)}
+.app-header{position:relative;isolation:isolate;min-height:66px;border-bottom:1px solid color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-border))!important;background:linear-gradient(100deg,color-mix(in srgb,var(--ui-tiffany-soft) 28%,var(--ui-surface)),var(--ui-surface) 42%,color-mix(in srgb,var(--ui-tiffany-soft) 12%,var(--ui-surface)))!important;box-shadow:0 5px 26px #0002}
+.app-header:after{content:"";position:absolute;inset:auto 4% -1px;height:1px;background:linear-gradient(90deg,transparent,var(--ui-tiffany),color-mix(in srgb,var(--ui-tiffany-bright) 70%,white),var(--ui-tiffany),transparent);opacity:.62;pointer-events:none}
+#brandIdentity{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--ui-tiffany) 25%,transparent))}
+#brandMarkSymbol{object-fit:contain}
+.header-icon,.header-language-select{border-radius:10px!important;border-color:color-mix(in srgb,var(--ui-tiffany) 22%,var(--ui-border))!important;transition:box-shadow .2s,border-color .2s,background .2s}
+.header-icon:hover,.header-language-select:hover{border-color:var(--ui-tiffany)!important;box-shadow:0 0 15px var(--al-glow)}
+:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create,.shared-mode-select){position:relative}
+:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create,.shared-mode-select):not(:disabled):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 30%,transparent),0 0 16px color-mix(in srgb,var(--ui-tiffany) 14%,transparent)}
+#sharedModeSwitcher .shared-mode-select{border-color:color-mix(in srgb,var(--ui-tiffany) 40%,var(--ui-border));background:var(--ui-surface-raised);color:var(--ui-text);border-radius:10px}
+#sharedModeSwitcher .shared-mode-select:focus-visible{outline:2px solid var(--ui-tiffany);outline-offset:2px;box-shadow:0 0 18px var(--al-glow)}
+@keyframes alandi-tiffany-orbit{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+#projectCreateModal [data-action="create-project"]:hover,#projectSettingsModal [data-action="save-project"]:hover{background-image:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--ui-tiffany) 22%,transparent) 35%,transparent 65%);background-size:200% 100%;animation:alandi-tiffany-orbit 1.9s linear infinite}
+#projectCreateModal button:focus-visible,#projectSettingsModal button:focus-visible{outline:2px solid var(--ui-tiffany);outline-offset:3px}
+@media(max-width:640px){#projectCreateModal{padding:12px}#projectCreateModal>section{max-height:calc(100dvh - 24px);padding:16px}#projectSettingsModal>section{padding:12px 13px 18px}#projectSettingsModal .settings-group{padding:8px;gap:7px}.app-header{min-height:58px}}
+@media(prefers-reduced-motion:reduce){#sidebar *,#projectCreateModal *,#projectSettingsModal *,#sharedModeSwitcher *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">

@@ -3,6 +3,30 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 
+
+test('project dialogs use the shared Tiffany design system and workspace stays a collapsed card after chats', async ({ page }) => {
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  const workspace=page.locator('#workspaceSection');
+  await expect(workspace).toBeAttached();
+  await expect(workspace).not.toHaveAttribute('open','');
+  const order=await page.evaluate(()=>{const p=document.querySelector('#projectPanel'),c=document.querySelector('#chatSection'),w=document.querySelector('#workspaceSection');return [p,c,w].map(x=>Array.from(x.parentElement.children).indexOf(x));});
+  expect(order[0]).toBeLessThan(order[1]);
+  expect(order[1]).toBeLessThan(order[2]);
+  const create=page.locator('#projectCreateModal');
+  await page.locator('#sidebar [data-action="open-project-create"]').click();
+  await expect(create).toBeVisible();
+  const createMetrics=await create.locator('input,textarea,select').first().evaluate(el=>({height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius,bg:getComputedStyle(el).backgroundColor}));
+  expect(createMetrics.height).toBeGreaterThanOrEqual(40);
+  expect(createMetrics.radius).toBe('10px');
+  await expect(page.locator('#projectSettingsModal')).toBeHidden();
+  await page.locator('#projectCreateModal [data-action="close-project-create"]').click();
+  await expect(create).toBeHidden();
+  await page.locator('#workspaceNavToggle').click();
+  await expect(workspace).toHaveAttribute('open','');
+  await page.locator('#workspaceNavToggle').click();
+  await expect(workspace).not.toHaveAttribute('open','');
+});
+
 test('agent status stays outside the header and project/chat context are separate disclosures', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const agent=page.locator('#agentWorkMenu');
