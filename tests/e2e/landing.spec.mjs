@@ -42,14 +42,14 @@ test('project dialogs use the shared Tiffany design system and workspace stays a
 
 
 test('quick model selector changes the actual configured model without opening settings',async({page})=>{
- await page.addInitScript(()=>{localStorage.setItem('ai_api_provider','gemini');localStorage.setItem('ai_model','gemini-3.8-flash');});
+ await page.addInitScript(()=>{localStorage.setItem('ai_api_provider','gemini');localStorage.setItem('ai_model_name','gemini-3.8-flash');});
  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
  const quick=page.locator('#quickModelSelect');
  await expect(quick).toBeVisible();
  await expect(quick).toHaveValue('gemini-3.8-flash');
  await quick.selectOption('gemini-3.6-flash');
  await expect(page.locator('#modelName')).toHaveValue('gemini-3.6-flash');
- expect(await page.evaluate(()=>localStorage.getItem('ai_model'))).toBe('gemini-3.6-flash');
+ expect(await page.evaluate(()=>localStorage.getItem('ai_model_name'))).toBe('gemini-3.6-flash');
  await expect(page.locator('#settingsModal')).toBeHidden();
 });
 test('AgentRun is not a primary composer button and unimplemented web-page tile is absent',async({page})=>{
