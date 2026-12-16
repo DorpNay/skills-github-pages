@@ -53,3 +53,5 @@
 
 - Latest fix commit: `729c4384c70520d21467f3475178e4e17d47539c` updates the active function panel's title, description and disclosure text on RU/EN changes without closing it; gives Projects a distinct Tiffany gradient and corrects the sidebar test to inspect `backgroundImage`. Commit `6c8c363beb47a4852966f47e19169dedb19cd89c` strengthens the locale regression to verify RU → EN → RU round-trip while preserving an expanded disclosure.
 - Additional E1.22 browser coverage added in the current increment: test directory creation writes the expected Chats/Projects/Library/Exports/Backups/Offline-Core structure and a no-picker browser downloads a portable ZIP instead. Awaiting CI verification on the current SHA.
+
+- Added an explicit Direct Chat Stop regression: a controllable SSE stream emits partial text, the user clicks Stop, the test verifies the AbortSignal is set, partial output remains visible, Retry is available and the composer returns to idle. This complements the existing incomplete-stream and cross-tab duplicate-turn tests.

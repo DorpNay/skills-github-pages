@@ -8680,6 +8680,39 @@ test('Direct Chat streams SSE deltas into the transcript and preserves an incomp
   await expect(page.locator('#sendBtn')).toBeEnabled();
 });
 
+test('Direct Chat Stop cancels the active stream and preserves the partial answer for retry', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      if (!/\\/chat\\/completions\\/?$/.test(new URL(url, document.baseURI).pathname)) return nativeFetch(input, init);
+      window.__aLandiStopSignal = init.signal;
+      const encoder = new TextEncoder();
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('data: {"id":"stop-stream","model":"stop-test-model","choices":[{"delta":{"role":"assistant"}}]}\\n\\n'));
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial output before Stop."}}]}\\n\\n'));
+          init.signal?.addEventListener('abort', () => {
+            try { controller.error(new DOMException('The operation was aborted', 'AbortError')); } catch (_) {}
+          }, { once: true });
+        }
+      }), { status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' } });
+    };
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'stop-test-model');
+  await page.locator('#userInput').fill('stop this streaming response');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Partial output before Stop.');
+  await expect(page.locator('#stopBtn')).toBeVisible();
+  await page.locator('#stopBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__aLandiStopSignal?.aborted)).toBe(true);
+  await expect(page.locator('#chatBox')).toContainText('Partial output before Stop.');
+  await expect(page.locator('#chatBox .retry-action').last()).toBeVisible();
+  await expect(page.locator('#stopBtn')).toBeHidden();
+  await expect(page.locator('#sendBtn')).toBeEnabled();
+});
+
 test('Direct Chat edits a user turn in a new branch and regenerates without changing the original chat', async ({ page }) => {
   const payloads = [];
   let calls = 0;
