@@ -9860,6 +9860,46 @@ test('aLandi directory action falls back to a portable ZIP when the browser has 
   expect(blob.size).toBeGreaterThan(22);
 });
 
+test('local attachment library lists chat-scoped metadata and downloads stored file bytes', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(async () => {
+    const chatId = localStorage.getItem('ai_current_chat_v87');
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore('attachments', { keyPath: 'key' });
+        store.createIndex('chatId', 'chatId', { unique: false });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readwrite');
+      tx.objectStore('attachments').put({
+        key: chatId + ':library-e2e-file', chatId, id: 'library-e2e-file',
+        kind: 'document', name: 'aLandi-library-check.txt', mime: 'text/plain',
+        size: 23, savedAt: Date.now(), file: new Blob(['library download works'], { type: 'text/plain' })
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
+  await page.locator('#alandiLocalLibrary > summary').click();
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('aLandi-library-check.txt');
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('document');
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiLocalLibraryList [data-library-action="download"]').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('aLandi-library-check.txt');
+  const stream = await download.createReadStream();
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  expect(Buffer.concat(chunks).toString('utf8')).toBe('library download works');
+});
+
 test('portable workspace import skips identical IDs and rejects conflicting duplicates without mutation', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await ensureSidebarOpen(page);

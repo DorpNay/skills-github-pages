@@ -1899,6 +1899,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <button type="button" data-action="protect-local-storage" class="w-full rounded-lg border border-cyan-800/60 bg-cyan-950/20 px-2 py-2 text-xs text-cyan-100">Защитить локальные данные / Protect local data</button>
         <p id="alandiStorageStatus" class="text-[10px] leading-relaxed text-gray-500" role="status" aria-live="polite">Статус хранилища будет проверен по запросу. / Storage status is checked on request.</p>
         <p id="alandiPortableStatus" class="text-[10px] leading-relaxed text-gray-500" role="status" aria-live="polite"></p>
+        <details id="alandiLocalLibrary" class="compact-explainer">
+          <summary id="alandiLocalLibraryHeading">Локальная библиотека вложений</summary>
+          <div class="space-y-2 pt-2">
+            <div class="flex items-center justify-between gap-2"><p id="alandiLocalLibraryStatus" class="min-w-0 text-[10px] text-gray-500" role="status" aria-live="polite">Сохранённые вложения чатов на этом устройстве.</p><button type="button" id="alandiLocalLibraryRefresh" class="shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]">Обновить</button></div>
+            <ul id="alandiLocalLibraryList" class="space-y-1" aria-label="Локальные вложения чатов"></ul>
+          </div>
+        </details>
       </section>
           </details>
 

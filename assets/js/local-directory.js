@@ -8,11 +8,19 @@ const $ = id => document.getElementById(id);
 
 const COPY = {
   ru: {
+    libraryHeading: 'Локальная библиотека вложений',
+    libraryRefresh: 'Обновить',
+    libraryReady: 'Вложения чатов, сохранённые в этом браузере.',
+    libraryEmpty: 'Локальных вложений пока нет.',
+    libraryError: 'Не удалось прочитать локальную библиотеку: ',
+    libraryDownload: 'Скачать',
+    libraryUnavailable: 'Байты файла недоступны; выбери исходник повторно.',
+    libraryMeta: '{kind} · {size} · {date} · {chat}',
     heading: 'Папка aLandi',
     directory: 'Создать папку',
     zipExport: 'Скачать ZIP',
     zipImport: 'Импортировать ZIP aLandi',
-    privacy: 'Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются. Архив не зашифрован.',
+    privacy: 'Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются; локальные вложения скачиваются отдельно из библиотеки. Архив не зашифрован.',
     ready: 'Выбери действие для переноса чатов, проектов и памяти.',
     unsupported: 'Выбор папки недоступен в этом браузере. Скачиваю ZIP-архив.',
     directoryDone: 'Папка aLandi создана и заполнена.',
@@ -26,11 +34,19 @@ const COPY = {
     sizeLimit: 'Архив превышает допустимый размер 64 МиБ.'
   },
   en: {
+    libraryHeading: 'Local attachment library',
+    libraryRefresh: 'Refresh',
+    libraryReady: 'Chat attachments saved in this browser.',
+    libraryEmpty: 'No local attachments yet.',
+    libraryError: 'Could not read the local library: ',
+    libraryDownload: 'Download',
+    libraryUnavailable: 'File bytes are unavailable; select the original again.',
+    libraryMeta: '{kind} · {size} · {date} · {chat}',
     heading: 'aLandi folder',
     directory: 'Create folder',
     zipExport: 'Download ZIP',
     zipImport: 'Import aLandi ZIP',
-    privacy: 'No API keys or tokens. Remote sources and attachment bytes are not copied. The archive is not encrypted.',
+    privacy: 'No API keys or tokens. Remote sources and attachment bytes are not copied; download local attachments separately from the library. The archive is not encrypted.',
     ready: 'Choose how to transfer chats, projects and memory.',
     unsupported: 'Folder access is unavailable in this browser. Downloading a ZIP archive instead.',
     directoryDone: 'The aLandi folder was created and populated.',
@@ -231,11 +247,131 @@ async function withBusy(operation) {
   } finally { setBusy(false); }
 }
 
+const ATTACHMENT_DB = 'alandi-chat-attachments-v1';
+const ATTACHMENT_STORE = 'attachments';
+let localLibraryRecords = new Map();
+
+function openLocalAttachmentDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(ATTACHMENT_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(ATTACHMENT_STORE)) {
+        const store = db.createObjectStore(ATTACHMENT_STORE, { keyPath: 'key' });
+        store.createIndex('chatId', 'chatId', { unique: false });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB open failed.'));
+    request.onblocked = () => reject(new Error('IndexedDB upgrade is blocked by another tab.'));
+  });
+}
+
+async function listLocalAttachments() {
+  const db = await openLocalAttachmentDb();
+  try {
+    const tx = db.transaction(ATTACHMENT_STORE, 'readonly');
+    const request = tx.objectStore(ATTACHMENT_STORE).getAll();
+    const records = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error || new Error('Attachment read failed.'));
+    });
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Attachment read transaction failed.'));
+      tx.onabort = () => reject(tx.error || new Error('Attachment read transaction aborted.'));
+    });
+    return records.filter(item => item && typeof item.key === 'string' && typeof item.chatId === 'string'
+      && typeof item.name === 'string' && typeof item.kind === 'string')
+      .sort((a, b) => Number(b.savedAt || 0) - Number(a.savedAt || 0));
+  } finally { db.close(); }
+}
+
+function formatLibrarySize(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function localChatTitles() {
+  try {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return new Map(chats.filter(chat => chat && typeof chat.id === 'string').map(chat => [chat.id, chat.title || chat.id]));
+  } catch (_) { return new Map(); }
+}
+
+async function downloadLocalAttachment(record) {
+  let blob = record.file instanceof Blob ? record.file : null;
+  if (!blob && typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:')) {
+    const response = await fetch(record.dataUrl);
+    if (response.ok) blob = await response.blob();
+  }
+  if (!blob) {
+    setStatus(copy('libraryUnavailable'), 'warning');
+    return;
+  }
+  downloadBlob(blob, safeSegment(record.name, 'attachment'));
+}
+
+async function renderLocalLibrary() {
+  const list = $('alandiLocalLibraryList');
+  const status = $('alandiLocalLibraryStatus');
+  if (!list || !status) return;
+  const labels = COPY[language()];
+  list.replaceChildren();
+  try {
+    const records = await listLocalAttachments();
+    localLibraryRecords = new Map(records.map(record => [record.key, record]));
+    const titles = localChatTitles();
+    status.textContent = labels.libraryReady + ' ' + records.length;
+    if (!records.length) {
+      const empty = document.createElement('li');
+      empty.className = 'text-[10px] text-gray-500';
+      empty.textContent = labels.libraryEmpty;
+      list.appendChild(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const record of records) {
+      const item = document.createElement('li');
+      item.className = 'flex items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-950/30 p-2';
+      const details = document.createElement('div');
+      details.className = 'min-w-0 flex-1';
+      const name = document.createElement('strong');
+      name.className = 'block truncate text-[11px] text-gray-200';
+      name.textContent = record.name;
+      const meta = document.createElement('span');
+      meta.className = 'block truncate text-[9px] text-gray-500';
+      const date = Number.isFinite(Number(record.savedAt)) ? new Date(Number(record.savedAt)).toLocaleString(language() === 'en' ? 'en' : 'ru') : '—';
+      meta.textContent = labels.libraryMeta
+        .replace('{kind}', String(record.kind))
+        .replace('{size}', formatLibrarySize(record.size))
+        .replace('{date}', date)
+        .replace('{chat}', titles.get(record.chatId) || record.chatId);
+      details.append(name, meta);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.libraryAction = 'download';
+      button.dataset.libraryKey = record.key;
+      button.className = 'shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px] text-gray-200';
+      button.textContent = labels.libraryDownload;
+      button.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:'));
+      item.append(details, button);
+      fragment.appendChild(item);
+    }
+    list.appendChild(fragment);
+  } catch (error) {
+    status.textContent = labels.libraryError + String(error?.message || error);
+  }
+}
+
 function updateLabels() {
   const labels = COPY[language()];
   const mapping = [
     ['alandiPortableHeading', 'heading'], ['alandiDirectoryButton', 'directory'],
-    ['alandiZipExportButton', 'zipExport'], ['alandiZipImportButton', 'zipImport']
+    ['alandiZipExportButton', 'zipExport'], ['alandiZipImportButton', 'zipImport'],
+    ['alandiLocalLibraryHeading', 'libraryHeading'], ['alandiLocalLibraryRefresh', 'libraryRefresh']
   ];
   for (const [id, key] of mapping) if ($(id)) $(id).textContent = labels[key];
   const privacy = $('alandiPortablePrivacy');
@@ -251,6 +387,14 @@ function init() {
 
   directoryButton.addEventListener('click', () => withBusy(createDirectory));
   exportButton.addEventListener('click', () => withBusy(exportZip));
+  $('alandiLocalLibraryRefresh')?.addEventListener('click', () => void renderLocalLibrary());
+  $('alandiLocalLibrary')?.addEventListener('toggle', event => { if (event.currentTarget.open) void renderLocalLibrary(); });
+  $('alandiLocalLibraryList')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-library-action="download"]');
+    if (!button) return;
+    const record = localLibraryRecords.get(button.dataset.libraryKey);
+    if (record) void downloadLocalAttachment(record);
+  });
   importButton.addEventListener('click', () => importInput.click());
   importInput.addEventListener('change', () => {
     const file = importInput.files?.[0];
@@ -265,4 +409,4 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
-window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile });
+window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary });

@@ -71,3 +71,12 @@
 
 - Follow-up hardening: duplicate comparison canonicalizes JSON-compatible records first, so optional in-memory undefined fields do not break restore preflight. Browser assertion uses explicit awaited results.
 - Current E2E source contains 252 top-level scenarios after the portable-import conflict regression; count is source inventory, not pass count.
+
+
+## Local attachment library — 2026-12-16
+
+- Added a collapsed Local Attachment Library inside Settings → Transfer. It inventories chat-scoped attachments already stored in IndexedDB and shows name, kind, size, saved date and owning chat.
+- File bytes remain local; available Blob/data-URL originals can be downloaded individually. Metadata-only/unsupported entries are shown without pretending bytes are recoverable.
+- The workspace backup privacy notice now explicitly points to the library for separate local attachment downloads. Remote Project Sources and attachment bytes remain excluded from the portable workspace ZIP.
+- Added a browser regression that seeds a stored document attachment, checks its metadata listing and verifies the downloaded bytes.
+- Status: IMPLEMENTED; exact-HEAD browser verification pending. This is the local chat-attachment slice of E1.21, not yet the full source/processed-artifact library.

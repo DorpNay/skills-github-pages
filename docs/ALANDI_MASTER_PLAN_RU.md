@@ -57,7 +57,7 @@
 
 ### 1.5 Файлы, локальная директория и экспорт
 
-- [ ] **E1.21 — Базовая File Library.** Имя, дата, тип, размер и принадлежность файла; доступные исходники и обработанные результаты.
+- [ ] **E1.21 — Базовая File Library.** *IMPLEMENTED in part:* local chat attachments are inventoried by name/date/type/size/owning chat and downloadable when bytes are available; remote sources and processed artifacts still need a unified library view.
 - [ ] **E1.22 — Создание aLandi directory.** Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
