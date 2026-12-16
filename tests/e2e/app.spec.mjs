@@ -8685,13 +8685,13 @@ test('Direct Chat Stop cancels the active stream and preserves the partial answe
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async (input, init = {}) => {
       const url = typeof input === 'string' ? input : input?.url || '';
-      if (!/\\/chat\\/completions\\/?$/.test(new URL(url, document.baseURI).pathname)) return nativeFetch(input, init);
+      if (!/\/chat\/completions\/?$/.test(new URL(url, document.baseURI).pathname)) return nativeFetch(input, init);
       window.__aLandiStopSignal = init.signal;
       const encoder = new TextEncoder();
       return new Response(new ReadableStream({
         start(controller) {
-          controller.enqueue(encoder.encode('data: {"id":"stop-stream","model":"stop-test-model","choices":[{"delta":{"role":"assistant"}}]}\\n\\n'));
-          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial output before Stop."}}]}\\n\\n'));
+          controller.enqueue(encoder.encode('data: {"id":"stop-stream","model":"stop-test-model","choices":[{"delta":{"role":"assistant"}}]}\n\n'));
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial output before Stop."}}]}\n\n'));
           init.signal?.addEventListener('abort', () => {
             try { controller.error(new DOMException('The operation was aborted', 'AbortError')); } catch (_) {}
           }, { once: true });
