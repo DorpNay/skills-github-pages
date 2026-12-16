@@ -99,6 +99,7 @@ async function buildWorkspaceFiles() {
   const transfer = window.AlandiPortableTransfer;
   if (!transfer?.exportSnapshot) throw new Error('aLandi portable data bridge is unavailable.');
   const snapshot = await transfer.exportSnapshot();
+  const attachments = await listLocalAttachments();
   const files = new Map();
   const chatIndex = snapshot.chats.map(chat => ({ id: chat.id, title: chat.title || '', projectId: chat.projectId || null, messageCount: chat.messages?.length || 0 }));
   const projectIndex = snapshot.projects.map(project => ({ id: project.id, name: project.name, kind: project.kind || 'general', chatCount: snapshot.chats.filter(chat => chat.projectId === project.id).length }));
@@ -122,8 +123,16 @@ async function buildWorkspaceFiles() {
   files.set(ROOT + '/Backups/backup.json', textFile(snapshot));
   files.set(ROOT + '/Backups/memory.json', textFile(snapshot.memory));
   files.set(ROOT + '/Library/README.txt', language() === 'en'
-    ? 'Reserved for local source files. Files stored in a remote aServi Project Sources library and attachment bytes are not copied into this browser backup. Download those artifacts explicitly from their source cards.'
-    : 'Папка для локальных исходников. Файлы из удалённой библиотеки Project Sources на aServi и байты вложений не копируются в резервную копию браузера. Скачивай такие артефакты отдельно из карточек источников.');
+    ? 'Reserved for local source files. The attachment index records chat-scoped metadata only; attachment bytes and remote aServi Project Sources files are not copied. Download local attachments from the in-app library and remote artifacts from their source cards.'
+    : 'Папка для локальных исходников. Индекс вложений содержит только metadata по чатам; байты вложений и файлы удалённой Project Sources на aServi не копируются. Скачивай локальные вложения из библиотеки приложения, удалённые артефакты — из карточек источников.');
+  files.set(ROOT + '/Library/attachments-index.json', textFile({
+    format: 'alandi-local-attachment-index', version: 1, exportedAt: snapshot.exportedAt,
+    attachments: attachments.map(item => ({
+      id: item.id, chatId: item.chatId, kind: item.kind, name: item.name,
+      mime: item.mime || '', size: Number(item.size) || 0, savedAt: Number(item.savedAt) || null,
+      bytesIncluded: false
+    }))
+  }));
   files.set(ROOT + '/Offline-Core/README.txt', language() === 'en'
     ? 'Reserved for Stage 2. This folder does not contain an Offline Core runtime.'
     : 'Зарезервировано для Этапа 2. Исполняемая версия Offline Core здесь не содержится.');
@@ -138,7 +147,7 @@ async function buildWorkspaceFiles() {
       personalMemory: snapshot.memory.records.filter(record => record.scope_id === 'private-memory').length,
       sharedMemory: snapshot.memory.records.filter(record => record.scope_id === 'shared-memory').length
     },
-    included: ['chats', 'projects', 'personal-memory', 'shared-memory'],
+    included: ['chats', 'projects', 'personal-memory', 'shared-memory', 'local-attachment-metadata'],
     excluded: ['provider credentials', 'remote source file bytes', 'attachment bytes', 'server configuration']
   }));
   return { snapshot, files };

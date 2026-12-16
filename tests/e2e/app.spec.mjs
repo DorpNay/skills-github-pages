@@ -9885,6 +9885,14 @@ test('local attachment library lists chat-scoped metadata and downloads stored f
     });
     db.close();
   });
+  const exportedIndex = await page.evaluate(async () => {
+    const workspace = await window.AlandiLocalDirectory.buildWorkspaceFiles();
+    return JSON.parse(workspace.files.get('aLandi/Library/attachments-index.json'));
+  });
+  expect(exportedIndex.attachments).toContainEqual(expect.objectContaining({
+    id: 'library-e2e-file', kind: 'document', name: 'aLandi-library-check.txt',
+    size: 23, bytesIncluded: false
+  }));
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#settingsTransferGroup > summary').click();
   await page.locator('#alandiLocalLibrary > summary').click();

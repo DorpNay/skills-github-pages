@@ -80,3 +80,6 @@
 - The workspace backup privacy notice now explicitly points to the library for separate local attachment downloads. Remote Project Sources and attachment bytes remain excluded from the portable workspace ZIP.
 - Added a browser regression that seeds a stored document attachment, checks its metadata listing and verifies the downloaded bytes.
 - Status: IMPLEMENTED; exact-HEAD browser verification pending. This is the local chat-attachment slice of E1.21, not yet the full source/processed-artifact library.
+
+
+- Portable export now writes `Library/attachments-index.json` with chat-scoped attachment IDs, names, MIME types, sizes and saved dates. It explicitly marks `bytesIncluded: false`; the ZIP does not claim to back up file contents. The library E2E now checks the index as well as individual download.
