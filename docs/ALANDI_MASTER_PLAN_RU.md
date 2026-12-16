@@ -57,7 +57,7 @@
 
 ### 1.5 Файлы, локальная директория и экспорт
 
-- [ ] **E1.21 — Базовая File Library.** *IMPLEMENTED in part:* local chat attachments are inventoried by name/date/type/size/owning chat and downloadable when bytes are available; remote sources and processed artifacts still need a unified library view.
+- [ ] **E1.21 — Базовая File Library.** *Реализовано частично:* локальные вложения чатов отображаются по имени, дате, типу, размеру и чату-владельцу; доступные байты можно скачать. Единое представление удалённых исходников и обработанных результатов ещё предстоит.
 - [ ] **E1.22 — Создание aLandi directory.** Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
@@ -68,7 +68,7 @@
     Backups/
     Offline-Core/   # reserved for Stage 2
   ~~~
-- [ ] **E1.23 — Хронологический export/import.** Стабильные IDs, даты, проектные связи и metadata вложений. Папки по типу/хронологии; импорт выявляет дубликаты.
+- [ ] **E1.23 — Хронологический export/import.** *Реализовано частично:* стабильные IDs и проектные связи сохраняются; импорт пропускает идентичные записи и останавливается при конфликте содержимого существующего ID до изменения данных. Хронологическая раскладка и перенос вложений/их metadata в backup ещё открыты.
 - [ ] **E1.24 — Desktop/iOS fallback.** Desktop folder permission — только после выбора владельца. iOS/unsupported browsers — ZIP/download + file-picker import; не обещать постоянный доступ к папкам.
 
 ### 1.6 Голос и подготовка сервера

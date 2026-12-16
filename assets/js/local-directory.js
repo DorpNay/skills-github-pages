@@ -393,7 +393,7 @@ function init() {
     const button = event.target.closest('[data-library-action="download"]');
     if (!button) return;
     const record = localLibraryRecords.get(button.dataset.libraryKey);
-    if (record) void downloadLocalAttachment(record);
+    if (record) void downloadLocalAttachment(record).catch(error => setStatus(copy('libraryError') + String(error?.message || error), 'error'));
   });
   importButton.addEventListener('click', () => importInput.click());
   importInput.addEventListener('change', () => {
