@@ -20,7 +20,7 @@ const COPY = {
     directory: 'Создать папку',
     zipExport: 'Скачать ZIP',
     zipImport: 'Импортировать ZIP aLandi',
-    privacy: 'Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются; локальные вложения скачиваются отдельно из библиотеки. Архив не зашифрован.',
+    privacy: 'Без API-ключей и токенов. Доступные локальные вложения включаются в ZIP; удалённые исходники не копируются. Архив не зашифрован.',
     ready: 'Выбери действие для переноса чатов, проектов и памяти.',
     unsupported: 'Выбор папки недоступен в этом браузере. Скачиваю ZIP-архив.',
     directoryDone: 'Папка aLandi создана и заполнена.',
@@ -46,7 +46,7 @@ const COPY = {
     directory: 'Create folder',
     zipExport: 'Download ZIP',
     zipImport: 'Import aLandi ZIP',
-    privacy: 'No API keys or tokens. Remote sources and attachment bytes are not copied; download local attachments separately from the library. The archive is not encrypted.',
+    privacy: 'No API keys or tokens. Available local attachments are included in the ZIP; remote sources are excluded. The archive is not encrypted.',
     ready: 'Choose how to transfer chats, projects and memory.',
     unsupported: 'Folder access is unavailable in this browser. Downloading a ZIP archive instead.',
     directoryDone: 'The aLandi folder was created and populated.',
@@ -101,6 +101,28 @@ async function buildWorkspaceFiles() {
   const snapshot = await transfer.exportSnapshot();
   const attachments = await listLocalAttachments();
   const files = new Map();
+  const attachmentIndex = [];
+  let attachmentBytes = 0;
+  for (const item of attachments) {
+    let blob = item.file instanceof Blob ? item.file : null;
+    if (!blob && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:')) {
+      try { const response = await fetch(item.dataUrl); if (response.ok) blob = await response.blob(); } catch (_) {}
+    }
+    const safeChatId = safeSegment(item.chatId, 'chat');
+    const safeId = safeSegment(item.id, 'attachment');
+    const safeName = safeSegment(item.name, 'file');
+    let archivePath = null;
+    if (blob && blob.size <= 32 * 1024 * 1024 && attachmentBytes + blob.size <= 64 * 1024 * 1024) {
+      archivePath = ROOT + '/Library/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
+      files.set(archivePath, new Uint8Array(await blob.arrayBuffer()));
+      attachmentBytes += blob.size;
+    }
+    attachmentIndex.push({
+      id: item.id, chatId: item.chatId, kind: item.kind, name: item.name,
+      mime: item.mime || '', size: blob ? blob.size : Number(item.size) || 0,
+      savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
+    });
+  }
   const chatIndex = snapshot.chats.map(chat => ({ id: chat.id, title: chat.title || '', projectId: chat.projectId || null, messageCount: chat.messages?.length || 0 }));
   const projectIndex = snapshot.projects.map(project => ({ id: project.id, name: project.name, kind: project.kind || 'general', chatCount: snapshot.chats.filter(chat => chat.projectId === project.id).length }));
 
@@ -123,15 +145,11 @@ async function buildWorkspaceFiles() {
   files.set(ROOT + '/Backups/backup.json', textFile(snapshot));
   files.set(ROOT + '/Backups/memory.json', textFile(snapshot.memory));
   files.set(ROOT + '/Library/README.txt', language() === 'en'
-    ? 'Reserved for local source files. The attachment index records chat-scoped metadata only; attachment bytes and remote aServi Project Sources files are not copied. Download local attachments from the in-app library and remote artifacts from their source cards.'
-    : 'Папка для локальных исходников. Индекс вложений содержит только metadata по чатам; байты вложений и файлы удалённой Project Sources на aServi не копируются. Скачивай локальные вложения из библиотеки приложения, удалённые артефакты — из карточек источников.');
+    ? 'Reserved for local source files. The attachment index lists chat-scoped files; included attachment bytes are stored below attachments/. Remote aServi Project Sources files remain excluded.'
+    : 'Папка для локальных исходников. Индекс перечисляет вложения чатов; включённые байты файлов находятся в attachments/. Удалённые файлы Project Sources на aServi не копируются.');
   files.set(ROOT + '/Library/attachments-index.json', textFile({
     format: 'alandi-local-attachment-index', version: 1, exportedAt: snapshot.exportedAt,
-    attachments: attachments.map(item => ({
-      id: item.id, chatId: item.chatId, kind: item.kind, name: item.name,
-      mime: item.mime || '', size: Number(item.size) || 0, savedAt: Number(item.savedAt) || null,
-      bytesIncluded: false
-    }))
+    attachments: attachmentIndex
   }));
   files.set(ROOT + '/Offline-Core/README.txt', language() === 'en'
     ? 'Reserved for Stage 2. This folder does not contain an Offline Core runtime.'
@@ -148,7 +166,7 @@ async function buildWorkspaceFiles() {
       sharedMemory: snapshot.memory.records.filter(record => record.scope_id === 'shared-memory').length
     },
     included: ['chats', 'projects', 'personal-memory', 'shared-memory', 'local-attachment-metadata'],
-    excluded: ['provider credentials', 'remote source file bytes', 'attachment bytes', 'server configuration']
+    excluded: ['provider credentials', 'remote source file bytes', 'attachment bytes that exceed ZIP limits or are unavailable', 'server configuration']
   }));
   return { snapshot, files };
 }
@@ -224,19 +242,29 @@ async function importFile(file) {
   if (!file) return;
   if (file.size > MAX_IMPORT_BYTES) throw new Error(copy('sizeLimit'));
   let snapshot;
+  let archiveEntries = null;
+  let attachmentIndex = null;
   if (file.name.toLowerCase().endsWith('.json')) {
     snapshot = JSON.parse(await file.text());
   } else {
-    const entries = readZip(new Uint8Array(await file.arrayBuffer()));
-    const backup = entries.get(ROOT + '/Backups/backup.json') || entries.get('Backups/backup.json');
+    archiveEntries = readZip(new Uint8Array(await file.arrayBuffer()));
+    const backup = archiveEntries.get(ROOT + '/Backups/backup.json') || archiveEntries.get('Backups/backup.json');
     if (!backup) throw new Error(copy('invalidArchive'));
     snapshot = decodeJson(backup);
-    const manifestBytes = entries.get(ROOT + '/Exports/manifest.json') || entries.get('Exports/manifest.json');
+    const manifestBytes = archiveEntries.get(ROOT + '/Exports/manifest.json') || archiveEntries.get('Exports/manifest.json');
     if (manifestBytes) {
       const manifest = decodeJson(manifestBytes);
       if (manifest.format !== 'alandi-directory-manifest' || manifest.version !== 1 || manifest.backupSha256 !== snapshot.sha256) {
         throw new Error('The ZIP manifest does not match its backup.');
       }
+    }
+    const indexBytes = archiveEntries.get(ROOT + '/Library/attachments-index.json');
+    if (indexBytes) {
+      const index = decodeJson(indexBytes);
+      if (index.format !== 'alandi-local-attachment-index' || index.version !== 1 || !Array.isArray(index.attachments) || index.attachments.length > 10000) {
+        throw new Error('The ZIP attachment index is invalid.');
+      }
+      attachmentIndex = index.attachments;
     }
   }
   if (!snapshot || !Array.isArray(snapshot.chats) || !Array.isArray(snapshot.projects) || !snapshot.memory) throw new Error(copy('invalidArchive'));
@@ -244,7 +272,11 @@ async function importFile(file) {
   const message = copy('confirmImport', { chats: snapshot.chats.length, projects: snapshot.projects.length, memory: memoryCount });
   if (!window.confirm(message)) return;
   const result = await window.AlandiPortableTransfer.importSnapshot(snapshot);
-  setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 }), 'success');
+  const attachmentsRestored = archiveEntries && attachmentIndex
+    ? await restoreLocalAttachments(attachmentIndex, archiveEntries, new Set(snapshot.chats.map(chat => chat.id)))
+    : 0;
+  setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 })
+    + (attachmentsRestored ? ' · ' + (language() === 'en' ? attachmentsRestored + ' attachment(s) restored' : 'Восстановлено вложений: ' + attachmentsRestored) : ''), 'success');
 }
 
 async function withBusy(operation) {
@@ -293,6 +325,39 @@ async function listLocalAttachments() {
     return records.filter(item => item && typeof item.key === 'string' && typeof item.chatId === 'string'
       && typeof item.name === 'string' && typeof item.kind === 'string')
       .sort((a, b) => Number(b.savedAt || 0) - Number(a.savedAt || 0));
+  } finally { db.close(); }
+}
+
+async function restoreLocalAttachments(index, entries, validChatIds) {
+  const restored = [];
+  for (const item of index) {
+    if (!item || typeof item.id !== 'string' || !item.id || typeof item.chatId !== 'string'
+        || !validChatIds.has(item.chatId) || typeof item.name !== 'string'
+        || !['image', 'video', 'audio', 'document', 'unsupported'].includes(item.kind)
+        || !Number.isSafeInteger(item.size) || item.size < 0 || item.size > 32 * 1024 * 1024
+        || item.bytesIncluded !== true || typeof item.archivePath !== 'string') continue;
+    const prefix = ROOT + '/Library/attachments/';
+    if (!item.archivePath.startsWith(prefix) || item.archivePath.includes('..') || item.archivePath.includes('\\')) continue;
+    const bytes = entries.get(item.archivePath);
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength !== item.size) continue;
+    restored.push({
+      key: item.chatId + ':' + item.id, id: item.id, chatId: item.chatId,
+      kind: item.kind, name: item.name.slice(0, 240), mime: String(item.mime || '').slice(0, 160),
+      size: item.size, savedAt: Number(item.savedAt) || Date.now(),
+      file: new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) })
+    });
+  }
+  if (!restored.length) return 0;
+  const db = await openLocalAttachmentDb();
+  try {
+    const tx = db.transaction(ATTACHMENT_STORE, 'readwrite');
+    for (const item of restored) tx.objectStore(ATTACHMENT_STORE).put(item);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Attachment restore transaction failed.'));
+      tx.onabort = () => reject(tx.error || new Error('Attachment restore transaction aborted.'));
+    });
+    return restored.length;
   } finally { db.close(); }
 }
 
@@ -418,4 +483,4 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
-window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary });
+window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary, restoreLocalAttachments });

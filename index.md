@@ -1889,7 +1889,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <input type="file" id="settingsProfileFile" class="hidden" accept="application/json,.json">
       <details class="compact-explainer"><summary data-i18n="compactSecretsExcluded">Ключи и токены не включаются</summary><p class="text-[10px] leading-relaxed text-gray-500" data-i18n="settingsProfilePrivacyNote">Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.</p></details>
       <section id="alandiPortableWorkspace" class="rounded-xl border border-gray-700/70 bg-gray-900/40 p-3 space-y-2">
-        <div class="space-y-1"><strong id="alandiPortableHeading" class="block text-xs font-semibold">Папка aLandi</strong><p id="alandiPortablePrivacy" class="text-[10px] leading-relaxed text-gray-400">Без API-ключей и токенов. Удалённые исходники и байты вложений не копируются. Архив не зашифрован.</p></div>
+        <div class="space-y-1"><strong id="alandiPortableHeading" class="block text-xs font-semibold">Папка aLandi</strong><p id="alandiPortablePrivacy" class="text-[10px] leading-relaxed text-gray-400">Без API-ключей и токенов. Доступные локальные вложения включаются в ZIP; удалённые исходники не копируются. Архив не зашифрован.</p></div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="alandiDirectoryButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Создать папку</button>
           <button type="button" id="alandiZipExportButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Скачать ZIP</button>

@@ -83,3 +83,12 @@
 
 
 - Portable export now writes `Library/attachments-index.json` with chat-scoped attachment IDs, names, MIME types, sizes and saved dates. It explicitly marks `bytesIncluded: false`; the ZIP does not claim to back up file contents. The library E2E now checks the index as well as individual download.
+
+
+## Portable attachment bytes round-trip — 2026-12-16
+
+- Workspace ZIP now includes available local attachment Blob/data-URL bytes under `Library/attachments/<chat>/<id>/<name>`, bounded by 32 MiB per file and 64 MiB total.
+- Attachment index records archive paths and whether bytes are included. Unsupported/missing/over-limit file bytes remain explicitly marked unavailable.
+- ZIP import validates the index, restricts paths to the attachment library, verifies declared size, and restores valid file Blobs to matching chat-scoped IndexedDB records after the workspace import succeeds.
+- Extended the browser regression to export a seeded attachment, remove its local record, import the ZIP, and verify the original bytes are restored.
+- Status: IMPLEMENTED; exact-HEAD Quality/Chromium verification pending.

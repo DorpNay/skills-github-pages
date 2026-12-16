@@ -9881,21 +9881,58 @@ test('local attachment library lists chat-scoped metadata and downloads stored f
       tx.objectStore('attachments').put({
         key: chatId + ':library-e2e-file', chatId, id: 'library-e2e-file',
         kind: 'document', name: 'aLandi-library-check.txt', mime: 'text/plain',
-        size: 23, savedAt: Date.now(), file: new Blob(['library download works'], { type: 'text/plain' })
+        size: 22, savedAt: Date.now(), file: new Blob(['library download works'], { type: 'text/plain' })
       });
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
     db.close();
   });
-  const exportedIndex = await page.evaluate(async () => {
+  const portableArchive = await page.evaluate(async () => {
     const workspace = await window.AlandiLocalDirectory.buildWorkspaceFiles();
-    return JSON.parse(workspace.files.get('aLandi/Library/attachments-index.json'));
+    const index = JSON.parse(workspace.files.get('aLandi/Library/attachments-index.json'));
+    const archive = window.AlandiLocalDirectory.createZip(workspace.files);
+    return { index, archive: Array.from(archive) };
   });
-  expect(exportedIndex.attachments).toContainEqual(expect.objectContaining({
+  expect(portableArchive.index.attachments).toContainEqual(expect.objectContaining({
     id: 'library-e2e-file', kind: 'document', name: 'aLandi-library-check.txt',
-    size: 23, bytesIncluded: false
+    size: 22, bytesIncluded: true, archivePath: expect.stringContaining('/Library/attachments/')
   }));
+  await page.evaluate(async () => {
+    const chatId = localStorage.getItem('ai_current_chat_v87');
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readwrite');
+      tx.objectStore('attachments').delete(chatId + ':library-e2e-file');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  page.once('dialog', dialog => dialog.accept());
+  await page.evaluate(async bytes => {
+    await window.AlandiLocalDirectory.importFile(new File([new Uint8Array(bytes)], 'aLandi-roundtrip.zip', { type: 'application/zip' }));
+  }, portableArchive.archive);
+  const restored = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').get(localStorage.getItem('ai_current_chat_v87') + ':library-e2e-file');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return record ? await record.file.text() : '';
+  });
+  expect(restored).toBe('library download works');
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#settingsTransferGroup > summary').click();
   await page.locator('#alandiLocalLibrary > summary').click();
