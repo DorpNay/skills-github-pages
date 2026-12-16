@@ -70,7 +70,7 @@
 
 
 - Follow-up hardening: duplicate comparison canonicalizes JSON-compatible records first, so optional in-memory undefined fields do not break restore preflight. Browser assertion uses explicit awaited results.
-- Current E2E source contains 252 top-level scenarios after the portable-import conflict regression; count is source inventory, not pass count.
+- Current E2E source contains 253 top-level scenarios after the portable-import conflict and local-library regressions; count is source inventory, not pass count.
 
 
 ## Local attachment library — 2026-12-16
