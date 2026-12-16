@@ -1615,6 +1615,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 @media(max-width:640px){#projectCreateModal{padding:12px}#projectCreateModal>section{max-height:calc(100dvh - 24px);padding:16px}#projectSettingsModal>section{padding:12px 13px 18px}#projectSettingsModal .settings-group{padding:8px;gap:7px}.app-header{min-height:58px}}
 @media(prefers-reduced-motion:reduce){#sidebar *,#projectCreateModal *,#projectSettingsModal *,#sharedModeSwitcher *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+#projectSettingsModal #projectSourcesDetails{margin:0;border:1px solid color-mix(in srgb,var(--ui-tiffany) 20%,var(--ui-border));border-radius:13px;background:color-mix(in srgb,var(--ui-surface) 84%,transparent)}
+#projectSettingsModal #projectSourcesDetails>summary{min-height:42px;padding:10px 12px;color:var(--ui-text);font-size:12px;font-weight:700}
+#projectSettingsModal #projectSourcesDetails[open]>summary{color:var(--ui-tiffany-bright);border-bottom:1px solid color-mix(in srgb,var(--ui-tiffany) 16%,var(--ui-border))}
+#projectSettingsModal #projectSourcesDetails>div{display:grid;gap:9px;padding:12px}
+#projectSettingsModal #projectSourcesDetails button{min-height:40px;border-radius:10px}
+#projectSettingsModal #chatContextGroup #projectSummary{display:none}
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -1785,6 +1793,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               </div></details>
               <details id="projectContextGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectContextGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectContextGroup">Контекст проекта</summary><div class="settings-context-content p-3 space-y-2">
                 <label for="currentProjectSelect" class="block text-[11px] text-gray-400" data-i18n="currentProjectLabel">Проект текущего чата</label>
+                <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
                 <p id="projectSettingsStatus" class="text-[10px] text-gray-500" data-i18n="projectSettingsNoProject">Проект для этого чата не выбран.</p>
                 <select id="currentProjectSelect" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs"><option value="">Без проекта · личный чат</option></select>
                 <label for="projectMemoryScopeSelect" data-i18n="projectMemoryScopeLabel" class="block text-[11px] text-gray-400">Режим памяти проекта</label>
@@ -1795,7 +1804,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
                 <label class="flex items-start gap-2 text-[11px] text-gray-400"><input id="projectMemoryToggle" type="checkbox" class="mt-0.5"><span data-i18n="projectMemoryOptIn">Использовать память выбранного проекта в этом чате</span></label>
               </div></details>
               <details id="chatContextGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="chatContextGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="chatContextGroup">Контекст чата</summary><div class="settings-context-content p-3 space-y-2">
-                <p id="projectSummary" class="text-[10px] leading-relaxed text-gray-500">Чат не привязан к проекту.</p>
                 <p class="text-[11px] leading-relaxed text-gray-400" data-i18n="chatContextHelp">Выбери материалы, которые нужно добавить к текущему запросу.</p>
                 <button type="button" data-action="open-chat-context-from-settings" class="settings-context-action w-full rounded-xl border border-gray-700 px-3 py-2 text-xs font-semibold" data-i18n="openChatContext">Настроить контекст чата</button>
               </div></details>

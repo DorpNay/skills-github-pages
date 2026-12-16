@@ -19,6 +19,12 @@
 - **Engineering contract:** root AGENTS.md v7.0.
 - **Reporting:** owner updates in Russian with WHERE / WHAT / CHECKS / OPEN / NEXT.
 
+## Latest implementation checkpoint — 2026-12-16
+
+- `main` includes `9f9676618a10befb41b530419549305b33d69331`: Tiffany design-system pass for sidebar cards, Workspace disclosure, project create/settings dialogs, header/emblem treatment, keyboard focus and reduced-motion handling.
+- Follow-up in progress: move project summary exclusively into Project Context; keep Chat Context chat-only; keep project sources as a collapsed disclosure inside project settings. Focused E2E coverage added; full Pages/quality status must be read from Actions on the resulting SHA.
+- External UI references reviewed: W3C WAI WCAG 2.2 C39; Skyline Vertical Navigation; Eufemia Sidebar Menu. INSPIRE only; no extra framework introduced.
+
 ## Next
 
 1. Consolidate the Stage 1 main-chat path (models, streaming, context, Fast/Thorough, Internet on/off and real online search) before advancing deep features.

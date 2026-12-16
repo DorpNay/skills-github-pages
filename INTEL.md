@@ -3362,3 +3362,11 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 
 - **Primary source:** [official NoMIRACL dataset card](https://huggingface.co/datasets/miracl/nomiracl), reviewed 2026-12-11. It supplies human-annotated relevant and non-relevant passage subsets for 18 languages and focuses on whether retrieved contexts are relevant/answerable, rather than only ranking retrieval candidates.
 - **Verdict: DEFER integration.** It may complement MIRACL for context relevance / abstention testing, but it is not a drop-in replacement for passage-ranking qrels. Inspect exact split counts, per-language fields and content rights before adding another importer or fixture. No dependency or data download added.
+
+## 2026-12-16 — Landing navigation and disclosure UX
+- **Source:** W3C WAI WCAG 2.2 Technique C39 (prefers-reduced-motion), https://www.w3.org/WAI/WCAG22/Techniques/css/C39
+- **Source:** Skyline Design System, Vertical Navigation, https://skyline.benevity.org/components/application/vertical-navigation/
+- **Source:** Eufemia Sidebar Menu, https://eufemia.dnb.no/web/patterns-and-extensions/sidebar-menu/
+- **Decision:** Reuse native disclosure/accordion semantics for collapsed navigation and project settings; retain keyboard operation and focus-visible states; disable non-essential motion for prefers-reduced-motion. Use the project's existing Tiffany tokens and emblem rather than introducing a second brand system.
+- **Reuse verdict:** INSPIRE. No third-party UI framework imported; implementation remains static HTML/CSS/JS and existing Tailwind setup.
+- **Applied:** Commit 9f9676618a10befb41b530419549305b33d69331 adds shared Tiffany card/control styling, Workspace and project/chat sidebar polish, separate create/settings modal styling, responsive form controls and a subtle animated highlight with reduced-motion handling. Follow-up patch moves the project summary under Project Context; Chat Context remains chat-only. Source controls remain a collapsed disclosure inside project settings.
