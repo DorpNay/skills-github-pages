@@ -55,3 +55,5 @@
 - Additional E1.22 browser coverage added in the current increment: test directory creation writes the expected Chats/Projects/Library/Exports/Backups/Offline-Core structure and a no-picker browser downloads a portable ZIP instead. Awaiting CI verification on the current SHA.
 
 - Added an explicit Direct Chat Stop regression: a controllable SSE stream emits partial text, the user clicks Stop, the test verifies the AbortSignal is set, partial output remains visible, Retry is available and the composer returns to idle. This complements the existing incomplete-stream and cross-tab duplicate-turn tests.
+
+- Implemented opt-in browser persistent-storage protection in Settings → Transfer. The action requests `navigator.storage.persist()` only after an explicit click, checks `persisted()`, shows approximate `estimate()` usage/quota, and warns that persistence is not a backup. Added two E2E tests for grant/deny paths; pending CI.

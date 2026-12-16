@@ -9740,6 +9740,27 @@ test('empty-chat workspace actions map to real project, file, offline and voice 
   await expect(page.locator('#offlineCoreSettings')).toHaveJSProperty('open', true);
 });
 
+test('local storage protection reports persistent storage grant and estimated usage', async ({ page }) => {
+  await page.addInitScript(() => { window.__persistCalls=0; Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>false,persist:async()=>{window.__persistCalls++;return true;},estimate:async()=>({usage:5*1024*1024,quota:100*1024*1024})}}); });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('Браузер разрешил постоянное хранилище');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('5 из 100 МБ');
+  expect(await page.evaluate(()=>window.__persistCalls)).toBe(1);
+});
+
+test('local storage protection reports denied persistence and recommends export', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator,'storage',{configurable:true,value:{persisted:async()=>false,persist:async()=>false,estimate:async()=>({usage:2*1024*1024,quota:50*1024*1024})}}); });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('не разрешено или не поддерживается');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('регулярный экспорт');
+});
+
 test('aLandi directory export writes the expected folder tree through the granted directory handle', async ({ page }) => {
   await page.addInitScript(() => {
     window.__aLandiPortableWrites = new Map();
