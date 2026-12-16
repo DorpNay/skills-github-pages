@@ -17,6 +17,15 @@ test('project summary belongs to project context and source controls remain insi
   await expect(page.locator('#sidebar #projectSourcesDetails')).toHaveCount(0);
 });
 
+test('project summary belongs to project context and source controls remain inside project settings', async ({page})=>{
+ await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+ const p=page.locator('#projectSettingsModal #projectContextGroup'),c=page.locator('#projectSettingsModal #chatContextGroup'),src=page.locator('#projectSettingsModal #projectProfileGroup #projectSourcesDetails');
+ await expect(p.locator('#projectSummary')).toHaveCount(1);
+ await expect(c.locator('#projectSummary')).toHaveCount(0);
+ await expect(src).toBeAttached();
+ await expect(src).not.toHaveAttribute('open','');
+ await expect(page.locator('#sidebar #projectSourcesDetails')).toHaveCount(0);
+});
 test('project dialogs use the shared Tiffany design system and workspace stays a collapsed card after chats', async ({ page }) => {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   const workspace=page.locator('#workspaceSection');

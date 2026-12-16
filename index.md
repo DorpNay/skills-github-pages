@@ -1616,7 +1616,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 @media(prefers-reduced-motion:reduce){#sidebar *,#projectCreateModal *,#projectSettingsModal *,#sharedModeSwitcher *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 
-#projectSettingsModal #projectSourcesDetails{margin:0;border:1px solid color-mix(in srgb,var(--ui-tiffany) 20%,var(--ui-border));border-radius:13px;background:color-mix(in srgb,var(--ui-surface) 84%,transparent)}
+#projectSettingsModal #projectSourcesDetails{margin:0;border:1px solid color-mix(in srgb,var(--ui-tiffany) 20%,var(--ui-border));border-radius:13px;background:color-mix(in srgb,var(--ui-surface) 84%,transparent)};#projectSettingsModal #projectSourcesDetails>summary{min-height:42px;padding:10px 12px;color:var(--ui-text);font-size:12px;font-weight:700}#projectSettingsModal #projectSourcesDetails>div{display:grid;gap:9px;padding:12px}#projectSettingsModal #projectSourcesDetails button{min-height:40px;border-radius:10px}
 #projectSettingsModal #projectSourcesDetails>summary{min-height:42px;padding:10px 12px;color:var(--ui-text);font-size:12px;font-weight:700}
 #projectSettingsModal #projectSourcesDetails[open]>summary{color:var(--ui-tiffany-bright);border-bottom:1px solid color-mix(in srgb,var(--ui-tiffany) 16%,var(--ui-border))}
 #projectSettingsModal #projectSourcesDetails>div{display:grid;gap:9px;padding:12px}
@@ -1748,6 +1748,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               <textarea id="projectInstructionsInput" rows="3" maxlength="6000" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs resize-y" placeholder="Цель, стиль, ограничения и критерии результата"></textarea>
               <button id="saveProjectSubmit" type="button" data-action="save-project" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg py-2 text-xs" data-i18n="saveProject">Сохранить изменения</button>
               </section>
+              <details id="projectSourcesDetails" class="rounded-lg border border-gray-700">
+                <summary class="min-h-11 cursor-pointer select-none px-2.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"><span data-i18n="projectSourcesTitle">Источники проекта</span><span id="projectSourcesCount" class="text-[10px] text-gray-500">0</span></summary>
+                <div class="p-2 space-y-2">
+                  <p class="text-[10px] leading-relaxed text-gray-400" data-i18n="projectSourcesDescription">Добавляй документы в индекс выбранного проекта. Текст извлекается собственным aLandi Gateway.</p>
+                  <details class="compact-explainer"><summary data-i18n="compactGatewayExtraction">Gateway сохраняет извлечённый текст, не исходный файл</summary><p class="rounded-lg border border-amber-700/40 bg-amber-950/20 p-2 text-[10px] leading-relaxed text-amber-200" data-i18n="projectSourcesStorageNotice">В Gateway сохраняются извлечённый текст и метаданные. Исходные байты файла не сохраняются.</p></details>
+
               
               <details id="projectMemoryGroup" class="settings-group settings-context-disclosure rounded-xl border border-gray-700"><summary id="projectMemoryGroupTitle" class="cursor-pointer select-none px-3 py-2 text-xs font-semibold" data-i18n="projectMemoryGroup">Память проекта</summary><div class="settings-context-content p-3 space-y-2">
               <label for="projectMemoryInput" class="block text-[11px] text-gray-400" data-i18n="projectMemoryLabel">Добавить факт в память проекта</label>
@@ -1763,11 +1769,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
                 </div>
               </details>
               </div></details>
-              <details id="projectSourcesDetails" class="rounded-lg border border-gray-700">
-                <summary class="min-h-11 cursor-pointer select-none px-2.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"><span data-i18n="projectSourcesTitle">Источники проекта</span><span id="projectSourcesCount" class="text-[10px] text-gray-500">0</span></summary>
-                <div class="p-2 space-y-2">
-                  <p class="text-[10px] leading-relaxed text-gray-400" data-i18n="projectSourcesDescription">Добавляй документы в индекс выбранного проекта. Текст извлекается собственным aLandi Gateway.</p>
-                  <details class="compact-explainer"><summary data-i18n="compactGatewayExtraction">Gateway сохраняет извлечённый текст, не исходный файл</summary><p class="rounded-lg border border-amber-700/40 bg-amber-950/20 p-2 text-[10px] leading-relaxed text-amber-200" data-i18n="projectSourcesStorageNotice">В Gateway сохраняются извлечённый текст и метаданные. Исходные байты файла не сохраняются.</p></details>
+              
                   <div class="flex flex-wrap gap-2">
                     <button type="button" data-action="select-project-source-file" class="min-h-11 flex-1 rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-[11px]" data-i18n="projectSourcesAdd">Добавить файл</button>
                     <button type="button" data-action="refresh-project-sources" class="min-h-11 rounded-lg border border-gray-700 px-3 py-2 text-[11px]" data-i18n="projectSourcesRefresh">Обновить список</button>

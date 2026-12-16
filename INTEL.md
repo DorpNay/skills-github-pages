@@ -3370,3 +3370,9 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - **Decision:** Reuse native disclosure/accordion semantics for collapsed navigation and project settings; retain keyboard operation and focus-visible states; disable non-essential motion for prefers-reduced-motion. Use the project's existing Tiffany tokens and emblem rather than introducing a second brand system.
 - **Reuse verdict:** INSPIRE. No third-party UI framework imported; implementation remains static HTML/CSS/JS and existing Tailwind setup.
 - **Applied:** Commit 9f9676618a10befb41b530419549305b33d69331 adds shared Tiffany card/control styling, Workspace and project/chat sidebar polish, separate create/settings modal styling, responsive form controls and a subtle animated highlight with reduced-motion handling. Follow-up patch moves the project summary under Project Context; Chat Context remains chat-only. Source controls remain a collapsed disclosure inside project settings.
+## 2026-12-16 — Landing UI references
+- W3C WAI WCAG 2.2 C39 reduced motion: https://www.w3.org/WAI/WCAG22/Techniques/css/C39
+- Skyline vertical navigation: https://skyline.benevity.org/components/application/vertical-navigation/
+- Eufemia sidebar menu and keyboard behavior: https://eufemia.dnb.no/web/patterns-and-extensions/sidebar-menu/
+- Tailwind theme variables: https://tailwindcss.com/docs/theme
+- Verdict: INSPIRE only; no external framework added. Existing Tiffany tokens and aLandi emblem retained.

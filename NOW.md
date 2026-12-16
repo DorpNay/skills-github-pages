@@ -25,6 +25,13 @@
 - Follow-up in progress: move project summary exclusively into Project Context; keep Chat Context chat-only; keep project sources as a collapsed disclosure inside project settings. Focused E2E coverage added; full Pages/quality status must be read from Actions on the resulting SHA.
 - External UI references reviewed: W3C WAI WCAG 2.2 C39; Skyline Vertical Navigation; Eufemia Sidebar Menu. INSPIRE only; no extra framework introduced.
 
+## Latest UI work — 2026-12-16
+
+- `9f9676618a10befb41b530419549305b33d69331`: shared Tiffany styling for project/chat cards, collapsed Workspace, project dialogs, header/emblem, responsive inputs and reduced-motion.
+- `f9ee29559c4aa53b6324b3468c93ba605d3fabfd`: Project Context and Chat Context summary separation.
+- Follow-up in current commit: project sources moved to a collapsed disclosure in project profile settings; focused browser tests cover separation, mode switching and Notebook sidebar removal.
+- Pages build passed on `9f9676618a10befb41b530419549305b33d69331`; post-follow-up Pages/Quality/Server Release Pack pending.
+
 ## Next
 
 1. Consolidate the Stage 1 main-chat path (models, streaming, context, Fast/Thorough, Internet on/off and real online search) before advancing deep features.
