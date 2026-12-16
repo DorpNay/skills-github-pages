@@ -9732,6 +9732,8 @@ test('aLandi directory export writes the expected folder tree through the grante
     };
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
   await page.locator('#alandiDirectoryButton').click();
   await page.waitForFunction(() => window.__aLandiPortableWrites?.has('aLandi/Backups/backup.json'));
   const result = await page.evaluate(() => ({
@@ -9759,13 +9761,16 @@ test('aLandi directory export writes the expected folder tree through the grante
 test('aLandi directory action falls back to a portable ZIP when the browser has no directory picker', async ({ page }) => {
   await page.addInitScript(() => {
     window.showDirectoryPicker = undefined;
+    const createObjectURL = window.URL.createObjectURL.bind(window.URL);
     window.URL.createObjectURL = blob => {
       window.__aLandiFallbackBlob = blob;
-      return 'blob:https://example.test/alandi-fallback';
+      return createObjectURL(blob);
     };
     window.URL.revokeObjectURL = () => {};
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsTransferGroup > summary').click();
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#alandiDirectoryButton').click();
   const download = await downloadPromise;
