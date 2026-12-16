@@ -13455,9 +13455,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const existingChatsById = new Map(chats.map(chat => [chat.id, chat]));
         const existingProjectsById = new Map(projects.map(project => [project.id, project]));
         const english = getUiLanguage() === 'en';
+        const canonicalRecord = value => memoryPortableCanonical(JSON.parse(JSON.stringify(value)));
         for (const project of body.projects) {
           const existing = existingProjectsById.get(project.id);
-          if (existing && memoryPortableCanonical(existing) !== memoryPortableCanonical(project)) {
+          if (existing && canonicalRecord(existing) !== canonicalRecord(project)) {
             throw new Error(english
               ? 'Workspace import stopped: an existing project ID has different content. No data was changed.'
               : 'Импорт остановлен: существующий ID проекта содержит другие данные. Ничего не изменено.');
@@ -13465,7 +13466,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         }
         for (const chat of body.chats) {
           const existing = existingChatsById.get(chat.id);
-          if (existing && memoryPortableCanonical(existing) !== memoryPortableCanonical(chat)) {
+          if (existing && canonicalRecord(existing) !== canonicalRecord(chat)) {
             throw new Error(english
               ? 'Workspace import stopped: an existing chat ID has different content. No data was changed.'
               : 'Импорт остановлен: существующий ID чата содержит другие данные. Ничего не изменено.');

@@ -67,3 +67,7 @@
 - Import completion now reports identical existing chat/project records skipped, rather than silently hiding duplicate behavior.
 - Added a browser regression for identical re-import, project-ID conflict, chat-ID conflict and unchanged local data after rejected imports.
 - Status: IMPLEMENTED; awaiting exact-HEAD Quality/Chromium verification. Current baseline before this increment: `baf9932e94469a3a04fa2e4cf51cd057b8dd0722`.
+
+
+- Follow-up hardening: duplicate comparison canonicalizes JSON-compatible records first, so optional in-memory undefined fields do not break restore preflight. Browser assertion uses explicit awaited results.
+- Current E2E source contains 252 top-level scenarios after the portable-import conflict regression; count is source inventory, not pass count.

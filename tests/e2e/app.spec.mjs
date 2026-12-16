@@ -9890,17 +9890,19 @@ test('portable workspace import skips identical IDs and rejects conflicting dupl
 
   const projectConflict = structuredClone(baseline);
   projectConflict.projects[0].name = 'Conflicting project content';
-  await expect(page.evaluate(async value => {
+  const projectError = await page.evaluate(async value => {
     try { await window.AlandiPortableTransfer.importSnapshot(value); return ''; }
     catch (error) { return String(error.message || error); }
-  }, await seal(projectConflict))).resolves.toMatch(/project ID has different content|ID проекта содержит другие данные/i);
+  }, await seal(projectConflict));
+  expect(projectError).toMatch(/project ID has different content|ID проекта содержит другие данные/i);
 
   const chatConflict = structuredClone(baseline);
   chatConflict.chats[0].title = 'Conflicting chat content';
-  await expect(page.evaluate(async value => {
+  const chatError = await page.evaluate(async value => {
     try { await window.AlandiPortableTransfer.importSnapshot(value); return ''; }
     catch (error) { return String(error.message || error); }
-  }, await seal(chatConflict))).resolves.toMatch(/chat ID has different content|ID чата содержит другие данные/i);
+  }, await seal(chatConflict));
+  expect(chatError).toMatch(/chat ID has different content|ID чата содержит другие данные/i);
 
   const after = await page.evaluate(() => window.AlandiPortableTransfer.exportSnapshot());
   expect(after.projects).toEqual(baseline.projects);
