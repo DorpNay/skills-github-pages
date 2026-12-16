@@ -310,3 +310,52 @@ test('local voice dialogue transcribes, sends, speaks, and listens for the next 
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
   await expect(page.locator('#ttsMiniPlayer')).toBeHidden();
 });
+
+test('browser dictation appends editable text and exposes an explicit stop control',async({page})=>{
+ await page.addInitScript(()=>{
+  class FakeSpeechRecognition {
+   constructor(){window.__fakeRecognition=this;this.lang='';this.continuous=false;this.interimResults=false;}
+   start(){this.onstart?.();}
+   stop(){this.onend?.();}
+   abort(){this.onend?.();}
+   emit(text){const results=[Object.assign([{transcript:text}],{isFinal:true})];this.onresult?.({resultIndex:0,results});}
+  }
+  window.SpeechRecognition=FakeSpeechRecognition;
+ });
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.locator('#userInput').fill('Existing draft');
+ await page.locator('#voiceUnavailableButton').click();
+ await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+ await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+ await expect(page.locator('#stopBrowserDictationButton')).toBeVisible();
+ await page.evaluate(()=>window.__fakeRecognition.emit(' dictated words'));
+ await expect(page.locator('#userInput')).toHaveValue('Existing draft\n\ndictated words');
+ await page.locator('#stopBrowserDictationButton').click();
+ await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+ await expect(page.locator('#userInput')).toHaveValue('Existing draft\n\ndictated words');
+});
+
+test('assistant speech falls back to the browser voice when Gateway TTS is unavailable',async({page})=>{
+ await page.addInitScript(()=>{
+  class FakeUtterance{constructor(text){this.text=text;this.lang='';this.voice=null;}}
+  let spoken=[];let cancelled=0;
+  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:FakeUtterance});
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],speak:utterance=>spoken.push(utterance),cancel:()=>{cancelled++;},get spoken(){return spoken;},get cancelled(){return cancelled;}}});
+ });
+ await page.route('https://api.example.test/v1/models',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({data:[{id:'e2e-model'}]})}));
+ await page.route('https://api.example.test/v1/chat/completions',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'e2e-model',choices:[{finish_reason:'stop',message:{role:'assistant',content:'A response for browser speech fallback.'}}]})}));
+ await page.route('https://api.example.test/v1/audio/speech',route=>route.abort());
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:'Настройки',exact:true}).click();
+ await configureAServi(page,'e2e-model','b'.repeat(64));
+ await page.locator('#userInput').fill('Read this answer aloud.');
+ await page.locator('#sendBtn').click();
+ const assistant=page.locator('#chatBox .assistant-content').filter({hasText:'A response for browser speech fallback.'});
+ await expect(assistant).toBeVisible();
+ await page.locator('#chatBox [data-action="speak-message"]').last().click();
+ await expect(page.locator('#ttsMiniPlayer')).toBeVisible();
+ await expect(page.locator('#ttsMiniPlayerStatus')).toContainText(/browser|браузера/i);
+ expect(await page.evaluate(()=>window.speechSynthesis.spoken.length)).toBe(1);
+ await page.locator('#ttsMiniPlayer [data-action="stop-speech"]').click();
+ expect(await page.evaluate(()=>window.speechSynthesis.cancelled)).toBeGreaterThan(0);
+});

@@ -3376,3 +3376,11 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - Eufemia sidebar menu and keyboard behavior: https://eufemia.dnb.no/web/patterns-and-extensions/sidebar-menu/
 - Tailwind theme variables: https://tailwindcss.com/docs/theme
 - Verdict: INSPIRE only; no external framework added. Existing Tiffany tokens and aLandi emblem retained.
+
+## 2026-12-16 — Browser voice fallback and quick model control
+- **MDN Web Speech API:** https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API
+- **MDN SpeechRecognition:** https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition — Limited availability; browser may use a server-side recognition service. Do not describe this fallback as local or offline.
+- **MDN SpeechSynthesisUtterance:** https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance — widely available browser/OS speech output.
+- **Decision:** Keep Gateway ASR/TTS as the private/local path. Add browser SpeechRecognition as an explicitly browser-managed dictation fallback and SpeechSynthesis as an OS/browser read-aloud fallback; never imply browser dictation is on-device.
+- **Applied in current Landing increment:** quick model selector bound to existing provider catalogue and persistent model setting; AgentRun no longer occupies a primary composer slot; remove disabled unimplemented Web Page item; browser dictation and TTS fallback with visible status and stop; reduced-motion and Tiffany styling retained.
+- **Reference assets:** `temp/IMG_6353.png` is the existing emblem source; `temp/IMG_6354.png`, `temp/E9826B35-4FF2-4FA8-B94D-AF0044F0672D.png` and `temp/!doctype html` were reviewed as visual references only. Their layout hierarchy/spacing may inform polish; unrelated mock features are not imported.

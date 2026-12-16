@@ -32,6 +32,13 @@
 - Follow-up in current commit: project sources moved to a collapsed disclosure in project profile settings; focused browser tests cover separation, mode switching and Notebook sidebar removal.
 - Pages build passed on `9f9676618a10befb41b530419549305b33d69331`; post-follow-up Pages/Quality/Server Release Pack pending.
 
+## Latest Landing integration increment — 2026-12-16
+
+- Working from confirmed baseline `8f8fba69a3a834271489c9a50a93094a5c0faedc` (Pages + Server Release Pack successful).
+- Implemented in current increment: live chat model selector sourced from the existing provider catalogue; AgentRun moved out of primary composer controls; removed disabled Web Page placeholder; added browser-managed SpeechRecognition dictation and browser/OS SpeechSynthesis fallback while preserving Gateway-local ASR/TTS path; corrected duplicate/stale project-context E2E assertions.
+- Focused regression tests added for model persistence, dictation draft editing, browser TTS fallback and composer controls. CI must confirm on the resulting SHA.
+- Browser dictation is explicitly not represented as local/offline: browser engines may send audio to a remote recognition service. Gateway ASR remains the privacy-preserving configured route.
+
 ## Next
 
 1. Consolidate the Stage 1 main-chat path (models, streaming, context, Fast/Thorough, Internet on/off and real online search) before advancing deep features.

@@ -17,15 +17,6 @@ test('project summary belongs to project context and source controls remain insi
   await expect(page.locator('#sidebar #projectSourcesDetails')).toHaveCount(0);
 });
 
-test('project summary belongs to project context and source controls remain inside project settings', async ({page})=>{
- await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
- const p=page.locator('#projectSettingsModal #projectContextGroup'),c=page.locator('#projectSettingsModal #chatContextGroup'),src=page.locator('#projectSettingsModal #projectProfileGroup #projectSourcesDetails');
- await expect(p.locator('#projectSummary')).toHaveCount(1);
- await expect(c.locator('#projectSummary')).toHaveCount(0);
- await expect(src).toBeAttached();
- await expect(src).not.toHaveAttribute('open','');
- await expect(page.locator('#sidebar #projectSourcesDetails')).toHaveCount(0);
-});
 test('project dialogs use the shared Tiffany design system and workspace stays a collapsed card after chats', async ({ page }) => {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   const workspace=page.locator('#workspaceSection');
@@ -47,6 +38,25 @@ test('project dialogs use the shared Tiffany design system and workspace stays a
   await expect(workspace).toHaveAttribute('open','');
   await page.locator('#workspaceNavToggle').click();
   await expect(workspace).not.toHaveAttribute('open','');
+});
+
+
+test('quick model selector changes the actual configured model without opening settings',async({page})=>{
+ await page.addInitScript(()=>{localStorage.setItem('ai_api_provider','gemini');localStorage.setItem('ai_model','gemini-3.8-flash');});
+ await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+ const quick=page.locator('#quickModelSelect');
+ await expect(quick).toBeVisible();
+ await expect(quick).toHaveValue('gemini-3.8-flash');
+ await quick.selectOption('gemini-3.6-flash');
+ await expect(page.locator('#modelName')).toHaveValue('gemini-3.6-flash');
+ expect(await page.evaluate(()=>localStorage.getItem('ai_model'))).toBe('gemini-3.6-flash');
+ await expect(page.locator('#settingsModal')).toBeHidden();
+});
+test('AgentRun is not a primary composer button and unimplemented web-page tile is absent',async({page})=>{
+ await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+ await expect(page.locator('#executionModeToggle')).toBeHidden();
+ await expect(page.locator('#composerPlusMenu .composer-tool-coming')).toHaveCount(0);
+ await expect(page.locator('#composerPlusMenu [data-action="toggle-agent-run-mode"]')).toBeAttached();
 });
 
 test('agent status stays outside the header and project/chat context are separate disclosures', async ({ page }) => {
@@ -76,8 +86,8 @@ test('agent status stays outside the header and project/chat context are separat
   await expect(chatContext).toBeAttached();
   await expect(projectContext).not.toHaveAttribute('open','');
   await expect(chatContext).not.toHaveAttribute('open','');
-  await expect(projectContext.locator('#projectSummary')).toHaveCount(0);
-  await expect(chatContext.locator('#projectSummary')).toHaveCount(1);
+  await expect(projectContext.locator('#projectSummary')).toHaveCount(1);
+  await expect(chatContext.locator('#projectSummary')).toHaveCount(0);
   await expect(page.locator('#projectMemoryGroup')).not.toHaveAttribute('open','');
   await expect(page.locator('#projectDataGroup')).not.toHaveAttribute('open','');
   for(const selector of ['#offlineCoreSettings > summary','#settingsPrivacyGroup > summary','#settingsTransferGroup > summary','#settingsAppearanceGroup > summary']){
