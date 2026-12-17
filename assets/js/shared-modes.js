@@ -187,7 +187,8 @@ function providerHub(){
  const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Вставь ключ из буфера или замени вручную. Каталог и соединение проверяются автоматически.','Paste a key from the clipboard or replace it manually. Catalog and connection are checked automatically.'));
  $('apiKeyShell')?.before(keyLabel);$('apiKeyShell')?.after(keyHint);
  const actions=el('div',{class:'provider-hub-actions'});
- const connect=test,disconnect=clear;
+ const connect=test,disconnect=el('button',{type:'button',class:'provider-hub-disconnect'},tr('Отключить','Disconnect'));
+ clear?.classList.add('provider-hub-native');clear?.parentElement?.classList.add('provider-hub-native');
  if(connect){
   connect.classList.remove('provider-hub-native');
   connect.textContent=tr('Подключить','Connect');
@@ -200,14 +201,13 @@ function providerHub(){
   new MutationObserver(()=>{const label=tr('Подключить','Connect');if(connect.textContent!==label&&connect.getAttribute('aria-busy')!=='true')connect.textContent=label;}).observe(connect,{childList:true,subtree:true,characterData:true});
   actions.append(connect);
  }
- if(disconnect){
-  disconnect.classList.remove('provider-hub-native');
-  disconnect.textContent=tr('Отключить','Disconnect');
-  disconnect.classList.add('provider-hub-disconnect');
-  disconnect.parentElement?.classList.add('provider-hub-native');
-  actions.append(disconnect);
-  new MutationObserver(()=>{const label=tr('Отключить','Disconnect');if(disconnect.textContent!==label)disconnect.textContent=label;}).observe(disconnect,{childList:true,subtree:true,characterData:true});
- }
+ disconnect.addEventListener('click',()=>{
+  if(serverTab){serverTab.click();return;}
+  const active=select.value||readLocal('ai_api_provider')||'alandi';
+  if(active!=='alandi'&&window.confirm(tr('Отключить сторонний маршрут и вернуться на сервер aLandi? Сохранённый ключ останется.','Disconnect the third-party route and return to aLandi Server? The saved key will remain.'))){serverGroup.open=true;details.open=false;}
+ });
+ new MutationObserver(()=>{const label=tr('Отключить','Disconnect');if(disconnect.textContent!==label)disconnect.textContent=label;}).observe(disconnect,{childList:true,subtree:true,characterData:true});
+ actions.append(disconnect);
  keyHint.after(actions);
 
  const serverGroup=$('aserviSettingsGroup'),settingsSurface=details.closest('.settings-surface'),settingsHeader=settingsSurface?.querySelector('.settings-header');
@@ -226,7 +226,7 @@ function providerHub(){
  }
  function updateRouteTabs(){
   if(!routeTabs)return;
-  const active=select.value||localStorage.getItem('ai_api_provider')||'alandi',onServer=active==='alandi';
+  const active=select.value||readLocal('ai_api_provider')||'alandi',onServer=active==='alandi';
   serverTab?.setAttribute('aria-pressed',String(onServer));providerTab?.setAttribute('aria-pressed',String(!onServer));
  }
 
@@ -260,7 +260,7 @@ function providerHub(){
   modelName?.classList.toggle('provider-hub-native',!custom);
   keyHint.classList.toggle('provider-hub-native',kilo);
   actions.classList.toggle('provider-hub-native',false);
-  disconnect.disabled=stateFor(active)[0]==='empty';
+  disconnect.disabled=!active;
   if(connect&&connect.getAttribute('aria-busy')!=='true')connect.textContent=tr('Подключить','Connect');
   if(active==='kilo')keyHint.textContent=tr('Kilo Auto Free работает без пользовательского ключа.','Kilo Auto Free does not require a user API key.');
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
