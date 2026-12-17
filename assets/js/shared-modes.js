@@ -219,6 +219,49 @@ function providerHub(){
  update();
 }
 
-async function init(){if(initialized)return;initialized=true;panels();switcher();styles();wire();providerHub();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
+
+function applyLandingErgonomics(){
+ const toolbar=$('modeToolbar');if(!toolbar||toolbar.dataset.alandified==='true')return;
+ toolbar.dataset.alandified='true';
+ const hintRow=toolbar.querySelector('.mode-hint-row'),modelWrap=$('quickModelPickerWrap'),functions=$('functionsMenu'),search=$('searchModeMenu'),fast=$('modeFast');
+ const effortRow=fast?.closest('.flex.items-center.gap-2.text-xs');
+ if(hintRow&&modelWrap){hintRow.insertBefore(modelWrap,$('modeHint')||null);modelWrap.style.flex='1 1 170px';modelWrap.style.maxWidth='min(54vw,260px)';}
+ if(hintRow&&functions){hintRow.insertBefore(functions,$('pyStatus')||null);functions.style.flex='0 0 auto';functions.style.width='auto';}
+ if(effortRow&&search){effortRow.append(search);search.style.flex='0 0 auto';search.style.width='auto';}
+ const rows=Array.from(toolbar.children).filter(node=>node.matches('.flex.items-center.gap-2.text-xs'));
+ for(const row of rows){if(!row.querySelector('#modeFast,#modeDeep,#searchModeMenu,#quickModelPickerWrap,#functionsMenu'))row.remove();}
+ const modeLabel=toolbar.querySelector('[data-i18n="modeLabel"]');
+ const setLabel=()=>{if(modeLabel)modeLabel.textContent=tr('Режим:','Effort:');};
+ setLabel();
+ if(modeLabel)new MutationObserver(setLabel).observe(modeLabel,{childList:true,characterData:true,subtree:true});
+ const modeHint=$('modeHint');if(modeHint)modeHint.hidden=true;
+ const stack=document.querySelector('.app-header .header-preference-stack');
+ if(stack)stack.classList.add('header-preference-vertical');
+ const style=el('style',{id:'landingErgonomicsStyles'});
+ style.textContent=`
+ #functionsMenu .toolbar-menu-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(92vw,480px);max-height:min(62dvh,520px);padding:10px}
+ #functionsMenu .toolbar-menu-option{display:flex;min-width:0;min-height:92px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 9px;border:1px solid var(--ui-border);border-radius:14px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:center;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+ #functionsMenu .toolbar-menu-option:hover,#functionsMenu .toolbar-menu-option:focus-visible{transform:translateY(-2px);border-color:var(--ui-tiffany);box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 32%,transparent),0 0 20px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)}
+ #functionsMenu .toolbar-menu-option:active{transform:scale(.98)}
+ #functionsMenu .toolbar-menu-option strong{font-size:13px;line-height:1.3}
+ #functionsMenu .toolbar-menu-option small{margin:0;max-width:22ch;text-align:center;font-size:10px;line-height:1.35}
+ #modeToolbar .mode-hint-row{gap:8px}
+ #modeToolbar #modeHint{display:none!important}
+ #modeToolbar #quickModelPickerWrap{min-width:0}
+ #modeToolbar #quickModelSelect{width:100%;min-height:38px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-text);padding:6px 10px;font-size:11px}
+ #modeToolbar #functionsMenu{flex:0 0 auto}
+ #modeToolbar #functionsMenu>summary{min-width:84px;min-height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);padding:7px 10px;text-align:center;font-size:11px}
+ #modeToolbar #searchModeMenu>summary{min-height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);padding:7px 10px;font-size:11px;white-space:nowrap}
+ #modeToolbar #modeFast,#modeToolbar #modeDeep{min-height:38px;padding:7px 14px}
+ #modeToolbar .mode-hint-row .mode-hint{display:none}
+ .app-header .header-preference-stack.header-preference-vertical{flex-direction:column!important;align-items:stretch!important;gap:4px!important}
+ .app-header .header-preference-stack.header-preference-vertical .header-language-select,.app-header .header-preference-stack.header-preference-vertical #homeThemeToggle{width:42px!important;min-width:42px!important;height:32px!important;min-height:32px!important;border:1px solid var(--ui-border)!important;border-radius:8px!important;padding:0 4px!important}
+ @media(max-width:640px){#functionsMenu .toolbar-menu-panel{width:min(92vw,440px);gap:6px;padding:8px}#functionsMenu .toolbar-menu-option{min-height:82px;padding:9px 6px}#modeToolbar #modeFast,#modeToolbar #modeDeep{padding-inline:9px}#modeToolbar #searchModeMenu>summary{padding-inline:8px}}
+ @media(prefers-reduced-motion:reduce){#functionsMenu .toolbar-menu-option{transition:none!important}}
+ `;
+ document.head.append(style);
+}
+
+async function init(){if(initialized)return;initialized=true;panels();switcher();styles();wire();providerHub();applyLandingErgonomics();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
 window.addEventListener('alandi:ready',()=>{if(!initialized)void init();else if(s.mode==='coding')renderCodingProjects();},{once:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!initialized)void init();},{once:true});else if(!initialized)void init();
 })();
