@@ -34,4 +34,20 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#quickModelPickerWrap').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " mode-hint-row ")]')).toHaveCount(1);
   await expect(page.locator('#searchModeMenu').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " text-xs ")]').locator('#modeFast')).toHaveCount(1);
   await expect(page.locator('.header-preference-stack')).toHaveCSS('flex-direction', 'column');
+
+  const scrollBefore = await page.evaluate(() => {
+    const box = document.querySelector('#chatBox');
+    box.replaceChildren(...Array.from({ length: 36 }, (_, index) => {
+      const row = document.createElement('p');
+      row.textContent = 'Scroll preservation row ' + index + ' · '.repeat(12);
+      return row;
+    }));
+    box.scrollTop = 140;
+    const input = document.querySelector('#userInput');
+    input.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    input.focus();
+    window.visualViewport?.dispatchEvent(new Event('resize'));
+    return 140;
+  });
+  await expect.poll(() => page.locator('#chatBox').evaluate(element => element.scrollTop)).toBe(scrollBefore);
 });
