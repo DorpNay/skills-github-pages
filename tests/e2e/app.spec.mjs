@@ -304,6 +304,9 @@ test('sidebar uses compact section actions and gives collapsed Projects space to
   expect(mobile.chatAction.width).toBeGreaterThanOrEqual(44);
   expect(mobile.chatAction.height).toBeGreaterThanOrEqual(44);
 
+  // The desktop sidebar sync intentionally closes and hides navigation on mobile resize.
+  // Re-open it before computing the accessible name of a control inside that navigation.
+  await ensureSidebarOpen(page);
   await page.locator('#uiLanguage').selectOption('en');
   await expect(page.locator('#projectPanel [data-action="open-project-create"]')).toHaveAccessibleName('＋ Create project');
   await expect(page.locator('#chatSection [data-action="new-chat"]')).toHaveAccessibleName('＋ New personal chat');
