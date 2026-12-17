@@ -175,8 +175,14 @@ function providerHub(){
   let marker=null;try{marker=JSON.parse(localStorage.getItem('ai_provider_connection_'+id)||'null');}catch{}
   const key=String(localStorage.getItem('ai_api_key_'+id)||(id==='gemini'?localStorage.getItem('ai_api_key'):'')||'').trim();
   if(marker?.ok)return ['connected',tr('Подключён','Connected')];
-  if(id===select.value&&String($('apiKey')?.value||'').trim())return ['pending',tr('Ключ задан · проверка','Key entered · checking')];
-  if(id==='kilo')return marker?.ok?['connected',tr('Подключён','Connected')]:['empty',tr('Нажми «Подключить»','Connect to verify')];
+  if(id===select.value){
+   const live=$('apiKeyShell')?.dataset.state||'';
+   if(live==='error')return ['error',tr('Ошибка проверки','Connection failed')];
+   if(live==='connected')return ['connected',tr('Подключён','Connected')];
+   if(live==='pending')return ['pending',tr('Подключение…','Connecting…')];
+   if(String($('apiKey')?.value||'').trim())return ['pending',tr('Ключ задан · проверка','Key entered · checking')];
+  }
+  if(id==='kilo')return ['empty',tr('Нажми «Подключить»','Connect to verify')];
   if(key)return ['pending',tr('Ключ сохранён','Key saved')];
   return ['empty',tr('Нужен ключ','Key required')];
  }
