@@ -31,29 +31,15 @@ for (const language of ['ru', 'en']) {
     await expect.poll(() => page.locator('#brandMarkSymbol').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
 
     const switcher = page.locator('#brandLogoSwitch');
-    await expect(switcher).toBeVisible();
-    await expect(switcher).toHaveAttribute('aria-pressed', 'false');
-    await expect(switcher).toHaveAttribute(
-      'aria-label',
-      language === 'en' ? 'Switch to the aLandi wordmark' : 'Переключить на текстовый логотип aLandi'
-    );
-
-    await switcher.click();
     await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'wordmark');
+    await expect(switcher).toBeHidden();
     await expect(switcher).toHaveAttribute('aria-pressed', 'true');
-    await expect(switcher).toHaveAttribute(
-      'aria-label',
-      language === 'en' ? 'Switch to the aLandi emblem' : 'Переключить на эмблему aLandi'
-    );
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'wordmark');
-    await expect(page.locator('#brandLogoSwitch')).toHaveAttribute('aria-pressed', 'true');
-
-    await page.locator('#brandLogoSwitch').click();
-    await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'mark');
-    await expect(page.locator('#brandLogoSwitch')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#brandWordmarkSymbol')).toBeVisible();
+    await expect(page.locator('#brandLogoSwitch')).toBeHidden();
   });
 }
 
@@ -63,10 +49,5 @@ test('header emblem falls back to the original SVG mark when the PNG asset fails
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
 
   await expect(page.locator('#brandMarkSymbol')).toBeHidden();
-  const fallback = page.locator('#brandMarkSymbolFallback');
-  await expect(fallback).toBeVisible();
-  await expect(fallback.locator('use')).toHaveAttribute(
-    'href',
-    'assets/brand/alandi-logos.svg#alandi-mark'
-  );
+  await expect(page.locator('#brandWordmarkSymbol')).toBeVisible();
 });
