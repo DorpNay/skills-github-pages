@@ -107,6 +107,11 @@ function providerHub(){
  .provider-hub-card-state[data-state=error]:before{background:var(--ui-danger)}
  @keyframes provider-hub-pulse{50%{opacity:.35;transform:scale(.75)}}
  .provider-hub-caption{margin:0 0 8px;font-size:10px;line-height:1.4;color:var(--ui-text-muted)}
+ .provider-route-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+ .provider-route-tabs button{min-height:46px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface-raised);color:var(--ui-text);font-size:11px;font-weight:800;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+ .provider-route-tabs button[aria-pressed=true]{border-color:var(--ui-tiffany);background:var(--ui-tiffany-soft);box-shadow:inset 0 0 14px var(--ui-tiffany-soft),0 0 12px var(--ui-tiffany-soft)}
+ .provider-route-tabs button:hover{border-color:var(--ui-tiffany);box-shadow:0 0 14px var(--ui-tiffany-soft)}
+ .provider-route-tabs button:active{transform:scale(.985)}
  .provider-hub-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
  .provider-hub-actions button{min-height:42px;padding:8px 10px;border:1px solid var(--ui-border);border-radius:11px;background:var(--ui-surface-raised);color:var(--ui-text);font-size:11px;font-weight:750;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
  .provider-hub-actions button:first-child{border-color:color-mix(in srgb,var(--ui-tiffany) 55%,var(--ui-border));background:var(--ui-tiffany-soft);color:var(--ui-text)}
@@ -176,6 +181,27 @@ function providerHub(){
   new MutationObserver(()=>{const label=tr('Отключить','Disconnect');if(disconnect.textContent!==label)disconnect.textContent=label;}).observe(disconnect,{childList:true,subtree:true,characterData:true});
  }
  keyHint.after(actions);
+
+ const serverGroup=$('aserviSettingsGroup'),settingsSurface=details.closest('.settings-surface'),settingsHeader=settingsSurface?.querySelector('.settings-header');
+ let routeTabs=null,serverTab=null,providerTab=null;
+ if(serverGroup&&settingsHeader&&!$('providerRouteTabs')){
+  routeTabs=el('div',{id:'providerRouteTabs',class:'provider-route-tabs','role':'group','aria-label':tr('Активный маршрут','Active route')});
+  serverTab=el('button',{type:'button','aria-pressed':'false'},tr('aLandi aServi','aLandi Server'));
+  providerTab=el('button',{type:'button','aria-pressed':'false'},tr('Сторонние провайдеры','Third-party'));
+  routeTabs.append(serverTab,providerTab);settingsHeader.after(routeTabs);
+  serverTab.addEventListener('click',()=>{
+   const active=select.value||localStorage.getItem('ai_api_provider')||'alandi';
+   if(active!=='alandi'&&!window.confirm(tr('Переключиться на сервер aLandi? Активный сторонний маршрут будет отключён для новых запросов. Сохранённый ключ останется в настройках.','Switch to aLandi Server? The active third-party route will be disabled for new requests. Its saved key remains in Settings.')))return;
+   serverGroup.open=true;details.open=false;updateRouteTabs();
+  });
+  providerTab.addEventListener('click',()=>{details.open=true;serverGroup.open=false;updateRouteTabs();});
+ }
+ function updateRouteTabs(){
+  if(!routeTabs)return;
+  const active=select.value||localStorage.getItem('ai_api_provider')||'alandi',onServer=active==='alandi';
+  serverTab?.setAttribute('aria-pressed',String(onServer));providerTab?.setAttribute('aria-pressed',String(!onServer));
+ }
+
  const modelStatus=$('modelCatalogStatus');
  function stateFor(id){
   let marker=null;try{marker=JSON.parse(localStorage.getItem('ai_provider_connection_'+id)||'null');}catch{}
@@ -212,18 +238,19 @@ function providerHub(){
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
   if(modelStatus)modelStatus.setAttribute('aria-live','polite');
  }
- select.addEventListener('change',update);
+ select.addEventListener('change',()=>{update();updateRouteTabs();});
  $('apiKey')?.addEventListener('input',update);
  $('apiKeyShell')&&new MutationObserver(update).observe($('apiKeyShell'),{attributes:true,attributeFilter:['data-state']});
  window.addEventListener('storage',update);
  details.addEventListener('toggle',()=>{
+  updateRouteTabs();
   if(!details.open)return;
   update();
   // Existing refresh action is bounded to two concurrent providers and respects per-provider cache/key state.
   if(refresh&&!refresh.disabled)refresh.click();
  });
- const server=$('aserviSettingsGroup'),serverSummary=server?.querySelector(':scope > summary');
- server?.addEventListener('toggle',()=>{if(server.open){select.value='';update();}});
+ const server=serverGroup,serverSummary=server?.querySelector(':scope > summary');
+ server?.addEventListener('toggle',()=>{if(server.open){select.value='';update();}updateRouteTabs();});
  serverSummary?.addEventListener('click',event=>{
   if(server.open)return;
   const current=localStorage.getItem('ai_api_provider')||'alandi';
