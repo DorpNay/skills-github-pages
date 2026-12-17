@@ -450,6 +450,8 @@ function applyLandingErgonomics(){
   new MutationObserver(localizeBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   controls.append(back,functionClose);functionHeader.append(controls);
  }
+ const brand=$('brandIdentity');if(brand)brand.dataset.logoVariant='wordmark';
+ const logoToggle=$('brandLogoSwitch');if(logoToggle){logoToggle.hidden=true;logoToggle.tabIndex=-1;logoToggle.setAttribute('aria-hidden','true');}
  const stack=document.querySelector('.app-header .header-preference-stack');
  if(stack)stack.classList.add('header-preference-vertical');
  const style=el('style',{id:'landingErgonomicsStyles'});
