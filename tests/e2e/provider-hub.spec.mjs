@@ -3,6 +3,18 @@ import { test, expect } from '@playwright/test';
 test('provider hub exposes six routes and switches through the existing provider contract', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const modeStrip = page.locator('#sharedModeSwitcher .shared-mode-strip');
+  await expect(modeStrip).toBeVisible();
+  await expect(page.locator('#sharedModeSelect')).toHaveCount(0);
+  await modeStrip.click();
+  await expect(page.locator('#sharedModeSwitcher')).toHaveClass(/is-expanded/);
+  await expect(page.locator('#sharedModeChoices [data-shared-mode]')).toHaveCount(3);
+  await page.locator('#sharedModeChoices [data-shared-mode="coding"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'coding');
+  await expect(page.locator('#sharedModeSwitcher .shared-mode-strip-text')).toHaveText('aCodingi');
+  await modeStrip.click();
+  await page.locator('#sharedModeChoices [data-shared-mode="alandi"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   const primaryTabs = page.locator('#settingsPrimaryTabs');
   await expect(primaryTabs.locator(':scope > details')).toHaveCount(2);
