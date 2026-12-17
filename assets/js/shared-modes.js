@@ -14,16 +14,43 @@ function panels(){
  code.innerHTML='<section class="shared-mode-card"><div class="shared-mode-card-head"><strong>Coding Projects</strong><span>aCodingi</span></div><form id="codingProjectCreate" class="shared-mode-form-stack"><label for="codingProjectCreateName">Название / Project name</label><input id="codingProjectCreateName" maxlength="100" required placeholder="Название проекта / Project name"><label for="codingProjectCreateInstructions">Инструкции и критерии / Instructions and acceptance</label><textarea id="codingProjectCreateInstructions" maxlength="6000" rows="3" placeholder="Цель, стек, ограничения, критерии / Goal, stack, constraints, acceptance"></textarea><button type="submit">＋ Создать Coding Project / Create Coding Project</button></form><div class="shared-mode-divider"></div><strong class="shared-mode-subhead">Проекты / Projects</strong><div id="sharedCodingProjectList" class="shared-mode-list"></div><section id="sharedCodingProjectDetails" class="shared-mode-form-stack" hidden><form id="codingProjectEdit" class="shared-mode-form-stack"><label for="codingProjectEditName">Название / Project name</label><input id="codingProjectEditName" maxlength="100" required><label for="codingProjectEditInstructions">Инструкции / Instructions</label><textarea id="codingProjectEditInstructions" maxlength="6000" rows="4"></textarea><button type="submit">Сохранить / Save project</button></form><p id="codingProjectMeta" class="shared-mode-help"></p><button id="codingProjectOpenChat" class="shared-mode-action" type="button">Открыть чат проекта / Open project chat</button><button id="codingProjectExport" class="shared-mode-action" type="button">Экспорт проекта / Export project</button><div id="sharedCodingEditorSlot"></div></section><p id="codingProjectStatus" class="shared-mode-status" role="status" aria-live="polite"></p><details class="shared-mode-details"><summary>Ограничения редактора / Editor limits</summary><p class="shared-mode-help">Редактор работает только с файлами и папками, которые ты явно выберешь в браузере. Разрешение браузера не сохраняется между сессиями. Это не shell, sandbox или AI coding agent; запуск команд и автоматические изменения файлов недоступны. / The editor accesses only files and folders you explicitly select. Browser grants do not persist between sessions. This is not a shell, sandbox or AI coding agent; command execution and automatic file edits are unavailable.</p></details></section>';
  const oldWorkspace=$('sidebar').querySelector('a[href*="/workspace/"]');if(oldWorkspace){oldWorkspace.id='sharedCodingWorkspaceLink';oldWorkspace.dataset.baseHref=oldWorkspace.href;oldWorkspace.hidden=false;oldWorkspace.removeAttribute('hidden');}else{const link=el('a',{id:'sharedCodingWorkspaceLink',href:new URL('workspace/',location.href).href,class:'alandi-sidebar-link coding-workspace-link'},tr('Открыть локальный редактор','Open browser-local editor'));link.dataset.baseHref=link.href;$('workspaceNavigationContent')?.append(link);}$('sidebar').querySelectorAll('[data-action="open-notebook-mode"],#sharedNotebookModeShortcut,.shared-mode-nav-shortcut,[data-shared-mode="notebook"],[data-i18n-aria-label="notebookOpenAria"],[data-i18n="notebookLinkDescriptor"],a[href*="/notebook/"],a[href*="#mode=notebook"]').forEach(node=>node.remove());host.append(nb,code);$('sidebar').insertBefore(host,$('memoryPanel'));
 }
-function modeAccent(){return getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim()||'#68e8d0';}
-function modeLabel(mode){return mode==='notebook'?'aNoteBooki':mode==='coding'?'aCodingi':'aLandi';}
-function modeIcon(mode){return mode==='notebook'?'▤':mode==='coding'?'⌘':'✦';}
-function syncSwitcher(){const nav=$('sharedModeSwitcher'),select=$('sharedModeSelect');if(!nav||!select)return;nav.dataset.mode=s.mode;nav.style.setProperty('--mode-accent',modeAccent());select.value=s.mode;}
+function modeAccent(){
+ const light=document.documentElement.dataset.theme==='light';
+ if(s.mode==='coding')return light?'#A63E59':'#FF9EAF';
+ if(s.mode==='notebook')return light?'#5267C9':'#A4B4FF';
+ return getComputedStyle(document.documentElement).getPropertyValue('--ui-tiffany').trim()||(light?'#008480':'#68e8d0');
+}
+function modeLabel(mode){return mode==='notebook'?'aNotebooki':mode==='coding'?'aCodingi':'aLandi';}
+function modeIcon(mode){return mode==='notebook'?'▤':mode==='coding'?'⌘':'A';}
+function syncSwitcher(){
+ const nav=$('sharedModeSwitcher');if(!nav)return;
+ nav.dataset.mode=s.mode;nav.style.setProperty('--mode-accent',modeAccent());
+ const label=nav.querySelector('.shared-mode-strip-text');if(label)label.textContent=modeLabel(s.mode);
+ nav.querySelectorAll('[data-shared-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.sharedMode===s.mode)));
+}
 function switcher(){
  const nav=el('nav',{id:'sharedModeSwitcher',class:'shared-mode-switcher','aria-label':tr('Режим приложения','App mode')});
- const select=el('select',{id:'sharedModeSelect',class:'shared-mode-select','aria-label':tr('Режим приложения','App mode')});
- [['alandi','aLandi'],['notebook','aNoteBooki'],['coding','aCodingi']].forEach(([mode,label])=>select.append(el('option',{value:mode},label)));
- select.addEventListener('change',()=>void setMode(select.value));
- nav.append(select);$('modeHint')?.after(nav);syncSwitcher();
+ const strip=el('button',{type:'button',class:'shared-mode-strip','aria-expanded':'false','aria-controls':'sharedModeChoices','aria-label':tr('Выбрать режим приложения','Choose app mode')});
+ strip.append(el('span',{class:'shared-mode-strip-line','aria-hidden':'true'}),el('span',{class:'shared-mode-strip-text'},modeLabel(s.mode)));
+ const choices=el('div',{id:'sharedModeChoices',class:'shared-mode-choices','role':'group','aria-label':tr('Режим приложения','App mode')});
+ [['alandi','aLandi'],['coding','aCodingi'],['notebook','aNotebooki']].forEach(([mode,label])=>{
+  const button=el('button',{type:'button','data-shared-mode':mode,'aria-pressed':'false'});
+  button.append(el('span',{class:'shared-mode-icon','aria-hidden':'true'},modeIcon(mode)),el('span',{},label));
+  button.addEventListener('click',()=>{nav.classList.remove('is-expanded');strip.setAttribute('aria-expanded','false');void setMode(mode);});
+  choices.append(button);
+ });
+ strip.addEventListener('click',()=>{
+  const expanded=nav.classList.toggle('is-expanded');strip.setAttribute('aria-expanded',String(expanded));
+  if(expanded)choices.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+ });
+ nav.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!nav.classList.contains('is-expanded'))return;
+  event.preventDefault();nav.classList.remove('is-expanded');strip.setAttribute('aria-expanded','false');strip.focus({preventScroll:true});
+ });
+ document.addEventListener('pointerdown',event=>{
+  if(nav.classList.contains('is-expanded')&&!nav.contains(event.target)){nav.classList.remove('is-expanded');strip.setAttribute('aria-expanded','false');}
+ });
+ nav.append(strip,choices);$('modeHint')?.after(nav);syncSwitcher();
 }
 function status(message,error=false){const n=$('sharedNotebookStatus');if(n){n.textContent=message;n.dataset.state=error?'error':'ok';}}
 function codingStatus(message,error=false){const n=$('codingProjectStatus');if(n){n.textContent=message;n.dataset.state=error?'error':'ok';}}
@@ -358,6 +385,21 @@ function applyLandingErgonomics(){
  html[data-theme=dark]{--ui-bg:#0E1114;--ui-surface:#171C21;--ui-surface-raised:#20272E;--ui-text:#F2F5F7;--ui-text-muted:#B2BCC5;--ui-tiffany:#68E8D0;--ui-tiffany-bright:#A3FFF0;--ui-tiffany-soft:rgba(104,232,208,.18)}
  html[data-theme=light] .app-header #activeProjectTitle[data-context=project]{color:#005755!important;background:#E8F3F1!important;border-color:#B5D8D5!important}
  html[data-theme=light] .app-header #activeChatTitle{color:var(--ui-text)!important}
+ #sharedModeSwitcher{display:grid!important;position:relative!important;z-index:20!important;grid-template-columns:minmax(0,1fr)!important;flex:0 0 auto!important;width:88px!important;min-width:88px!important;height:32px!important;min-height:32px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;transition:width .34s cubic-bezier(.2,.75,.25,1),height .34s ease}
+ #sharedModeSwitcher.is-expanded{width:min(290px,calc(100vw - 24px))!important;height:44px!important}
+ #sharedModeSwitcher .shared-mode-strip,#sharedModeSwitcher .shared-mode-choices{grid-area:1/1}
+ #sharedModeSwitcher .shared-mode-strip{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;min-height:32px!important;padding:0 8px!important;border:0!important;border-radius:0!important;background:transparent!important;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .18s ease,visibility .18s ease}
+ #sharedModeSwitcher .shared-mode-strip-line{display:block!important;position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);border:0;border-radius:999px;background:color-mix(in srgb,var(--mode-accent) 78%,var(--ui-border));box-shadow:0 0 10px color-mix(in srgb,var(--mode-accent) 42%,transparent)}
+ #sharedModeSwitcher .shared-mode-strip-text{position:relative;z-index:1;padding:2px 12px;border:1px solid color-mix(in srgb,var(--mode-accent) 60%,var(--ui-border));border-radius:999px;background:var(--ui-surface);color:var(--mode-accent);font-size:10px;font-weight:900;letter-spacing:.08em;box-shadow:0 0 12px color-mix(in srgb,var(--mode-accent) 22%,transparent)}
+ #sharedModeSwitcher.is-expanded .shared-mode-strip{opacity:0;visibility:hidden;pointer-events:none}
+ #sharedModeSwitcher .shared-mode-choices{position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;width:100%!important;min-width:0!important;max-height:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;transform:translateY(3px);transition:max-height .32s ease,opacity .18s ease,transform .32s ease,visibility .18s}
+ #sharedModeSwitcher.is-expanded .shared-mode-choices{max-height:44px!important;min-height:44px!important;opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+ #sharedModeSwitcher .shared-mode-choices button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:5px 6px;border:1px solid color-mix(in srgb,var(--mode-accent) 48%,var(--ui-border));border-radius:11px;background:var(--ui-surface-raised);color:var(--ui-text);font-size:10px;font-weight:850;white-space:nowrap;opacity:1;clip-path:none;transform:none;transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,color .2s ease}
+ #sharedModeSwitcher .shared-mode-icon{font-size:15px;line-height:1;color:var(--mode-accent)}
+ #sharedModeSwitcher .shared-mode-choices button[aria-pressed=true]{border-color:var(--mode-accent);background:color-mix(in srgb,var(--mode-accent) 18%,var(--ui-surface));color:var(--mode-accent);box-shadow:inset 0 0 14px color-mix(in srgb,var(--mode-accent) 14%,transparent),0 0 14px color-mix(in srgb,var(--mode-accent) 22%,transparent);animation:shared-mode-selected-pulse 2.6s ease-in-out infinite}
+ #sharedModeSwitcher .shared-mode-choices button:hover{border-color:var(--mode-accent);box-shadow:0 0 14px color-mix(in srgb,var(--mode-accent) 28%,transparent)}
+ @media(max-width:640px){#sharedModeSwitcher{width:78px!important;min-width:78px!important}#sharedModeSwitcher.is-expanded{width:min(270px,calc(100vw - 16px))!important}}
+ @media(prefers-reduced-motion:reduce){#sharedModeSwitcher,#sharedModeSwitcher *{transition:none!important;animation:none!important}}
  #functionsMenu .toolbar-menu-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(92vw,480px);max-height:min(62dvh,520px);padding:10px}
  #functionsMenu .toolbar-menu-option{display:flex;min-width:0;min-height:92px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 9px;border:1px solid var(--ui-border);border-radius:14px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:center;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
  #functionsMenu .toolbar-menu-option:hover,#functionsMenu .toolbar-menu-option:focus-visible{transform:translateY(-2px);border-color:var(--ui-tiffany);box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 32%,transparent),0 0 20px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)}
