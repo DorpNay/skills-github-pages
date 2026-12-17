@@ -29,4 +29,9 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#providerPreset')).toHaveValue('kilo');
   await expect(page.locator('#apiKeyShell')).toBeHidden();
   await expect(page.locator('.provider-hub-key-hint')).toContainText(/без пользовательского ключа|does not require/i);
+
+  await expect(page.locator('[data-i18n="modeLabel"]')).toHaveText('Режим:');
+  await expect(page.locator('#quickModelPickerWrap').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " mode-hint-row ")]')).toHaveCount(1);
+  await expect(page.locator('#searchModeMenu').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " text-xs ")]').locator('#modeFast')).toHaveCount(1);
+  await expect(page.locator('.header-preference-stack')).toHaveCSS('flex-direction', 'column');
 });
