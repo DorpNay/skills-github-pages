@@ -35,6 +35,14 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#searchModeMenu').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " text-xs ")]').locator('#modeFast')).toHaveCount(1);
   await expect(page.locator('.header-preference-stack')).toHaveCSS('flex-direction', 'column');
 
+  const memoryGroup = page.locator('#memorySettingsGroup');
+  await expect(memoryGroup).toBeVisible();
+  expect(await page.locator('#memoryPanel').evaluate(element => Boolean(element.closest('#sidebar')))).toBe(false);
+  await memoryGroup.locator(':scope > summary').click();
+  await expect(page.locator('#memoryInput')).toBeVisible();
+  await expect(page.locator('#memoryToolsDetails > summary')).toBeHidden();
+  await expect(page.locator('#currentProjectSelect')).toHaveCSS('display', 'none');
+
   const scrollBefore = await page.evaluate(() => {
     const box = document.querySelector('#chatBox');
     box.replaceChildren(...Array.from({ length: 36 }, (_, index) => {
