@@ -79,12 +79,12 @@ function providerHub(){
  if(!details||!select||details.dataset.providerHubReady==='true')return;
  details.dataset.providerHubReady='true';
  const choices=[
-  {id:'gemini',icon:'✦',name:'Google AI Studio',sub:'Gemini · основной внешний маршрут',key:'clipboard'},
-  {id:'groq',icon:'⚡',name:'Groq',sub:'Быстрые модели и inference',key:'clipboard'},
-  {id:'openrouter',icon:'◈',name:'OpenRouter',sub:'Каталог разных поставщиков',key:'clipboard'},
-  {id:'huggingface',icon:'🤗',name:'Hugging Face',sub:'Inference Providers',key:'clipboard'},
+  {id:'gemini',icon:'✦',name:'Google AI Studio',sub:'Gemini · вставка ключа из буфера',key:'clipboard'},
+  {id:'groq',icon:'⚡',name:'Groq',sub:'Быстрый inference · вставка ключа',key:'clipboard'},
+  {id:'openrouter',icon:'◈',name:'OpenRouter',sub:'Модели разных поставщиков · вставка ключа',key:'clipboard'},
+  {id:'huggingface',icon:'🤗',name:'Hugging Face',sub:'Inference Providers · вставка токена',key:'clipboard'},
   {id:'kilo',icon:'◇',name:'Kilo',sub:'Auto Free · без ключа',key:'none'},
-  {id:'nvidia',icon:'▣',name:'NVIDIA NIM',sub:'Дополнительный inference-маршрут',key:'manual'}
+  {id:'nvidia',icon:'▣',name:'NVIDIA NIM',sub:'Дополнительный маршрут · ручной ключ',key:'manual'}
  ];
  const style=el('style',{id:'providerHubStyles'});
  style.textContent=`
@@ -114,7 +114,7 @@ function providerHub(){
  .provider-hub-actions button:active{transform:scale(.98)}
  .provider-hub-key-hint{font-size:10px;color:var(--ui-text-muted);margin:5px 0}.provider-hub-field-label{display:block;margin:8px 0 4px;color:var(--ui-text-muted);font-size:10px;font-weight:750}
  #legacyProviderSettings .provider-hub-native{display:none!important}
- #legacyProviderSettings #apiKeyShell{margin-top:7px}
+ #legacyProviderSettings #apiKeyShell{margin-top:7px}#legacyProviderSettings #apiKeyShell [data-action="paste-provider-key"]{min-width:74px;min-height:40px;padding:7px 10px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);font-size:10px;font-weight:750}
  @media(max-width:360px){#providerHubGrid{gap:6px}.provider-hub-card{min-height:86px;padding:9px 6px}.provider-hub-card-main{font-size:12px}}
  @media(prefers-reduced-motion:reduce){.provider-hub-card,.provider-hub-actions button{transition:none!important}.provider-hub-card-state[data-state=pending]:before{animation:none!important}}
  `;
@@ -145,6 +145,11 @@ function providerHub(){
  const refresh=$('refreshModelCatalog'),test=document.querySelector('[data-action="test-connection"]'),clear=document.querySelector('[data-action="clear-provider-key"]');
  refresh?.classList.add('provider-hub-native');
  const hint=$('providerHint');hint?.classList.add('provider-hub-native');
+ const pasteButton=document.querySelector('#apiKeyShell [data-action="paste-provider-key"]');
+ if(pasteButton){
+  pasteButton.textContent=tr('Вставить','Paste');pasteButton.title=tr('Вставить ключ из буфера обмена','Paste key from clipboard');
+  new MutationObserver(()=>{const label=tr('Вставить','Paste');if(pasteButton.textContent!==label)pasteButton.textContent=label;}).observe(pasteButton,{childList:true,subtree:true,characterData:true});
+ }
  const keyLabel=el('label',{class:'provider-hub-field-label',for:'apiKey'},tr('API-ключ','API key'));
  const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Вставь ключ из буфера или замени вручную. Каталог и соединение проверяются автоматически.','Paste a key from the clipboard or replace it manually. Catalog and connection are checked automatically.'));
  $('apiKeyShell')?.before(keyLabel);$('apiKeyShell')?.after(keyHint);
