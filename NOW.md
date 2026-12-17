@@ -24,8 +24,8 @@ Main has not been modified by this work. No merge or production deployment has b
 ## Active implementation slice — Provider Hub and Landing UX
 
 Implemented on work/landing-provider-hub:
-- Six provider cards: Google AI Studio, Groq, OpenRouter, Hugging Face, Kilo Auto Free and NVIDIA NIM. Google is first.
-- Reuses existing per-provider key storage/replacement, clipboard paste, auto-connect, model catalog and real completion probe. Kilo Auto Free remains keyless.
+- Six provider cards: Google AI Studio, Groq, OpenRouter, Hugging Face, Kilo AI Gateway and NVIDIA NIM. Google is first.
+- Reuses existing per-provider key storage/replacement, clipboard paste, auto-connect, model catalog and real completion probe. Kilo AI Gateway and NVIDIA NIM require manually supplied API keys; the first four key-based routes restore their saved keys automatically.
 - Replaces the visible manual probe action with Connect/Disconnect; Disconnect switches back to aLandi Server while retaining the saved API key. Hides manual model-catalog refresh and refreshes catalogs when the provider panel opens. Status cards reflect connected/pending/error states from the existing provider lamp/connection marker.
 - Adds server/third-party route tabs; active route changes require confirmation. Credentials remain stored locally but the inactive route is not selected for new requests.
 - Restores the thin-line aLandi/aCodingi/aNotebooki switcher with three horizontal choices and selected-mode accent. Fixes the header on the aLandi wordmark variant, places the clock left of it, and adds an expandable full-project-name popover; long chat titles flow beneath the translucent clock face.
