@@ -30,6 +30,17 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#apiKeyShell')).toBeHidden();
   await expect(page.locator('.provider-hub-key-hint')).toContainText(/без пользовательского ключа|does not require/i);
 
+  const routeTabs = page.locator('#providerRouteTabs button');
+  await expect(routeTabs).toHaveCount(2);
+  await routeTabs.nth(0).click();
+  await expect(page.locator('#providerPreset')).toHaveValue('');
+  await expect(routeTabs.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await routeTabs.nth(1).click();
+  await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open', '');
+  await expect(page.locator('#providerPreset')).toHaveValue('');
+  await page.locator('#providerHubGrid [data-provider="gemini"]').click();
+  await expect(page.locator('#providerPreset')).toHaveValue('gemini');
+
   await expect(page.locator('[data-i18n="modeLabel"]')).toHaveText('Режим:');
   await expect(page.locator('#quickModelPickerWrap').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " mode-hint-row ")]')).toHaveCount(1);
   await expect(page.locator('#searchModeMenu').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " text-xs ")]').locator('#modeFast')).toHaveCount(1);
