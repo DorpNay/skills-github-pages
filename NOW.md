@@ -3,13 +3,14 @@
 **Last reconciled:** 2026-12-17  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Audited baseline before this documentation/fix commit:** `4f53ebdf78cbcad6c812746e3103cb861eb4e138`
+**Current main after audit/fix commit:** `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`
+**Audited baseline before the fix:** `4f53ebdf78cbcad6c812746e3103cb861eb4e138`
 
 ## Mission
 
 RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only dominant priority. Do not expand Stage 2 to compensate for incomplete Stage 1. The full current Stage 1 acceptance backlog is in `docs/ALANDI_MASTER_PLAN_RU.md`, section 1.7. That file is the sole active requirements/acceptance register.
 
-## Exact-SHA evidence at the audit baseline
+## Exact-SHA evidence at the audit baseline (pre-fix SHA)
 
 | Workflow | Run | Result |
 |---|---:|---|
@@ -32,7 +33,7 @@ The two root-smoke issues were:
 1. Project create button lost its accessible name after RU → EN.
 2. Research/Agent E2E used a global selector matching four valid entry points instead of the Functions menu entry.
 
-A corrective code/test increment is included in the next commit from this baseline. It is **IMPLEMENTED, not VERIFIED** until exact-SHA Quality and Chromium pass.
+The corrective code/test increment is included in main commit `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`: explicit locale-aware project action accessible name and Functions-menu-scoped Agents E2E selector. It is **IMPLEMENTED, not VERIFIED** until exact-SHA Quality and Chromium pass.
 
 ## Release artifact
 
@@ -75,3 +76,13 @@ This package is SHA-bound and CI-verified. It is **not installed** on an owner h
 - Never call IMPLEMENTED items VERIFIED without exact-SHA evidence.
 - While CI runs, continue independent implementation work; do not sit idle waiting for runs.
 - No host/DNS/paid resources/secrets/destructive actions or production deployment without the owner's separate direct permission.
+
+
+## Workflows on current main
+
+- Quality Sentinels run `49966802161`: QUEUED on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
+- Server Release Pack run `49966802132`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
+- Graphify run `49966802050`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
+- Pages build/deploy run `49966800160`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
+
+Do not report these pending runs as successful. The exact-SHA acceptance status updates only after the job results are fetched.

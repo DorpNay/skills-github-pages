@@ -103,6 +103,41 @@
 
 **Статусные определения:** `VERIFIED` — успешное подтверждение нужного сценария на указанном SHA; `IMPLEMENTED` — код существует, но приёмка не пройдена; `PARTIAL` — часть сценария работает, есть явные пробелы; `BLOCKED` — нужен недоступный runtime/решение владельца; `DEFERRED` — сознательно перенесено за границу Stage 1.
 
+### Краткая матрица готовности всех E1 пунктов
+
+| ID | Статус | Что это означает на сегодня |
+|---|---|---|
+| E1.1 | PARTIAL | Pages deployed; root smoke has 2 failures, live release contract skipped |
+| E1.2 | IMPLEMENTED / UNVERIFIED | Design system in code; full Chromium and device acceptance pending |
+| E1.3 | PARTIAL | RU/EN copy broadly implemented; locale/accessibility regression remains |
+| E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
+| E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
+| E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
+| E1.7 | PARTIAL | Provider/model catalogs work; final curated helper-model set and real route checks remain |
+| E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
+| E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
+| E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
+| E1.11 | PARTIAL | Search routes/fallback and URL-oriented tests exist; live source attribution smoke remains |
+| E1.12 | PARTIAL | Skills/tools framework exists; final user-facing minimum tool set needs a live chat walk-through |
+| E1.13 | PARTIAL | Chat-native AgentRun path exists; actual enabled worker on owner Gateway not verified |
+| E1.14 | PARTIAL | Bounded worker lifecycle/reconnect/cancel implemented; one real delegated task remains to verify |
+| E1.15 | DEFERRED / RESOLVED | Full coding sandbox moved to E2.1; not a Stage 1 blocker |
+| E1.16 | PARTIAL | Context selection/manifest tests exist; verify actual model payload and project switching on live route |
+| E1.17 | PARTIAL | Personal/shared memory CRUD and portable bundles exist; desktop/iOS persistence and quota acceptance remain |
+| E1.18 | PARTIAL | Project-specific instructions/memory scopes tested; live cross-project isolation acceptance remains |
+| E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains |
+| E1.20 | PARTIAL | Project/chat CRUD, navigation and recovery paths exist; integrated full round-trip remains |
+| E1.21 | PARTIAL | Local attachment library and downloadable bytes implemented; remote sources/processed artifacts are not unified |
+| E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback are implemented and E2E-covered; exact-SHA/device acceptance remains |
+| E1.23 | PARTIAL | ZIP imports/exports files and restores local attachment bytes; chronological structure and remote-source transfer remain |
+| E1.24 | PARTIAL | Browser capability fallback exists; real iOS Safari and supported desktop permission lifecycle remain |
+| E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway recording/transcription path exist; browser/device acceptance and permission/error checks remain |
+| E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; stop/error/language/device acceptance remains |
+| E1.27 | PARTIAL / RUNTIME-DEPENDENT | Half-duplex client flow exists; local Gateway ASR/TTS are disabled by default and live cycle is unverified |
+| E1.28 | VERIFIED — PACK ONLY | Exact-SHA Server Release Pack artifact built and CI-tested; no VPS deployment implied |
+| E1.29 | PARTIAL | Owner runbook is packaged; target OS/host commands not validated on owner machine |
+| E1.30 | OPEN | Consolidated Stage 1 release acceptance has not passed |
+
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
 
 **Осталось сделать:**
