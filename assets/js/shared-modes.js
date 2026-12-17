@@ -154,9 +154,9 @@ function providerHub(){
   if(disconnect)disconnect.textContent=tr('Отключить','Disconnect');
   connect.classList.add('provider-hub-connect');
   connect.parentElement?.classList.add('provider-hub-native');
-  connect.addEventListener('click',()=>{
+  connect.addEventListener('click',event=>{
    const id=select.value;
-   if(id&&id!=='kilo'&&!String($('apiKey')?.value||'').trim()){ $('apiKey')?.focus({preventScroll:true}); }
+   if(id&&id!=='kilo'&&!String($('apiKey')?.value||'').trim()){ event.preventDefault();event.stopImmediatePropagation();$('apiKey')?.focus({preventScroll:true}); }
   },true);
   new MutationObserver(()=>{const label=tr('Подключить','Connect');if(connect.textContent!==label&&connect.getAttribute('aria-busy')!=='true')connect.textContent=label;}).observe(connect,{childList:true,subtree:true,characterData:true});
   actions.append(connect);
@@ -175,7 +175,7 @@ function providerHub(){
   const key=String(localStorage.getItem('ai_api_key_'+id)||(id==='gemini'?localStorage.getItem('ai_api_key'):'')||'').trim();
   if(marker?.ok)return ['connected',tr('Подключён','Connected')];
   if(id===select.value&&String($('apiKey')?.value||'').trim())return ['pending',tr('Ключ задан · проверка','Key entered · checking')];
-  if(id==='kilo')return ['pending',tr('Нажми «Подключить»','Connect to verify')];
+  if(id==='kilo')return marker?.ok?['connected',tr('Подключён','Connected')]:['empty',tr('Нажми «Подключить»','Connect to verify')];
   if(key)return ['pending',tr('Ключ сохранён','Key saved')];
   return ['empty',tr('Нужен ключ','Key required')];
  }
@@ -192,7 +192,7 @@ function providerHub(){
   modelName?.classList.toggle('provider-hub-native',!custom);
   keyHint.classList.toggle('provider-hub-native',kilo);
   actions.classList.toggle('provider-hub-native',false);
-  disconnect.disabled=stateFor(active)[0]!=='connected';
+  disconnect.disabled=stateFor(active)[0]==='empty';
   connect.textContent=tr('Подключить','Connect');
   if(active==='kilo')keyHint.textContent=tr('Kilo Auto Free работает без пользовательского ключа.','Kilo Auto Free does not require a user API key.');
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
