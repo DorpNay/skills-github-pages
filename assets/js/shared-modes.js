@@ -323,7 +323,7 @@ function moveMemoryPanelToSettings(){
 function expandProjectTitle(){
  const label=$('activeProjectTitle'),host=label?.parentElement;if(!label||!host||label.dataset.expandReady==='true')return;
  label.dataset.expandReady='true';label.setAttribute('role','button');label.tabIndex=0;label.setAttribute('aria-haspopup','dialog');label.setAttribute('aria-controls','projectTitlePopover');
- const panel=el('div',{id:'projectTitlePopover',role:'dialog',hidden:true});
+ const panel=el('div',{id:'projectTitlePopover',role:'dialog','aria-label':tr('Полное название проекта','Full project name'),hidden:true});
  host.append(panel);
  const close=()=>{panel.hidden=true;label.setAttribute('aria-expanded','false');};
  const toggle=()=>{
@@ -343,6 +343,7 @@ function expandProjectTitle(){
   label.setAttribute('aria-disabled',String(!active));
   label.setAttribute('aria-expanded',String(!panel.hidden));
   label.style.cursor=active?'pointer':'default';
+  if(!panel.hidden)panel.textContent=label.textContent.trim();
   if(!active)close();
  };
  new MutationObserver(sync).observe(label,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-context']});
