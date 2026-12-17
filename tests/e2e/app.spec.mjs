@@ -737,7 +737,7 @@ test('third-party provider settings labels and controls localize in RU and EN', 
   await expect(page.locator('#cloudflareAccountGroup')).toContainText('Account ID не секрет');
   await page.locator('#providerPreset').selectOption('pollinations');
   await expect(page.locator('[data-action="connect-pollinations"]')).toHaveText('Подключить аккаунт Pollinations · PKCE');
-  await expect(page.locator('[data-action="test-connection"]')).toHaveText('Проверить соединение и модель');
+  await expect(page.locator('[data-action="test-connection"]')).toHaveText('Подключить');
 
   await page.locator('#uiLanguage').selectOption('en');
   await expect(page.locator('#providerPreset')).toHaveAttribute('aria-label', 'Third-party API');
@@ -748,7 +748,7 @@ test('third-party provider settings labels and controls localize in RU and EN', 
   await expect(page.locator('#cloudflareAccountGroup')).toContainText('The Account ID is not a secret');
   await page.locator('#providerPreset').selectOption('pollinations');
   await expect(page.locator('[data-action="connect-pollinations"]')).toHaveText('Connect Pollinations account · PKCE');
-  await expect(page.locator('[data-action="test-connection"]')).toHaveText('Test connection and model');
+  await expect(page.locator('[data-action="test-connection"]')).toHaveText('Connect');
   await expect(page.locator('#apiKey')).toHaveAttribute('placeholder', 'App Key · pk_…');
   await expect(page.locator('#modelName')).toHaveAttribute('placeholder', 'Model ID');
 });
@@ -1444,7 +1444,7 @@ for (const language of ['ru', 'en']) {
     );
     await expect(button).toBeEnabled();
     await expect(button).toHaveAttribute('aria-busy', 'false');
-    await expect(button).toHaveText(language === 'en' ? 'Test connection and model' : 'Проверить соединение и модель');
+    await expect(button).toHaveText(language === 'en' ? 'Connect' : 'Подключить');
   });
 }
 
@@ -3464,7 +3464,8 @@ test('model catalog failures keep localized safe feedback', async ({ page }) => 
   await page.locator('#apiKey').fill('e2e-provider-placeholder-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#uiLanguage').selectOption('en');
-  await page.locator('#refreshModelCatalog').click();
+  await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#legacyProviderSettings > summary').click();
   await expect(page.locator('#modelCatalogStatus')).toContainText('Model catalog is unavailable');
   await expect(page.locator('#modelCatalogStatus')).not.toContainText(leaked);
   await expect(page.locator('#toast')).not.toContainText(leaked);
@@ -3501,7 +3502,7 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#toast')).toContainText(language==='en'?'Provider/model check failed.':'Проверка провайдера не пройдена.');
     await expect(button).toBeEnabled();
     await expect(button).toHaveAttribute('aria-busy','false');
-    await expect(button).toHaveText(language==='en'?'Test connection and model':'Проверить соединение и модель');
+    await expect(button).toHaveText(language==='en'?'Connect':'Подключить');
   });
 }
 
