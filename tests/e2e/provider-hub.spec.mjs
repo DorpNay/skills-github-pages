@@ -15,6 +15,16 @@ test('provider hub exposes six routes and switches through the existing provider
   await modeStrip.click();
   await page.locator('#sharedModeChoices [data-shared-mode="alandi"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-app-mode', 'alandi');
+
+  const functionsMenu = page.locator('#functionsMenu');
+  await functionsMenu.locator(':scope > summary').click();
+  await functionsMenu.locator('[data-function="agents"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+  await expect(page.locator('#functionPanelBack')).toBeVisible();
+  await page.locator('#functionPanelBack').click();
+  await expect(page.locator('#functionPanelModal')).toBeHidden();
+  await expect(functionsMenu).toHaveAttribute('open', '');
+
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   const primaryTabs = page.locator('#settingsPrimaryTabs');
   await expect(primaryTabs.locator(':scope > details')).toHaveCount(2);
