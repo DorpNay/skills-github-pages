@@ -88,7 +88,7 @@ function providerHub(){
  ];
  const style=el('style',{id:'providerHubStyles'});
  style.textContent=`
- #providerHubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
+ #providerHubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}.provider-hub-caption{grid-column:1/-1}
  .provider-hub-card{position:relative;display:flex;min-width:0;min-height:92px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 9px;border:1px solid var(--ui-border);border-radius:15px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);text-align:center;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease}
  .provider-hub-card:before{content:"";position:absolute;inset:-1px;border:1px solid transparent;border-radius:inherit;pointer-events:none;transition:border-color .2s ease,box-shadow .2s ease}
  .provider-hub-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ui-tiffany) 58%,var(--ui-border));box-shadow:0 8px 24px color-mix(in srgb,var(--ui-tiffany) 12%,transparent)}
@@ -138,14 +138,11 @@ function providerHub(){
   grid.append(card);
  }
  const selectLabel=select.closest('label');
- if(selectLabel)selectLabel.classList.add('provider-hub-native');
- select.classList.add('provider-hub-native');
  selectLabel?.before(grid);
  const base=$('baseUrl'),modelName=$('modelName'),cloudflare=$('cloudflareAccountGroup');
- base?.classList.add('provider-hub-native');modelName?.classList.add('provider-hub-native');cloudflare?.classList.add('provider-hub-native');
+ cloudflare?.classList.add('provider-hub-native');
  $('modelSearch')?.classList.add('provider-hub-model-search');
  const refresh=$('refreshModelCatalog'),test=document.querySelector('[data-action="test-connection"]'),clear=document.querySelector('[data-action="clear-provider-key"]');
- refresh?.classList.add('provider-hub-native');test?.classList.add('provider-hub-native');clear?.classList.add('provider-hub-native');
  const hint=$('providerHint');hint?.classList.add('provider-hub-native');
  const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.'));
  $('apiKeyShell')?.after(keyHint);
@@ -177,11 +174,13 @@ function providerHub(){
    card.setAttribute('aria-pressed',String(selected));
    status.dataset.state=state;status.textContent=label;
   }
-  const kilo=active==='kilo';
+  const kilo=active==='kilo',custom=active==='custom';
   $('apiKeyShell')?.classList.toggle('provider-hub-native',kilo);
+  base?.classList.toggle('provider-hub-native',!custom);
+  modelName?.classList.toggle('provider-hub-native',!custom);
   keyHint.classList.toggle('provider-hub-native',kilo);
   actions.classList.toggle('provider-hub-native',false);
-  disconnect.disabled=stateFor(active)[0]!=='connected'&&active!=='kilo';
+  disconnect.disabled=stateFor(active)[0]!=='connected';
   connect.textContent=tr('Подключить','Connect');
   if(active==='kilo')keyHint.textContent=tr('Kilo Auto Free работает без пользовательского ключа.','Kilo Auto Free does not require a user API key.');
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
