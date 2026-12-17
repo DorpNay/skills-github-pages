@@ -320,6 +320,35 @@ function moveMemoryPanelToSettings(){
  style.textContent='#memorySettingsGroup{margin-top:8px}#memorySettingsGroup>summary{min-height:42px;border-radius:10px;background:var(--ui-surface-raised);border:1px solid var(--ui-border)}#memorySettingsGroup[open]>summary{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany)}#memorySettingsGroup #memoryPanel{margin:0!important;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}#memorySettingsGroup #memoryToolsDetails>.memory-tools-summary-hidden{display:none!important}#projectContextGroup label[for=currentProjectSelect],#projectContextGroup #currentProjectSelect,#projectContextGroup #projectSummary{display:none!important}';
  document.head.append(style);
 }
+function expandProjectTitle(){
+ const label=$('activeProjectTitle'),host=label?.parentElement;if(!label||!host||label.dataset.expandReady==='true')return;
+ label.dataset.expandReady='true';label.setAttribute('role','button');label.tabIndex=0;label.setAttribute('aria-haspopup','dialog');label.setAttribute('aria-controls','projectTitlePopover');
+ const panel=el('div',{id:'projectTitlePopover',role:'dialog',hidden:true});
+ host.append(panel);
+ const close=()=>{panel.hidden=true;label.setAttribute('aria-expanded','false');};
+ const toggle=()=>{
+  if(label.dataset.context!=='project')return;
+  panel.textContent=label.textContent.trim();panel.hidden=!panel.hidden;
+  label.setAttribute('aria-expanded',String(!panel.hidden));
+ };
+ label.addEventListener('click',toggle);
+ label.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle();}
+  else if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close();}
+ });
+ document.addEventListener('pointerdown',event=>{if(!panel.hidden&&!label.contains(event.target)&&!panel.contains(event.target))close();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){close();label.focus({preventScroll:true});}});
+ const sync=()=>{
+  const active=label.dataset.context==='project';
+  label.setAttribute('aria-disabled',String(!active));
+  label.setAttribute('aria-expanded',String(!panel.hidden));
+  label.style.cursor=active?'pointer':'default';
+  if(!active)close();
+ };
+ new MutationObserver(sync).observe(label,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-context']});
+ sync();
+}
+
 function compactWelcomeScreen(){
  const box=$('chatBox');if(!box||box.dataset.welcomeCompactGuard==='true')return;
  box.dataset.welcomeCompactGuard='true';
@@ -429,6 +458,13 @@ function applyLandingErgonomics(){
  html[data-theme=dark]{--ui-bg:#0E1114;--ui-surface:#171C21;--ui-surface-raised:#20272E;--ui-text:#F2F5F7;--ui-text-muted:#B2BCC5;--ui-tiffany:#68E8D0;--ui-tiffany-bright:#A3FFF0;--ui-tiffany-soft:rgba(104,232,208,.18)}
  html[data-theme=light] .app-header #activeProjectTitle[data-context=project]{color:#005755!important;background:#E8F3F1!important;border-color:#B5D8D5!important}
  html[data-theme=light] .app-header #activeChatTitle{color:var(--ui-text)!important}
+ .header-chat-title{position:relative;overflow:visible}
+ .active-project-title[role=button]{cursor:pointer}
+ .active-project-title[role=button]:hover,.active-project-title[role=button]:focus-visible{border-color:var(--ui-tiffany);color:var(--ui-tiffany-bright);box-shadow:0 0 12px var(--ui-tiffany-soft);outline:none}
+ #projectTitlePopover{position:absolute;left:0;top:calc(100% + 5px);z-index:100;max-width:min(320px,72vw);padding:10px 12px;border:1px solid var(--ui-tiffany);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);font-size:12px;font-weight:650;line-height:1.4;white-space:normal;overflow-wrap:anywhere;box-shadow:0 12px 30px color-mix(in srgb,var(--ui-bg) 55%,transparent),0 0 18px var(--ui-tiffany-soft)}
+ #brandLogoSwitch{display:none!important}
+ #brandIdentity[data-logo-variant=wordmark] #brandWordmarkSymbol{width:92px;height:32px}
+ @media(max-width:480px){#brandIdentity[data-logo-variant=wordmark] #brandWordmarkSymbol{width:74px;height:26px}}
  .chat-welcome-quick-actions{display:flex;flex-direction:column;gap:6px}
  .chat-welcome-quick-actions>summary{display:flex;align-items:center;justify-content:space-between;min-height:34px;cursor:pointer;list-style:none;color:var(--ui-text);font-size:11px;font-weight:800}
  .chat-welcome-quick-actions>summary::-webkit-details-marker{display:none}
@@ -491,6 +527,6 @@ function applyLandingErgonomics(){
  document.head.append(style);
 }
 
-async function init(){if(initialized)return;initialized=true;panels();organizeSettingsNavigation();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();compactWelcomeScreen();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
+async function init(){if(initialized)return;initialized=true;panels();organizeSettingsNavigation();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();compactWelcomeScreen();expandProjectTitle();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
 window.addEventListener('alandi:ready',()=>{if(!initialized)void init();else if(s.mode==='coding')renderCodingProjects();},{once:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!initialized)void init();},{once:true});else if(!initialized)void init();
 })();
