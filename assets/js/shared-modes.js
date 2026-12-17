@@ -152,8 +152,7 @@ function providerHub(){
  const connect=test,disconnect=clear;
  if(connect){
   connect.classList.remove('provider-hub-native');
-  if(connect&&connect.getAttribute('aria-busy')!=='true')connect.textContent=tr('Подключить','Connect');
-  if(disconnect)disconnect.textContent=tr('Отключить','Disconnect');
+  connect.textContent=tr('Подключить','Connect');
   connect.classList.add('provider-hub-connect');
   connect.parentElement?.classList.add('provider-hub-native');
   connect.addEventListener('click',event=>{
@@ -212,6 +211,7 @@ function providerHub(){
   if(refresh&&!refresh.disabled)refresh.click();
  });
  const server=$('aserviSettingsGroup'),serverSummary=server?.querySelector(':scope > summary');
+ server?.addEventListener('toggle',()=>{if(server.open){select.value='';update();}});
  serverSummary?.addEventListener('click',event=>{
   if(server.open)return;
   const current=localStorage.getItem('ai_api_provider')||'alandi';
