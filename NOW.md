@@ -4,7 +4,7 @@
 **Repository:** DorpNay/skills-github-pages  
 **Main HEAD:** c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2  
 **Active implementation branch:** work/landing-provider-hub  
-**Code checkpoint:** b5159f289d6a28ee7da32c4059bd391719bc1972 (later commits update acceptance docs/tests only)  
+**Code checkpoint:** 9b8f4aa647740428ff0b6503663c144621dca918 (later commits update acceptance docs only)  
 **Base:** main at c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2
 
 ## Mission
@@ -37,8 +37,8 @@ Implemented on work/landing-provider-hub:
 
 ## Verification status
 
-- JavaScript syntax parsing: PASS for assets/js/shared-modes.js (code checkpoint b5159f289d6a28ee7da32c4059bd391719bc1972).
-- E2E source syntax parsing: PASS for tests/e2e/provider-hub.spec.mjs, tests/e2e/alandi-provider.spec.mjs and tests/e2e/brand-identity.spec.mjs.
+- JavaScript syntax parsing: PASS for index.md inline provider script and assets/js/shared-modes.js (code checkpoint 9b8f4aa647740428ff0b6503663c144621dca918).
+- E2E source syntax parsing: PASS for tests/e2e/app.spec.mjs, tests/e2e/provider-hub.spec.mjs, tests/e2e/alandi-provider.spec.mjs and tests/e2e/brand-identity.spec.mjs; quality-agents.mjs source parsing: PASS.
 - New Playwright coverage authored for provider cards, route switching, settings panels, mode switcher, fixed wordmark, welcome actions, memory placement and composer scroll preservation.
 - Browser E2E: NOT_RUN.
 - Quality/Chromium, Pages and Lighthouse on branch SHA: NOT_RUN.
