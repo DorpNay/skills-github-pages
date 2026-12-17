@@ -73,8 +73,8 @@ test('provider hub exposes six routes and switches through the existing provider
 
   await page.locator('#providerHubGrid [data-provider="kilo"]').click();
   await expect(page.locator('#providerPreset')).toHaveValue('kilo');
-  await expect(page.locator('#apiKeyShell')).toBeHidden();
-  await expect(page.locator('.provider-hub-key-hint')).toContainText(/без пользовательского ключа|does not require/i);
+  await expect(page.locator('#apiKeyShell')).toBeVisible();
+  await expect(page.locator('.provider-hub-key-hint')).toContainText(/app\.kilo\.ai/i);
 
   const routeTabs = page.locator('#providerRouteTabs button');
   await expect(routeTabs).toHaveCount(2);
