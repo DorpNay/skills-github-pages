@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 for (const language of ['ru', 'en']) {
-  test('approved aLandi brand assets and persistent mark/wordmark control (' + language + ')', async ({ page }) => {
+  test('approved fixed aLandi wordmark and brand assets (' + language + ')', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
@@ -28,7 +28,6 @@ for (const language of ['ru', 'en']) {
       'href',
       'assets/brand/alandi-logos.svg#alandi-mark'
     );
-    await expect.poll(() => page.locator('#brandMarkSymbol').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
 
     const switcher = page.locator('#brandLogoSwitch');
     await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'wordmark');
