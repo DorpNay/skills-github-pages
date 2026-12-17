@@ -318,7 +318,7 @@ function moveMemoryPanelToSettings(){
  if(provider?.parentElement===surface)surface.insertBefore(group,provider);else surface.append(group);
  panel.dataset.settingsMoved='true';
  const style=el('style',{id:'memorySettingsStyles'});
- style.textContent='#memorySettingsGroup{margin-top:8px}#memorySettingsGroup>summary{min-height:42px;border-radius:10px;background:var(--ui-surface-raised);border:1px solid var(--ui-border)}#memorySettingsGroup[open]>summary{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany)}#memorySettingsGroup #memoryPanel{margin:0!important;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}#memorySettingsGroup #memoryToolsDetails>.memory-tools-summary-hidden{display:none!important}#projectContextGroup label[for=currentProjectSelect],#projectContextGroup #currentProjectSelect,#projectContextGroup #projectSummary{display:none!important}';
+ style.textContent='#memorySettingsGroup{margin-top:8px}#memorySettingsGroup>summary{min-height:42px;border-radius:10px;background:var(--ui-surface-raised);border:1px solid var(--ui-border)}#memorySettingsGroup[open]>summary{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany)}#memorySettingsGroup #memoryPanel{margin:0!important;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}#memorySettingsGroup #memoryToolsDetails>.memory-tools-summary-hidden{display:none!important}#projectContextGroup label[for=currentProjectSelect],#projectContextGroup #currentProjectSelect,#projectContextGroup #projectSummary,#projectContextGroup #projectSettingsStatus{display:none!important}';
  document.head.append(style);
 }
 function expandProjectTitle(){
