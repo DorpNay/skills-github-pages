@@ -42,7 +42,7 @@ for (const language of ['ru', 'en']) {
   });
 }
 
-test('header emblem falls back to the original SVG mark when the PNG asset fails', async ({ page }) => {
+test('header keeps the approved wordmark when the emblem PNG is unavailable', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.route('**/assets/brand/alandi-emblem.png', route => route.abort('failed'));
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
