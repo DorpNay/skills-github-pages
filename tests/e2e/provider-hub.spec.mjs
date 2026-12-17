@@ -4,6 +4,16 @@ test('provider hub exposes six routes and switches through the existing provider
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  const primaryTabs = page.locator('#settingsPrimaryTabs');
+  await expect(primaryTabs.locator(':scope > details')).toHaveCount(2);
+  const coreSettings = page.locator('#additionalSettings');
+  const appearanceSettings = page.locator('#settingsAppearanceGroup');
+  await appearanceSettings.locator(':scope > summary').click();
+  await expect(appearanceSettings).toHaveAttribute('open', '');
+  await expect(coreSettings).not.toHaveAttribute('open', '');
+  await coreSettings.locator(':scope > summary').click();
+  await expect(coreSettings).toHaveAttribute('open', '');
+  await expect(appearanceSettings).not.toHaveAttribute('open', '');
   const settings = page.locator('#legacyProviderSettings');
   if (!(await settings.evaluate(element => element.open))) {
     await settings.locator(':scope > summary').click();
