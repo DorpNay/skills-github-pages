@@ -111,7 +111,7 @@ function providerHub(){
   {id:'groq',icon:'⚡',name:'Groq',sub:'Быстрый inference · вставка ключа',key:'clipboard'},
   {id:'openrouter',icon:'◈',name:'OpenRouter',sub:'Модели разных поставщиков · вставка ключа',key:'clipboard'},
   {id:'huggingface',icon:'🤗',name:'Hugging Face',sub:'Inference Providers · вставка токена',key:'clipboard'},
-  {id:'kilo',icon:'◇',name:'Kilo',sub:'Auto Free · без ключа',key:'none'},
+  {id:'kilo',icon:'◇',name:'Kilo AI Gateway',sub:'OpenAI-compatible · ручной API-ключ',key:'manual'},
   {id:'nvidia',icon:'▣',name:'NVIDIA NIM',sub:'Дополнительный маршрут · ручной ключ',key:'manual'}
  ];
  const style=el('style',{id:'providerHubStyles'});
@@ -196,7 +196,7 @@ function providerHub(){
   connect.parentElement?.classList.add('provider-hub-native');
   connect.addEventListener('click',event=>{
    const id=select.value;
-   if(id&&id!=='kilo'&&!String($('apiKey')?.value||'').trim()){ event.preventDefault();event.stopImmediatePropagation();$('apiKey')?.focus({preventScroll:true}); }
+   if(id&&!String($('apiKey')?.value||'').trim()){ event.preventDefault();event.stopImmediatePropagation();$('apiKey')?.focus({preventScroll:true}); }
   },true);
   new MutationObserver(()=>{const label=tr('Подключить','Connect');if(connect.textContent!==label&&connect.getAttribute('aria-busy')!=='true')connect.textContent=label;}).observe(connect,{childList:true,subtree:true,characterData:true});
   actions.append(connect);
@@ -242,7 +242,6 @@ function providerHub(){
    if(String($('apiKey')?.value||'').trim())return ['pending',tr('Ключ задан · проверка','Key entered · checking')];
   }
   if(marker?.ok)return ['pending',tr('Ранее подключён · выбери для проверки','Previously connected · select to verify')];
-  if(id==='kilo')return ['empty',tr('Нажми «Подключить»','Connect to verify')];
   if(key)return ['pending',tr('Ключ сохранён','Key saved')];
   return ['empty',tr('Нужен ключ','Key required')];
  }
@@ -253,16 +252,13 @@ function providerHub(){
    card.setAttribute('aria-pressed',String(selected));
    status.dataset.state=state;status.textContent=label;
   }
-  const kilo=active==='kilo',custom=active==='custom';
-  $('apiKeyShell')?.classList.toggle('provider-hub-native',kilo);
-  keyLabel.classList.toggle('provider-hub-native',kilo);
+  const custom=active==='custom';
   base?.classList.toggle('provider-hub-native',!custom);
   modelName?.classList.toggle('provider-hub-native',!custom);
-  keyHint.classList.toggle('provider-hub-native',kilo);
   actions.classList.toggle('provider-hub-native',false);
   disconnect.disabled=!active;
   if(connect&&connect.getAttribute('aria-busy')!=='true')connect.textContent=tr('Подключить','Connect');
-  if(active==='kilo')keyHint.textContent=tr('Kilo Auto Free работает без пользовательского ключа.','Kilo Auto Free does not require a user API key.');
+  if(active==='kilo')keyHint.textContent=tr('Kilo Gateway: ключ из профиля app.kilo.ai. После вставки каталог и соединение проверяются автоматически.','Kilo Gateway: use the API key from your app.kilo.ai profile. Catalog and connection are checked automatically after paste.');
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
   if(modelStatus)modelStatus.setAttribute('aria-live','polite');
  }
