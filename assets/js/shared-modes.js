@@ -147,22 +147,34 @@ function providerHub(){
  const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.'));
  $('apiKeyShell')?.after(keyHint);
  const actions=el('div',{class:'provider-hub-actions'});
- const connect=el('button',{type:'button'},tr('Подключить','Connect'));
- const disconnect=el('button',{type:'button'},tr('Отключить','Disconnect'));
- connect.addEventListener('click',()=>{
-  const id=select.value;
-  if(!id)return;
-  if(id!=='kilo'&&!String($('apiKey')?.value||'').trim()){ $('apiKey')?.focus({preventScroll:true});return; }
-  test?.click();
- });
- disconnect.addEventListener('click',()=>{clear?.click();requestAnimationFrame(update);});
- actions.append(connect,disconnect);
+ const connect=test,disconnect=clear;
+ if(connect){
+  connect.classList.remove('provider-hub-native');
+  if(connect&&connect.getAttribute('aria-busy')!=='true')connect.textContent=tr('Подключить','Connect');
+  if(disconnect)disconnect.textContent=tr('Отключить','Disconnect');
+  connect.classList.add('provider-hub-connect');
+  connect.parentElement?.classList.add('provider-hub-native');
+  connect.addEventListener('click',()=>{
+   const id=select.value;
+   if(id&&id!=='kilo'&&!String($('apiKey')?.value||'').trim()){ $('apiKey')?.focus({preventScroll:true}); }
+  },true);
+  new MutationObserver(()=>{const label=tr('Подключить','Connect');if(connect.textContent!==label&&connect.getAttribute('aria-busy')!=='true')connect.textContent=label;}).observe(connect,{childList:true,subtree:true,characterData:true});
+  actions.append(connect);
+ }
+ if(disconnect){
+  disconnect.classList.remove('provider-hub-native');
+  disconnect.textContent=tr('Отключить','Disconnect');
+  disconnect.classList.add('provider-hub-disconnect');
+  disconnect.parentElement?.classList.add('provider-hub-native');
+  actions.append(disconnect);
+ }
  keyHint.after(actions);
  const modelStatus=$('modelCatalogStatus');
  function stateFor(id){
   let marker=null;try{marker=JSON.parse(localStorage.getItem('ai_provider_connection_'+id)||'null');}catch{}
   const key=String(localStorage.getItem('ai_api_key_'+id)||(id==='gemini'?localStorage.getItem('ai_api_key'):'')||'').trim();
   if(marker?.ok)return ['connected',tr('Подключён','Connected')];
+  if(id===select.value&&String($('apiKey')?.value||'').trim())return ['pending',tr('Ключ задан · проверка','Key entered · checking')];
   if(id==='kilo')return ['pending',tr('Нажми «Подключить»','Connect to verify')];
   if(key)return ['pending',tr('Ключ сохранён','Key saved')];
   return ['empty',tr('Нужен ключ','Key required')];
