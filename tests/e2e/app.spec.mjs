@@ -686,7 +686,7 @@ test('Research and Agent function panels update their dynamic copy when language
 
   await page.locator('#functionPanelModal .function-panel-close').click();
   await page.locator('#functionsMenu > summary').click();
-  await page.locator('[data-action="open-function-panel"][data-function="agents"]').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="agents"]').click();
   await expect(page.locator('label[for="agentRuntimeProfile"]')).toContainText('Worker profile');
   await expect(page.locator('label[for="agentRuntimeModel"]')).toContainText('Allowed model');
   await expect(page.locator('#agentRuntimeEvents')).toHaveAttribute('aria-label', 'AgentRun event timeline');

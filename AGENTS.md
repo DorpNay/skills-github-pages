@@ -1,8 +1,10 @@
 # aLandi — Owner-Directed Engineering Contract
 
-**Version:** 7.0 · **Updated:** 2026-12-11 · **Repository:** DorpNay/skills-github-pages · **Branch:** main
+**Version:** 7.1 · **Updated:** 2026-12-17 · **Repository:** DorpNay/skills-github-pages · **Branch:** main
 
 ## 0. Mission: Landing first
+
+The current live checkpoint is maintained in `NOW.md`; the only active acceptance/backlog register is `docs/ALANDI_MASTER_PLAN_RU.md`, including its detailed Stage 1 readiness section. Reconcile status against exact-SHA GitHub Actions evidence; never infer acceptance from implementation or Pages build alone.
 
 The owner's latest explicit direction supersedes stale priorities in historical plans and archived documents.
 

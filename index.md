@@ -3993,6 +3993,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         jumpToLatest.title=lang==='en'?'Jump to latest':'В конец чата';
       }
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
+      const projectCreateButton=document.querySelector('#projectPanel [data-action="open-project-create"]');
+      if(projectCreateButton)projectCreateButton.setAttribute('aria-label',lang==='en'?'＋ Create project':'＋ Создать проект');
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);
       refreshOpenFunctionPanelLanguage(lang);

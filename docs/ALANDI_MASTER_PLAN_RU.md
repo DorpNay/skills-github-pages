@@ -25,8 +25,8 @@
 
 ### 1.1 Интерфейс и Pages
 
-- [ ] **E1.1 — Корневой Landing и публикация Pages.** Главный маршрут — реальное приложение, не рекламная заглушка. Загрузка, обновление версии, навигация, ресурсы и первое использование должны работать.
-- [x] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; browser acceptance pending.* Минималистичная композиция, правильные пропорции, понятная иерархия заголовков/подзаголовков/текста, удобное расположение органов управления, быстродействие на телефоне и компьютере.
+- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* Pages build/deploy успешны на `4f53ebdf78cbcad6c812746e3103cb861eb4e138`; root app smoke падает на двух локализованных UI проверках, а live release-contract check был skipped. Нужны зелёный root smoke, полный Chromium и проверка опубликованной версии.
+- [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* общая система карточек, типографики, spacing, двух тем, keyboard focus и touch targets уже в коде и покрыта тестами. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
 - [ ] **E1.3 — Микрокопирайтинг.** Короткие, естественные, точные RU/EN подписи. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
 - [ ] **E1.5 — Быстродействие Pages.** Быстрая загрузка, компактные ресурсы, корректный cache/update, отсутствие ошибок корневого приложения и нормальная работа на узких экранах.
@@ -45,7 +45,7 @@
 
 - [ ] **E1.13 — Chat-native agent.** Нет отдельной обязательной кнопки AgentRun. Worker подключается к разговору по просьбе владельца или обоснованному решению модели. Результат возвращается в исходный чат.
 - [ ] **E1.14 — Базовая делегация.** Один реальный ограниченный worker/профиль с полезным результатом; никакой фиктивной параллельности.
-- [ ] **E1.15 — Кодинг-агент: граница этапов.** Попробовать ограниченный coding flow на Этапе 1, если это быстро. Полноценное редактирование проекта с запуском команд/тестов не должно задерживать Landing. Если sandbox execution требует серьёзной разработки — перенести в Этап 2, где это задача №1.
+- [x] **E1.15 — Кодинг-агент: граница этапов.** *DECISION ACCEPTED / DEFERRED:* полноценный coding agent с выполнением кода переносится в **E2.1** и становится первой задачей Этапа 2. Stage 1 не ждёт sandbox. Никакого произвольного исполнения кода без настоящей изолированной песочницы.
 
 ### 1.4 Память, контекст и проекты
 
@@ -57,7 +57,7 @@
 
 ### 1.5 Файлы, локальная директория и экспорт
 
-- [ ] **E1.21 — Базовая File Library.** *Реализовано частично:* локальные вложения чатов отображаются по имени, дате, типу, размеру и чату-владельцу; доступные байты можно скачать. Единое представление удалённых исходников и обработанных результатов ещё предстоит.
+- [ ] **E1.21 — Базовая File Library.** *PARTIAL:* локальные вложения чатов отображаются по имени/типу/размеру/дате/чату и скачиваются; доступные байты включены в ZIP backup. Осталось объединить в одном интерфейсе локальные вложения, Project Sources с сервера и созданные/обработанные артефакты с указанием владельца, источника и статуса доступности.
 - [ ] **E1.22 — Создание aLandi directory.** Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
@@ -68,17 +68,133 @@
     Backups/
     Offline-Core/   # reserved for Stage 2
   ~~~
-- [ ] **E1.23 — Хронологический export/import.** *Реализовано частично:* стабильные IDs и проектные связи сохраняются; импорт пропускает идентичные записи и останавливается при конфликте содержимого существующего ID до изменения данных. ZIP теперь включает доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно), проверяет размер и восстанавливает их в IndexedDB после успешного импорта workspace. Хронологическая раскладка и remote source bytes ещё открыты.
+- [ ] **E1.23 — Хронологический export/import.** *PARTIAL:* stable IDs и project/chat links сохранены; идентичные записи пропускаются, конфликты ID/content останавливают импорт до изменения данных. ZIP переносит доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно) и восстанавливает их в IndexedDB. Осталось: хронологическая структура файлов/папок, объединение с Project Sources и обработанными артефактами, миграции формата и приёмка полного round-trip на чистом браузерном профиле.
 - [ ] **E1.24 — Desktop/iOS fallback.** Desktop folder permission — только после выбора владельца. iOS/unsupported browsers — ZIP/download + file-picker import; не обещать постоянный доступ к папкам.
 
 ### 1.6 Голос и подготовка сервера
 
 - [ ] **E1.25 — Диктовка.** Распознавание в composer с редактированием до отправки; показывать реальную доступность ASR.
 - [ ] **E1.26 — Произношение текста.** Read-aloud для ответа или выбранного текста, очередь/остановка там, где поддерживается.
-- [ ] **E1.27 — Голосовое общение.** Практичный voice conversation flow. Если полный duplex/AEC/barge-in недостижим быстро, начать с надёжного half-duplex.
-- [ ] **E1.28 — Готовность сервера.** SHA-bound release pack: приложение/Gateway, locked dependencies, config template, service files, model route, health checks, backup/restore и rollback. Минимум ручных действий.
-- [ ] **E1.29 — Owner first-run guide.** Что владелец загружает, что вводит локально, какие 1–3 команды выполняет и как проверяет результат. Не передавать secrets в чат. Финальные команды подтвердить на целевой платформе.
-- [ ] **E1.30 — Приёмка Landing Core.** Desktop/mobile, RU/EN, Pages, чат/search/toggles/memory/projects/export/voice; основные ошибки/отмена/восстановление; фактическая публикация. Наличие кода или зелёный Pages build сами по себе не закрывают этап.
+- [ ] **E1.27 — Голосовое общение.** *PARTIAL:* в клиенте есть half-duplex диалог «запись реплики → локальная ASR → ответ → локальная TTS», который включается только при подтверждённых ASR/TTS capabilities собственного Gateway. Осталось включить и проверить реальные локальные ASR/TTS на owner host, пройти end-to-end цикл и сценарии cancel/error/reconnect. Full duplex/AEC/barge-in не входит в Stage 1.
+- [x] **E1.28 — Готовность сервера.** *VERIFIED: package build gate passed* на SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138`; Server Release Pack run `49848416893` SUCCESS, artifact `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138` существует (2,223,241 bytes, SHA-256 digest опубликован GitHub). В пакет входят Gateway, locked dependencies, config template, service, health checks, installer, backup/rollback и checksums. Это подготовленный пакет, не работающий VPS.
+- [ ] **E1.29 — Owner first-run guide.** *PARTIAL:* `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` уже входит в SHA-bound pack и объясняет проверку checksum/SHA, dry-run, локальное создание API key/env, установку, health checks и rollback. Осталось сократить путь до ясных owner actions, согласовать с целевой ОС/архитектурой/моделью и проверить команды на реальном owner host. Никакой host deployment/DNS не выполнялся.
+- [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
+
+## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-17
+
+### Статус по точному SHA
+
+**Аудит выполнен по `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138`.** После аудита в тот же рабочий срез подготовлены две коррекции известных root-smoke ошибок; их статус станет VERIFIED только после прогона на новом SHA.
+
+| Проверка | Факт на audit SHA | Вывод |
+|---|---|---|
+| GitHub Pages build/deploy, run `49848412829` | SUCCESS: build, deploy, report-build-status | Публикация работает |
+| Server Release Pack, run `49848416893` | SUCCESS; exact-SHA artifact существует | Пакет собран, не установлен на VPS |
+| Graphify, run `49848416616` | SUCCESS | Архитектурный отчёт построен |
+| Independent Quality, run `49848416840` | **FAILURE** | Release acceptance не пройдена |
+| Root app smoke | 22 passed, 2 failed | 2 локализованные accessibility/test-selector ошибки |
+| Chromium full regression | CANCELLED после root-smoke failure | Полный браузерный прогон отсутствует |
+| Published Pages release-contract job | SKIPPED | Live опубликованная версия на этом прогоне не проверена |
+| Static analysis | SKIPPED по конфигурации запуска | Не трактовать как pass |
+
+**Две найденные root-smoke ошибки:**
+1. Кнопка создания проекта теряла accessible name после переключения RU → EN. Исправление добавляет явное локализованное имя в `applyUiLanguage`.
+2. E2E тест Agents использовал глобальный selector, который находил четыре законных entry points. Исправление ограничивает selector меню Functions; это исправление теста, а не удаление трёх UI entry points.
+
+**Статусные определения:** `VERIFIED` — успешное подтверждение нужного сценария на указанном SHA; `IMPLEMENTED` — код существует, но приёмка не пройдена; `PARTIAL` — часть сценария работает, есть явные пробелы; `BLOCKED` — нужен недоступный runtime/решение владельца; `DEFERRED` — сознательно перенесено за границу Stage 1.
+
+### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
+
+**Осталось сделать:**
+- [ ] Получить зелёный root app smoke на одном актуальном SHA: boot, binding delegated controls, primary navigation, отсутствие runtime errors.
+- [ ] Получить полный Chromium прогон, включая действительную опубликованную Pages версию; текущий полный Chromium был cancelled.
+- [ ] Пройти Lighthouse/performance budget на актуальном артефакте: LCP/CLS, общий размер/запросы, отсутствие блокирующих ресурсов и regressions.
+- [ ] Проверить responsive сетку на ширинах 320/360/390/768/1024/1440 px, длинные имена, длинные сообщения, клавиатуру, safe areas и touch targets.
+- [ ] Довести RU/EN не только для основных label, но и для accessible names, title, placeholder, dialog/status/error/empty/recovery copy; исправить найденную потерю имени кнопки проекта и подтвердить round-trip RU → EN → RU.
+- [ ] Инвентаризировать все Planned/disabled controls: у каждого должно быть честное «Запланировано/Недоступно» и объяснение; не должно оставаться кликабельных имитаций неподключённых возможностей.
+- [ ] Повторить опубликованный revision/cache/service-worker smoke после последнего коммита; проверить первый визит, reload и обновление клиента.
+
+**Что уже есть:** Pages реально собирается и публикуется; визуальная система, compact controls, responsive/touch/focus, RU/EN, root bindings покрываются большим набором E2E. Это пока не закрывает группу целиком из-за текущего Quality failure и отсутствия полного Chromium/live-contract прохода.
+
+### B. Основной чат, модели, режимы и поиск — E1.6–E1.12
+
+**Осталось сделать:**
+- [ ] Подтвердить один реальный authenticated chat completion через тот Gateway/model route, который владелец будет использовать; mock E2E и зелёный Pages этого не доказывают.
+- [ ] Зафиксировать рекомендуемый Stage 1 набор primary + small helper models: exact model IDs, provider, context size, необходимые ресурсы и fallback; оставить недоступные модели явно отключёнными.
+- [ ] Пройти полный пользовательский цикл: новый чат → выбрать модель → отправить → увидеть streaming/route → Stop с сохранением partial answer → Retry/Continue → reload/recovery → история/ветвление.
+- [ ] Проверить ошибки: 401 не запускает fallback, явный 429 Retry-After повторяется ограниченно, неоднозначный 503 не дублирует POST, same-provider/cross-provider fallback требует предусмотренное подтверждение.
+- [ ] Подтвердить, что Fast и Thorough действительно меняют budget/effort на Gateway, но не превращают стандартный Direct Chat в ненужный multi-stage pipeline.
+- [ ] Подтвердить, что Internet On/Off хранится отдельно на чат; при Off ни один online tool не вызывается, при On модель может вызвать web_search.
+- [ ] Выполнить живой online search smoke на реальном источнике: запрос → найденные результаты → ответ с атрибуцией/URL; отдельно проверить fallback без Tavily и запрет сетевого вызова при Internet Off.
+- [ ] Свести небольшой базовый набор tools/Skills, реально вызываемых в чате: web search, чтение пользовательских вложений, project sources/context, ограниченная внутренняя операция. Удалить/пометить Planned всё, что пока не подключено к чату.
+
+**Что уже есть:** Direct Chat SSE streaming, Stop/partial output, Retry/regenerate/edit branching, duplicate-turn protection, chat-scoped drafts/attachments, модельный каталог, отдельные Fast/Thorough и web settings, поисковые fallback и E2E проверки. Основной пробел — live owner Gateway/model/search smoke и успешный consolidated browser run.
+
+### C. Chat-native agent и делегация — E1.13–E1.15
+
+**Осталось сделать:**
+- [ ] На живом Gateway подтвердить один bounded worker run, который запускается из запроса в текущем чате и возвращает реальный результат в тот же transcript.
+- [ ] Проверить явный owner request и justified delegation: понятное задание, ограниченный контекст, видимые реальные статусы, cancel, reconnect/resume, bounded output и отсутствие выдуманного прогресса.
+- [ ] Убедиться, что при disabled/missing/unknown capability UI честно сообщает недоступность и не предлагает фиктивный запуск.
+- [x] Граница coding agent решена: arbitrary code execution и полноценный project coding sandbox перенесены в E2.1. Это не блокер Landing Core.
+
+### D. Контекст, пользовательская память, память проектов и чаты — E1.16–E1.20
+
+**Осталось сделать:**
+- [ ] Провести живой контекстный сценарий: активный чат + выбранный проект + только разрешённые факты памяти → проверить manifest и фактический payload запроса. Подтвердить, что project context не перезаписывает активную принадлежность чата.
+- [ ] Проверить смену проекта/чата в середине работы: старый контекст прекращает подмешиваться, черновик/модель/настройки остаются у своего чата.
+- [ ] На desktop и iOS Safari проверить чтение/создание/правку/удаление personal и shared memory, подтверждение scope, восстановление после reload и ошибки quota/storage.
+- [ ] Проверить проектную память и инструкции на двух разных проектах: факты и system instructions не пересекаются; удаление/переключение не удаляет чужие данные.
+- [ ] Проверить Chat Memory отдельно: цель/настройки/последняя continuity хранятся в своём chat scope, не становятся global memory без явного действия.
+- [ ] Пройти end-to-end проекты и чаты: create/rename/edit, filter/select, move/detach/delete, clone, per-chat settings, project bundle export/import, восстановление и backup при частичной порче данных.
+- [ ] Прогнать quota/corrupt-storage/recovery сценарии на чистом профиле и подтвердить, что исходные пользовательские данные не теряются при отказе записи.
+
+**Что уже есть:** scoped context, memory scopes/provenance, project memory/instructions, per-chat web preference, project/chat navigation and CRUD, portable memory bundles, recovery backups и широкие регрессионные тесты. Нужна единая приёмка целостности на desktop/mobile и фактическом Gateway payload.
+
+### E. File Library, вложения, aLandi directory и переносимость — E1.21–E1.24
+
+**Осталось сделать:**
+- [ ] Объединить local chat attachments, удалённые Project Sources и processed/generated artifacts в одной библиотеке; показывать владелец (chat/project), source, file type/size/date, preview/download/delete и реальную доступность bytes.
+- [ ] Подключить удалённые Project Sources и результаты обработки к понятному экспорту. Сейчас ZIP включает local attachment bytes, но remote source bytes не скачивает из Gateway автоматически.
+- [ ] Завершить хронологическую организацию: папки/имена/индексы с датами и устойчивыми IDs, понятная навигация по периодам, отсутствие коллизий имён.
+- [ ] Завершить round-trip на чистом профиле: export JSON/ZIP/directory → удалить/очистить локальную копию в тестовом профиле → import → восстановить проекты, чаты, memory, drafts и attachment bytes без потерь и конфликтного overwrite.
+- [ ] Проверить лимиты: до 32 MiB на вложение и 64 MiB суммарно в текущем ZIP; отсутствующие/слишком большие байты должны быть явно отмечены в index и не выдаваться за сохранённые.
+- [ ] Проверить Desktop File System Access на поддерживаемом Chromium: permission request/re-check/revoke, частичный write failure, повторный export и поведение при уже существующей папке.
+- [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через `showDirectoryPicker`.
+- [ ] Пройти backup после persistent-storage grant/deny и storage quota warning; объяснить пользователю, что persist не заменяет резервную копию.
+
+**Что уже есть:** local attachment list/download; ZIP содержит available local Blob/data-URL bytes в `Library/attachments/<chat>/<id>/<name>`; index хранит `bytesIncluded` и archivePath; import проверяет chat scope/path/size и восстанавливает Blob в IndexedDB; duplicate ID conflicts abort before workspace mutation; directory export и ZIP fallback покрыты E2E.
+
+### F. Диктовка, озвучивание и голосовой диалог — E1.25–E1.27
+
+**Осталось сделать:**
+- [ ] Добавить/пройти явные E2E тесты browser dictation: permission denied, unsupported browser, partial/final result, stop, редактирование до отправки, RU/EN.
+- [ ] Пройти TTS: Gateway audio и browser SpeechSynthesis fallback, stop/cancel, длинный текст/ошибка/отсутствие voice pack, RU/EN.
+- [ ] На owner Gateway включить только реально установленные local ASR/TTS runtimes; проверить capability endpoint и отсутствие зелёного статуса до фактического ответа.
+- [ ] Пройти half-duplex voice loop: record → stop → transcription → edit/confirm → model answer → local TTS → next utterance; проверить cancel, смену чата/маршрута, timeout и ошибку модели.
+- [ ] Ясно описать границы браузерной диктовки: SpeechRecognition может использовать browser-managed/remote recognition service; это не on-device/offline гарантия.
+- [ ] Не развивать full-duplex/AEC/barge-in на Stage 1; это остаётся дальнейшим улучшением, если надёжный half-duplex не требует дополнительных обязательных шагов.
+
+**Что уже есть:** browser SpeechRecognition dictation fallback, browser/OS SpeechSynthesis fallback, Gateway ASR/TTS path и half-duplex conversation code. Локальные Gateway ASR/TTS выключены по умолчанию; live runtime и browser/device acceptance ещё не пройдены.
+
+### G. Серверный пакет, инструкция и финальный выпуск — E1.28–E1.30
+
+**Осталось сделать:**
+- [x] SHA-bound Server Release Pack собран и проверен CI на audit SHA; artifact не истёк. Секреты и веса моделей в него не включены.
+- [ ] Упростить owner runbook до короткого и точного списка owner действий для выбранного Linux/Python/Gateway/model route; оставить подробные команды в раскрываемом/дополнительном разделе.
+- [ ] Подтвердить runbook на target OS/architecture и зафиксировать требуемые Python, disk/RAM, модельный тег, env variables, service start, liveness/readiness и authenticated model smoke. Это пока не сделано на сервере владельца.
+- [ ] После отдельного разрешения владельца выполнить его host actions: скачать exact artifact, проверить checksums/SHA, dry-run, настроить секреты локально, установить, проверить service/health и одну модель. DNS/host/TLS/paid resources не входят в текущую работу без отдельного прямого разрешения.
+- [ ] Выполнить consolidated release acceptance: Pages current revision + Quality + Chromium + Lighthouse + real Gateway/model/search + memory/projects/files/voice + first-run guide. Только этот gate закрывает E1.30.
+
+### Приоритет выполнения (порядок, а не новый backlog)
+
+1. Починить два root-smoke сбоя и добиться зелёного Quality + полного Chromium.
+2. Провести main chat + real search + Fast/Thorough + Internet on/off на живом owner Gateway/model.
+3. Пройти memory/project scope и полный portable export/import round-trip.
+4. Пройти dictation/TTS/half-duplex после подтверждения доступных ASR/TTS capabilities.
+5. Свести owner runbook и провести единый Stage 1 release acceptance.
+
+**Не блокируют Stage 1:** full coding sandbox (E2.1), Offline Core, advanced RAG/Source Vault, Notebook Studio, full-duplex audio, model training и широкая система провайдеров.
 
 ## 2. Этап 2 — Deep aLandi (после Этапа 1)
 
@@ -140,18 +256,13 @@
 
 ## 4. Текущая отправная точка
 
-**Последняя документационная точка перед новым планом:** main SHA 820cf9333187d2060999d0550f2e1c86aca18eb1. Pages build/deploy и Server Release Pack на точном SHA прошли. Это не доказывает полный функциональный браузерный проход.
-
-**Последний функциональный UI SHA до обновления плана:** f20fcd360c4360469a341e8e84a7ffe962d04e62. Известные P0/P1 browser regression причины получили исправления; Quality/Chromium на интегрированном функциональном состоянии требует подтверждения.
-
-Первый рабочий пакет:
-1. Единый главный чат: primary/secondary models, streaming, Stop/Retry, history и context.
-2. Реальные Internet on/off, Fast/Thorough и online search.
-3. Автоматическое применение памяти чата и проекта.
-4. Chat-native bounded worker; убрать отдельный AgentRun launch из основного пользовательского flow.
-5. Базовая диктовка/read-aloud и local export.
-6. Полировка интерфейса и простая owner-server передача.
-7. Один консолидированный приёмочный прогон перед заявлением о выпуске.
+- Audit baseline: `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138` (2026-12-17).
+- Pages build/deploy run `49848412829`: SUCCESS на точном SHA.
+- Server Release Pack run `49848416893`: SUCCESS на точном SHA; artifact `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138` существует.
+- Graphify run `49848416616`: SUCCESS.
+- Quality run `49848416840`: FAILURE. Security, Context, Integrity and Jekyll sentinels succeeded; root smoke had 22 passed / 2 failed; Chromium was cancelled; Published Pages release-contract was skipped.
+- Exact failing conditions and detailed open tasks are recorded in section 1.7 above.
+- Do not treat this SHA or this state as a completed Stage 1 release. Do not run owner host/DNS/deployment actions without explicit permission.
 
 ## 5. Единственные активные ориентиры
 

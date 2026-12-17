@@ -2,6 +2,8 @@
 
 **Область:** только Landing Core. Offline Core и полноценный coding sandbox относятся к Этапу 2 и не нужны для первого запуска.
 
+**Статус на 2026-12-17:** runbook входит в exact-SHA Server Release Pack; команды ещё не проверялись на реальном owner host. CI install/rollback tests — синтетические тесты установщика, не VPS deployment.
+
 **Источник истины для конкретной поставки:** SOURCE.json и SHA256SUMS. Эта инструкция входит в SHA-bound Server Release Pack.
 
 ## Что входит и чего нет
