@@ -224,6 +224,33 @@ function providerHub(){
 
 
 
+
+function moveMemoryPanelToSettings(){
+ const panel=$('memoryPanel'),surface=document.querySelector('#settingsModal .settings-surface');
+ if(!panel||!surface||panel.dataset.settingsMoved==='true')return;
+ const group=el('details',{id:'memorySettingsGroup',class:'settings-group settings-context-disclosure memory-settings-group'});
+ const summary=el('summary',{class:'cursor-pointer select-none px-3 py-2 text-xs font-semibold'},tr('Память','Memory'));
+ summary.setAttribute('aria-controls','memoryPanel');
+ group.append(summary,panel);
+ const provider=$('legacyProviderSettings');
+ if(provider?.parentElement===surface)surface.insertBefore(group,provider);else surface.append(group);
+ panel.dataset.settingsMoved='true';
+ const style=el('style',{id:'memorySettingsStyles'});
+ style.textContent='#memorySettingsGroup{margin-top:8px}#memorySettingsGroup>summary{min-height:42px;border-radius:10px;background:var(--ui-surface-raised);border:1px solid var(--ui-border)}#memorySettingsGroup[open]>summary{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany)}#memorySettingsGroup #memoryPanel{margin:0!important;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}#projectContextGroup label[for=currentProjectSelect],#projectContextGroup #currentProjectSelect,#projectContextGroup #projectSummary{display:none!important}';
+ document.head.append(style);
+}
+function labelChatProjectActions(){
+ const list=$('chatList'),projects=$('projectNavigationList');
+ const update=()=>{
+  const english=(document.documentElement.lang||'ru').startsWith('en');
+  document.querySelectorAll('#chatList [data-action="chat-project"],#projectNavigationList [data-action="chat-project"]').forEach(button=>{
+   button.textContent=english?'Move / remove from project':'Переместить / убрать из проекта';
+  });
+ };
+ [list,projects].filter(Boolean).forEach(node=>new MutationObserver(update).observe(node,{childList:true,subtree:true}));
+ update();
+}
+
 function stabilizeComposerViewport(){
  const input=$('userInput'),box=$('chatBox');if(!input||!box||input.dataset.viewportGuard==='true')return;
  input.dataset.viewportGuard='true';
@@ -300,6 +327,6 @@ function applyLandingErgonomics(){
  document.head.append(style);
 }
 
-async function init(){if(initialized)return;initialized=true;panels();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
+async function init(){if(initialized)return;initialized=true;panels();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
 window.addEventListener('alandi:ready',()=>{if(!initialized)void init();else if(s.mode==='coding')renderCodingProjects();},{once:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!initialized)void init();},{once:true});else if(!initialized)void init();
 })();
