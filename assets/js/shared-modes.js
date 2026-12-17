@@ -377,6 +377,19 @@ function applyLandingErgonomics(){
  setLabel();
  if(modeLabel)new MutationObserver(setLabel).observe(modeLabel,{childList:true,characterData:true,subtree:true});
  
+
+ const functionModal=$('functionPanelModal'),functionHeader=functionModal?.querySelector('header'),functionClose=functionModal?.querySelector('[data-action="close-function-panel"]');
+ if(functionModal&&functionHeader&&functionClose&&!$('functionPanelBack')){
+  const controls=el('div',{class:'function-panel-nav-actions'});
+  const back=el('button',{id:'functionPanelBack',type:'button',class:'function-panel-action function-panel-action-secondary', 'aria-label':tr('Назад к функциям','Back to functions')},tr('← Назад','← Back'));
+  back.addEventListener('click',()=>{
+   functionModal.classList.add('hidden');
+   const menu=$('functionsMenu');if(menu){menu.open=true;menu.querySelector(':scope > summary')?.focus({preventScroll:true});}
+  });
+  const localizeBack=()=>{back.textContent=tr('← Назад','← Back');back.setAttribute('aria-label',tr('Назад к функциям','Back to functions'));};
+  new MutationObserver(localizeBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  controls.append(back,functionClose);functionHeader.append(controls);
+ }
  const stack=document.querySelector('.app-header .header-preference-stack');
  if(stack)stack.classList.add('header-preference-vertical');
  const style=el('style',{id:'landingErgonomicsStyles'});
@@ -400,6 +413,7 @@ function applyLandingErgonomics(){
  #sharedModeSwitcher .shared-mode-choices button:hover{border-color:var(--mode-accent);box-shadow:0 0 14px color-mix(in srgb,var(--mode-accent) 28%,transparent)}
  @media(max-width:640px){#sharedModeSwitcher{width:78px!important;min-width:78px!important}#sharedModeSwitcher.is-expanded{width:min(270px,calc(100vw - 16px))!important}}
  @media(prefers-reduced-motion:reduce){#sharedModeSwitcher,#sharedModeSwitcher *{transition:none!important;animation:none!important}}
+ .function-panel-nav-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}.function-panel-nav-actions button{min-height:38px;padding:7px 10px;border-radius:10px;font-size:11px;font-weight:750}
  #functionsMenu .toolbar-menu-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(92vw,480px);max-height:min(62dvh,520px);padding:10px}
  #functionsMenu .toolbar-menu-option{display:flex;min-width:0;min-height:92px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 9px;border:1px solid var(--ui-border);border-radius:14px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:center;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
  #functionsMenu .toolbar-menu-option:hover,#functionsMenu .toolbar-menu-option:focus-visible{transform:translateY(-2px);border-color:var(--ui-tiffany);box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 32%,transparent),0 0 20px color-mix(in srgb,var(--ui-tiffany) 20%,transparent)}
