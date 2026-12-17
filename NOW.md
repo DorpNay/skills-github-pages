@@ -4,7 +4,7 @@
 **Repository:** DorpNay/skills-github-pages  
 **Main HEAD:** c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2  
 **Active implementation branch:** work/landing-provider-hub  
-**Branch checkpoint:** 63ce9c3e7cf71e0f28e8aaa4849815a0bf657016  
+**Code checkpoint:** b5159f289d6a28ee7da32c4059bd391719bc1972 (later commits update acceptance docs/tests only)  
 **Base:** main at c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2
 
 ## Mission
@@ -26,20 +26,20 @@ Main has not been modified by this work. No merge or production deployment has b
 Implemented on work/landing-provider-hub:
 - Six provider cards: Google AI Studio, Groq, OpenRouter, Hugging Face, Kilo Auto Free and NVIDIA NIM. Google is first.
 - Reuses existing per-provider key storage/replacement, clipboard paste, auto-connect, model catalog and real completion probe. Kilo Auto Free remains keyless.
-- Replaces the visible manual probe action with Connect/Disconnect; hides manual model-catalog refresh and refreshes catalogs when the provider panel opens. Status cards reflect connected/pending/error states from the existing provider lamp/connection marker.
+- Replaces the visible manual probe action with Connect/Disconnect; Disconnect switches back to aLandi Server while retaining the saved API key. Hides manual model-catalog refresh and refreshes catalogs when the provider panel opens. Status cards reflect connected/pending/error states from the existing provider lamp/connection marker.
 - Adds server/third-party route tabs; active route changes require confirmation. Credentials remain stored locally but the inactive route is not selected for new requests.
-- Restores the thin-line aLandi/aCodingi/aNotebooki switcher with three horizontal choices and selected-mode accent.
+- Restores the thin-line aLandi/aCodingi/aNotebooki switcher with three horizontal choices and selected-mode accent. Fixes the header on the aLandi wordmark variant, places the clock left of it, and adds an expandable full-project-name popover; long chat titles flow beneath the translucent clock face.
 - Functions menu uses two-column action tiles. Fast/Thorough, Web, model picker and compact live status are repositioned.
 - Core settings and Appearance/Accessibility are mutually exclusive horizontal panels. Language and theme controls are vertically stacked rectangular buttons.
-- Personal/shared memory panel moved from sidebar into Settings; project-current-chat selector is hidden while chat-row ⋯ retains move/add/remove project action.
-- Composer focus/viewport guard preserves chat scroll position during viewport resize.
+- Personal/shared memory panel moved from sidebar into Settings; project-current-chat selector/status are hidden while chat-row ⋯ retains move/add/remove project action. The welcome prompt creates a new chat; quick actions are a compact collapsed list and secondary welcome cards are hidden on mobile.
+- Composer focus/viewport guard preserves chat scroll position during viewport resize. Workspace no longer shrinks the project/chat region; its animated edge glow is clipped to the button outline.
 - Light theme uses pearl/sea-glass surfaces and deep teal text; dark theme uses graphite surfaces and Tiffany accent.
 
 ## Verification status
 
-- JavaScript syntax parsing: PASS for assets/js/shared-modes.js.
-- E2E source syntax parsing: PASS for tests/e2e/provider-hub.spec.mjs and tests/e2e/alandi-provider.spec.mjs.
-- New Playwright coverage authored for provider cards, route switching, settings panels, mode switcher, memory placement and composer scroll preservation.
+- JavaScript syntax parsing: PASS for assets/js/shared-modes.js (code checkpoint b5159f289d6a28ee7da32c4059bd391719bc1972).
+- E2E source syntax parsing: PASS for tests/e2e/provider-hub.spec.mjs, tests/e2e/alandi-provider.spec.mjs and tests/e2e/brand-identity.spec.mjs.
+- New Playwright coverage authored for provider cards, route switching, settings panels, mode switcher, fixed wordmark, welcome actions, memory placement and composer scroll preservation.
 - Browser E2E: NOT_RUN.
 - Quality/Chromium, Pages and Lighthouse on branch SHA: NOT_RUN.
 - Live provider completion, real API-key refresh, iOS Safari and microphone: NOT_RUN.
