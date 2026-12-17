@@ -2527,38 +2527,38 @@ test('aServi status only turns green after a real model response, and core UX co
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('Kilo Auto Free is an ordinary provider, loads the no-key catalog, and routes anonymously', async ({ page }) => {
-  let authorization = 'not-checked';
-  await page.route('https://api.kilo.ai/api/gateway/models', async route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ data: [
-      { id: 'kilo-auto/free', name: 'Auto Free' },
-      { id: 'minimaxai/minimax-m2.7:free', name: 'MiniMax free test option', architecture: { output_modalities: ['text'] } }
-    ] })
-  }));
-  await page.route('https://api.kilo.ai/api/gateway/chat/completions', async route => {
+test('Kilo Gateway uses a manual API key and the current OpenAI-compatible endpoint', async ({ page }) => {
+  let authorization = '';
+  let catalogAuthorization = '';
+  await page.route('https://ai-gateway.kilo.ai/api/v1/models', async route => {
+    catalogAuthorization = route.request().headers().authorization || '';
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [
+        { id: 'minimax/minimax-m2.1:free', name: 'MiniMax M2.1 Free', architecture: { output_modalities: ['text'] } }
+      ] })
+    });
+  });
+  await page.route('https://ai-gateway.kilo.ai/api/v1/chat/completions', async route => {
     authorization = route.request().headers().authorization || '';
     await route.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify({ model: 'kilo-auto/free', choices: [{ message: { role: 'assistant', content: 'Kilo route worked.' } }] })
+      body: JSON.stringify({ model: 'minimax/minimax-m2.1:free', choices: [{ message: { role: 'assistant', content: 'Kilo Gateway route worked.' } }] })
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await expect(page.locator('#cloudSettingsCard')).not.toContainText('Kilo Auto Free');
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('kilo');
-  await expect(page.locator('#kiloPrivacyWarning')).toHaveCount(0);
-  await expect(page.locator('#providerHint')).toBeHidden();
-  await expect(page.locator('#modelPreset option[value="minimaxai/minimax-m2.7:free"]')).toHaveCount(1, { timeout: 10000 });
-  await expect(page.locator('[data-action="use-kilo-free"]')).toHaveCount(0);
-  await expect(page.locator('#apiKey')).toHaveValue('');
+  await expect(page.locator('#apiKeyShell')).toBeVisible();
+  await expect(page.locator('.provider-hub-key-hint')).toContainText('app.kilo.ai');
+  await page.locator('#apiKey').fill('kilo-test-key');
   await page.locator('[data-action="test-connection"]').click();
   await expect(page.locator('#apiKeyShell')).toHaveAttribute('data-state', 'connected');
-  expect(authorization).toBe('');
+  expect(catalogAuthorization).toBe('Bearer kilo-test-key');
+  expect(authorization).toBe('Bearer kilo-test-key');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_cross_provider_fallback'))).not.toBe('true');
 });
-
 test('pasting a provider key starts one bounded model-catalog and connection check', async ({ page }) => {
   let probes = 0;
   await page.route('https://api.example.test/v1/models', async route => route.fulfill({
