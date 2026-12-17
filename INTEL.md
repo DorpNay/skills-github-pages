@@ -3399,3 +3399,18 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 
 - Added user-initiated `navigator.storage.persist()` (never on page load) plus `persisted()` and approximate `estimate()` display. The interface explicitly states persistent storage is not a backup and recommends regular export when permission is denied.
 - Rationale: browser storage is best-effort by default; `persist()` can reduce automatic eviction but may be denied. `estimate()` is approximate and writes may still fail with `QuotaExceededError`. Sources: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria, https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist, https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate, https://web.dev/articles/persistent-storage.
+
+
+## P7 — Kilo AI Gateway API-key route — 2026-12-17
+
+- **Name / canonical docs:** Kilo AI Gateway — https://kilo.ai/docs/gateway ; Authentication — https://kilo.ai/docs/gateway/authentication
+- **Publisher / type:** Kilo; hosted API service and official documentation (not an open-source library copied into aLandi).
+- **Primary-verified facts:** OpenAI-compatible API; documented base URL https://api.kilo.ai/api/gateway; Bearer API-key authentication; personal-account key is available from the profile page. The gateway supports model selection through the OpenAI-compatible chat-completions contract and also offers BYOK for underlying model providers.
+- **Anonymous mode:** documentation allows unauthenticated access only for free models and documents IP-based rate limiting. aLandi deliberately uses the authenticated API-key route instead of anonymous Auto Free so Kilo is one of the two explicit manual-key providers.
+- **aLandi decision:** ADAPT the existing OpenAI-compatible provider adapter; do not import a third-party client or SDK. Keep Kilo key separate in the existing per-provider local credential store. Default model minimax/minimax-m2.1:free; model catalog comes from the gateway /models endpoint. No silent cross-provider fallback.
+- **Privacy / limits:** requests leave the browser and are processed by Kilo and the selected upstream model provider. Do not send confidential data without reviewing current Kilo terms/privacy and account controls. A catalogue entry is not proof of account entitlement or available credits.
+- **License:** no application code or model weights are copied from Kilo; API/docs integration only. Kilo service terms apply.
+- **Status:** PRIMARY-VERIFIED documentation; implementation on work/landing-provider-hub is IMPLEMENTED, not yet VERIFIED by browser E2E/live completion. API-key values are not committed.
+- **Acceptance:** provider card selection requires manual input; Bearer key is used for /models and /chat/completions; successful completion alone turns status green; disconnect returns to aLandi aServi while retaining the saved key.
+- **Rollback:** revert the Kilo provider preset and its two manual-key UI labels; other five provider routes are independent.
+
