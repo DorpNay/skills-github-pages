@@ -257,16 +257,18 @@ function applyLandingErgonomics(){
  toolbar.dataset.alandified='true';
  const hintRow=toolbar.querySelector('.mode-hint-row'),modelWrap=$('quickModelPickerWrap'),functions=$('functionsMenu'),search=$('searchModeMenu'),fast=$('modeFast');
  const effortRow=fast?.closest('.flex.items-center.gap-2.text-xs');
+ const modeHint=$('modeHint');
  if(hintRow&&modelWrap){hintRow.insertBefore(modelWrap,$('modeHint')||null);modelWrap.style.flex='1 1 170px';modelWrap.style.maxWidth='min(54vw,260px)';}
  if(hintRow&&functions){hintRow.insertBefore(functions,$('pyStatus')||null);functions.style.flex='0 0 auto';functions.style.width='auto';}
  if(effortRow&&search){effortRow.append(search);search.style.flex='0 0 auto';search.style.width='auto';}
+ if(effortRow&&modeHint){effortRow.append(modeHint);modeHint.hidden=false;modeHint.style.flex='0 1 132px';modeHint.style.minWidth='0';modeHint.style.textAlign='right';}
  const rows=Array.from(toolbar.children).filter(node=>node.matches('.flex.items-center.gap-2.text-xs'));
  for(const row of rows){if(!row.querySelector('#modeFast,#modeDeep,#searchModeMenu,#quickModelPickerWrap,#functionsMenu'))row.remove();}
  const modeLabel=toolbar.querySelector('[data-i18n="modeLabel"]');
  const setLabel=()=>{if(modeLabel)modeLabel.textContent=tr('Режим:','Effort:');};
  setLabel();
  if(modeLabel)new MutationObserver(setLabel).observe(modeLabel,{childList:true,characterData:true,subtree:true});
- const modeHint=$('modeHint');if(modeHint)modeHint.hidden=true;
+ 
  const stack=document.querySelector('.app-header .header-preference-stack');
  if(stack)stack.classList.add('header-preference-vertical');
  const style=el('style',{id:'landingErgonomicsStyles'});
@@ -282,7 +284,7 @@ function applyLandingErgonomics(){
  #functionsMenu .toolbar-menu-option strong{font-size:13px;line-height:1.3}
  #functionsMenu .toolbar-menu-option small{margin:0;max-width:22ch;text-align:center;font-size:10px;line-height:1.35}
  #modeToolbar .mode-hint-row{gap:8px}
- #modeToolbar #modeHint{display:none!important}
+ #modeToolbar #modeHint{display:block!important;flex:0 1 132px;font-size:9px;line-height:1.2;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-text-muted)}
  #modeToolbar #quickModelPickerWrap{min-width:0}
  #modeToolbar #quickModelSelect{width:100%;min-height:38px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-text);padding:6px 10px;font-size:11px}
  #modeToolbar #functionsMenu{flex:0 0 auto}
@@ -292,7 +294,7 @@ function applyLandingErgonomics(){
  #modeToolbar .mode-hint-row .mode-hint{display:none}
  .app-header .header-preference-stack.header-preference-vertical{flex-direction:column!important;align-items:stretch!important;gap:4px!important}
  .app-header .header-preference-stack.header-preference-vertical .header-language-select,.app-header .header-preference-stack.header-preference-vertical #homeThemeToggle{width:42px!important;min-width:42px!important;height:32px!important;min-height:32px!important;border:1px solid var(--ui-border)!important;border-radius:8px!important;padding:0 4px!important}
- @media(max-width:640px){#functionsMenu .toolbar-menu-panel{width:min(92vw,440px);gap:6px;padding:8px}#functionsMenu .toolbar-menu-option{min-height:82px;padding:9px 6px}#modeToolbar #modeFast,#modeToolbar #modeDeep{padding-inline:9px}#modeToolbar #searchModeMenu>summary{padding-inline:8px}}
+ @media(max-width:640px){#functionsMenu .toolbar-menu-panel{width:min(92vw,440px);gap:6px;padding:8px}#functionsMenu .toolbar-menu-option{min-height:82px;padding:9px 6px}#modeToolbar #modeFast,#modeToolbar #modeDeep{padding-inline:9px}#modeToolbar #searchModeMenu>summary{padding-inline:8px}#modeToolbar #modeHint{display:none!important}}
  @media(prefers-reduced-motion:reduce){#functionsMenu .toolbar-menu-option{transition:none!important}}
  `;
  document.head.append(style);
