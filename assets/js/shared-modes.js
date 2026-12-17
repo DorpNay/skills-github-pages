@@ -264,6 +264,20 @@ function providerHub(){
 
 
 
+
+function organizeSettingsNavigation(){
+ const surface=document.querySelector('#settingsModal .settings-surface'),core=$('additionalSettings'),appearance=$('settingsAppearanceGroup');
+ if(!surface||!core||!appearance||$('settingsPrimaryTabs'))return;
+ const wrapper=el('div',{id:'settingsPrimaryTabs','aria-label':tr('Основные настройки и внешний вид','Core settings and appearance')});
+ surface.insertBefore(wrapper,core);
+ wrapper.append(core,appearance);
+ core.addEventListener('toggle',()=>{if(core.open)appearance.open=false;});
+ appearance.addEventListener('toggle',()=>{if(appearance.open)core.open=false;});
+ const style=el('style',{id:'settingsPrimaryTabsStyles'});
+ style.textContent='#settingsPrimaryTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px;margin:0 0 8px}#settingsPrimaryTabs>details{min-width:0;margin:0!important;border-radius:13px!important}#settingsPrimaryTabs>details>summary{display:flex;align-items:center;justify-content:center;min-height:46px;padding:9px 8px;text-align:center;border:1px solid var(--ui-border);border-radius:11px;background:var(--ui-surface-raised);font-size:11px;font-weight:800;line-height:1.3}#settingsPrimaryTabs>details[open]>summary{border-color:var(--ui-tiffany);background:var(--ui-tiffany-soft);color:var(--ui-tiffany-bright)}#settingsPrimaryTabs>details>.p-3{min-width:0;padding:10px!important}';
+ document.head.append(style);
+}
+
 function moveMemoryPanelToSettings(){
  const panel=$('memoryPanel'),surface=document.querySelector('#settingsModal .settings-surface');
  if(!panel||!surface||panel.dataset.settingsMoved==='true')return;
@@ -367,6 +381,6 @@ function applyLandingErgonomics(){
  document.head.append(style);
 }
 
-async function init(){if(initialized)return;initialized=true;panels();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
+async function init(){if(initialized)return;initialized=true;panels();organizeSettingsNavigation();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
 window.addEventListener('alandi:ready',()=>{if(!initialized)void init();else if(s.mode==='coding')renderCodingProjects();},{once:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!initialized)void init();},{once:true});else if(!initialized)void init();
 })();
