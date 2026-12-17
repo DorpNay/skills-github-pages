@@ -88,8 +88,8 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#providerPreset')).toHaveValue('gemini');
 
   await expect(page.locator('[data-i18n="modeLabel"]')).toHaveText('Режим:');
-  await expect(page.locator('#quickModelPickerWrap').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " mode-hint-row ")]')).toHaveCount(1);
-  await expect(page.locator('#searchModeMenu').locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " text-xs ")]').locator('#modeFast')).toHaveCount(1);
+  expect(await page.locator('#quickModelPickerWrap').evaluate(element => Boolean(element.closest('.mode-hint-row')))).toBe(true);
+  expect(await page.locator('#searchModeMenu').evaluate(element => Boolean(element.parentElement?.contains(document.querySelector('#modeFast'))))).toBe(true);
   await expect(page.locator('.header-preference-stack')).toHaveCSS('flex-direction', 'column');
 
   const memoryGroup = page.locator('#memorySettingsGroup');
