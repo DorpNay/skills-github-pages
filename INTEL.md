@@ -3411,6 +3411,6 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - **Privacy / limits:** requests leave the browser and are processed by Kilo and the selected upstream model provider. Do not send confidential data without reviewing current Kilo terms/privacy and account controls. A catalogue entry is not proof of account entitlement or available credits.
 - **License:** no application code or model weights are copied from Kilo; API/docs integration only. Kilo service terms apply.
 - **Status:** PRIMARY-VERIFIED documentation; implementation on work/landing-provider-hub is IMPLEMENTED, not yet VERIFIED by browser E2E/live completion. API-key values are not committed.
-- **Acceptance:** provider card selection requires manual input; Bearer key is used for /models and /chat/completions; successful completion alone turns status green; disconnect returns to aLandi aServi while retaining the saved key.
+- **Acceptance:** provider card selection requires manual input; the public /models catalogue is fetched automatically and the Bearer key authenticates /chat/completions; successful completion alone turns status green; disconnect returns to aLandi aServi while retaining the saved key.
 - **Rollback:** revert the Kilo provider preset and its two manual-key UI labels; other five provider routes are independent.
 
