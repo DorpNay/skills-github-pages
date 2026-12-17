@@ -2530,7 +2530,7 @@ test('aServi status only turns green after a real model response, and core UX co
 test('Kilo Gateway uses a manual API key and the current OpenAI-compatible endpoint', async ({ page }) => {
   let authorization = '';
   let catalogAuthorization = '';
-  await page.route('https://ai-gateway.kilo.ai/api/v1/models', async route => {
+  await page.route('https://api.kilo.ai/api/gateway/models', async route => {
     catalogAuthorization = route.request().headers().authorization || '';
     await route.fulfill({
       status: 200, contentType: 'application/json',
@@ -2539,7 +2539,7 @@ test('Kilo Gateway uses a manual API key and the current OpenAI-compatible endpo
       ] })
     });
   });
-  await page.route('https://ai-gateway.kilo.ai/api/v1/chat/completions', async route => {
+  await page.route('https://api.kilo.ai/api/gateway/chat/completions', async route => {
     authorization = route.request().headers().authorization || '';
     await route.fulfill({
       status: 200, contentType: 'application/json',
