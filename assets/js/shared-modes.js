@@ -112,7 +112,7 @@ function providerHub(){
  .provider-hub-actions button:first-child{border-color:color-mix(in srgb,var(--ui-tiffany) 55%,var(--ui-border));background:var(--ui-tiffany-soft);color:var(--ui-text)}
  .provider-hub-actions button:hover{border-color:var(--ui-tiffany);box-shadow:0 0 14px var(--ui-tiffany-soft)}
  .provider-hub-actions button:active{transform:scale(.98)}
- .provider-hub-key-hint{font-size:10px;color:var(--ui-text-muted);margin:5px 0}
+ .provider-hub-key-hint{font-size:10px;color:var(--ui-text-muted);margin:5px 0}.provider-hub-field-label{display:block;margin:8px 0 4px;color:var(--ui-text-muted);font-size:10px;font-weight:750}
  #legacyProviderSettings .provider-hub-native{display:none!important}
  #legacyProviderSettings #apiKeyShell{margin-top:7px}
  @media(max-width:360px){#providerHubGrid{gap:6px}.provider-hub-card{min-height:86px;padding:9px 6px}.provider-hub-card-main{font-size:12px}}
@@ -143,9 +143,11 @@ function providerHub(){
  cloudflare?.classList.add('provider-hub-native');
  $('modelSearch')?.classList.add('provider-hub-model-search');
  const refresh=$('refreshModelCatalog'),test=document.querySelector('[data-action="test-connection"]'),clear=document.querySelector('[data-action="clear-provider-key"]');
+ refresh?.classList.add('provider-hub-native');
  const hint=$('providerHint');hint?.classList.add('provider-hub-native');
- const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.'));
- $('apiKeyShell')?.after(keyHint);
+ const keyLabel=el('label',{class:'provider-hub-field-label',for:'apiKey'},tr('API-ключ','API key'));
+ const keyHint=el('p',{class:'provider-hub-key-hint'},tr('Вставь ключ из буфера или замени вручную. Каталог и соединение проверяются автоматически.','Paste a key from the clipboard or replace it manually. Catalog and connection are checked automatically.'));
+ $('apiKeyShell')?.before(keyLabel);$('apiKeyShell')?.after(keyHint);
  const actions=el('div',{class:'provider-hub-actions'});
  const connect=test,disconnect=clear;
  if(connect){
@@ -188,6 +190,7 @@ function providerHub(){
   }
   const kilo=active==='kilo',custom=active==='custom';
   $('apiKeyShell')?.classList.toggle('provider-hub-native',kilo);
+  keyLabel.classList.toggle('provider-hub-native',kilo);
   base?.classList.toggle('provider-hub-native',!custom);
   modelName?.classList.toggle('provider-hub-native',!custom);
   keyHint.classList.toggle('provider-hub-native',kilo);
