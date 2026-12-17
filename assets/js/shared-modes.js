@@ -461,7 +461,8 @@ function applyLandingErgonomics(){
  html[data-theme=dark]{--ui-bg:#0E1114;--ui-surface:#171C21;--ui-surface-raised:#20272E;--ui-text:#F2F5F7;--ui-text-muted:#B2BCC5;--ui-tiffany:#68E8D0;--ui-tiffany-bright:#A3FFF0;--ui-tiffany-soft:rgba(104,232,208,.18)}
  html[data-theme=light] .app-header #activeProjectTitle[data-context=project]{color:#005755!important;background:#E8F3F1!important;border-color:#B5D8D5!important}
  html[data-theme=light] .app-header #activeChatTitle{color:var(--ui-text)!important}
- .header-chat-title{position:relative;overflow:visible}
+ .header-chat-title{position:relative;z-index:1;overflow:visible}
+ @media(min-width:641px){#activeChatTitle{position:relative;z-index:1;width:calc(100% + 48px);max-width:none!important;margin-right:-48px;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;transform:translateY(7px)}.app-header .clock-shell{position:relative;z-index:2}.clock-face{background:color-mix(in srgb,var(--ui-bg) 76%,transparent)!important;backdrop-filter:blur(2px)}}
  .active-project-title[role=button]{cursor:pointer}
  .active-project-title[role=button]:hover,.active-project-title[role=button]:focus-visible{border-color:var(--ui-tiffany);color:var(--ui-tiffany-bright);box-shadow:0 0 12px var(--ui-tiffany-soft);outline:none}
  #projectTitlePopover{position:absolute;left:0;top:calc(100% + 5px);z-index:100;max-width:min(320px,72vw);padding:10px 12px;border:1px solid var(--ui-tiffany);border-radius:12px;background:var(--ui-surface);color:var(--ui-text);font-size:12px;font-weight:650;line-height:1.4;white-space:normal;overflow-wrap:anywhere;box-shadow:0 12px 30px color-mix(in srgb,var(--ui-bg) 55%,transparent),0 0 18px var(--ui-tiffany-soft)}
