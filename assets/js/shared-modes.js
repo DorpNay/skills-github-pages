@@ -452,8 +452,12 @@ function applyLandingErgonomics(){
   new MutationObserver(localizeBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   controls.append(back,functionClose);functionHeader.append(controls);
  }
- const brand=$('brandIdentity');if(brand)brand.dataset.logoVariant='wordmark';
- const logoToggle=$('brandLogoSwitch');if(logoToggle){logoToggle.hidden=true;logoToggle.tabIndex=-1;logoToggle.setAttribute('aria-hidden','true');}
+ const brand=$('brandIdentity'),logoToggle=$('brandLogoSwitch');
+ if(brand){
+  const fixBrand=()=>{if(brand.dataset.logoVariant!=='wordmark')brand.dataset.logoVariant='wordmark';};
+  fixBrand();new MutationObserver(fixBrand).observe(brand,{attributes:true,attributeFilter:['data-logo-variant']});
+ }
+ if(logoToggle){logoToggle.hidden=true;logoToggle.tabIndex=-1;logoToggle.setAttribute('aria-hidden','true');logoToggle.setAttribute('aria-pressed','true');logoToggle.setAttribute('aria-label',tr('Логотип aLandi зафиксирован','aLandi wordmark is fixed'));}
  const stack=document.querySelector('.app-header .header-preference-stack');
  if(stack)stack.classList.add('header-preference-vertical');
  const style=el('style',{id:'landingErgonomicsStyles'});
