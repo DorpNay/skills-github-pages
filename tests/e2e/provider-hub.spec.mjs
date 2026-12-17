@@ -99,6 +99,7 @@ test('provider hub exposes six routes and switches through the existing provider
   await expect(page.locator('#memoryInput')).toBeVisible();
   await expect(page.locator('#memoryToolsDetails > summary')).toBeHidden();
   await expect(page.locator('#currentProjectSelect')).toHaveCSS('display', 'none');
+  await page.locator('#settingsModal [data-action="close-settings"]').click();
 
   const scrollBefore = await page.evaluate(() => {
     const box = document.querySelector('#chatBox');
