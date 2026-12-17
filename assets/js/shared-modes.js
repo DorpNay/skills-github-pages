@@ -105,6 +105,7 @@ function providerHub(){
  const details=$('legacyProviderSettings'),select=$('providerPreset');
  if(!details||!select||details.dataset.providerHubReady==='true')return;
  details.dataset.providerHubReady='true';
+ const readLocal=key=>{try{return localStorage.getItem(key);}catch{return null;}};
  const choices=[
   {id:'gemini',icon:'✦',name:'Google AI Studio',sub:'Gemini · вставка ключа из буфера',key:'clipboard'},
   {id:'groq',icon:'⚡',name:'Groq',sub:'Быстрый inference · вставка ключа',key:'clipboard'},
@@ -217,7 +218,7 @@ function providerHub(){
   providerTab=el('button',{type:'button','aria-pressed':'false'},tr('Сторонние провайдеры','Third-party'));
   routeTabs.append(serverTab,providerTab);settingsHeader.after(routeTabs);
   serverTab.addEventListener('click',()=>{
-   const active=select.value||localStorage.getItem('ai_api_provider')||'alandi';
+   const active=select.value||readLocal('ai_api_provider')||'alandi';
    if(active!=='alandi'&&!window.confirm(tr('Переключиться на сервер aLandi? Активный сторонний маршрут будет отключён для новых запросов. Сохранённый ключ останется в настройках.','Switch to aLandi Server? The active third-party route will be disabled for new requests. Its saved key remains in Settings.')))return;
    serverGroup.open=true;details.open=false;updateRouteTabs();
   });
@@ -231,8 +232,8 @@ function providerHub(){
 
  const modelStatus=$('modelCatalogStatus');
  function stateFor(id){
-  let marker=null;try{marker=JSON.parse(localStorage.getItem('ai_provider_connection_'+id)||'null');}catch{}
-  const key=String(localStorage.getItem('ai_api_key_'+id)||(id==='gemini'?localStorage.getItem('ai_api_key'):'')||'').trim();
+  let marker=null;try{marker=JSON.parse(readLocal('ai_provider_connection_'+id)||'null');}catch{}
+  const key=String(readLocal('ai_api_key_'+id)||(id==='gemini'?readLocal('ai_api_key'):'')||'').trim();
   if(id===select.value){
    const live=$('apiKeyShell')?.dataset.state||'';
    if(live==='error')return ['error',tr('Ошибка проверки','Connection failed')];
