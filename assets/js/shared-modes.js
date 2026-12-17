@@ -195,7 +195,7 @@ function providerHub(){
   keyHint.classList.toggle('provider-hub-native',kilo);
   actions.classList.toggle('provider-hub-native',false);
   disconnect.disabled=stateFor(active)[0]==='empty';
-  connect.textContent=tr('Подключить','Connect');
+  if(connect&&connect.getAttribute('aria-busy')!=='true')connect.textContent=tr('Подключить','Connect');
   if(active==='kilo')keyHint.textContent=tr('Kilo Auto Free работает без пользовательского ключа.','Kilo Auto Free does not require a user API key.');
   else keyHint.textContent=tr('Ключ можно вставить из буфера или заменить вручную. После изменения приложение само обновит каталог и проверит модель.','Paste a key from the clipboard or replace it manually. The app refreshes the catalog and checks the model automatically.');
   if(modelStatus)modelStatus.setAttribute('aria-live','polite');
