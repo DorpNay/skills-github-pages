@@ -168,6 +168,7 @@ function providerHub(){
   disconnect.classList.add('provider-hub-disconnect');
   disconnect.parentElement?.classList.add('provider-hub-native');
   actions.append(disconnect);
+  new MutationObserver(()=>{const label=tr('Отключить','Disconnect');if(disconnect.textContent!==label)disconnect.textContent=label;}).observe(disconnect,{childList:true,subtree:true,characterData:true});
  }
  keyHint.after(actions);
  const modelStatus=$('modelCatalogStatus');
