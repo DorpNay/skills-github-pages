@@ -320,6 +320,37 @@ function moveMemoryPanelToSettings(){
  style.textContent='#memorySettingsGroup{margin-top:8px}#memorySettingsGroup>summary{min-height:42px;border-radius:10px;background:var(--ui-surface-raised);border:1px solid var(--ui-border)}#memorySettingsGroup[open]>summary{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany)}#memorySettingsGroup #memoryPanel{margin:0!important;padding:8px!important;border:0!important;border-radius:0!important;background:transparent!important}#memorySettingsGroup #memoryToolsDetails>.memory-tools-summary-hidden{display:none!important}#projectContextGroup label[for=currentProjectSelect],#projectContextGroup #currentProjectSelect,#projectContextGroup #projectSummary{display:none!important}';
  document.head.append(style);
 }
+function compactWelcomeScreen(){
+ const box=$('chatBox');if(!box||box.dataset.welcomeCompactGuard==='true')return;
+ box.dataset.welcomeCompactGuard='true';
+ const refine=()=>{
+  const prompt=box.querySelector('.chat-welcome-prompt');
+  if(prompt&&prompt.dataset.newChatAction!=='true'){
+   prompt.dataset.newChatAction='true';prompt.dataset.action='new-chat';
+   prompt.setAttribute('aria-label',tr('Создать новый чат','Start a new chat'));
+   const copy=prompt.querySelector('.chat-welcome-prompt-copy');
+   if(copy)copy.textContent=tr('Новый чат · начать работу','New chat · start working');
+   const send=prompt.querySelector('.chat-welcome-prompt-send');if(send)send.textContent='＋';
+   prompt.addEventListener('click',event=>{
+    event.preventDefault();event.stopImmediatePropagation();
+    const button=document.querySelector('#chatSection [data-action="new-chat"]')||document.querySelector('[data-action="new-chat"]');
+    if(button)button.click();else $('userInput')?.focus({preventScroll:true});
+   },true);
+  }
+  for(const section of box.querySelectorAll('.chat-welcome-side-card')){
+   const heading=section.querySelector(':scope > h3');
+   if(!heading||!['Quick actions','Быстрые действия'].includes(heading.textContent.trim())||section.dataset.compactActions==='true')continue;
+   section.dataset.compactActions='true';
+   const details=el('details',{class:'chat-welcome-quick-actions chat-welcome-side-card'});
+   const summary=el('summary',{},heading.textContent.trim());
+   const list=el('div',{class:'chat-welcome-quick-list'});
+   Array.from(section.children).forEach(child=>{if(child!==heading)list.append(child);});
+   details.append(summary,list);section.replaceWith(details);
+  }
+ };
+ const observer=new MutationObserver(refine);observer.observe(box,{childList:true,subtree:true});refine();
+}
+
 function labelChatProjectActions(){
  const list=$('chatList'),projects=$('projectNavigationList');
  const update=()=>{
@@ -398,6 +429,17 @@ function applyLandingErgonomics(){
  html[data-theme=dark]{--ui-bg:#0E1114;--ui-surface:#171C21;--ui-surface-raised:#20272E;--ui-text:#F2F5F7;--ui-text-muted:#B2BCC5;--ui-tiffany:#68E8D0;--ui-tiffany-bright:#A3FFF0;--ui-tiffany-soft:rgba(104,232,208,.18)}
  html[data-theme=light] .app-header #activeProjectTitle[data-context=project]{color:#005755!important;background:#E8F3F1!important;border-color:#B5D8D5!important}
  html[data-theme=light] .app-header #activeChatTitle{color:var(--ui-text)!important}
+ .chat-welcome-quick-actions{display:flex;flex-direction:column;gap:6px}
+ .chat-welcome-quick-actions>summary{display:flex;align-items:center;justify-content:space-between;min-height:34px;cursor:pointer;list-style:none;color:var(--ui-text);font-size:11px;font-weight:800}
+ .chat-welcome-quick-actions>summary::-webkit-details-marker{display:none}
+ .chat-welcome-quick-actions[open]>summary{color:var(--ui-tiffany-bright)}
+ .chat-welcome-quick-list{display:grid;gap:2px}
+ .chat-welcome-quick-list .chat-welcome-action{min-height:32px;padding:4px 5px;border:0;border-radius:8px;background:transparent;font-size:10px;font-weight:650;box-shadow:none;text-align:left}
+ .chat-welcome-quick-list .chat-welcome-action:hover{background:var(--ui-tiffany-soft);box-shadow:none}
+ .chat-welcome-quick-list .chat-welcome-action-icon{width:22px;height:22px;flex:0 0 22px;border-radius:7px;font-size:13px}
+ .chat-welcome-prompt{min-height:58px!important;margin-top:10px!important;border-color:color-mix(in srgb,var(--ui-tiffany) 46%,var(--ui-border))!important;background:linear-gradient(120deg,var(--ui-surface-raised),var(--ui-surface))!important;color:var(--ui-text)!important}
+ .chat-welcome-prompt-send{width:38px!important;height:38px!important;flex-basis:38px!important;background:var(--ui-tiffany)!important;color:var(--ui-bg)!important;font-size:22px!important}
+ @media(max-width:640px){.chat-welcome-actions{display:none!important}.chat-welcome-hero{min-height:360px!important;padding:28px 16px!important}}
  #sharedModeSwitcher{display:grid!important;position:relative!important;z-index:20!important;grid-template-columns:minmax(0,1fr)!important;flex:0 0 auto!important;width:88px!important;min-width:88px!important;height:32px!important;min-height:32px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;transition:width .34s cubic-bezier(.2,.75,.25,1),height .34s ease}
  #sharedModeSwitcher.is-expanded{width:min(290px,calc(100vw - 24px))!important;height:44px!important}
  #sharedModeSwitcher .shared-mode-strip,#sharedModeSwitcher .shared-mode-choices{grid-area:1/1}
@@ -449,6 +491,6 @@ function applyLandingErgonomics(){
  document.head.append(style);
 }
 
-async function init(){if(initialized)return;initialized=true;panels();organizeSettingsNavigation();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
+async function init(){if(initialized)return;initialized=true;panels();organizeSettingsNavigation();moveMemoryPanelToSettings();switcher();styles();wire();providerHub();applyLandingErgonomics();stabilizeComposerViewport();labelChatProjectActions();compactWelcomeScreen();const fromUrl=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode'),saved=localStorage.getItem(MODE);s.mode=['alandi','notebook','coding'].includes(fromUrl)?fromUrl:['alandi','notebook','coding'].includes(saved)?saved:'alandi';writeModeUrl(s.mode,true);window.addEventListener('popstate',()=>{const next=new URLSearchParams(location.hash.replace(/^#/,'' )).get('mode')||'alandi';if(['alandi','notebook','coding'].includes(next))void setMode(next,true);});apply();if(s.mode==='notebook')try{await load();}catch(x){status(x.message,true);}else if(s.mode==='coding')renderCodingProjects();}
 window.addEventListener('alandi:ready',()=>{if(!initialized)void init();else if(s.mode==='coding')renderCodingProjects();},{once:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{if(!initialized)void init();},{once:true});else if(!initialized)void init();
 })();
