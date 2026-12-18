@@ -315,7 +315,7 @@ const suites = {
       includes("const maxToolCallsPerRun = extendedToolBudget ? MAX_TOOL_CALLS_PER_DEEP_RUN : 1;", 'Only work effort may increase per-run tool calls.');
       includes("performTavilySearch(args.query.trim().slice(0, 500), signal, searchResultMode)", 'Tavily result breadth must use the independent search scope.');
       includes("performPublicKnowledgeSearch(args.source, args.query.trim().slice(0, 300), signal, searchResultMode)", 'Public search breadth must use the independent search scope.');
-      includes("readPublicWebpage(args.url.trim().slice(0, 1500), signal, searchResultMode)", 'Webpage extraction depth must use the independent search scope.');
+      includes("readPublicWebpage(args.url.trim().slice(0,1500),signal,searchResultMode)", 'Webpage extraction depth must use the independent search scope.');
       assert.ok(!source.includes("const extendedToolBudget = mode === 'deep' || extendedSearch;"), 'Search scope must not increase execution budget.');
       assert.ok(!source.includes("mode === 'fast' && index > 0 && !extendedSearch"), 'Fast-mode tool limits must not depend on search scope.');
       assert.equal(source.includes('researchStudio'), false, 'Retired Research Studio source and UI must be absent.');

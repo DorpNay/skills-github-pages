@@ -184,8 +184,8 @@ jobs:
           print("Top source files by node count:")
           for path, count in collections.Counter(node.get("source_file") for node in nodes if node.get("source_file")).most_common(12):
               print(f"  {count:4d}  {path}")
-          if not any(node.get("source_file") == "index-inline.js" for node in nodes):
-              raise SystemExit("Graphify did not include the extracted inline JavaScript from index.md")
+          if not any(node.get("source_file") == "assets/js/alandi-app.js" for node in nodes):
+              raise SystemExit("Graphify did not include the external main application bundle")
           PY
             echo
             echo "### Generated artifacts"
