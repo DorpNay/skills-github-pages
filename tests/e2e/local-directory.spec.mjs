@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { readZip } from '../../assets/js/portable-archive.mjs';
 
 async function seedPortableData(page) {
@@ -131,6 +132,80 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   }));
   expect(restoredAgain.chats.filter(chat => chat.id === 'chat-portable')).toHaveLength(1);
   expect(restoredAgain.projects.filter(project => project.id === 'project-portable')).toHaveLength(1);
+  await sourceContext.close();
+  await targetContext.close();
+});
+
+test('Project Sources export original bytes and restore them as local library copies', async ({ browser }) => {
+  const sourceBytes = Buffer.from('Project source bytes');
+  const digest = createHash('sha256').update(sourceBytes).digest('hex');
+  const artifactId = 'sha256:' + digest;
+  const sourceContext = await browser.newContext({ acceptDownloads: true });
+  const sourcePage = await sourceContext.newPage();
+  await seedPortableData(sourcePage);
+  await sourcePage.addInitScript(() => {
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.example.test/v1');
+    localStorage.setItem('ai_api_key_alandi', 'test-key-not-a-real-secret');
+  });
+  await sourcePage.route('**/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ documents: { extraction: true }, rag: { enabled: true } })
+  }));
+  await sourcePage.route('**/v1/rag/documents?*', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({
+      count: 1,
+      documents: [{
+        document_id: 'doc-portable', chunk_count: 2,
+        metadata: {
+          original_name: 'source.txt', mime_type: 'text/plain', size_bytes: sourceBytes.length,
+          sha256: digest, parser: 'plain-text', imported_at: '2026-12-18T00:00:00.000Z'
+        },
+        artifacts: [{ artifact_id: artifactId, role: 'original', size_bytes: sourceBytes.length, mime_type: 'text/plain' }]
+      }]
+    })
+  }));
+  await sourcePage.route('**/v1/rag/documents/doc-portable/artifacts/**', route => route.fulfill({
+    status: 200,
+    headers: {
+      'content-type': 'text/plain',
+      'content-disposition': "attachment; filename=artifact.bin; filename*=UTF-8''source.txt"
+    },
+    body: sourceBytes
+  }));
+  await sourcePage.goto('/');
+  await openTransferPanel(sourcePage);
+  await sourcePage.locator('#alandiLocalLibrary > summary').click();
+  await expect(sourcePage.locator('#alandiProjectSourcesList')).toContainText('source.txt');
+
+  const downloadPromise = sourcePage.waitForEvent('download');
+  await sourcePage.locator('#alandiZipExportButton').click();
+  const download = await downloadPromise;
+  const archiveBuffer = await readFile(await download.path());
+  const entries = readZip(new Uint8Array(archiveBuffer));
+  const sourceIndexBytes = entries.get('aLandi/Library/project-sources-index.json');
+  expect(sourceIndexBytes).toBeTruthy();
+  const sourceIndex = JSON.parse(new TextDecoder().decode(sourceIndexBytes));
+  const artifact = sourceIndex.sources[0].artifacts[0];
+  expect(artifact.bytesIncluded).toBe(true);
+  expect(artifact.sha256).toBe(digest);
+  expect(Buffer.from(entries.get(artifact.archivePath))).toEqual(sourceBytes);
+
+  const targetContext = await browser.newContext({ acceptDownloads: true });
+  const targetPage = await targetContext.newPage();
+  await targetPage.goto('/');
+  await openTransferPanel(targetPage);
+  targetPage.on('dialog', dialog => dialog.accept());
+  await targetPage.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi-project-sources.zip', mimeType: 'application/zip', buffer: archiveBuffer
+  });
+  await expect(targetPage.locator('#alandiPortableStatus')).toContainText('Локальных копий файлов проектов восстановлено: 1');
+  await targetPage.locator('#alandiLocalLibrary > summary').click();
+  await expect(targetPage.locator('#alandiPortableProjectSourcesList')).toContainText('source.txt');
+  const restoredDownloadPromise = targetPage.waitForEvent('download');
+  await targetPage.locator('#alandiPortableProjectSourcesList [data-library-action="download-portable-source"]').click();
+  const restoredDownload = await restoredDownloadPromise;
+  expect(restoredDownload.suggestedFilename()).toBe('source.txt');
   await sourceContext.close();
   await targetContext.close();
 });
