@@ -335,10 +335,11 @@ permalink: /
     .chat-action-dialog select option { color:#111827;background:#fff; }
     @media (prefers-reduced-transparency:reduce) { .chat-action-dialog { background:var(--ui-surface);backdrop-filter:none;-webkit-backdrop-filter:none; } }
     .chat-row-menu { position:relative; }
+    .chat-row-menu[open] { z-index:91; }
     #chatRowMenuPageScrim { display:none;position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.07); }
     #chatRowMenuSidebarScrim { display:none;position:absolute;inset:0;z-index:89;background:transparent; }
-    body:has(#sidebar .chat-row-menu[open]) #chatRowMenuPageScrim,
-    body:has(#sidebar .chat-row-menu[open]) #chatRowMenuSidebarScrim { display:block; }
+    body:has(#sidebar .chat-row[data-chat-id] .chat-row-menu[open]) #chatRowMenuPageScrim,
+    body:has(#sidebar .chat-row[data-chat-id] .chat-row-menu[open]) #chatRowMenuSidebarScrim { display:block; }
     .chat-row-menu summary { list-style:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid transparent;border-radius:10px;color:var(--ui-text-muted);font-size:19px;cursor:pointer; }
     .chat-row-menu summary::-webkit-details-marker { display:none; }
     .settings-actions { position:sticky;bottom:-1rem;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.8rem 0 .25rem;background:linear-gradient(to bottom,transparent 0,var(--ui-surface) 14px,var(--ui-surface) 100%); }
@@ -6142,6 +6143,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       };
       menu.addEventListener('toggle',()=>{
         if(menu.open){
+          document.querySelectorAll('#sidebar .chat-row-menu[open]').forEach(other=>{if(other!==menu)other.open=false;});
           positionMenu();requestAnimationFrame(positionMenu);
           window.addEventListener('resize',positionMenu);
           window.addEventListener('scroll',positionMenu,true);

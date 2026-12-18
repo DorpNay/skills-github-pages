@@ -60,7 +60,7 @@ async function openProjectSettingsForId(page, projectId) {
   }
   const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="' + projectId + '"]');
   await row.locator('summary[aria-label^="Действия проекта"]').click();
-  await row.locator('.project-row-menu-panel [data-action="open-project-settings"]').click({force:true});
+  await row.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   const projectDataGroup = page.locator('#projectSettingsModal #projectDataGroup');
   if (await projectDataGroup.count() && !(await projectDataGroup.evaluate(element => element.open))) {
@@ -833,7 +833,7 @@ test('project create and edit forms announce required names and clear corrected 
   await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
-  await projectRow.locator('[data-action="open-project-settings"]').click({force:true});
+  await projectRow.locator('[data-action="open-project-settings"]').click();
   await expect(page.locator('#projectNameInput')).toHaveValue('Validation project');
   await page.locator('#projectNameInput').fill('');
   await page.locator('#projectSettingsModal [data-action="save-project"]').click();
@@ -859,7 +859,7 @@ test('mobile Project Settings uses a safe-area full-height sheet with compact re
   await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
-  await projectRow.locator('[data-action="open-project-settings"]').click({force:true});
+  await projectRow.locator('[data-action="open-project-settings"]').click();
   const modal = page.locator('#projectSettingsModal');
   const sheet = modal.locator(':scope > section');
   await expect(modal).toBeVisible();
@@ -2627,7 +2627,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
   await ensureSidebarOpen(page);
   const alphaProjectRow=page.locator('#projectNavigationList .project-nav-item[data-project-id="'+alphaId+'"]');
   await alphaProjectRow.locator('summary').click();
-  await alphaProjectRow.locator('.project-row-menu-panel [data-action="open-project-settings"]').click({force:true});
+  await alphaProjectRow.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   await expect(page.locator('#projectContextGroupTitle')).toHaveText('Chat and project context');
   await expect(page.locator('#projectProfileGroupTitle')).toHaveText('Project profile');
@@ -3941,7 +3941,7 @@ test('project memory scope edits the selected project, not the active chat proje
 
   const betaGroup = page.locator('#projectNavigationList .project-nav-item[data-project-id="project-beta"]');
   await betaGroup.locator('summary[aria-label^="Действия проекта"]').click();
-  await betaGroup.locator('.project-row-menu-panel [data-action="open-project-settings"]').click({force:true});
+  await betaGroup.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsStatus')).toContainText('Beta project');
   await expect(page.locator('#currentProjectSelect')).toHaveValue('project-alpha');
 
@@ -3961,7 +3961,7 @@ test('project memory scope edits the selected project, not the active chat proje
   }
   const reloadedBeta = page.locator('#projectNavigationList .project-nav-item[data-project-id="project-beta"]');
   await reloadedBeta.locator('summary[aria-label^="Действия проекта"]').click();
-  await reloadedBeta.locator('.project-row-menu-panel [data-action="open-project-settings"]').click({force:true});
+  await reloadedBeta.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsStatus')).toContainText('Beta project');
   await expect(page.locator('#projectMemoryScopeSelect')).toHaveValue('project-and-global');
   await expect(page.locator('#currentProjectSelect')).toHaveValue('project-alpha');
@@ -6252,7 +6252,7 @@ test('project editing is available through the right-side three-dot action only'
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  await menu.locator('[data-action="open-project-settings"]').click({force:true});
+  await menu.locator('[data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   await expect(page.locator('#projectSettingsModal #saveProjectSubmit')).toBeVisible();
   await expect(page.locator('#projectSettingsModal #createProjectSubmit')).toHaveCount(0);
@@ -7110,7 +7110,7 @@ test('chat row menu supports keyboard traversal and restores focus after clone a
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  await row.locator('[data-action="chat-clone"]').click({force:true});
+  await row.locator('[data-action="chat-clone"]').click();
   await expect(page.locator('#chatList .chat-row')).toHaveCount(4);
   await expect(page.locator('#chatList .chat-row[data-chat-id="e2e-menu-chat-0"] .chat-row-menu summary')).toBeFocused();
 
@@ -7706,7 +7706,7 @@ test('chat clone and imported-project fallback titles follow the active locale',
   for (const [language, expected] of [['en', 'New chat — copy'], ['ru', 'Новый чат — копия']]) {
     await page.locator('#uiLanguage').selectOption(language);
     await sourceRow.locator('.chat-row-menu summary').click();
-    await sourceRow.locator('[data-action="chat-clone"]').click({force:true});
+    await sourceRow.locator('[data-action="chat-clone"]').click();
     await expect.poll(async () => page.evaluate(() => {
       const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
       return chats.find(chat => chat.id !== 'e2e-empty-title')?.title || '';
@@ -8298,7 +8298,7 @@ test('Project Settings preserves edited fields while the interface language chan
   }
   const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="locale-settings-project"]');
   await row.locator('.project-row-menu summary').click();
-  await row.locator('[data-action="open-project-settings"]').click({force:true});
+  await row.locator('[data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
 
   const name = page.locator('#projectNameInput');
@@ -10192,4 +10192,28 @@ test('legacy provider API keys are migrated out of persistent storage into tab s
   expect(storage.localHuggingFace).toBeNull();
   expect(storage.sessionGateway).toBe('legacy-gateway-token-not-real');
   expect(storage.sessionHuggingFace).toBe('legacy-hf-token-not-real');
+});
+
+
+test('opening a project menu closes the chat menu and keeps project actions clickable', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await ensureSidebarOpen(page);
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Menu Switch Project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  const projectId = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').find(project => project.name === 'Menu Switch Project')?.id || '');
+  expect(projectId).not.toBe('');
+  const chatRow = page.locator('#chatList .chat-row').first();
+  const chatMenu = chatRow.locator('.chat-row-menu');
+  await chatMenu.locator('summary').click();
+  await expect(chatMenu).toHaveAttribute('open', '');
+  const navigation = page.locator('#projectNavigationList');
+  if (await navigation.evaluate(element => element.classList.contains('hidden'))) await page.locator('#projectNavToggle').click();
+  const projectRow = page.locator('#projectNavigationList .project-nav-item[data-project-id="' + projectId + '"]');
+  const projectMenu = projectRow.locator('.project-row-menu');
+  await projectMenu.locator('summary').click();
+  await expect(chatMenu).not.toHaveAttribute('open', '');
+  await expect(projectMenu).toHaveAttribute('open', '');
+  await projectMenu.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
+  await expect(page.locator('#projectSettingsModal')).toBeVisible();
 });
