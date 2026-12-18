@@ -1511,6 +1511,7 @@ def test_managed_provider_catalog_requires_auth_and_never_exposes_server_keys():
         response = client.get("/v1/providers", headers={"Authorization": f"Bearer {API_KEY}"})
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
+    assert [item["id"] for item in response.json()["data"]] == ["groq", "gemini", "openrouter", "kilo"]
     assert response.json()["data"][0] == {
         "id": "groq", "label": "Groq", "mode": "managed", "configured": True,
         "capabilities": ["models", "chat.completions"],
@@ -1665,3 +1666,24 @@ def test_settings_rejects_short_managed_provider_keys_without_echoing_value(monk
     monkeypatch.setenv("ALANDI_PROVIDER_GROQ_API_KEY", short_secret)
     with pytest.raises(ValueError, match="ALANDI_PROVIDER_GROQ_API_KEY"):
         Settings.from_env()
+
+
+def test_kilo_model_catalog_is_public_but_inference_requires_server_key():
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, request.headers.get("authorization")))
+        return httpx.Response(200, json={"data": [{"id": "anthropic/claude-sonnet-4.5", "owned_by": "anthropic"}]})
+
+    config = settings()
+    with client_for(config, handler) as client:
+        catalog = client.get("/v1/providers/kilo/models", headers={"Authorization": "Bearer " + API_KEY})
+        inference = client.post(
+            "/v1/providers/kilo/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "anthropic/claude-sonnet-4.5", "messages": [{"role": "user", "content": "Hello"}]},
+        )
+    assert catalog.status_code == 200
+    assert catalog.json()["data"][0]["id"] == "anthropic/claude-sonnet-4.5"
+    assert inference.status_code == 503
+    assert seen == [("/api/v1/models", None)]
