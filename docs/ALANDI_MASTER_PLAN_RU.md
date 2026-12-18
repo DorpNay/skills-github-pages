@@ -235,7 +235,7 @@
 ### E1.2–E1.5 — интерфейс и навигация
 
 - [x] **IMPLEMENTED / exact-SHA browser acceptance pending:** Functions menu now uses large centered two-column Tiffany tiles with hover/pressed/focus effects and reduced-motion handling. Six choices naturally render three rows. Remaining: same-window submenu Back navigation, consistent information hierarchy and expand-in-mini-window explanatory text.
-- [ ] Каждая функция открывается в текущем окне как panel/submenu с явным Back/Close, короткой подписью и свёрнутым расширенным пояснением.
+- [x] **IMPLEMENTED / E2E pending:** Each Functions submenu now has an explicit Back to Functions action that returns to the same toolbar menu; Close remains a separate action. The panel title, concise description and collapsed Details disclosure remain in place.
 - [x] **IMPLEMENTED / exact-SHA browser acceptance pending:** Language and theme controls are a vertical stack of equal rectangular controls. Responsive regression was updated to verify the vertical layout rather than the superseded single-row expectation.
 - [ ] Сохранить режимный переключатель aLandi/aCodingi/aNoteBooki в виде тонкой линии с цветом активного режима; раскрытие трёх режимов по горизонтали, яркое выбранное состояние и сворачивание после выбора.
 - [ ] Web control поставить рядом с Fast/Thorough; видимый ярлык «Объём» убрать. Состояния Web сделать компактной строкой. Model picker оставить в области основного toolbar, показывать модели только активного provider; смену server/provider выполнять только в Settings.
@@ -258,7 +258,7 @@
 
 Предполагаемое разделение: OpenRouter/Kilo/Groq/Google — server-managed credentials; Hugging Face/Anthropic — пользовательские BYOK. Это `SPECIFIED`, не готовые подключения. Managed keys выдаются только через owner-configured Gateway/server environment и никогда не встраиваются в публичный Pages bundle. Никакие ключи не извлекать из публичных репозиториев. Секреты не включать в Git, export или браузерный каталог.
 
-- [ ] Провайдеры отображать большими кнопками в 2 колонки; две BYOK карточки выделять другим цветом и пометкой «Нужен свой ключ».
+- [ ] Провайдеры отображать большими кнопками в 2 колонки; две BYOK карточки выделять другим цветом и пометкой «Нужен свой ключ». **NOT IMPLEMENTED:** the current UI still exposes the legacy provider selector; no visual-only mock is accepted as completion.
 - [ ] Для managed routes показывать кнопку Connect/Disconnect и реальный статус; для BYOK проверять подключение при сохранении/вставке ключа. Убрать отдельные «Обновить модели» и «Проверить соединение».
 - [ ] Обновлять каталог при открытии provider settings, при изменении ключа и по TTL/stale; показывать только модели с фактической поддержкой inference для выбранного provider.
 - [ ] Состояния подключения: idle → connecting → connected/error с анимацией только внутри status indicator, доступными текстовыми aria-live подсказками и без фиктивного зелёного состояния.

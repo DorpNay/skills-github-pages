@@ -39,6 +39,13 @@ test('Functions menu opens Agents and Skills and keeps Research method separate 
   await expect(page.locator('#functionPanelModal')).toBeVisible();
   await expect(page.locator('#agentFunctionSettings')).toBeVisible();
   await expect(page.locator('#skillFunctionSettings')).toBeHidden();
+  await expect(page.locator('#functionPanelBack')).toBeVisible();
+  await expect(page.locator('#functionPanelBack')).toContainText('Функции');
+  await page.locator('#functionPanelBack').click();
+  await expect(page.locator('#functionPanelModal')).toBeHidden();
+  await expect(menu).toHaveAttribute('open', '');
+  await menu.locator('[data-function="agents"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
   await page.locator('#functionPanelModal [data-action="close-function-panel"]').first().click();
   await expect(page.locator('#functionPanelModal')).toBeHidden();
 
@@ -56,6 +63,7 @@ test('Functions menu opens Agents and Skills and keeps Research method separate 
   const researchPanel = page.locator('#researchFunctionSettings');
   await expect(modal).toBeVisible();
   await expect(researchPanel).toBeVisible();
+  await expect(page.locator('#functionPanelBack')).toBeVisible();
   const method = researchPanel.locator('#deepResearchMethodSelect');
   await expect(method).toHaveValue('none');
   await method.selectOption('multi_step_evidence_report');

@@ -2244,7 +2244,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   <div id="functionPanelModal" class="hidden fixed inset-0 z-[66] bg-black/80 p-3 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="functionPanelTitle">
     <section class="function-panel-surface w-full max-w-3xl max-h-[90dvh] overflow-y-auto p-3 sm:p-5 space-y-4">
       <header class="flex items-start justify-between gap-3">
-        <div class="min-w-0"><h2 id="functionPanelTitle" class="font-bold text-base">Функции</h2><p id="functionPanelDescription" class="function-panel-muted mt-1 text-xs leading-relaxed"></p><details id="functionPanelMore" class="compact-explainer mt-1"><summary id="functionPanelMoreSummary">Подробнее</summary><p id="functionPanelMoreText" class="mt-2 function-panel-muted text-[10px] leading-relaxed"></p></details></div>
+        <button id="functionPanelBack" type="button" data-action="function-panel-back" class="function-panel-action function-panel-action-secondary shrink-0" aria-label="Назад к функциям">← <span data-i18n="functionPanelBack">Функции</span></button>
+        <div class="min-w-0 flex-1"><h2 id="functionPanelTitle" class="font-bold text-base">Функции</h2><p id="functionPanelDescription" class="function-panel-muted mt-1 text-xs leading-relaxed"></p><details id="functionPanelMore" class="compact-explainer mt-1"><summary id="functionPanelMoreSummary">Подробнее</summary><p id="functionPanelMoreText" class="mt-2 function-panel-muted text-[10px] leading-relaxed"></p></details></div>
         <button type="button" data-action="close-function-panel" class="function-panel-action function-panel-action-secondary function-panel-close shrink-0" data-i18n-aria-label="functionPanelClose" aria-label="Закрыть">✕</button>
       </header>
       <section id="researchFunctionSettings" class="hidden space-y-3">
@@ -8772,6 +8773,9 @@ let agentRuntimeRefreshPromise = null;
         connectors: getUiLanguage()==='en'?'View the status of available integrations.':'Статус доступных интеграций.'
       };
       $('functionPanelDescription').textContent = concise[kind];
+      const backLabel=$('functionPanelBack')?.querySelector('span');
+      if(backLabel)backLabel.textContent=getUiLanguage()==='en'?'Functions':'Функции';
+      $('functionPanelBack')?.setAttribute('aria-label',getUiLanguage()==='en'?'Back to functions':'Назад к функциям');
       $('functionPanelMoreText').textContent = text[view[2]];
       $('functionPanelMoreSummary').textContent = getUiLanguage()==='en'?'Details':'Подробнее';
       $('functionPanelMore').open = false;
@@ -8789,6 +8793,13 @@ let agentRuntimeRefreshPromise = null;
       $('functionPanelModal').classList.add('hidden');
       syncModalBackgroundInert();
       $('functionsMenuSummary')?.focus();
+    }
+    function backToFunctionMenu() {
+      $('functionPanelModal').classList.add('hidden');
+      const menu=$('functionsMenu');
+      if(menu)menu.open=true;
+      syncModalBackgroundInert();
+      $('functionsMenuSummary')?.focus({preventScroll:true});
     }
     document.addEventListener('click', (event) => {
       const toolbarMenus = ['searchModeMenu','functionsMenu','agentWorkMenu'].map(id => $(id)).filter(menu => menu?.open);
@@ -12363,6 +12374,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'agent-run-start': await startAgentRuntimeRun();break;
           case 'agent-run-cancel': await cancelAgentRuntimeRun();break;
           case 'close-function-panel': closeFunctionPanel();break;
+          case 'function-panel-back': backToFunctionMenu();break;
           case 'apply-skill-quiz': applySkillQuiz();break;
           case 'toggle-theme-cycle': toggleHomeTheme();break;
           case 'toggle-logo-variant': toggleBrandLogoVariant();break;
