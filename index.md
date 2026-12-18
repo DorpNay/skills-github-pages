@@ -2098,7 +2098,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </section></div>
       </details>
       <section id="providerHubPanel" class="settings-subpanel rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="providerHubTitle">
-        <div><h3 id="providerHubTitle" class="text-sm font-semibold">Провайдеры моделей</h3><p class="mt-1 text-[11px] leading-relaxed text-gray-400">Managed — ключи хранятся на aLandi Gateway. BYOK — собственный ключ хранится только в этом браузере.</p></div>
+        <div><h3 id="providerHubTitle" class="text-sm font-semibold">Провайдеры моделей</h3><p class="mt-1 text-[11px] leading-relaxed text-gray-400">Managed — ключи хранятся на aLandi Gateway. BYOK — собственный ключ действует только в текущей вкладке.</p></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" data-action="select-provider-card" data-provider="managed_openrouter" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">OpenRouter</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="openrouter" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
           <button type="button" data-action="select-provider-card" data-provider="managed_kilo" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Kilo AI Gateway</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="kilo" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
@@ -2792,8 +2792,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           ? 'You are switching to ' + label + ' through your aLandi Gateway. Your prompt and selected context will be sent to the configured external provider. Its API key stays on the Gateway server and is never entered in this browser. Provider retention and usage terms still apply.\n\nContinue?'
           : 'Ты переключаешься на ' + label + ' через свой aLandi Gateway. Запрос и выбранный контекст будут переданы выбранному внешнему провайдеру. Его API-ключ остаётся на сервере Gateway и не вводится в браузере. Правила хранения и использования провайдера продолжают действовать.\n\nПродолжить?')
         : (language === 'en'
-          ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\n\nContinue?'
-          : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\n\nПродолжить?');
+          ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated to this tab's session.\n\nContinue?'
+          : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и действуют только в сессии этой вкладки.\n\nПродолжить?');
       return window.confirm(message);
     }
     function providerKeyStorage(provider) { return 'ai_api_key_' + provider; }
@@ -6725,7 +6725,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         nvidia:'Ключ NVIDIA NIM → выберите модель и endpoint.',openrouter:'Ключ OpenRouter → выберите модель из каталога.',huggingface:'Ключ Hugging Face → выберите модель из каталога.',
         kilo:'',alandi:''
       };
-      $('providerHint').textContent=hints[provider]||config.label+': ключи сохраняются отдельно в этом браузере. Межпровайдерный резерв выключен по умолчанию.';
+      $('providerHint').textContent=hints[provider]||config.label+': ключи изолированы в сессии этой вкладки. Межпровайдерный резерв выключен по умолчанию.';
       document.querySelectorAll('[data-provider-card]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.provider===provider)));
       const docs=$('providerDocsLink');
       if(config.docsUrl){docs.href=config.docsUrl;docs.classList.remove('hidden');}else docs.classList.add('hidden');
