@@ -8567,7 +8567,9 @@ test('client-facing tool and clipboard failures never expose raw exception diagn
 test('root app binds delegated controls after initial load', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(String(error)));
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.goto(APP_PATH, { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.readyState !== 'loading', null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(window.AlandiProjectStore), null, { timeout: 20000 });
   await expect.poll(() => pageErrors).toEqual([]);
 
   const settings = page.locator('#settingsModal');
