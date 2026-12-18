@@ -10114,7 +10114,7 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   const modelRequests = [];
   await page.addInitScript(() => {
     localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.test/v1');
-    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-token-not-a-provider-key');
+    sessionStorage.setItem('ai_api_key_alandi', 'e2e-gateway-token-not-a-provider-key');
   });
   await page.route('https://gateway.test/v1/providers', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -10161,4 +10161,6 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   expect(modelRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
   await expect(page.locator('#modelPreset option[value="openai/gpt-oss-120b"]')).toHaveCount(1);
   expect(await page.evaluate(() => localStorage.getItem('ai_api_key_managed_groq'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_alandi'))).toBe('e2e-gateway-token-not-a-provider-key');
 });
