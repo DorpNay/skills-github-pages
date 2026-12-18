@@ -16,7 +16,7 @@ test('retired Research Studio stays absent while owner-approved Functions menu i
     const first = el.querySelector('.toolbar-menu-option');
     return {
       display: style.display,
-      columns: style.gridTemplateColumns.trim().split(/\\s+/).length,
+      columns: style.gridTemplateColumns.trim().split(/\s+/).length,
       tileHeight: first.getBoundingClientRect().height
     };
   });

@@ -307,7 +307,7 @@ test('root application has no horizontal overflow across the responsive acceptan
           width: Math.round(rect.width * 100) / 100
         };
       }).filter(item => item.width > 0 && (item.left < -0.5 || item.right > viewport + 0.5)).slice(0, 12);
-      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, headerPreferencesHeight: headerPreferences?.getBoundingClientRect().height ?? null, headerPreferenceControls, offenders };
+      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, headerPreferencesHeight: headerPreferences?.getBoundingClientRect().height ?? null, headerPreferenceStackDirection: getComputedStyle(document.querySelector('.header-preference-stack')).flexDirection, headerPreferenceControls, offenders };
     });
     expect(
       dimensions.document,
@@ -318,7 +318,9 @@ test('root application has no horizontal overflow across the responsive acceptan
       dimensions.headerPreferencesRight,
       'header preferences exceed viewport at ' + width + 'x' + height + 'px'
     ).toBeLessThanOrEqual(dimensions.viewport);
-    expect(dimensions.headerPreferencesHeight, 'header preferences should stay in one compact row at ' + width + 'px').toBeLessThanOrEqual(36);
+    expect(dimensions.headerPreferencesHeight, 'stacked header preferences should remain compact at ' + width + 'px').toBeGreaterThanOrEqual(60);
+    expect(dimensions.headerPreferencesHeight, 'stacked header preferences should not dominate the header at ' + width + 'px').toBeLessThanOrEqual(72);
+    expect(dimensions.headerPreferenceStackDirection, 'language and theme should be stacked vertically at ' + width + 'px').toBe('column');
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
       expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);

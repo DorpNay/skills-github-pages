@@ -84,29 +84,29 @@
 
 ### Статус по точному SHA
 
-**Последний полностью прочитанный CI baseline:** `main` SHA `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2`. Следующий UI increment включён в этот commit batch; его acceptance принадлежит resulting SHA после push.
+**Последний полностью прочитанный CI baseline:** `main` SHA `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5` (2026-12-18/19). Corrective batch below updates stale UI acceptance expectations; resulting SHA must be checked independently.
 
-| Проверка | Факт на SHA `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2` | Вывод |
+| Проверка | Факт на SHA `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5` | Вывод |
 |---|---|---|
-| GitHub Pages build/deploy, run [49967394366](https://github.com/DorpNay/skills-github-pages/actions/runs/49967394366) | SUCCESS | Build/deploy прошли |
-| Server Release Pack, run [49967395971](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395971) | SUCCESS; artifact `17075958873` существует | SHA-bound пакет собран, не установлен |
-| Graphify, run [49967396402](https://github.com/DorpNay/skills-github-pages/actions/runs/49967396402) | SUCCESS | Отчёт построен |
-| Independent Quality, run [49967395949](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395949) | **CANCELLED** | Полная приёмка не пройдена |
-| Root app smoke | SUCCESS | Корневой smoke зелёный на этом SHA |
-| Context / Integrity / Security sentinels | SUCCESS | Эти независимые проверки прошли |
-| Chromium full regression | CANCELLED | Полный браузерный проход отсутствует |
-| Published Pages release-contract | SKIPPED | Live revision contract на этом прогоне не проверен |
-| Lighthouse | Advisory baseline only | Performance budget не закрыт |
+| Pages build/deploy, run [50395364040](https://github.com/DorpNay/skills-github-pages/actions/runs/50395364040) | SUCCESS | Опубликованная сборка завершила build/deploy |
+| Lite Gateway Tests, run [50395366592](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366592) | SUCCESS — Python 3.12/3.13/3.14 | Backend contract/tests прошли без реального model/API key |
+| Server Release Pack, run [50395366548](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366548) | SUCCESS; artifact `17270022420` | SHA-bound pack собран; не установлен |
+| Graphify, run [50395366648](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366648) | SUCCESS | Code graph/report построен |
+| Context / Integrity / Security / Jekyll sentinels | SUCCESS | Независимые checks прошли |
+| Root app smoke | 23 PASS / 1 FAIL | Единственный отказ — устаревшее требование горизонтальной шапки; vertical stack — прямое новое указание владельца |
+| Full Chromium | IN PROGRESS at last read | Не считать pass |
+| Published Pages contract | PENDING at last read | Live revision acceptance не подтверждена |
+| Lighthouse | Advisory only | Performance budget не закрыт |
 
-**Статусные определения:** `VERIFIED` — успешное подтверждение нужного сценария на указанном SHA; `IMPLEMENTED` — код существует, но приёмка не пройдена; `PARTIAL` — часть сценария работает, есть явные пробелы; `BLOCKED` — нужен недоступный runtime/решение владельца; `DEFERRED` — сознательно перенесено за границу Stage 1.
+**Root smoke diagnosis:** приложение не потеряло функциональность и не вышло за ширину viewport. Тест `root application has no horizontal overflow across the responsive acceptance matrix` падал на assertion, что header preferences должны оставаться одной строкой высотой ≤36 px. Фактическая высота после согласованного vertical language/theme stack — 67 px. Исправление ниже меняет E2E expectation на column stack и ограниченный диапазон высоты, сохраняя проверки ширины, доступных имён и touch geometry.
 
 ### Краткая матрица готовности всех E1 пунктов
 
 | ID | Статус | Что это означает на сегодня |
 |---|---|---|
-| E1.1 | PARTIAL | Pages build/deploy and root smoke passed on `c1d5a3f`; full Chromium was cancelled and live release contract skipped |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Tiffany design system exists; owner-directed menu/header/mobile refinements are now specified and partly implemented; responsive/device acceptance pending |
-| E1.3 | PARTIAL | RU/EN copy exists; complete aria/title/placeholder/error sweep and owner-requested concise menu copy remain |
+| E1.1 | PARTIAL | Pages build/deploy passed on `7f606f0`; root smoke 23/24 due stale header layout assertion; Chromium/live Pages checks pending |
+| E1.2 | IMPLEMENTED / UNVERIFIED | Two-column Functions tiles and vertical header preferences are implemented; final desktop/mobile acceptance pending |
+| E1.3 | PARTIAL | RU/EN text broadly exists; mode accessible labels corrected in this batch; complete aria/title/placeholder/error sweep remains |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
 | E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
 | E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
@@ -133,7 +133,7 @@
 | E1.27 | PARTIAL / RUNTIME-DEPENDENT | Half-duplex client flow exists; local Gateway ASR/TTS are disabled by default and live cycle is unverified |
 | E1.28 | VERIFIED — PACK ONLY | Server Release Pack run `49967395971` succeeded on `c1d5a3f`; artifact `17075958873` (2,223,345 bytes); no VPS deployment implied |
 | E1.29 | PARTIAL | Owner runbook is packaged; target OS/host commands not validated on owner machine |
-| E1.30 | OPEN | Quality workflow was cancelled, Chromium/live contract are not green, and owner host/model smoke is not done |
+| E1.30 | OPEN | Quality root smoke has one stale assertion; Chromium/live contract and owner host/model smoke are not all verified green |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
 
@@ -234,16 +234,16 @@
 
 ### E1.2–E1.5 — интерфейс и навигация
 
-- [ ] Меню Functions / Agents / Research / Skills и другие каталоги действий: крупные одинаковые кнопки-секции сеткой по две колонки; для шести пунктов — три строки. Hover/pressed/selected эффекты должны оставаться в границах кнопки; учитывать `prefers-reduced-motion`.
+- [x] **IMPLEMENTED / exact-SHA browser acceptance pending:** Functions menu now uses large centered two-column Tiffany tiles with hover/pressed/focus effects and reduced-motion handling. Six choices naturally render three rows. Remaining: same-window submenu Back navigation, consistent information hierarchy and expand-in-mini-window explanatory text.
 - [ ] Каждая функция открывается в текущем окне как panel/submenu с явным Back/Close, короткой подписью и свёрнутым расширенным пояснением.
-- [ ] Язык и тема — вертикальная пара одинаковых прямоугольных кнопок в шапке. Стандарт размера иконок/кнопок единый; у всех кнопок понятные значки и центрирование текста.
+- [x] **IMPLEMENTED / exact-SHA browser acceptance pending:** Language and theme controls are a vertical stack of equal rectangular controls. Responsive regression was updated to verify the vertical layout rather than the superseded single-row expectation.
 - [ ] Сохранить режимный переключатель aLandi/aCodingi/aNoteBooki в виде тонкой линии с цветом активного режима; раскрытие трёх режимов по горизонтали, яркое выбранное состояние и сворачивание после выбора.
 - [ ] Web control поставить рядом с Fast/Thorough; видимый ярлык «Объём» убрать. Состояния Web сделать компактной строкой. Model picker оставить в области основного toolbar, показывать модели только активного provider; смену server/provider выполнять только в Settings.
 - [ ] Устранить скачок чата при фокусе composer, не теряя scroll anchoring и мобильную клавиатуру. До воспроизведения на реальном viewport/Playwright regression не менять scroll logic наугад.
 - [ ] Шапка: часы слева от эмблемы; mark дополняется словом «landi»; project title обрезается ellipsis до часов и раскрывается по нажатию; chat title может визуально проходить под часами, не перекрывая элементы управления.
 - [ ] Workspace и его меню не должны закрывать Projects/Chats; основные списки имеют приоритет и сохраняют scroll/ширину. Контурное свечение рисуется по периметру самой кнопки, без вынесенного вращающегося луча.
 - [ ] Светлая/тёмная темы должны сохранять контраст текста и согласованную палитру с Tiffany. Сохранить текущие токены и проверить WCAG contrast на фактических foreground/background парах.
-- [ ] На телефоне скрывать большие welcome feature cards; быстрые действия — компактный раскрываемый список, изначально свёрнутый. Главный CTA создаёт новый чат, а не возвращает в существующий.
+- [x] Большие welcome feature cards скрыты на телефонах. [ ] Быстрые действия должны стать компактным закрытым по умолчанию списком; главный welcome CTA должен создавать новый чат (пока не подтверждено).
 - [ ] Память убрать из sidebar shortcuts; оставить доступ к пользовательской памяти в настройках aLandi, память проекта — в настройках проекта. Перенос чата — только из меню `…` его строки.
 
 ### E1.6–E1.12 — модели и provider UX
@@ -341,14 +341,14 @@
 
 ## 4. Текущая отправная точка
 
-- Последняя полностью прочитанная база `main`: `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2` (2026-12-17).
-- Pages build/deploy run `49967394366`: SUCCESS.
-- Server Release Pack run `49967395971`: SUCCESS; artifact ID `17075958873`, size 2,223,345 bytes, digest `sha256:2db108d8aab18d9665ca92ca2a0e521dc98d112f5e2dd3ecfcf7ecbe4dbe25eb`.
-- Graphify run `49967396402`: SUCCESS.
-- Quality run `49967395949`: CANCELLED. Root smoke PASS; Context/Integrity/Security PASS; Chromium CANCELLED; live Pages release-contract SKIPPED; Lighthouse advisory only.
-- Новый UX batch в текущем push меняет `index.md`, две E2E-спеки, NOW и INTEL. Его проверка должна читаться только по resulting main SHA. Не выдавать baseline результаты за результаты нового SHA.
-- Нет доказательства установленного owner server, authenticated completion на owner model, live search, iOS voice, полного file round-trip или E1.30 acceptance.
-- Не выполнять host/DNS/secrets/paid resources/destructive operations/production deployment без отдельного прямого разрешения владельца.
+- Verified baseline before the current E2E-contract correction: `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5`.
+- Pages build/deploy run `50395364040`: SUCCESS.
+- Lite Gateway tests run `50395366592`: SUCCESS on Python 3.12/3.13/3.14.
+- Server Release Pack run `50395366548`: SUCCESS; artifact `17270022420`, 2,223,725 bytes, SHA-256 `8c1cd91a96f30fef7421fbab4fee2833647d12b63bf489af016807ef9e9e86de`.
+- Graphify run `50395366648`: SUCCESS.
+- Quality root smoke: 23 PASS / 1 FAIL due obsolete assertion that the owner-requested language/theme controls remain horizontally aligned. Full Chromium and published Pages acceptance were still running/pending when recorded.
+- No authenticated completion on owner Gateway, live attributed search, real iOS voice loop, full file round-trip or Stage 1 E1.30 release acceptance has been verified.
+- No owner host install, DNS, secrets or production deployment action has been performed.
 
 ## 5. Единственные активные ориентиры
 
