@@ -40,6 +40,9 @@ test('mode selector stays compact and switching modes never opens the sidebar', 
   await page.goto(APP_PATH);
   const selector=page.locator('#sharedModeSelect'),sidebarToggle=page.locator('#appSidebarToggle');
   await expect(selector).toBeVisible();
+  await expect(page.locator('#workspaceSection + #sharedModePanels')).toHaveCount(1);
+  await expect(page.locator('#sidebar #memoryPanel')).toHaveCount(0);
+  await expect(page.locator('#settingsModal #memoryPanel')).toHaveCount(1);
   const selectorBox=await selector.boundingBox();
   expect(selectorBox.width).toBeGreaterThanOrEqual(94);
   expect(selectorBox.width).toBeLessThanOrEqual(140);
