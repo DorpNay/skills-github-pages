@@ -10173,6 +10173,7 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   await expect(page.locator('#apiKey')).toBeEnabled();
   await expect(page.locator('#baseUrl')).toHaveValue('https://router.huggingface.co/v1');
   expect(await page.evaluate(() => localStorage.getItem('ai_api_key_managed_groq'))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_managed_groq'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBeNull();
   expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_alandi'))).toBe('e2e-gateway-token-not-a-provider-key');
 });
