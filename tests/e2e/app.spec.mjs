@@ -10261,6 +10261,15 @@ test('motion polish is progressive, reduced-motion aware, and keeps close target
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => window.__viewTransitionCalls)).toBe(1);
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await openAdditionalSettings(page);
+  await page.locator('#uiMotion').selectOption('reduced');
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await page.locator('#homeThemeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => window.__viewTransitionCalls)).toBe(1);
+
   const motion = await page.evaluate(() => ({
     closeMinWidth: getComputedStyle(document.querySelector('#settingsModal .settings-header-actions [data-action="close-settings"]')).minWidth,
     reducedThemeAnimation: getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName
