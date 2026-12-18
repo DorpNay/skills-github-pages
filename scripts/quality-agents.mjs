@@ -449,9 +449,12 @@ const suites = {
       const built = resolve(root, '_site/index.html');
       assert.ok(existsSync(built), 'Jekyll build did not produce _site/index.html.');
       const html = readFileSync(built, 'utf8');
+      const appBundle = resolve(root, '_site/assets/js/alandi-app.js');
       assert.match(html, /<html\s+lang="ru">/i, 'Built page is missing the expected document.');
       assert.match(html, /id="chatBox"/, 'Built page is missing the chat UI.');
-      assert.match(html, /DOMPurify\.sanitize/, 'Built page is missing the sanitization path.');
+      assert.match(html, /<script src="assets\/js\/alandi-app\.js" defer><\/script>/, 'Built page must load the deferred main application bundle.');
+      assert.ok(existsSync(appBundle), 'Jekyll build did not publish the main application bundle.');
+      assert.match(readFileSync(appBundle, 'utf8'), /DOMPurify\.sanitize/, 'The published application bundle is missing the sanitization path.');
       assert.ok(existsSync(resolve(root, '_site/skills/research.txt')), 'Built site must publish the on-demand research skill.');
       assert.ok(existsSync(resolve(root, '_site/skills/multimodal.txt')), 'Built site must publish the on-demand multimodal skill.');
       for (const privateSkill of [
