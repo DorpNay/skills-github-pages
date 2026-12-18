@@ -73,7 +73,7 @@
 
 ### 1.5 Файлы, локальная директория и экспорт
 
-- [ ] **E1.21 — Базовая File Library.** *PARTIAL:* локальные вложения чатов отображаются по имени/типу/размеру/дате/чату и скачиваются; доступные байты включены в ZIP backup. Осталось объединить в одном интерфейсе локальные вложения, Project Sources с сервера и созданные/обработанные артефакты с указанием владельца, источника и статуса доступности.
+- [ ] **E1.21 — Базовая File Library.** *IMPLEMENTED / UNVERIFIED на PR-кандидате 66f3fa01f09a9252ef78fcc364f28cc07bec3909:* единый интерфейс показывает локальные вложения, удалённые Project Sources и локальные копии, восстановленные из ZIP; отображает проект-владелец, source name, размер/дату/chunk count и доступные original/derived artifacts; поддерживает download и подтверждённое удаление серверного документа. Остались exact-SHA browser acceptance, chronological navigation и device checks.
 - [ ] **E1.22 — Создание aLandi directory.** Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
@@ -84,7 +84,7 @@
     Backups/
     Offline-Core/   # reserved for Stage 2
   ~~~
-- [ ] **E1.23 — Хронологический export/import.** *PARTIAL:* stable IDs и project/chat links сохранены; идентичные записи пропускаются, конфликты ID/content останавливают импорт до изменения данных. ZIP переносит доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно) и восстанавливает их в IndexedDB. Осталось: хронологическая структура файлов/папок, объединение с Project Sources и обработанными артефактами, миграции формата и приёмка полного round-trip на чистом браузерном профиле.
+- [ ] **E1.23 — Хронологический export/import.** *PARTIAL; Project Sources transfer IMPLEMENTED / UNVERIFIED на 66f3fa01f09a9252ef78fcc364f28cc07bec3909:* ZIP/directory export включает доступные оригиналы и производные артефакты Project Sources с project/document/artifact IDs, role, SHA-256 и bytesIncluded; import проверяет digest и восстанавливает файлы как локальные IndexedDB-копии без автоматической загрузки обратно на Gateway и без перезаписи конфликтов. Остались хронологическая структура папок/имён, полный round-trip на чистом профиле, миграции и device acceptance.
 - [ ] **E1.24 — Desktop/iOS fallback.** Desktop folder permission — только после выбора владельца. iOS/unsupported browsers — ZIP/download + file-picker import; не обещать постоянный доступ к папкам.
 
 ### 1.6 Голос и подготовка сервера
@@ -96,7 +96,20 @@
 - [ ] **E1.29 — Owner first-run guide.** *PARTIAL:* `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` уже входит в SHA-bound pack и объясняет проверку checksum/SHA, dry-run, локальное создание API key/env, установку, health checks и rollback. Осталось сократить путь до ясных owner actions, согласовать с целевой ОС/архитектурой/моделью и проверить команды на реальном owner host. Никакой host deployment/DNS не выполнялся.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
-## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-17
+## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-18
+
+### Последний PR-кандидат — 2026-12-18
+
+**Кандидат:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909 в PR #214.  
+**Изменения:** Provider Hub/Landing UX плюс единая File Library и перенос доступных Project Source artifacts.  
+**Статическая проверка:** PASS — V8 parse для изменённых inline scripts, local-directory.js и нового E2E source.  
+**Exact-SHA CI:** Independent Quality run 50245397367 ожидает/проходит проверку; до завершения всех jobs не считать Chromium/root smoke принятыми.  
+**Live Pages:** не выполнялся на PR-кандидате; merge/deploy не разрешены.  
+**Live Gateway, real provider completion, iOS Safari, microphone/ASR/TTS:** NOT_RUN.
+
+Предыдущий кандидат 53e995b270109102fb9dada2e26c70a81d744008 имел успешные Integrity/Security/Context, Tailwind/Jekyll, SHA artifact и inline AST checks, но root smoke был cancelled, а Chromium не завершился до замены кандидата. Это не полный PASS.
+
+### Исторический аудит main SHA 4f53ebdf78cbcad6c812746e3103cb861eb4e138
 
 ### Статус по точному SHA
 
@@ -143,9 +156,9 @@
 | E1.18 | PARTIAL | Project-specific instructions/memory scopes tested; live cross-project isolation acceptance remains |
 | E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains |
 | E1.20 | PARTIAL | Project/chat CRUD, navigation and recovery paths exist; integrated full round-trip remains |
-| E1.21 | PARTIAL | Local attachment library and downloadable bytes implemented; remote sources/processed artifacts are not unified |
+| E1.21 | IMPLEMENTED / UNVERIFIED | Unified local/remote/local-copy File Library with Project Sources metadata, artifact download/delete; exact-SHA browser acceptance pending |
 | E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback are implemented and E2E-covered; exact-SHA/device acceptance remains |
-| E1.23 | PARTIAL | ZIP imports/exports files and restores local attachment bytes; chronological structure and remote-source transfer remain |
+| E1.23 | PARTIAL / IMPLEMENTED | ZIP/directory now exports available remote Project Source artifact bytes and restores verified local copies; chronology and full round-trip acceptance remain |
 | E1.24 | PARTIAL | Browser capability fallback exists; real iOS Safari and supported desktop permission lifecycle remain |
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway recording/transcription path exist; browser/device acceptance and permission/error checks remain |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; stop/error/language/device acceptance remains |
@@ -205,16 +218,15 @@
 ### E. File Library, вложения, aLandi directory и переносимость — E1.21–E1.24
 
 **Осталось сделать:**
-- [ ] Объединить local chat attachments, удалённые Project Sources и processed/generated artifacts в одной библиотеке; показывать владелец (chat/project), source, file type/size/date, preview/download/delete и реальную доступность bytes.
-- [ ] Подключить удалённые Project Sources и результаты обработки к понятному экспорту. Сейчас ZIP включает local attachment bytes, но remote source bytes не скачивает из Gateway автоматически.
-- [ ] Завершить хронологическую организацию: папки/имена/индексы с датами и устойчивыми IDs, понятная навигация по периодам, отсутствие коллизий имён.
-- [ ] Завершить round-trip на чистом профиле: export JSON/ZIP/directory → удалить/очистить локальную копию в тестовом профиле → import → восстановить проекты, чаты, memory, drafts и attachment bytes без потерь и конфликтного overwrite.
-- [ ] Проверить лимиты: до 32 MiB на вложение и 64 MiB суммарно в текущем ZIP; отсутствующие/слишком большие байты должны быть явно отмечены в index и не выдаваться за сохранённые.
+- [ ] Завершить хронологическую организацию: папки/имена/индексы с датами и устойчивыми IDs, навигация по периодам, отсутствие коллизий имён.
+- [ ] Завершить round-trip на чистом профиле: export JSON/ZIP/directory → import → восстановить проекты, чаты, memory, drafts, локальные вложения и Project Source copies; отдельно подтвердить повторный импорт и конфликтные записи.
+- [ ] Подтвердить фактические ZIP limits: до 32 MiB на файл и 64 MiB общий архив; отсутствующие/слишком большие байты явно отмечаются в index и не выдаются за сохранённые.
 - [ ] Проверить Desktop File System Access на поддерживаемом Chromium: permission request/re-check/revoke, частичный write failure, повторный export и поведение при уже существующей папке.
-- [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через `showDirectoryPicker`.
+- [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через showDirectoryPicker.
 - [ ] Пройти backup после persistent-storage grant/deny и storage quota warning; объяснить пользователю, что persist не заменяет резервную копию.
+- [ ] Если владелец хочет вернуть импортированную локальную копию в другой Gateway, сделать это отдельным явным действием с подтверждением; текущий import не загружает файлы на сервер автоматически.
 
-**Что уже есть:** local attachment list/download; ZIP содержит available local Blob/data-URL bytes в `Library/attachments/<chat>/<id>/<name>`; index хранит `bytesIncluded` и archivePath; import проверяет chat scope/path/size и восстанавливает Blob в IndexedDB; duplicate ID conflicts abort before workspace mutation; directory export и ZIP fallback покрыты E2E.
+**Что уже есть:** единый File Library показывает local chat attachments, удалённые Project Sources и восстановленные local source copies; Project Source documents можно скачать по artifact role и удалить на aServi с подтверждением. ZIP/directory export включает доступные original/derived bytes в Library/project-sources/ и сохраняет project/document/artifact IDs, SHA-256, role, archivePath и bytesIncluded; import проверяет digest и сохраняет копии в отдельной IndexedDB без overwrite конфликтов. Local attachments по-прежнему экспортируются/восстанавливаются в Library/attachments/.
 
 ### F. Диктовка, озвучивание и голосовой диалог — E1.25–E1.27
 

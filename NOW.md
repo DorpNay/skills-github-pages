@@ -1,10 +1,11 @@
 # aLandi — NOW / live checkpoint
 
-**Last reconciled:** 2026-12-17  
+**Last reconciled:** 2026-12-18  
 **Repository:** DorpNay/skills-github-pages  
 **Main HEAD:** c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2  
 **Active implementation branch:** work/landing-provider-hub  
-**Code checkpoint:** 9b8f4aa647740428ff0b6503663c144621dca918 (later commits update acceptance docs only)  
+**Current code candidate:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909  
+**PR:** #214 — open, not merged  
 **Base:** main at c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2
 
 ## Mission
@@ -13,45 +14,45 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Main baseline evidence
 
-On exact main SHA c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2, retrieved push workflow results:
+On exact main SHA c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2, the previous baseline showed:
 - aLandi Server Release Pack: SUCCESS.
 - Graphify Code-Only Architecture Pilot: SUCCESS.
-- Independent Quality Sentinels: CANCELLED.
-- No Pages run was present in the retrieved push-run list. Do not infer Pages acceptance from the other workflows.
+- Independent Quality Sentinels: not accepted on that baseline.
+- No Pages release acceptance is inferred from the other workflows.
 
 Main has not been modified by this work. No merge or production deployment has been performed.
 
-## Active implementation slice — Provider Hub and Landing UX
+## Implemented on work/landing-provider-hub
 
-Implemented on work/landing-provider-hub:
+### Provider Hub and Landing UX
 - Six provider cards: Google AI Studio, Groq, OpenRouter, Hugging Face, Kilo AI Gateway and NVIDIA NIM. Google is first.
 - Reuses existing per-provider key storage/replacement, clipboard paste, auto-connect, model catalog and real completion probe. Kilo AI Gateway and NVIDIA NIM require manually supplied API keys; the first four key-based routes restore their saved keys automatically.
-- Replaces the visible manual probe action with Connect/Disconnect; Disconnect switches back to aLandi Server while retaining the saved API key. Hides manual model-catalog refresh and refreshes catalogs when the provider panel opens. Status cards reflect connected/pending/error states from the existing provider lamp/connection marker.
-- Adds server/third-party route tabs; active route changes require confirmation. Credentials remain stored locally but the inactive route is not selected for new requests.
-- Restores the thin-line aLandi/aCodingi/aNotebooki switcher with three horizontal choices and selected-mode accent. Fixes the header on the aLandi wordmark variant, places the clock left of it, and adds an expandable full-project-name popover; long chat titles flow beneath the translucent clock face.
-- Functions menu uses two-column action tiles. Fast/Thorough, Web, model picker and compact live status are repositioned.
-- Core settings and Appearance/Accessibility are mutually exclusive horizontal panels. Language and theme controls are vertically stacked rectangular buttons.
-- Personal/shared memory panel moved from sidebar into Settings; project-current-chat selector/status are hidden while chat-row ⋯ retains move/add/remove project action. The welcome prompt creates a new chat; quick actions are a compact collapsed list and secondary welcome cards are hidden on mobile.
-- Composer focus/viewport guard preserves chat scroll position during viewport resize. Workspace no longer shrinks the project/chat region; its animated edge glow is clipped to the button outline.
-- Light theme uses pearl/sea-glass surfaces and deep teal text; dark theme uses graphite surfaces and Tiffany accent.
+- Connect/Disconnect, confirmed server/third-party route switching, catalog refresh on panel open, route status and retained saved keys on disconnect.
+- Three-mode aLandi/aCodingi/aNotebooki switcher, fixed aLandi wordmark, expandable project title, clock placement, two-column Functions tiles, compact toolbar/settings, memory placement, project/chat menu ergonomics, welcome actions, mobile layout and composer scroll guard.
+
+### Unified File Library and portable Project Sources — code candidate 66f3fa0
+- One File Library view combines local chat attachments, remote Project Sources from the configured aServi Gateway, and local portable copies restored from ZIP.
+- Project documents show project owner, source name, size/date/chunk count and available original/derived artifacts. Artifacts can be downloaded; deleting a remote document requires confirmation and removes it through the existing project-scoped Gateway API.
+- ZIP and directory export include available remote original/derived artifact bytes under Library/project-sources/, a source index with project/document/artifact IDs, role, SHA-256, archive path and explicit availability status.
+- ZIP import verifies SHA-256 and restores source bytes as local IndexedDB copies. It does not silently upload them back to a Gateway. Existing copies with the same key but different content are not overwritten.
+- Provider keys, tokens and server credentials are never included in the archive. The ZIP is not encrypted.
+- Added Playwright coverage for remote source listing, artifact export, archive integrity and local-copy restore.
 
 ## Verification status
 
-- JavaScript syntax parsing: PASS for index.md inline provider script and assets/js/shared-modes.js (code checkpoint 9b8f4aa647740428ff0b6503663c144621dca918).
-- E2E source syntax parsing: PASS for tests/e2e/app.spec.mjs, tests/e2e/provider-hub.spec.mjs, tests/e2e/alandi-provider.spec.mjs and tests/e2e/brand-identity.spec.mjs; quality-agents.mjs source parsing: PASS.
-- New Playwright coverage authored for provider cards, route switching, settings panels, mode switcher, fixed wordmark, welcome actions, memory placement and composer scroll preservation.
-- Browser E2E: NOT_RUN.
-- Quality/Chromium, Pages and Lighthouse on branch SHA: NOT_RUN.
-- Live provider completion, real API-key refresh, iOS Safari and microphone: NOT_RUN.
-- Therefore this slice is IMPLEMENTED, not VERIFIED.
+- V8 syntax parse: PASS for updated index.md inline scripts, assets/js/local-directory.js and tests/e2e/local-directory.spec.mjs.
+- New Project Sources export/import E2E: authored; exact-SHA browser run pending.
+- Current PR Quality run 50245397367 is pending on exact candidate 66f3fa01f09a9252ef78fcc364f28cc07bec3909.
+- Previous candidate 53e995b270109102fb9dada2e26c70a81d744008: Integrity, Security, Context, Tailwind/Jekyll, SHA artifact and inline AST checks passed; root smoke was cancelled and Chromium was still running when superseded. Do not treat that run as a complete pass.
+- Live authenticated provider/Gateway checks, iOS Safari, microphone and real ASR/TTS: NOT_RUN.
+- This work is IMPLEMENTED, not VERIFIED, and not a published release.
 
 ## Next
 
-1. Run the focused Playwright/provider tests on the exact branch SHA; fix product defects, not assertions.
-2. Run the consolidated Quality/Chromium and Pages gates on one final SHA; inspect all results together.
-3. Complete remaining UI requirements from docs/ALANDI_MASTER_PLAN_RU.md without delaying core chat delivery.
-4. Keep the branch isolated until owner-authorized integration; do not trigger production deployment.
-5. Owner-gated: live provider credentials/completion, iOS Safari, microphone and device acceptance.
+1. Finish Quality/root smoke/Chromium on the exact current PR SHA; inspect logs and fix product defects rather than weakening assertions.
+2. Verify the File Library export/import test, including a clean browser profile and integrity/conflict behavior.
+3. Continue the next Stage 1 package: memory/project/chat continuity and remaining voice/owner-Gateway acceptance without delaying Landing Core.
+4. Keep PR #214 isolated until owner-authorized integration. Do not merge or deploy production.
 
 ## Operational boundaries
 
