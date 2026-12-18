@@ -1502,3 +1502,126 @@ def test_known_example_api_key_is_rejected_even_when_it_exceeds_minimum_length()
             "/v1/capabilities", headers={"Authorization": f"Bearer {placeholder}"}
         )
     assert response.status_code == 503
+
+
+def test_managed_provider_catalog_requires_auth_and_never_exposes_server_keys():
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config) as client:
+        assert client.get("/v1/providers").status_code == 401
+        response = client.get("/v1/providers", headers={"Authorization": f"Bearer {API_KEY}"})
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["data"][0] == {
+        "id": "groq", "label": "Groq", "mode": "managed", "configured": True,
+        "capabilities": ["models", "chat.completions"],
+    }
+    assert all(item["configured"] is False for item in response.json()["data"][1:])
+    assert API_KEY not in response.text
+    assert API_KEY not in repr(config)
+
+
+def test_managed_provider_models_use_fixed_upstream_and_sanitize_catalog():
+    seen = []
+
+    def handler(request):
+        seen.append((str(request.url), request.headers.get("authorization")))
+        return httpx.Response(200, json={"object": "list", "data": [
+            {"id": "llama-3.3-70b-versatile", "owned_by": "Groq"},
+            {"id": "llama-3.3-70b-versatile", "owned_by": "duplicate"},
+            {"id": "../secret", "owned_by": "bad"},
+            {"id": "x" * 257, "owned_by": "too-long"},
+            "not-an-object",
+        ]})
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config, handler) as client:
+        missing = client.get("/v1/providers/groq/models", headers={"Authorization": "Bearer " + API_KEY})
+        unknown = client.get("/v1/providers/unknown/models", headers={"Authorization": "Bearer " + API_KEY})
+        response = client.get("/v1/providers/groq/models", headers={"Authorization": "Bearer " + API_KEY})
+
+    assert missing.status_code == 200
+    assert unknown.status_code == 404
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["data"] == [
+        {"id": "llama-3.3-70b-versatile", "object": "model", "owned_by": "Groq"}
+    ]
+    assert seen == [
+        ("https://api.groq.com/openai/v1/models", "Bearer " + API_KEY),
+        ("https://api.groq.com/openai/v1/models", "Bearer " + API_KEY),
+    ]
+    assert API_KEY not in response.text
+
+
+def test_managed_provider_chat_uses_allowlisted_live_models_and_server_auth():
+    calls = []
+
+    def handler(request):
+        calls.append((request.url.path, request.headers.get("authorization")))
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "llama-3.3-70b-versatile"}]})
+        if request.url.path.endswith("/chat/completions"):
+            payload = json.loads(request.content)
+            assert payload["model"] == "llama-3.3-70b-versatile"
+            assert payload["messages"] == [{"role": "user", "content": "Say OK"}]
+            return httpx.Response(200, json={"model": payload["model"], "choices": [
+                {"message": {"role": "assistant", "content": "OK"}}
+            ]})
+        return httpx.Response(404)
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config, handler) as client:
+        response = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "llama-3.3-70b-versatile", "messages": [{"role": "user", "content": "Say OK"}]},
+        )
+    assert response.status_code == 200
+    assert response.headers["x-ai-route"] == "groq"
+    assert response.json()["choices"][0]["message"]["content"] == "OK"
+    assert calls == [
+        ("/openai/v1/models", "Bearer " + API_KEY),
+        ("/openai/v1/chat/completions", "Bearer " + API_KEY),
+    ]
+
+
+def test_managed_provider_chat_rejects_unknown_models_before_completion():
+    completion_calls = 0
+
+    def handler(request):
+        nonlocal completion_calls
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        if request.url.path.endswith("/chat/completions"):
+            completion_calls += 1
+        return httpx.Response(200, json={})
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config, handler) as client:
+        response = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "not-allowed", "messages": [{"role": "user", "content": "Do not send"}]},
+        )
+    assert response.status_code == 400
+    assert completion_calls == 0
+
+
+def test_managed_provider_errors_are_sanitized_and_never_echo_credentials():
+    secret = API_KEY
+
+    def handler(request):
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        return httpx.Response(401, json={"error": {"message": "invalid " + secret}})
+
+    config = settings(managed_provider_keys=(("groq", secret),))
+    with client_for(config, handler) as client:
+        response = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "allowed-model", "messages": [{"role": "user", "content": "Hello"}]},
+        )
+    assert response.status_code == 502
+    assert response.json()["error"]["message"] == "Configured provider credential was rejected."
+    assert secret not in response.text
