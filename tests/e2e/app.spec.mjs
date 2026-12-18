@@ -34,6 +34,14 @@ async function ensureSidebarOpen(page) {
   })).toBe(true);
 }
 
+
+async function openMemorySettings(page) {
+  const modal = page.locator('#settingsModal');
+  if (!(await modal.isVisible())) await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(modal).toBeVisible();
+  await expect(page.locator('#settingsModal #memoryPanel')).toBeVisible();
+}
+
 async function ensureSidebarClosed(page) {
   const sidebar = page.locator('#sidebar');
   if (!(await sidebar.evaluate(element => element.classList.contains('-translate-x-full')))) {
@@ -346,28 +354,29 @@ test('sidebar is a localized navigation landmark with an announced toggle state'
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('sidebar order puts Projects and Chats first and keeps memory discreet', async ({ page }) => {
+test('sidebar order prioritizes Projects and Chats while memory lives in Settings', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await ensureSidebarOpen(page);
   const positions = await page.locator('#sidebar').evaluate(sidebar => [
     sidebar.querySelector('#projectPanel'),
     sidebar.querySelector('#chatSection'),
-    sidebar.querySelector('#workspaceSection'),
-    sidebar.querySelector('#memoryPanel')
+    sidebar.querySelector('#workspaceSection')
   ].map(el => Array.prototype.indexOf.call(sidebar.children, el)));
   expect(positions.every(Number.isInteger)).toBe(true);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  await expect(page.locator('#sidebar #memoryPanel')).toHaveCount(0);
   await expect(page.locator('#sidebar [data-action="open-research-studio"]')).toHaveCount(0);
   await expect(page.locator('#projectNavToggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#projectPanel [data-action="open-project-create"]')).toBeVisible();
   await expect(page.locator('#chatNavToggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#chatSection [data-action="new-chat"]')).toBeVisible();
   await expect(page.locator('#workspaceSection')).not.toHaveAttribute('open', '');
-  await expect(page.locator('#memoryToolsDetails')).not.toHaveAttribute('open', '');
   await expect(page.locator('#projectStatusLine')).toHaveClass(/sr-only/);
-  await expect(page.locator('#memoryStatusLine')).toBeVisible(); // Status remains available while details are collapsed.
-  await page.locator('#memoryToolsDetails > summary').click();
+
+  await openMemorySettings(page);
+  await expect(page.locator('#memoryToolsDetails')).not.toHaveAttribute('open', '');
   await expect(page.locator('#memoryStatusLine')).toBeVisible();
+  await page.locator('#memoryToolsDetails > summary').click();
   await expect(page.locator('#memoryStatusLine')).toContainText('общая в контексте выкл.');
   await expect(page.locator('#globalMemoryDetails')).not.toHaveAttribute('open', '');
   await expect(page.locator('#personalMemoryDetails')).not.toHaveAttribute('open', '');
@@ -384,7 +393,7 @@ test('sidebar order puts Projects and Chats first and keeps memory discreet', as
 test('memory facts expand with scope and provenance; promotion keeps the personal copy', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await ensureSidebarOpen(page);
+  await openMemorySettings(page);
   await page.locator('#memoryToolsDetails > summary').click();
   await page.locator('#personalMemoryDetails > summary').click();
   await page.locator('#memoryInput').fill('PERSONAL_SCOPE_SENTINEL');
@@ -418,7 +427,7 @@ test('memory facts expand with scope and provenance; promotion keeps the persona
   await expect(page.locator('#globalMemoryStatus')).toHaveText('Контекст вкл.');
 
   await page.reload();
-  await ensureSidebarOpen(page);
+  await openMemorySettings(page);
   await page.locator('#memoryToolsDetails > summary').click();
   await page.locator('#globalMemoryDetails > summary').click();
   await page.locator('#personalMemoryDetails > summary').click();
@@ -3625,7 +3634,6 @@ test('sidebar closes on a horizontal touch swipe without consuming vertical scro
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await ensureSidebarOpen(page);
-  await page.locator('#memoryToolsDetails > summary').click();
   await page.locator('#projectNavToggle').click();
   await expect(page.locator('#projectNavigationList')).toBeVisible();
   await expect(page.locator('#chatNavToggle')).toHaveAttribute('aria-expanded', 'true');
@@ -7370,7 +7378,7 @@ test('locale refresh preserves focus in rebuilt project, chat and request-contex
 
 test('personal and shared memory confirmations use the active locale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await ensureSidebarOpen(page);
+  await openMemorySettings(page);
   await page.locator('#memoryToolsDetails').evaluate(element => { element.open = true; });
   await page.locator('#personalMemoryDetails').evaluate(element => { element.open = true; });
   await page.locator('#memoryInput').fill('Locale privacy regression fact');
@@ -7729,7 +7737,7 @@ test('chat clone and imported-project fallback titles follow the active locale',
 test('personal and shared memory read failures are announced instead of shown as empty in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#chatBox')).toBeVisible();
-  await ensureSidebarOpen(page);
+  await openMemorySettings(page);
   await page.locator('#memoryToolsDetails').evaluate(element => { element.open = true; });
   await page.locator('#globalMemoryDetails').evaluate(element => { element.open = true; });
   await page.locator('#personalMemoryDetails').evaluate(element => { element.open = true; });
