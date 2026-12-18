@@ -5508,6 +5508,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let helperMemorySuggestionsProjectId=null;
     let helperMemoryBusy=false;
     function memoryUiText(key){return UI_TEXT[getUiLanguage()]?.[key]||UI_TEXT.ru[key]||key;}
+    function setProviderCardStatus(provider,value){
+      const id=PROVIDERS[provider]?.managedProviderId||provider;
+      document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
+    }
     async function refreshProviderHubStatus(){
       const english=getUiLanguage()==='en';
       const status=(id,value)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
@@ -5523,16 +5527,35 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if(!response.ok)throw new Error('gateway_status');
         const payload=await response.json();
         const entries=Array.isArray(payload?.data)?payload.data:[];
+        const selected=currentProvider();
+        const fingerprint=await providerKeyFingerprint(gateway.key);
         for(const id of ['openrouter','kilo','groq','gemini']){
           const entry=entries.find(item=>item?.id===id);
-          const value=entry?.configured===true
-            ? (english?'Server key configured · ready to test':'Серверный ключ задан · можно проверить')
-            : id==='kilo'
-              ? (english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан')
-              : (english?'Server key not configured':'Ключ на сервере не задан');
-          status(id,value);
+          const selectedId=PROVIDERS[selected]?.managedProviderId===id;
+          let connected=false;
+          if(selectedId){
+            try{const marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){}
+          }
+          status(id,connected
+            ?(english?'Connected in this tab':'Подключено в этой вкладке')
+            :entry?.configured===true
+              ?(english?'Server key configured · select to connect':'Серверный ключ задан · можно подключить')
+              :id==='kilo'
+                ?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан')
+                :(english?'Server key not configured':'Ключ на сервере не задан'));
         }
-        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'):(english?'Your API key is required':'Нужен собственный API-ключ'));
+        const hfKey=getProviderRequestKey('huggingface');
+        if(hfKey){
+          const hfFingerprint=await providerKeyFingerprint(hfKey);
+          let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_huggingface')||'null');}catch(_){}
+          status('huggingface',marker?.ok&&marker.keyFingerprint===hfFingerprint&&marker.baseUrl===getProviderBaseUrl('huggingface')
+            ?(english?'Connected in this tab':'Подключено в этой вкладке')
+            :(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'));
+        }else status('huggingface',english?'Your API key is required':'Нужен собственный API-ключ');
+        if(PROVIDERS[selected]?.managed){
+          const id=PROVIDERS[selected].managedProviderId,entry=entries.find(item=>item?.id===id);
+          if(entry?.configured===true||id==='kilo')void refreshModelCatalog({quiet:true,force:true,provider:selected});
+        }else if(selected==='huggingface'&&hfKey)void refreshModelCatalog({quiet:true,force:true,provider:selected});
       }catch(_){
         for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят');
       }
@@ -7776,6 +7799,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         }
         if(result.candidateModel!==model)populateModelPresets(provider,result.candidateModel);
         updateApiKeyLamp('connected',english?'Connected — model '+result.candidateModel+' responded successfully; connection confirmed.':'Зелёный — модель '+result.candidateModel+' успешно ответила; соединение подтверждено.');
+        if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,getUiLanguage()==='en'?'Connected in this tab':'Подключено в этой вкладке');
         showToast(result.candidateModel!==model?(english?'Selected an available model: '+result.candidateModel:'Подобрана доступная модель: '+result.candidateModel):(english?'Provider and model check passed.':'Провайдер и модель прошли проверку.'));
         await refreshModelCatalog({quiet:true,force:true,provider,baseUrl,key});
       }catch(error){
@@ -12916,7 +12940,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'toggle-settings': toggleSettings(true); break;
           case 'select-provider-card': {
             const select=$('providerPreset'),next=control.dataset.provider;
-            if(select&&PROVIDERS[next]){select.value=next;select.dispatchEvent(new Event('change',{bubbles:true}));}
+            if(select&&PROVIDERS[next]){
+              select.value=next;
+              if(next==='huggingface')$('legacyProviderSettings').open=true;
+              else if(PROVIDERS[next]?.managed)$('legacyProviderSettings').open=false;
+              select.dispatchEvent(new Event('change',{bubbles:true}));
+            }
             break;
           }
           case 'test-connection': await testProviderConnection(); break;
