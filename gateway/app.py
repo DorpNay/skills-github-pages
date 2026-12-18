@@ -46,6 +46,11 @@ except ImportError:  # supports "uvicorn app:app" from the gateway directory
     from agent_runtime.worker import AgentRunBusy, AgentRunUnavailable, AgentRunWorker
 from pypdf import PdfReader
 from pypdf.errors import LimitReachedError
+
+try:
+    from .providers import MANAGED_PROVIDERS, normalize_model_catalog, provider_by_id, public_provider_catalog
+except ImportError:  # supports "uvicorn app:app" from the gateway directory
+    from providers import MANAGED_PROVIDERS, normalize_model_catalog, provider_by_id, public_provider_catalog
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -271,6 +276,8 @@ class Settings:
     github_app_installation_id: str = ""
     github_app_private_key: str = field(default="", repr=False)
     github_app_allowed_repositories: tuple[str, ...] = ()
+    # Operator-managed provider keys remain server-side and are excluded from repr.
+    managed_provider_keys: tuple[tuple[str, str], ...] = field(default=(), repr=False)
     chat_turns_enabled: bool = False
     agent_runs_enabled: bool = False
     training_preflight_enabled: bool = False
@@ -419,6 +426,13 @@ class Settings:
         if audio_speech_model and (os.path.basename(audio_speech_model) != audio_speech_model or not all(char.isalnum() or char in "._-" for char in audio_speech_model)):
             raise ValueError("ALANDI_AUDIO_SPEECH_MODEL must be a voice name, not a path")
         api_key = os.getenv("ALANDI_API_KEY", "").strip()
+        managed_provider_keys: list[tuple[str, str]] = []
+        for provider in MANAGED_PROVIDERS:
+            provider_key = os.getenv(provider.env_key, "").strip()
+            if provider_key and not is_configured_api_key(provider_key):
+                raise ValueError(f"{provider.env_key} must contain a valid provider credential")
+            if provider_key:
+                managed_provider_keys.append((provider.id, provider_key))
         chat_turns_enabled = bool_env("ALANDI_CHAT_TURNS_ENABLED", True) and is_configured_api_key(api_key)
         agent_runs_enabled = bool_env("ALANDI_AGENT_RUNS_ENABLED", False)
         training_preflight_enabled = bool_env("ALANDI_TRAINING_PREFLIGHT_ENABLED", False)
@@ -521,6 +535,7 @@ class Settings:
             github_app_installation_id=github_app_installation_id,
             github_app_private_key=github_app_private_key,
             github_app_allowed_repositories=github_app_allowed_repositories,
+            managed_provider_keys=tuple(managed_provider_keys),
             agent_runs_enabled=agent_runs_enabled,
             training_preflight_enabled=training_preflight_enabled,
             agent_runs_path=agent_runs_path,
@@ -2179,6 +2194,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 pass
         app.state.client = httpx.AsyncClient(timeout=timeout, transport=transport)
         app.state.semaphore = asyncio.Semaphore(config.max_inflight_requests)
+        app.state.provider_semaphore = asyncio.Semaphore(max(2, config.max_inflight_requests))
         app.state.readiness_lock = asyncio.Lock()
         app.state.readiness_cache = (0.0, False)
         app.state.delta_store = None
@@ -2398,6 +2414,114 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
              "context_length": config.model_context_length_tokens}
             for model in available_models
         ]})
+
+    def configured_managed_provider(provider_id: str):
+        provider = provider_by_id(provider_id)
+        if provider is None:
+            raise HTTPException(404, "Unknown managed provider")
+        key = dict(config.managed_provider_keys).get(provider_id, "")
+        if not key:
+            raise HTTPException(503, "Managed provider is not configured on this Gateway")
+        return provider, key
+
+    async def fetch_managed_provider_models(request: Request, provider, key: str) -> list[dict[str, str]]:
+        try:
+            response = await request.app.state.client.get(
+                f"{provider.base_url}/models", headers={"Authorization": f"Bearer {key}"},
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError, asyncio.TimeoutError):
+            logger.warning("Managed provider model catalog failed for %s; credentials and body omitted", provider.id)
+            raise HTTPException(502, "Managed provider model catalog is unavailable") from None
+        models = normalize_model_catalog(payload)
+        if not models:
+            raise HTTPException(502, "Managed provider returned no compatible model catalog")
+        return models
+
+    @app.get("/v1/providers")
+    async def managed_providers(authorization: str | None = Header(default=None)) -> JSONResponse:
+        authorize(config, authorization)
+        return JSONResponse(
+            public_provider_catalog(dict(config.managed_provider_keys)),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/v1/providers/{provider_id}/models")
+    async def managed_provider_models(
+        request: Request, provider_id: str, authorization: str | None = Header(default=None),
+    ) -> JSONResponse:
+        authorize(config, authorization)
+        provider, key = configured_managed_provider(provider_id)
+        models = await fetch_managed_provider_models(request, provider, key)
+        return JSONResponse({"object": "list", "data": models}, headers={"Cache-Control": "no-store"})
+
+    @app.post("/v1/providers/{provider_id}/chat/completions")
+    async def managed_provider_completions(
+        request: Request, provider_id: str, authorization: str | None = Header(default=None),
+    ) -> Response:
+        authorize(config, authorization)
+        provider, key = configured_managed_provider(provider_id)
+        body = await read_limited_body(request, config.max_body_bytes)
+        try:
+            decoded = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
+            raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
+        available_models = await fetch_managed_provider_models(request, provider, key)
+        payload, stream = validate_payload(decoded, tuple(item["id"] for item in available_models))
+        semaphore: asyncio.Semaphore = request.app.state.provider_semaphore
+        try:
+            await asyncio.wait_for(semaphore.acquire(), timeout=0.05)
+        except asyncio.TimeoutError:
+            return JSONResponse(status_code=429, content={"error": {"message": "Provider gateway is busy; retry shortly.", "type": "rate_limit_error"}}, headers={"Retry-After": "3", "Cache-Control": "no-store"})
+        upstream = None
+        try:
+            upstream = await request.app.state.client.send(request.app.state.client.build_request(
+                "POST", f"{provider.base_url}/chat/completions",
+                content=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                         "Accept": "text/event-stream" if stream else "application/json"},
+            ), stream=True)
+            if upstream.status_code >= 400:
+                status = upstream.status_code
+                await upstream.aclose()
+                message = (
+                    "Configured provider credential was rejected." if status in {401, 403}
+                    else "Provider rate limit reached; retry later." if status == 429
+                    else "Provider rejected the model request; check model support and request options." if status < 500
+                    else "Managed provider is temporarily unavailable."
+                )
+                safe_status = 429 if status == 429 else 400 if status < 500 and status not in {401, 403} else 502
+                return JSONResponse(status_code=safe_status, content={"error": {"message": message, "type": "upstream_error"}}, headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
+            if stream:
+                async def forward_provider_stream():
+                    try:
+                        async for chunk in upstream.aiter_bytes():
+                            yield chunk
+                    except httpx.HTTPError:
+                        logger.warning("Managed provider stream interrupted for %s; response body omitted", provider.id)
+                        yield b'data: {"error":{"message":"Provider stream interrupted","type":"upstream_error"}}\\n\\n'
+                    finally:
+                        try:
+                            await upstream.aclose()
+                        finally:
+                            semaphore.release()
+                return StreamingResponse(forward_provider_stream(), status_code=upstream.status_code, media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-AI-Route": provider.id})
+            response_body = await upstream.aread()
+            return Response(content=response_body, status_code=upstream.status_code, media_type="application/json", headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
+        except asyncio.CancelledError:
+            if upstream is not None:
+                await upstream.aclose()
+            semaphore.release()
+            raise
+        except (httpx.HTTPError, asyncio.TimeoutError):
+            if upstream is not None:
+                await upstream.aclose()
+            logger.warning("Managed provider request failed for %s; credentials and body omitted", provider.id)
+            return JSONResponse(status_code=502, content={"error": {"message": "Managed provider is unavailable.", "type": "upstream_error"}}, headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
+        finally:
+            if upstream is None or not stream or upstream.status_code >= 400:
+                semaphore.release()
 
     @app.post("/v1/training/preflight")
     async def training_preflight(request: Request,
