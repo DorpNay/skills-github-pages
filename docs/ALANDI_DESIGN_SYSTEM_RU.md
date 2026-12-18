@@ -1,0 +1,76 @@
+# aLandi Design System — единая концепция
+
+**Статус:** DESIGN DIRECTION / adopted principles; not a pixel-perfect clone of any upstream project.  
+**Дата:** 2026-12-19  
+**Scope:** Stage 1 Landing Core first. Stage 2 tools may inform future work but must not delay release.
+
+## 1. Product identity
+
+aLandi keeps its own Tiffany visual identity, existing emblem, product language and compact chat-first information architecture. External references inform craft and implementation methods, not wholesale branding, page structure or component copying.
+
+The interface should feel like a calm, precise personal workspace:
+- chat and the current task are the visual center;
+- Projects and Chats remain more important than secondary Workspace panels;
+- controls are compact, consistent and discoverable;
+- visual personality comes from typography, spacing, contrast, material, hierarchy and a few deliberate moments, not decoration on every element;
+- desktop and mobile are designed as first-class layouts, not one squeezed into the other.
+
+## 2. Design principles to apply
+
+1. **One coherent system.** All colors, type scales, spacing, radii, shadows, borders, motion and focus states use shared tokens. No one-off magic values when a token or component rule exists.
+2. **Art direction before component assembly.** Decide the page's purpose, hierarchy, density and visual character before adding cards or sections. Use reference boards only when they clarify a real design decision.
+3. **One screen, one dominant job.** Remove redundant headings, empty frames, generic hero patterns and unnecessary panels. Do not add visual elements merely to make a page look busy.
+4. **Product-specific, not template-shaped.** aLandi is a chat/workspace product, not a marketing landing-page template. Preserve the existing chat-first information architecture.
+5. **Real interactions only.** Every control has a real action, an explicit Planned state, or is removed. Never use success-looking UI for an unimplemented capability.
+6. **Readable and accessible by default.** Contrast, keyboard access, visible focus, semantic controls, touch targets, reduced motion, zoom and narrow viewport behavior are part of the design, not later polish.
+7. **Motion has a job.** Use subtle transitions for state change and orientation. No perpetual animation that competes with reading, no layout shifts, and no motion when reduced motion is requested.
+8. **Natural product language.** Short, concrete labels. No generic AI filler, fake precision, unsupported claims, or repetitive marketing copy.
+9. **Verify rendered output.** Review actual desktop and mobile browser renders, including interaction states; screenshots and DOM assertions complement each other.
+10. **Bounded polish.** Do one broad review, fix the material issues together, then one confirmation pass. Avoid endless aesthetic iteration.
+
+## 3. Source-to-practice mapping
+
+| Source | Reusable contribution | aLandi verdict |
+|---|---|---|
+| Impeccable (Apache-2.0) | Design vocabulary, critique/audit, anti-pattern checks, accessibility and rendered-browser verification | ADOPT as the primary design review method; adapt commands/checks to current static Pages stack |
+| Anthropic `frontend-design` skill (Apache-2.0) | Distinct art direction, explicit design intent, production-grade UI guidance | ADAPT as design brief and implementation checklist |
+| Taste Skill (MIT) | Art direction, reference images, deliberate visual direction, real browser check | INSPIRE; use selected workflow principles, not its full installer/toolchain |
+| Hallmark (license verify per exact revision before copying) | Theme variation, macrostructure choice, anti-slop gates, real-browser lint and fresh-context review | INSPIRE; adapt the gates to aLandi product UI |
+| hardikpandya/stop-slop (MIT) | Detect formulaic wording, structural clichés and low-information copy | ADAPT for UX copy and assistant prose |
+| antislop-sampler (Apache-2.0) | Phrase-aware backtracking at token sampling time | DEFER for model-serving paths that expose raw logits/completions; not a generic postprocessor for hosted chat APIs |
+| Anthropic Agent Skills | Portable `SKILL.md` packages, metadata, scoped workflows and progressive references | ADOPT the portable skill packaging pattern where useful |
+| awesome-design-md (MIT) | Curated design-system documents, tokens and usage rules as plain Markdown | INSPIRE; extract general interaction/typography patterns, never copy brand identity |
+| OpenUI (Apache-2.0) | Prompt-driven UI prototyping and converting concepts into components | INSPIRE for prototyping only; not a runtime dependency for Landing Core |
+| Magnitude browser-agent (Apache-2.0) | Vision-first browser interaction and visual assertions | DEFER as an agent runtime; consider selected browser QA patterns later, Stage 2 |
+| Breeze TTS 2 | Expressive voice design, direction, cloning and streaming inference | RESEARCH ONLY for self-hosted weights: model weights/derivatives/outputs are non-commercial; code license does not override weight license |
+| Orca / Strata | Names currently ambiguous across unrelated projects | HOLD until exact canonical URLs/repositories are confirmed |
+
+## 4. Implementation guardrails
+
+- Keep the current HTML/CSS/JS + GitHub Pages delivery path for Stage 1. Do not introduce React, a design framework, OpenUI runtime, a new browser engine or a new component stack just to improve aesthetics.
+- Keep current Tiffany tokens and component patterns; consolidate duplication only where it improves consistency without destabilizing the release.
+- Treat MIT and Apache-2.0 as preferred upstream licenses for reusable code, subject to exact-file/license/NOTICE and dependency review. The repository's current root LICENSE is MIT; this document does not relicense the project. Any root license change requires a separate explicit owner decision and contributor-rights review.
+- Do not copy extracted proprietary brand assets, logos, font files, screenshots, or distinctive trade dress from DESIGN.md collections. Use them only to understand general patterns.
+- Do not install whole upstream skills or their dependencies into the runtime by default. Extract the smallest useful rules into repository-owned docs/tests.
+- Never run unreviewed installers, hooks, scripts, telemetry, or external model downloads as part of research.
+
+## 5. Voice decision boundary
+
+Breeze TTS 2 has a capable expressive voice-design direction, but the open model weights are governed by a separate research/non-commercial license. Its published inference path expects Linux, Python 3.10+, CUDA and roughly 12 GB VRAM for eager use (more for the fast path). That is not a practical Pages/browser runtime and is not cleared for commercial self-hosting.
+
+For Stage 1, keep the existing browser speech fallbacks and Gateway voice contract. Breeze TTS 2 may be evaluated as a non-commercial research candidate or via its hosted service only after checking current terms, privacy, latency, cost and data handling. Do not package the weights or imply they are Apache-2.0.
+
+## 6. Design acceptance checklist
+
+- [ ] Existing aLandi identity and chat-first hierarchy remain intact.
+- [ ] One token system governs color, typography, spacing, surfaces, motion and focus.
+- [ ] Desktop and mobile layouts have intentional hierarchy and no accidental overflow/overlap.
+- [ ] Keyboard, focus, contrast, touch targets and reduced-motion behavior are verified.
+- [ ] Controls are functional or clearly Planned; no decorative fake capability.
+- [ ] Copy is specific, concise and free of repetitive AI clichés.
+- [ ] Browser screenshots and interaction checks cover normal, hover/focus, open/closed, loading/error and narrow viewport states.
+- [ ] One bounded correction pass completed; no unbounded visual polish loop.
+
+## 7. Evidence status
+
+This document is a design direction, not evidence that the listed upstream projects have been integrated. Upstream entries in `INTEL.md` record discovery and preliminary license/fit findings. No new dependency, skill installer, TTS model or browser-agent runtime is added by this document.

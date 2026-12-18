@@ -34,6 +34,13 @@ For UI integration SHA `97ebc7887f5541c0145c13797336e917a1cb68ba`:
 
 The six-provider Hub is **NOT IMPLEMENTED**. Current third-party provider settings still use the legacy browser-side credential flow and manual catalog/test controls. The current public Gateway does not yet provide the managed provider-key vault/connection API required for the proposed managed routes. Do not replace this with visual-only cards or claim safe managed credentials. Implement the Gateway credential boundary and provider contract before presenting the new Hub as operational.
 
+## Unified design direction
+
+- Added `docs/ALANDI_DESIGN_SYSTEM_RU.md`: aLandi retains Tiffany identity and chat-first hierarchy; Impeccable + Anthropic frontend-design are the primary design-method references; Taste/Hallmark are inspiration; Stop-Slop is an editorial checklist; OpenUI is prototype-only; Magnitude remains Stage 2.
+- Breeze TTS 2 is research-only for self-hosted weights: its code is Apache-2.0 but model weights and self-hosted outputs are non-commercial. No TTS model or upstream installer was added.
+- ORCA and Strata remain ambiguous; no guessed project was adopted.
+- Root repository LICENSE remains MIT; no relicensing performed.
+
 ## Current order
 
 1. Complete exact-SHA quality/E2E verification for the UI integration.

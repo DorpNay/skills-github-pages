@@ -376,3 +376,16 @@
 **NOT VERIFIED:** Playwright для новых геометрических/keyboard сценариев и переноса памяти, полный Chromium, Pages exact-SHA и независимые quality checks.
 
 **NOT IMPLEMENTED:** новый Provider Hub с шестью согласованными карточками, managed/BYOK маршрутизацией и безопасным серверным хранением ключей. Текущий legacy provider UI не считать завершением этого требования.
+
+
+## 1.10 Единая дизайн-концепция и качество текста/голоса — 2026-12-19
+
+**SPECIFIED:** `docs/ALANDI_DESIGN_SYSTEM_RU.md` закрепляет единый стиль aLandi: сохраняем Tiffany и chat-first IA; токены и единые компоненты; осмысленная арт-дирекция; доступность и reduced motion; только реальные действия; проверка desktop/mobile в браузере; ограниченные циклы polish.
+
+**Внешние методы:** Impeccable + Anthropic frontend-design — главные источники дизайн-методики; Taste Skill и Hallmark — арт-дирекция/anti-slop inspiration; stop-slop — редакторский контроль текста; antislop-sampler — только условно для локального inference с raw logits; OpenUI — прототипирование; Magnitude — отложено на Stage 2.
+
+**Голос:** Breeze TTS 2 не включать в коммерческую self-hosted поставку: код Apache-2.0, веса и self-hosted outputs имеют отдельную research/non-commercial лицензию. Stage 1 сохраняет текущий browser/Gateway voice contract. Интеграция не выполнена.
+
+**Лицензии:** root LICENSE репозитория сейчас MIT; этот пакет не меняет лицензию проекта. Apache-2.0 предпочтителен для новых reusable dependencies, но проверка выполняется для конкретной версии/файла и транзитивных компонентов.
+
+**DISCOVERED / not integrated:** все источники внесены в INTEL.md. ORCA и Strata требуют точных canonical URLs для снятия неоднозначности.
