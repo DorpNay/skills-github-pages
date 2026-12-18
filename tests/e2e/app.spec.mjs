@@ -10108,3 +10108,53 @@ test('Deep Research catalogue distinguishes one executable method from planned c
   await expect(catalogue).toContainText('not enabled launch buttons');
   await expect(page.locator('#deepResearchMethodSelect option')).toHaveCount(2);
 });
+
+
+test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK cards', async ({ page }) => {
+  const modelRequests = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.test/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-token-not-a-provider-key');
+  });
+  await page.route('https://gateway.test/v1/providers', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ object: 'list', data: [
+      { id: 'openrouter', configured: true },
+      { id: 'kilo', configured: false },
+      { id: 'groq', configured: true },
+      { id: 'gemini', configured: false }
+    ] })
+  }));
+  await page.route('https://gateway.test/v1/providers/groq/models', async route => {
+    modelRequests.push(route.request().headers()['authorization']);
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ object: 'list', data: [{ id: 'openai/gpt-oss-120b', owned_by: 'groq' }] })
+    });
+  });
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+
+  await expect(page.locator('#providerHubPanel')).toBeVisible();
+  await expect(page.locator('#providerHubPanel [data-provider-card]')).toHaveCount(6);
+  await expect(page.locator('[data-provider-status="openrouter"]')).toContainText('задан');
+  await expect(page.locator('[data-provider-status="kilo"]')).toContainText('Публичный каталог');
+  await expect(page.locator('[data-provider-status="groq"]')).toContainText('задан');
+  await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Нужен собственный');
+  await expect(page.locator('[data-provider="anthropic"]')).toBeDisabled();
+
+  await page.locator('[data-provider="managed_groq"]').click();
+  await expect(page.locator('#providerPreset')).toHaveValue('managed_groq');
+  await expect(page.locator('#baseUrl')).toHaveValue('https://gateway.test/v1/providers/groq');
+  await expect(page.locator('#baseUrl')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#apiKeyShell')).toHaveClass(/hidden/);
+  await expect(page.locator('#apiKey')).toBeDisabled();
+  await expect(page.locator('#apiKey')).toHaveValue('');
+  await expect(page.locator('#managedProviderNotice')).toContainText('Ключ провайдера хранится только на сервере');
+  await expect(page.locator('[data-provider="managed_groq"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => modelRequests.length).toBeGreaterThan(0);
+  expect(modelRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
+  await expect(page.locator('#modelPreset option[value="openai/gpt-oss-120b"]')).toHaveCount(1);
+  expect(await page.evaluate(() => localStorage.getItem('ai_api_key_managed_groq'))).toBeNull();
+});
