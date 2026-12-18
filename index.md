@@ -2097,10 +2097,21 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <p id="cloudStatus" class="cloud-status-copy text-[10px]" data-state="disconnected" role="status" aria-live="polite">Не подключено</p>
       </section></div>
       </details>
+      <section id="providerHubPanel" class="settings-subpanel rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="providerHubTitle">
+        <div><h3 id="providerHubTitle" class="text-sm font-semibold">Провайдеры моделей</h3><p class="mt-1 text-[11px] leading-relaxed text-gray-400">Managed — ключи хранятся на aLandi Gateway. BYOK — собственный ключ хранится только в этом браузере.</p></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" data-action="select-provider-card" data-provider="managed_openrouter" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">OpenRouter</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="openrouter" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_kilo" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Kilo AI Gateway</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="kilo" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_groq" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Groq</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="groq" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_gemini" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Google AI Studio</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="gemini" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="huggingface" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Hugging Face</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="huggingface" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
+          <button type="button" disabled aria-disabled="true" class="provider-choice-card rounded-xl border border-violet-900/50 bg-violet-950/10 p-3 text-left opacity-60 cursor-not-allowed"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Anthropic Claude</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span class="mt-1 block text-[10px] text-gray-400">Messages API adapter · в разработке</span></button>
+        </div>
+      </section>
       <details id="legacyProviderSettings" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="thirdPartySettingsTitle">Сторонние провайдеры</summary>
         <div class="p-3 space-y-3"><label for="providerPreset" data-i18n="providerLabel" class="sr-only">Сторонний API</label>
-       <select id="providerPreset" data-i18n-aria-label="providerLabel" aria-label="Сторонний API-провайдер" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm advanced-field"><option value="" selected disabled data-i18n="providerSelectPlaceholder">Выберите стороннего провайдера</option><optgroup id="providerExternalGroup" label="Сторонние провайдеры"><option value="kilo">Kilo</option><option value="gemini">Google AI Studio · Gemini</option><option value="groq">Groq</option><option value="xai">xAI · Grok</option><option value="pollinations">Pollinations.ai</option><option value="cloudflare">Cloudflare Workers AI</option><option value="openrouter">OpenRouter</option><option value="nvidia">NVIDIA NIM</option><option value="huggingface">Hugging Face</option><option value="custom" data-i18n="customProviderOption">Свой OpenAI-совместимый API</option></optgroup></select>
+       <select id="providerPreset" data-i18n-aria-label="providerLabel" aria-label="Сторонний API-провайдер" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm advanced-field"><option value="" selected disabled data-i18n="providerSelectPlaceholder">Выберите стороннего провайдера</option><optgroup id="managedProviderGroup" label="aLandi Gateway"><option value="managed_openrouter">OpenRouter · Managed</option><option value="managed_kilo">Kilo · Managed</option><option value="managed_groq">Groq · Managed</option><option value="managed_gemini">Google AI Studio · Managed</option></optgroup><optgroup id="providerExternalGroup" label="Сторонние провайдеры"><option value="kilo">Kilo</option><option value="gemini">Google AI Studio · Gemini</option><option value="groq">Groq</option><option value="xai">xAI · Grok</option><option value="pollinations">Pollinations.ai</option><option value="cloudflare">Cloudflare Workers AI</option><option value="openrouter">OpenRouter</option><option value="nvidia">NVIDIA NIM</option><option value="huggingface">Hugging Face</option><option value="custom" data-i18n="customProviderOption">Свой OpenAI-совместимый API</option></optgroup></select>
        <input type="search" id="modelSearch" data-i18n-aria-label="modelSearchLabel" aria-label="Поиск модели" autocomplete="off" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="modelSearchLabel" placeholder="Поиск модели">
        <select id="modelPreset" data-i18n-aria-label="modelPresetLabel" aria-label="Каталог моделей" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm advanced-field"></select>
 <div class="flex items-start justify-between gap-2">
@@ -2117,7 +2128,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </div>
              <input type="url" id="baseUrl" data-i18n-aria-label="baseUrlLabel" aria-label="Base URL" autocomplete="url" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="baseUrlLabel" placeholder="Base URL · https://…/v1">
        <label for="apiKey" id="apiKeyLabel" class="sr-only" data-i18n="apiKeyLabel">API Key</label>
-       <div id="apiKeyShell" class="api-key-row" data-state="empty"><span class="key-lamp" aria-hidden="true"></span><input type="password" id="apiKey" autocomplete="off" aria-describedby="apiKeyStatus" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="apiKeyPlaceholder" placeholder="Ключ API"><button type="button" data-action="paste-provider-key" class="shrink-0 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300" data-i18n="pasteProviderKey" title="Вставить ключ">↓</button></div><p id="apiKeyStatus" class="field-error hidden" role="status" aria-live="polite"></p>
+       <p id="managedProviderNotice" class="hidden rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2 text-[11px] leading-relaxed text-cyan-100" role="status" aria-live="polite"></p><div id="apiKeyShell" class="api-key-row" data-state="empty"><span class="key-lamp" aria-hidden="true"></span><input type="password" id="apiKey" autocomplete="off" aria-describedby="apiKeyStatus" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="apiKeyPlaceholder" placeholder="Ключ API"><button type="button" data-action="paste-provider-key" class="shrink-0 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300" data-i18n="pasteProviderKey" title="Вставить ключ">↓</button></div><p id="apiKeyStatus" class="field-error hidden" role="status" aria-live="polite"></p>
 <div id="pollinationsAuthGroup" class="hidden rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-3 space-y-2">
         <details class="compact-explainer"><summary data-i18n="compactPkceSession">PKCE; временный ключ — только в этой вкладке</summary><p class="text-[11px] leading-relaxed text-cyan-100/90" data-i18n="pollinationsAuthHelp">Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.</p></details>
         <button type="button" data-action="connect-pollinations" data-i18n="pollinationsConnect" class="w-full bg-cyan-900/50 hover:bg-cyan-800/70 border border-cyan-700/50 py-2 rounded-lg text-xs text-cyan-100">Подключить аккаунт Pollinations · PKCE</button>
@@ -2563,14 +2574,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     const PROVIDERS = {
       gemini: { label: 'Google AI Studio · Gemini', docsUrl: 'https://aistudio.google.com/apikey', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', models: [['gemini-3.8-flash','Gemini 3.8 Flash · стабильная'], ['gemini-3.6-flash','Gemini 3.6 Flash · стабильная'], ['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite · стабильная']] },
       groq: { label: 'Groq', docsUrl: 'https://console.groq.com/keys', baseUrl: 'https://api.groq.com/openai/v1', models: [['openai/gpt-oss-120b','GPT-OSS 120B · agentic'], ['qwen/qwen3.8-27b','Qwen 3.8 27B · reasoning'], ['openai/gpt-oss-20b','GPT-OSS 20B · fast']] },
+      openrouter: { label: 'OpenRouter', docsUrl: 'https://openrouter.ai/settings/keys', baseUrl: 'https://openrouter.ai/api/v1', models: [['openrouter/free','Автовыбор бесплатной модели'], ['deepseek/deepseek-r1:free','DeepSeek R1 · free (если доступна)']] },
+      kilo: { label: 'Kilo AI Gateway · Auto Free', docsUrl: 'https://kilo.ai/docs/gateway', baseUrl: 'https://api.kilo.ai/api/gateway', models: [['kilo-auto/free','Kilo Auto Free · dynamic routing']] },
+      managed_openrouter: { label: 'OpenRouter · aLandi Gateway', docsUrl: 'https://openrouter.ai/docs', baseUrl: '', managed: true, managedProviderId: 'openrouter', models: [['openai/gpt-oss-120b','GPT-OSS 120B · OpenRouter']] },
+      managed_kilo: { label: 'Kilo AI Gateway · aLandi Gateway', docsUrl: 'https://kilo.ai/docs/gateway', baseUrl: '', managed: true, managedProviderId: 'kilo', models: [['anthropic/claude-sonnet-4.5','Claude Sonnet · Kilo']] },
+      managed_groq: { label: 'Groq · aLandi Gateway', docsUrl: 'https://console.groq.com/docs', baseUrl: '', managed: true, managedProviderId: 'groq', models: [['openai/gpt-oss-120b','GPT-OSS 120B · Groq']] },
+      managed_gemini: { label: 'Google AI Studio · aLandi Gateway', docsUrl: 'https://ai.google.dev/gemini-api/docs/openai', baseUrl: '', managed: true, managedProviderId: 'gemini', models: [['gemini-3.8-flash','Gemini 3.8 Flash']] },
       xai: { label: 'xAI · Grok', docsUrl: 'https://console.x.ai/', baseUrl: 'https://api.x.ai/v1', models: [['grok-4.7','Grok 4.7'], ['grok-4.6','Grok 4.6']] },
       pollinations: { label: 'Pollinations.ai', docsUrl: 'https://gen.pollinations.ai/docs', baseUrl: 'https://gen.pollinations.ai/v1', models: [['openai/gpt-5.4-nano','GPT-5.4 Nano · default'], ['deepseek/deepseek-v4-flash','DeepSeek V4 Flash'], ['x-ai/grok-4.7','Grok 4.7 через Pollinations'], ['google/gemini-3.8-flash','Gemini 3.8 Flash через Pollinations']] },
       cloudflare: { label: 'Cloudflare Workers AI', docsUrl: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/', baseUrl: '', models: [['@cf/openai/gpt-oss-120b','GPT-OSS 120B · reasoning'], ['@cf/openai/gpt-oss-20b','GPT-OSS 20B · lighter'], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B · fast']] },
-      openrouter: { label: 'OpenRouter', docsUrl: 'https://openrouter.ai/settings/keys', baseUrl: 'https://openrouter.ai/api/v1', models: [['openrouter/free','Автовыбор бесплатной модели'], ['deepseek/deepseek-r1:free','DeepSeek R1 · free (если доступна)']] },
       nvidia: { label: 'NVIDIA NIM', docsUrl: 'https://build.nvidia.com/settings', baseUrl: 'https://integrate.api.nvidia.com/v1', models: [['z-ai/glm-5.3','GLM-5.3 · reasoning/coding'], ['openai/gpt-oss-20b','GPT-OSS 20B · reasoning']] },
       huggingface: { label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
       alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['qwen3.5:4b','Qwen3.5 4B · локальный сервер']] },
-      kilo: { label: 'Kilo AI Gateway · Auto Free', docsUrl: 'https://kilo.ai/docs/gateway', baseUrl: 'https://api.kilo.ai/api/gateway', models: [['kilo-auto/free','Kilo Auto Free · dynamic routing']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
     const MAX_TOOL_ROUNDS = 4;
@@ -2771,9 +2786,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const label = nextProvider === 'custom' && language === 'en'
         ? 'Custom API'
         : (PROVIDERS[nextProvider]?.label || nextProvider);
-      const message = language === 'en'
-        ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\n\nContinue?'
-        : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\n\nПродолжить?';
+      const managed=PROVIDERS[nextProvider]?.managed===true;
+      const message = managed
+        ? (language === 'en'
+          ? 'You are switching to ' + label + ' through your aLandi Gateway. Your prompt and selected context will be sent to the configured external provider. Its API key stays on the Gateway server and is never entered in this browser. Provider retention and usage terms still apply.\n\nContinue?'
+          : 'Ты переключаешься на ' + label + ' через свой aLandi Gateway. Запрос и выбранный контекст будут переданы выбранному внешнему провайдеру. Его API-ключ остаётся на сервере Gateway и не вводится в браузере. Правила хранения и использования провайдера продолжают действовать.\n\nПродолжить?')
+        : (language === 'en'
+          ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated and stored in this browser.\n\nContinue?'
+          : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и хранятся в этом браузере.\n\nПродолжить?');
       return window.confirm(message);
     }
     function providerKeyStorage(provider) { return 'ai_api_key_' + provider; }
@@ -2788,6 +2808,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function safeSessionRemove(key) { try { sessionStorage.removeItem(key); } catch (_) {} }
     function clearPollinationsSession() { Object.values(POLLINATIONS_SESSION).forEach(safeSessionRemove); safeSet('ai_provider_connection_pollinations',''); }
     function getProviderRequestKey(provider) {
+      if (PROVIDERS[provider]?.managed === true) {
+        try { return getAlandiGatewayConfig().key; } catch (_) { return ''; }
+      }
       if (provider === 'pollinations') {
         const token=safeSessionGet(POLLINATIONS_SESSION.token), expiry=Number(safeSessionGet(POLLINATIONS_SESSION.expiresAt)||0);
         if(token&&expiry>Date.now()+15000) return token;
@@ -2798,6 +2821,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     function getConfiguredApiKey() { return getProviderRequestKey(currentProvider()); }
     function getProviderBaseUrl(provider) {
+      if (PROVIDERS[provider]?.managed === true) {
+        try { return getAlandiGatewayConfig().baseUrl + '/providers/' + PROVIDERS[provider].managedProviderId; }
+        catch (_) { return ''; }
+      }
       if (provider === 'cloudflare') {
         const accountId=String(safeGet(STORAGE.cloudflareAccountId)||$('cloudflareAccountId')?.value||'').trim();
         return /^[a-f0-9]{32}$/i.test(accountId) ? `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1` : '';
@@ -5361,6 +5388,38 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let helperMemorySuggestionsProjectId=null;
     let helperMemoryBusy=false;
     function memoryUiText(key){return UI_TEXT[getUiLanguage()]?.[key]||UI_TEXT.ru[key]||key;}
+    async function refreshProviderHubStatus(){
+      const english=getUiLanguage()==='en';
+      const status=(id,value)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
+      const gatewayBase=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||'').trim().replace(/\/+$/,'');
+      const gatewayKey=String(getProviderRequestKey('alandi')||$('cloudApiKey')?.value||'').trim();
+      if(!gatewayBase||!gatewayKey){
+        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Connect aLandi Gateway in Server settings':'Подключи aLandi Gateway в настройках «Сервер»');
+        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key saved':'BYOK-ключ сохранён'):(english?'Your API key is required':'Нужен собственный API-ключ'));
+        return;
+      }
+      try{
+        const parsed=new URL(gatewayBase);
+        if(parsed.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw new Error('gateway_origin');
+        const response=await fetch(gatewayBase+'/providers',{headers:{Authorization:'Bearer '+gatewayKey,Accept:'application/json'},cache:'no-store'});
+        if(!response.ok)throw new Error('gateway_status');
+        const payload=await response.json();
+        const entries=Array.isArray(payload?.data)?payload.data:[];
+        for(const id of ['openrouter','kilo','groq','gemini']){
+          const entry=entries.find(item=>item?.id===id);
+          const value=entry?.configured===true
+            ? (english?'Server key configured · ready to test':'Серверный ключ задан · можно проверить')
+            : id==='kilo'
+              ? (english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан')
+              : (english?'Server key not configured':'Ключ на сервере не задан');
+          status(id,value);
+        }
+        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key saved':'BYOK-ключ сохранён'):(english?'Your API key is required':'Нужен собственный API-ключ'));
+      }catch(_){
+        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят');
+      }
+    }
+
     function getAlandiGatewayConfig(){
       const raw=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||(safeGet(STORAGE.provider)==='alandi'?safeGet(STORAGE.baseUrl):'')||'').trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
       const key=String(getProviderRequestKey('alandi')||$('cloudApiKey')?.value||'').trim();
@@ -6446,7 +6505,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       modal.classList.toggle('hidden',!open);
       syncModalBackgroundInert();
-      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
+      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
     }
     function providerModelCatalogKey(provider) { return 'ai_provider_model_catalog_v1_' + provider; }
@@ -6457,11 +6516,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     const MODEL_CATALOG_FALLBACK_LIMIT = 8;
 
     function getModelCatalogBaseUrl(provider) {
+      if (PROVIDERS[provider]?.managed === true) return getProviderBaseUrl(provider);
       if (provider === 'cloudflare') return getProviderBaseUrl(provider).replace(/\/+$/, '');
       if (provider === 'custom') return (provider === currentProvider() ? $('baseUrl').value : safeGet(STORAGE.baseUrl) || '').trim().replace(/\/+$/, '').replace(/\/chat\/completions$/i, '');
       return (PROVIDERS[provider]?.baseUrl || '').replace(/\/+$/, '');
     }
     function getModelCatalogEndpoint(provider, baseUrl) {
+      if (PROVIDERS[provider]?.managed === true) return baseUrl ? buildModelsUrl(baseUrl) : '';
       if (provider === 'pollinations') return 'https://gen.pollinations.ai/text/models';
       if (provider === 'kilo') return (baseUrl || PROVIDERS.kilo.baseUrl) + '/models';
       if (provider === 'cloudflare') {
@@ -6612,9 +6673,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     function applyProviderPreset(provider, initial = false) {
       const config=PROVIDERS[provider]||PROVIDERS.custom;
+      const managed=config.managed===true;
       if(!initial){
         const oldProvider=safeGet(STORAGE.provider)||'gemini',oldKey=$('apiKey').value.trim();
-        if(oldKey)safeSet(providerKeyStorage(oldProvider),oldKey);
+        if(oldKey&&!PROVIDERS[oldProvider]?.managed)safeSet(providerKeyStorage(oldProvider),oldKey);
       }
       safeSet(STORAGE.provider,provider);
       if ($('providerPreset')) $('providerPreset').value = provider === 'alandi' ? '' : provider;
@@ -6622,7 +6684,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       $('pollinationsAuthGroup').classList.toggle('hidden',provider!=='pollinations');
       $('apiKeyLabel').textContent=provider==='pollinations'?'Pollinations App Key · pk_… (OAuth client ID)':'API Key · ключ провайдера';
       $('apiKey').placeholder=provider==='pollinations'?'App Key · pk_…':'Ключ API';
-      if(provider==='cloudflare'){
+      if(managed){
+        $('baseUrl').value=getProviderBaseUrl(provider);
+        if(!initial)$('modelName').value=config.models[0][0];
+      } else if(provider==='cloudflare'){
         $('cloudflareAccountId').value=safeGet(STORAGE.cloudflareAccountId)||'';
         $('baseUrl').value=getProviderBaseUrl('cloudflare');
         if(!initial)$('modelName').value=config.models[0][0];
@@ -6630,7 +6695,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         $('baseUrl').value=config.baseUrl;
         $('modelName').value=config.models[0][0];
       } else if(initial&&!safeGet(STORAGE.baseUrl)) $('baseUrl').value=config.baseUrl;
-      $('apiKey').value=safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'';
+      $('baseUrl').readOnly=managed;
+      $('apiKeyShell').classList.toggle('hidden',managed);
+      $('managedProviderNotice').classList.toggle('hidden',!managed);
+      if(managed)$('managedProviderNotice').textContent=getProviderBaseUrl(provider)
+        ?'Маршрут проходит через aLandi Gateway. Ключ провайдера хранится только на сервере.'
+        :'Сначала подключи aLandi Gateway в разделе «Сервер». Ключ провайдера в браузер вводить не нужно.';
+      $('apiKey').disabled=managed;
+      $('apiKey').value=managed?'':(safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'');
       const hints={
         custom:'Введите Base URL, модель и ключ API.',
         pollinations:'Шаги: создайте App Key pk_… → добавьте точный Redirect URI → подключите аккаунт. Временный токен хранится только в этой вкладке.',
@@ -6640,6 +6712,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         kilo:'',alandi:''
       };
       $('providerHint').textContent=hints[provider]||config.label+': ключи сохраняются отдельно в этом браузере. Межпровайдерный резерв выключен по умолчанию.';
+      document.querySelectorAll('[data-provider-card]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.provider===provider)));
       const docs=$('providerDocsLink');
       if(config.docsUrl){docs.href=config.docsUrl;docs.classList.remove('hidden');}else docs.classList.add('hidden');
       if (!initial && $('modelSearch')) $('modelSearch').value = '';
@@ -7234,7 +7307,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const english=getUiLanguage()==='en';
       const provider=currentProvider();
       const cloudflareAccountId=provider==='cloudflare'?$('cloudflareAccountId').value.trim():'';
-      let baseUrl = $('baseUrl').value.trim().replace(/\/+$/, '');
+      const managed=PROVIDERS[provider]?.managed===true;
+      let baseUrl = managed ? getProviderBaseUrl(provider) : $('baseUrl').value.trim().replace(/\/+$/, '');
+      if(managed)$('baseUrl').value=baseUrl;
+      if(managed&&!baseUrl){showToast(english?'Connect your aLandi Gateway in Server settings first.':'Сначала подключи aLandi Gateway в настройках «Сервер».','error');return;}
       if(provider==='cloudflare'){
         if(!/^[a-f0-9]{32}$/i.test(cloudflareAccountId)){showToast(english?'Cloudflare Account ID must contain 32 hexadecimal characters.':'Cloudflare Account ID должен содержать 32 шестнадцатеричных символа.','error');return;}
         baseUrl=`https://api.cloudflare.com/client/v4/accounts/${cloudflareAccountId}/ai/v1`;
@@ -7256,7 +7332,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       if (!model) { showToast(english?'Enter a model ID.':'Укажите имя модели.', 'error'); $('modelName').focus({preventScroll:true}); return; }
       if (/\/chat\/completions$/i.test(baseUrl)) baseUrl = baseUrl.replace(/\/chat\/completions$/i, '');
-      const existingKey=safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'',apiKey=enteredApiKey||existingKey;
+      const existingKey=managed?'':(safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||''),apiKey=managed?'':(enteredApiKey||existingKey);
       const saved=[
         safeSet(STORAGE.provider,provider),safeSet(STORAGE.baseUrl,baseUrl),
         ...(provider==='cloudflare'?[safeSet(STORAGE.cloudflareAccountId,cloudflareAccountId)]:[]),
@@ -7367,6 +7443,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const candidateProviders = options.includeOtherProviders === false ? [current] : Object.keys(PROVIDERS);
       const providers = candidateProviders.filter(provider => {
         if (provider === 'custom') return provider === current && Boolean($('apiKey').value.trim() || getProviderRequestKey(provider));
+        if (PROVIDERS[provider]?.managed===true) return provider===current && Boolean(getProviderRequestKey(provider));
         if (provider === 'pollinations') return Boolean(safeGet(providerKeyStorage(provider)) || getProviderRequestKey(provider));
         if (provider === 'kilo') return provider === current; // Auto Free model catalog is intentionally keyless.
         return Boolean((provider === current ? $('apiKey').value.trim() : '') || getProviderRequestKey(provider));
@@ -7482,7 +7559,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     async function testProviderConnection(){
       if(isTestingProviderConnection)return;
       const english=getUiLanguage()==='en';
-      const provider=currentProvider(),baseUrl=$('baseUrl').value.trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,''),key=provider==='kilo'?'':(provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||getProviderRequestKey(provider))),model=$('modelName').value.trim();
+      const provider=currentProvider(),baseUrl=PROVIDERS[provider]?.managed===true?getProviderBaseUrl(provider):$('baseUrl').value.trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,''),key=provider==='kilo'?'':(provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||getProviderRequestKey(provider))),model=$('modelName').value.trim();
       const initialKeyInput=$('apiKey').value.trim();
       const initialCloudSettings=provider==='alandi'?getCloudSettings():null;
       const isPrimaryCloudSettingsCurrent=()=>{
@@ -9423,7 +9500,9 @@ let agentRuntimeRefreshPromise = null;
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
-      const order=[selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'):[])];
+      const order=PROVIDERS[selectedProvider]?.managed===true
+        ? [selectedProvider]
+        : [selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed):[])];
       const candidates = [], seen = new Set();
       const maxRouterCandidates = 16;
       for (const provider of order) {
@@ -9432,9 +9511,9 @@ let agentRuntimeRefreshPromise = null;
         const key=provider==='kilo'?'':getProviderRequestKey(provider);
         if(!key && provider!=='kilo') continue;
         const baseUrl=provider===selectedProvider
-          ? (provider==='cloudflare'
+          ? (config.managed===true ? getProviderBaseUrl(provider) : (provider==='cloudflare'
               ? getProviderBaseUrl('cloudflare')
-              : ((provider==='custom'||provider==='alandi') ? (safeGet(STORAGE.baseUrl)||'') : (safeGet(STORAGE.baseUrl)||config.baseUrl||DEFAULT_BASE_URL))).replace(/\/+$/,'')
+              : ((provider==='custom'||provider==='alandi') ? (safeGet(STORAGE.baseUrl)||'') : (safeGet(STORAGE.baseUrl)||config.baseUrl||DEFAULT_BASE_URL)))).replace(/\/+$/,'')
           : getProviderBaseUrl(provider);
 
         if (!baseUrl) continue;
@@ -12715,6 +12794,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             break;
           }
           case 'toggle-settings': toggleSettings(true); break;
+          case 'select-provider-card': {
+            const select=$('providerPreset'),next=control.dataset.provider;
+            if(select&&PROVIDERS[next]){select.value=next;select.dispatchEvent(new Event('change',{bubbles:true}));}
+            break;
+          }
           case 'test-connection': await testProviderConnection(); break;
           case 'refresh-model-catalog': await refreshConnectedModelCatalogs({ quiet: false, force: true }); break;
           case 'clear-provider-key': clearProviderKey(); break;
