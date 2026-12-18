@@ -10217,3 +10217,51 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   await projectMenu.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
 });
+
+
+test('motion polish is progressive, reduced-motion aware, and keeps close targets accessible', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__viewTransitionCalls = 0;
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: callback => {
+        window.__viewTransitionCalls += 1;
+        callback();
+        return { finished: Promise.resolve() };
+      }
+    });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#homeThemeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => window.__viewTransitionCalls)).toBe(1);
+
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  const close = page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]');
+  const closeBox = await close.boundingBox();
+  expect(closeBox.width).toBeGreaterThanOrEqual(44);
+  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  await close.click();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#homeThemeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => window.__viewTransitionCalls)).toBe(1);
+
+  const motion = await page.evaluate(() => ({
+    closeMinWidth: getComputedStyle(document.querySelector('#settingsModal .settings-header-actions [data-action="close-settings"]')).minWidth,
+    reducedThemeAnimation: getComputedStyle(document.documentElement, '::view-transition-new(root)').animationName
+  }));
+  expect(motion.closeMinWidth).toBe('44px');
+  expect(motion.reducedThemeAnimation).toBe('none');
+});
+
+test('toolbar menus receive a click-relative transform origin', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const trigger = page.locator('#functionsMenuSummary');
+  await trigger.click({ position: { x: 18, y: 16 } });
+  await expect(page.locator('#functionsMenu')).toHaveAttribute('open', '');
+  const origin = await page.locator('#functionsMenu').evaluate(element => getComputedStyle(element).getPropertyValue('--menu-origin-x').trim());
+  expect(origin).not.toBe('');
+  expect(Number.parseFloat(origin)).toBeGreaterThan(0);
+});
