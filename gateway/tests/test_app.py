@@ -1535,11 +1535,11 @@ def test_managed_provider_models_use_fixed_upstream_and_sanitize_catalog():
 
     config = settings(managed_provider_keys=(("groq", API_KEY),))
     with client_for(config, handler) as client:
-        missing = client.get("/v1/providers/groq/models", headers={"Authorization": "Bearer " + API_KEY})
+        first = client.get("/v1/providers/groq/models", headers={"Authorization": "Bearer " + API_KEY})
         unknown = client.get("/v1/providers/unknown/models", headers={"Authorization": "Bearer " + API_KEY})
         response = client.get("/v1/providers/groq/models", headers={"Authorization": "Bearer " + API_KEY})
 
-    assert missing.status_code == 200
+    assert first.status_code == 200
     assert unknown.status_code == 404
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
@@ -1625,3 +1625,43 @@ def test_managed_provider_errors_are_sanitized_and_never_echo_credentials():
     assert response.status_code == 502
     assert response.json()["error"]["message"] == "Configured provider credential was rejected."
     assert secret not in response.text
+
+
+def test_managed_provider_stream_forwards_sse_and_releases_provider_slot():
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            stream=AsyncBytes(b'data: {"choices":[{"delta":{"content":"OK"}}]}\\n\\ndata: [DONE]\\n\\n'),
+        )
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config, handler) as client:
+        headers = {"Authorization": "Bearer " + API_KEY}
+        response = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers=headers,
+            json={"model": "allowed-model", "messages": [{"role": "user", "content": "Hello"}], "stream": True},
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert "data: [DONE]" in response.text
+        second = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers=headers,
+            json={"model": "allowed-model", "messages": [{"role": "user", "content": "Again"}]},
+        )
+    assert second.status_code == 200
+    assert calls.count("/openai/v1/chat/completions") == 2
+
+
+def test_settings_rejects_short_managed_provider_keys_without_echoing_value(monkeypatch):
+    short_secret = "do-not-echo-short-provider-key"
+    monkeypatch.setenv("ALANDI_PROVIDER_GROQ_API_KEY", short_secret)
+    with pytest.raises(ValueError, match="ALANDI_PROVIDER_GROQ_API_KEY"):
+        Settings.from_env()
