@@ -110,7 +110,7 @@
 | E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
 | E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
 | E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL / RE-DESIGN SPECIFIED | Existing catalogs and quick selector work; six-provider shortlist and server-managed-vs-BYOK routing are specified, not yet implemented |
+| E1.7 | PARTIAL / IMPLEMENTED BASE | Fixed server-managed Gateway proxy for four providers, first four Managed cards, Hugging Face BYOK card and session-only credential handling are implemented; Anthropic BYOK, Disconnect and final browser acceptance remain |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
@@ -260,11 +260,11 @@
 
 Предполагаемое разделение: OpenRouter/Kilo/Groq/Google — server-managed credentials; Hugging Face/Anthropic — пользовательские BYOK. Это `SPECIFIED`, не готовые подключения. Managed keys выдаются только через owner-configured Gateway/server environment и никогда не встраиваются в публичный Pages bundle. Никакие ключи не извлекать из публичных репозиториев. Секреты не включать в Git, export или браузерный каталог.
 
-- [ ] Провайдеры отображать большими кнопками в 2 колонки; две BYOK карточки выделять другим цветом и пометкой «Нужен свой ключ». **NOT IMPLEMENTED:** the current UI still exposes the legacy provider selector; no visual-only mock is accepted as completion.
-- [ ] Для managed routes показывать кнопку Connect/Disconnect и реальный статус; для BYOK проверять подключение при сохранении/вставке ключа. Убрать отдельные «Обновить модели» и «Проверить соединение».
-- [ ] Обновлять каталог при открытии provider settings, при изменении ключа и по TTL/stale; показывать только модели с фактической поддержкой inference для выбранного provider.
-- [ ] Состояния подключения: idle → connecting → connected/error с анимацией только внутри status indicator, доступными текстовыми aria-live подсказками и без фиктивного зелёного состояния.
-- [ ] Подключение проверять bounded-путём: сначала model-list/capability endpoint, затем не более одной лёгкой inference-проверки выбранной модели; не повторять платные completion по разным моделям бесконтрольно. При fallback сохранять provider isolation и не отправлять пользовательский prompt неожиданному провайдеру.
+- [x] **PARTIAL:** Provider Hub displays six large cards in two columns; four Managed cards and two visually distinct BYOK cards. Hugging Face is selectable and opens its BYOK key controls; Anthropic is deliberately disabled until its native adapter exists. The legacy selector remains in advanced settings.
+- [ ] **PARTIAL:** selecting a Managed card initiates a bounded connection probe; the card surfaces server-configured/connected/error state. Explicit Disconnect control and removal of legacy manual controls remain.
+- [ ] **PARTIAL:** selected Managed/Hugging Face catalogue refreshes automatically on Settings open and key/model changes; complete TTL/stale behavior and all-provider capability refresh remain.
+- [ ] **PARTIAL:** Managed card state is derived from Gateway configuration and a successful model probe; failure is surfaced on the card. Full connecting/disconnect state synchronization and Anthropic BYOK remain.
+- [ ] **PARTIAL:** managed routes validate the live model catalogue and run one bounded probe; managed fallback stays within the selected provider. Legacy cross-provider fallback still needs explicit consent/isolation before acceptance.
 - [ ] Server / third-party route panels взаимно исключаются; перед отключением активного маршрута показывать подтверждение. Частичные настройки сохраняются автоматически без утечки ключей в профили.
 
 ### E1.13–E1.20 — agent, память и проекты
@@ -375,7 +375,7 @@
 
 **NOT VERIFIED:** Playwright для новых геометрических/keyboard сценариев и переноса памяти, полный Chromium, Pages exact-SHA и независимые quality checks.
 
-**NOT IMPLEMENTED:** новый Provider Hub с шестью согласованными карточками, managed/BYOK маршрутизацией и безопасным серверным хранением ключей. Текущий legacy provider UI не считать завершением этого требования.
+**PARTIAL:** six-card Provider Hub is visible; four Managed routes use the fixed server proxy, Hugging Face BYOK is selectable, Anthropic remains disabled pending its native adapter. Do not treat the full Provider Hub requirement as complete until Disconnect, Anthropic, legacy isolation and exact-SHA browser acceptance pass.
 
 
 ## 1.10 Единая дизайн-концепция и качество текста/голоса — 2026-12-19
@@ -401,10 +401,10 @@
 - [x] Landing displays four Managed cards and two visually distinct BYOK cards. Hugging Face BYOK is selectable; Anthropic BYOK remains explicitly disabled until the native Messages API adapter is implemented. Do not call all six connections operational.
 - [x] Managed provider keys are environment-only: `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`. No real keys are configured in this repository.
 - [x] Provider and Gateway auth credentials migrate from legacy persistent localStorage into tab-scoped sessionStorage. New BYOK/Gateway keys are written only to sessionStorage and are excluded from profile/export; the Gateway base URL is non-secret configuration.
-- [ ] Complete exact-SHA Quality/Chromium tests for the managed-card flow, BYOK session migration, menu actions and memory relocation.
+- [ ] Complete exact-SHA Quality/Chromium tests for the managed-card flow, BYOK session migration, menu actions, memory relocation and the new motion interactions.
 - [ ] Add native Anthropic Messages API adapter (request conversion, tools/tool results, streaming, usage/error normalization) before enabling its BYOK card.
-- [ ] Add real Connect/Disconnect controls and bounded capability checks; remove redundant manual refresh/test controls only after the automatic path is verified.
-- [ ] Complete live model-catalog refresh/TTL, provider status synchronization and explicit consent before any cross-provider fallback. Managed routes already keep fallback within the selected provider.
+- [ ] Add explicit Disconnect control and finish bounded capability checks; remove redundant manual refresh/test controls only after the automatic path is verified.
+- [ ] Complete model-catalog TTL/stale behavior, provider status synchronization and explicit consent before any legacy cross-provider fallback. Managed routes already keep fallback within the selected provider.
 - [ ] Run one real provider call only after the owner configures server-side credentials; no live/paid inference or host changes are authorized by this implementation.
 
-**Gateway evidence:** `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `gateway/.env.example` and `gateway/README_RU.md`. The Gateway implementation passed Lite Gateway Tests and Server Release Pack on its earlier exact SHA; the latest UI/provider-card and session-migration changes require a fresh browser gate.
+**Gateway evidence:** `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `gateway/.env.example` and `gateway/README_RU.md`. Lite Gateway Tests passed on `e418c3ff9ecc3ef22a4bc3b2f7eb99a397cf25a0` (run `50412782139`). Pages and Graphify passed on latest Landing SHA `24ed399342d58655a3c9be1488903bef54c77028` (runs `50414200221`, `50414201421`); Server Release Pack is still in progress and Quality/Chromium is pending.
