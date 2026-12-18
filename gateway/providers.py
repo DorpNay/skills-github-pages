@@ -15,13 +15,14 @@ class ManagedProvider:
     label: str
     base_url: str
     env_key: str
+    catalog_auth_required: bool = True
 
 
 MANAGED_PROVIDERS: tuple[ManagedProvider, ...] = (
     ManagedProvider("groq", "Groq", "https://api.groq.com/openai/v1", "ALANDI_PROVIDER_GROQ_API_KEY"),
     ManagedProvider("gemini", "Google AI Studio", "https://generativelanguage.googleapis.com/v1beta/openai", "ALANDI_PROVIDER_GEMINI_API_KEY"),
     ManagedProvider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "ALANDI_PROVIDER_OPENROUTER_API_KEY"),
-    ManagedProvider("huggingface", "Hugging Face", "https://router.huggingface.co/v1", "ALANDI_PROVIDER_HUGGINGFACE_API_KEY"),
+    ManagedProvider("kilo", "Kilo AI Gateway", "https://ai-gateway.kilo.ai/api/v1", "ALANDI_PROVIDER_KILO_API_KEY", catalog_auth_required=False),
 )
 _PROVIDER_BY_ID = {provider.id: provider for provider in MANAGED_PROVIDERS}
 _MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}")
