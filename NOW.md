@@ -23,7 +23,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 ## Exact-SHA workflow evidence
 
 For UI integration SHA `97ebc7887f5541c0145c13797336e917a1cb68ba`:
-- Pages build/deploy run [50404394838](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394838): **QUEUED** at last read.
+- Pages build/deploy run [50404394838](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394838): **CANCELLED** after a subsequent documentation-only push; no deployment of this final UI SHA is claimed.
 - Server Release Pack run [50404394350](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394350): **IN PROGRESS** at last read.
 - Independent Quality Sentinels run [50404394241](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394241): **PENDING** at last read; no pass inferred.
 - Graphify run [50404394353](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394353): **QUEUED** at last read.
