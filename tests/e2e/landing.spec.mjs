@@ -56,7 +56,8 @@ test('AgentRun is not a primary composer button and unimplemented web-page tile 
  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
  await expect(page.locator('#executionModeToggle')).toBeHidden();
  await expect(page.locator('#composerPlusMenu .composer-tool-coming')).toHaveCount(0);
- await expect(page.locator('#composerPlusMenu [data-action="toggle-agent-run-mode"]')).toBeAttached();
+ await expect(page.locator('#composerPlusMenu [data-action="toggle-agent-run-mode"]')).toHaveCount(0);
+ await expect(page.locator('#composerPlusMenu [data-action="open-function-panel"][data-function="agents"]')).toHaveCount(0);
 });
 
 test('agent status stays outside the header and project/chat context are separate disclosures', async ({ page }) => {
@@ -69,6 +70,9 @@ test('agent status stays outside the header and project/chat context are separat
   expect(Number.parseFloat(dock.bottom)).toBeGreaterThan(0);
   expect(dock.left).toBeLessThan(24);
   await expect(page.locator('.header-preferences > *')).toHaveCount(3);
+  expect(await page.locator('.header-preference-stack').evaluate(el=>getComputedStyle(el).flexDirection)).toBe('column');
+  expect(await page.locator('#currentProjectSelect').evaluate(el=>getComputedStyle(el).display)).toBe('none');
+  expect(await page.locator('#projectDataGroup [data-action="detach-current-chat"]').evaluate(el=>getComputedStyle(el).display)).toBe('none');
   await expect(page.locator('#twoModelToolbar')).toBeVisible();
   await expect(page.locator('#twoModelToggle')).toHaveAttribute('aria-pressed','false');
   const headerMetrics=await page.evaluate(()=>{

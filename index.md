@@ -1640,6 +1640,69 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #ttsMiniPlayer[data-speech-engine="browser"]{border-color:color-mix(in srgb,var(--ui-tiffany) 48%,var(--ui-border))}
 @media(max-width:520px){#modeToolbar>div.flex.items-center.gap-2.text-xs{flex-wrap:wrap}#quickModelPickerWrap{flex:1 1 100%;width:100%}#quickModelSelect{min-height:40px}#modeToolbar #searchModeMenu,#modeToolbar #functionsMenu{flex:1 1 calc(50% - 5px)}}
 @media(prefers-reduced-motion:reduce){#quickModelSelect,#composerFooter #inputArea .composer-tool,#composerFooter #sendBtn,#voiceMenu .voice-menu-option{transition:none!important}}
+
+    /* Owner-directed Landing refinement — 2026-12-19 */
+    #functionsMenu .toolbar-menu-panel {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:8px;
+      width:min(94vw,560px);
+      max-height:min(68dvh,560px);
+      padding:10px;
+    }
+    #functionsMenu .toolbar-menu-option {
+      display:flex;
+      min-height:108px;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      padding:12px 10px;
+      border:1px solid color-mix(in srgb,var(--ui-tiffany) 22%,var(--ui-border));
+      border-radius:14px;
+      background:linear-gradient(145deg,color-mix(in srgb,var(--ui-tiffany) 8%,var(--ui-surface)),var(--ui-surface-raised));
+      text-align:center;
+      transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+    }
+    #functionsMenu .toolbar-menu-option strong { font-size:12px;line-height:1.3; }
+    #functionsMenu .toolbar-menu-option small { max-width:25ch;margin:0;text-align:center;font-size:10px;line-height:1.35; }
+    #functionsMenu .toolbar-menu-option:hover,
+    #functionsMenu .toolbar-menu-option:focus-visible {
+      transform:translateY(-2px);
+      border-color:var(--ui-tiffany);
+      background:color-mix(in srgb,var(--ui-tiffany) 13%,var(--ui-surface));
+      box-shadow:inset 0 0 0 1px var(--ui-tiffany-soft),0 0 18px color-mix(in srgb,var(--ui-tiffany) 26%,transparent);
+    }
+    #functionsMenu .toolbar-menu-option:active { transform:scale(.985); }
+    .header-preference-stack {
+      flex-direction:column!important;
+      align-items:stretch!important;
+      justify-content:center!important;
+      gap:4px!important;
+    }
+    .header-preference-stack .header-language-select,
+    .header-preference-stack #homeThemeToggle {
+      width:42px!important;
+      min-width:42px!important;
+      height:32px!important;
+      min-height:32px!important;
+      border-radius:9px!important;
+    }
+    #projectContextGroup label[for="currentProjectSelect"],
+    #projectContextGroup #currentProjectSelect,
+    #projectDataGroup [data-action="detach-current-chat"] { display:none!important; }
+    @media(max-width:640px) {
+      .chat-welcome-actions { display:none!important; }
+      #functionsMenu .toolbar-menu-panel { width:min(94vw,440px); }
+      #functionsMenu .toolbar-menu-option { min-height:92px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #functionsMenu .toolbar-menu-option { transition:none!important; }
+      #functionsMenu .toolbar-menu-option:hover,
+      #functionsMenu .toolbar-menu-option:focus-visible,
+      #functionsMenu .toolbar-menu-option:active { transform:none!important; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -2029,12 +2092,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </details></div>
 
   <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
-    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Объём работы и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
+    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Режим обработки и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
 
     </div>
     <div class="flex items-center gap-2 text-xs">
-      <span class="text-gray-400 shrink-0" data-i18n="modeLabel">Объём:</span>
-      <div class="flex flex-1 min-w-0 rounded-lg bg-gray-900 p-1 gap-1" role="group" aria-label="Объём работы" data-i18n-aria-label="modeGroupAria">
+      
+      <div class="flex flex-1 min-w-0 rounded-lg bg-gray-900 p-1 gap-1" role="group" aria-label="Режим обработки" data-i18n-aria-label="modeGroupAria">
         <button type="button" id="modeFast" data-i18n="modeFast" aria-pressed="true" class="flex-1 min-w-0 rounded-md px-2 py-1 bg-blue-600 font-semibold">⚡ Быстро</button>
         <button type="button" id="modeDeep" data-i18n="modeDeep" aria-pressed="false" class="flex-1 min-w-0 rounded-md px-2 py-1 text-gray-300">🔬 Тщательно</button>
       </div>
@@ -2116,8 +2179,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <details id="twoModelControls" class="composer-plus-details"><summary><span aria-hidden="true">⇄</span><strong data-i18n="composerTwoModels">Диалог двух моделей</strong></summary>
         <div id="twoModelToolbar" class="items-center gap-1.5 flex-wrap" aria-label="Управляемый диалог моделей"><button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Диалог моделей</button><label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Модель B</span><select id="twoModelSelect" aria-label="Модель B"></select></label><label class="two-model-auto-label"><input id="twoModelAutoMode" type="checkbox"><span data-i18n="composerTwoModelAuto">Автоматически передать ход модели B</span></label><span id="twoModelHint" class="text-[10px] text-gray-500">A отвечает первой; ты управляешь передачей хода B.</span></div>
       </details>
-      <button type="button" data-action="toggle-agent-run-mode" class="composer-popover-option"><span aria-hidden="true">▶</span><span><strong data-i18n="composerAgentRunMode">Режим AgentRun</strong><small data-i18n="composerAgentRunModeHelp">Переключить отправку следующего сообщения на AgentRun.</small></span></button>
-      <button type="button" data-action="open-function-panel" data-function="agents" class="composer-popover-option"><span aria-hidden="true">◈</span><span><strong data-i18n="composerAgents">Агенты</strong><small data-i18n="composerAgentsHelp">Открыть панель заданий и AgentRun.</small></span></button>
+      
+      
       
 
       <details id="knowledgePacksDetails" class="composer-plus-details"><summary><span aria-hidden="true">▤</span><strong data-i18n="knowledgePacksTitle">Локальные базы знаний</strong></summary><div class="space-y-2 pb-2"><button type="button" data-action="load-knowledge-packs" class="composer-context-add" data-i18n="knowledgePacksLoad">Проверить каталог</button><p id="knowledgePacksStatus" class="text-[10px] leading-relaxed text-gray-400" role="status" aria-live="polite" data-i18n="knowledgePacksInitial">Каталог локальных баз проверяется только по запросу.</p><div id="knowledgePacksList" class="max-h-44 space-y-1.5 overflow-y-auto"></div></div></details>

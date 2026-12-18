@@ -11,6 +11,19 @@ test('retired Research Studio stays absent while owner-approved Functions menu i
   await expect(menu).toBeVisible();
   await page.locator('#functionsMenuSummary').click();
   await expect(menu.locator('.toolbar-menu-option')).toHaveCount(4);
+  const tileLayout = await menu.locator('.toolbar-menu-panel').evaluate(el => {
+    const style = getComputedStyle(el);
+    const first = el.querySelector('.toolbar-menu-option');
+    return {
+      display: style.display,
+      columns: style.gridTemplateColumns.trim().split(/\\s+/).length,
+      tileHeight: first.getBoundingClientRect().height
+    };
+  });
+  expect(tileLayout.display).toBe('grid');
+  expect(tileLayout.columns).toBe(2);
+  expect(tileLayout.tileHeight).toBeGreaterThanOrEqual(100);
+  await expect(page.locator('#modeToolbar [data-i18n="modeLabel"]')).toHaveCount(0);
   await expect(menu.locator('[data-function="agents"]')).toBeVisible();
   await expect(menu.locator('[data-function="research"]')).toBeVisible();
   await expect(menu.locator('[data-function="skills"]')).toBeVisible();

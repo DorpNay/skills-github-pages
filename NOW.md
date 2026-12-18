@@ -1,88 +1,82 @@
 # aLandi — NOW / live checkpoint
 
-**Last reconciled:** 2026-12-17  
+**Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Current main after audit/fix commit:** `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`
-**Audited baseline before the fix:** `4f53ebdf78cbcad6c812746e3103cb861eb4e138`
+**Verified parent SHA before this increment:** `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2`  
+**Checkpoint rule:** this commit advances `main`; resolve its resulting SHA from the live branch ref / exact-SHA workflow runs (the file intentionally does not self-reference its own commit).
 
 ## Mission
 
-RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only dominant priority. Do not expand Stage 2 to compensate for incomplete Stage 1. The full current Stage 1 acceptance backlog is in `docs/ALANDI_MASTER_PLAN_RU.md`, section 1.7. That file is the sole active requirements/acceptance register.
+RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only dominant priority. `docs/ALANDI_MASTER_PLAN_RU.md` is the single active acceptance register. The owner’s 2026-12-19 interaction requirements refine E1.2/E1.3/E1.6–E1.14/E1.20–E1.27 and Stage 2 boundaries; they do not create a competing backlog.
 
-## Exact-SHA evidence at the audit baseline (pre-fix SHA)
+## Exact-SHA evidence on verified parent
 
 | Workflow | Run | Result |
 |---|---:|---|
-| GitHub Pages build/deploy | 49848412829 | SUCCESS |
-| Server Release Pack | 49848416893 | SUCCESS |
-| Graphify Code-Only Pilot | 49848416616 | SUCCESS |
-| Independent Quality Sentinels | 49848416840 | FAILURE |
+| GitHub Pages build/deploy | [49967394366](https://github.com/DorpNay/skills-github-pages/actions/runs/49967394366) | SUCCESS |
+| Server Release Pack | [49967395971](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395971) | SUCCESS |
+| Graphify Code-Only Pilot | [49967396402](https://github.com/DorpNay/skills-github-pages/actions/runs/49967396402) | SUCCESS |
+| Independent Quality Sentinels | [49967395949](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395949) | CANCELLED |
 
-Quality detail:
-- Security sentinel: SUCCESS.
-- Context sentinel: SUCCESS.
-- Integrity sentinel: SUCCESS.
-- Jekyll build sentinel: SUCCESS.
-- Required root app smoke: FAILURE (22 passed, 2 failed).
-- Real Chromium full regression: CANCELLED.
-- Published Pages release-contract check: SKIPPED.
-- Optional static-analysis / Lighthouse path: not completed; do not describe as a pass.
+Quality facts on the exact parent SHA:
+- Required root app smoke: SUCCESS.
+- Context, Integrity and Security sentinels: SUCCESS.
+- Pages/Jekyll build and SHA-in-artifact checks: SUCCESS.
+- Full Chromium: CANCELLED.
+- Published Pages release-contract: SKIPPED.
+- Lighthouse output was advisory; no enforced performance budget.
+- Therefore no full Stage 1 acceptance claim is allowed.
 
-The two root-smoke issues were:
-1. Project create button lost its accessible name after RU → EN.
-2. Research/Agent E2E used a global selector matching four valid entry points instead of the Functions menu entry.
+## Server release artifact
 
-The corrective code/test increment is included in main commit `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`: explicit locale-aware project action accessible name and Functions-menu-scoped Agents E2E selector. It is **IMPLEMENTED, not VERIFIED** until exact-SHA Quality and Chromium pass.
+- Artifact: `alandi-server-release-c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2`
+- Artifact ID: `17075958873`
+- Size: 2,223,345 bytes.
+- GitHub digest: `sha256:2db108d8aab18d9665ca92ca2a0e521dc98d112f5e2dd3ecfcf7ecbe4dbe25eb`.
+- Exact parent SHA is bound into the pack. Build gate passed; package is **not installed** on an owner host.
+- No provider secrets, owner-host install, DNS, paid resources or production deployment were performed.
 
-## Release artifact
+## Implemented but not yet fully verified
 
-The successful Server Release Pack run produced:
-- Artifact: `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138`
-- Artifact ID: `17023988021`
-- Size: 2,223,241 bytes.
-- GitHub artifact digest: `sha256:ad500dc16bfc0d7cfd41a3a86f99e80608e6b962a5feb9ded758756ef7081a92`
-- Expiry: 2027-03-16.
+- Direct Chat: SSE streaming, stop/partial output, retry/regenerate, edit branches, duplicate-turn protection, per-chat drafts and recovery.
+- Fast/Thorough and per-chat Internet preferences have request-level code and regression coverage; live Gateway verification remains open.
+- Online search paths exist; one live owner-Gateway search with URL attribution remains open.
+- Personal/shared/project/chat memory and context scopes exist; actual final payload, iOS persistence and complete clean-profile round trip remain open.
+- Chat-native bounded AgentRun exists; actual enabled worker and one delegated task on the owner Gateway remain unverified. Full coding execution sandbox is E2.1.
+- Local attachment library and ZIP include available attachment bytes (32 MiB per file / 64 MiB total); remote Project Sources are not part of the ZIP.
+- User-selected directory/ZIP fallback exists; native iOS Safari acceptance remains open.
+- Browser dictation, browser/OS TTS and half-duplex voice code exist; owner-Gateway ASR/TTS capabilities are off by default and the live cycle remains unverified.
+- Owner runbook is included in the release pack; target-host commands have not been run.
 
-This package is SHA-bound and CI-verified. It is **not installed** on an owner host. Gateway, Ollama/model weights, API secrets, TLS/DNS and provider runtime still require owner-side configuration. No DNS, host, paid resource or production deployment action has been performed.
+## 2026-12-19 UI increment in this push
 
-## Implemented slices — not a claim of full acceptance
+- Functions menu: large 2-column action tiles with hover/press and reduced-motion handling.
+- Header language/theme controls: vertical stack with equal rectangular geometry.
+- Composer plus menu: removed separate Agents and AgentRun launch entries; agents remain chat-native and the existing status dock is retained.
+- Mobile welcome: large feature cards hidden at phone widths.
+- Project membership: assignment/detach controls hidden in Project Settings; existing chat-row `…` menu remains the user-facing move/add/detach path.
+- Removed the visible “Объём” label while preserving the independent Fast/Thorough controls.
+- Regression assertions were updated in `tests/e2e/landing.spec.mjs` and `tests/e2e/research-studio.spec.mjs`.
+- The changes are committed in this checkpoint; exact-SHA CI status is pending until the workflow runs are read from the resulting main SHA.
 
-- Direct Chat: SSE streaming, Stop/partial output, Retry/regenerate/edit branches, duplicate-turn protection, per-chat drafts and attachments, restore/recovery behavior.
-- Model catalog and quick model selection; provider settings and bounded fallback rules.
-- Fast/Thorough and per-chat Internet/search preferences with request-level behavior and tests.
-- Online search tool paths and public-source fallback; live owner-Gateway search remains unverified.
-- Project/chat context, personal/shared/project memory scopes, source upload/deduplication and recovery tests.
-- Chat-native bounded AgentRun path; actual execution depends on enabled Gateway capability. Full code execution sandbox is deferred to E2.1.
-- Local attachment library; ZIP can include available attachment Blob/data-URL bytes (32 MiB/file, 64 MiB total) and restore them by chat ID. Remote Project Sources bytes are not part of this ZIP.
-- User-selected folder export with ZIP fallback; native iOS device acceptance remains open.
-- Browser dictation, browser/OS TTS fallback and half-duplex voice conversation code. Local Gateway ASR/TTS capabilities are off by default and need real host validation.
-- Owner deployment runbook exists and is included in the release pack; target-host execution is not done.
+## Current work order
 
-## Current open work order
-
-1. Fix root smoke issues, then obtain green Quality and full Chromium on the current HEAD; run live Pages revision contract and performance/Lighthouse checks.
-2. Validate one authenticated model completion and a live online search using the owner-selected Gateway/provider route.
-3. Consolidate main chat, Fast/Thorough, Internet On/Off, retry/stop/recovery and model-switch checks.
-4. Complete memory/project scope validation and a clean-profile chat/project/memory/attachment export-import round trip.
-5. Test browser dictation/TTS and the Gateway half-duplex voice loop; only enable ASR/TTS where the runtime is really installed.
-6. Simplify the owner runbook and confirm it against the target host platform once the owner explicitly authorizes host actions.
-7. Close E1.30 only after the consolidated Stage 1 release gate passes.
+1. Read exact-SHA Quality, Chromium and Pages results for the increment above; do not report pending/cancelled jobs as green.
+2. Fix any real product regression in one batched patch; keep E2E waits deterministic.
+3. Validate authenticated owner-Gateway completion and live web search with attribution.
+4. Complete actual context-payload, memory/project-scope and clean-profile attachment/export-import acceptance.
+5. Verify browser voice and the half-duplex Gateway loop on supported devices/capabilities.
+6. Prepare the owner’s short first-run handoff; never perform host/DNS/secrets/production deployment without explicit authorization.
+7. Close E1.30 only after the consolidated Stage 1 gate and owner confirmation pass.
 
 ## Stage boundary
 
-- E1.15 coding-agent boundary is resolved: full coding sandbox belongs to E2.1 and must not delay Landing.
-- Offline Core, advanced RAG/Source Vault, Notebook Studio, full-duplex/AEC/barge-in, model training and broad provider expansion remain Stage 2.
-- Never call IMPLEMENTED items VERIFIED without exact-SHA evidence.
-- While CI runs, continue independent implementation work; do not sit idle waiting for runs.
-- No host/DNS/paid resources/secrets/destructive actions or production deployment without the owner's separate direct permission.
-
-
-## Workflows on current main
-
-- Quality Sentinels run `49966802161`: QUEUED on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
-- Server Release Pack run `49966802132`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
-- Graphify run `49966802050`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
-- Pages build/deploy run `49966800160`: IN PROGRESS on `b8ae0bd05995a8ada9330ac35b74b5b4b8783c46`.
-
-Do not report these pending runs as successful. The exact-SHA acceptance status updates only after the job results are fetched.
+- Full coding agent with isolated sandbox: E2.1, first priority in Stage 2.
+- Independent multi-agent orchestration: E2.6.
+- Local knowledge bases / multilingual retrieval / Source Vault: E2.10–E2.11.
+- Universal file converters and durable processing jobs: E2.12.
+- Model training/adaptation: E2.9.
+- No API keys are copied from public repositories or embedded in GitHub Pages. Provider-managed credentials must live only in the server/Gateway secret environment.
+- IMPLEMENTED is not VERIFIED without exact-SHA evidence.
+- No host/DNS/paid resource/secrets/destructive action/production deployment without the owner’s separate direct permission.

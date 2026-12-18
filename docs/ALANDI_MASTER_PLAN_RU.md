@@ -80,26 +80,23 @@
 - [ ] **E1.29 — Owner first-run guide.** *PARTIAL:* `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` уже входит в SHA-bound pack и объясняет проверку checksum/SHA, dry-run, локальное создание API key/env, установку, health checks и rollback. Осталось сократить путь до ясных owner actions, согласовать с целевой ОС/архитектурой/моделью и проверить команды на реальном owner host. Никакой host deployment/DNS не выполнялся.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
-## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-17
+## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-19
 
 ### Статус по точному SHA
 
-**Аудит выполнен по `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138`.** После аудита устранён неоднозначный Agents selector; затем обнаружено, что второй root-smoke failure проверял accessible name кнопки внутри корректно скрытого mobile sidebar. E2E теперь повторно открывает sidebar перед вычислением имени. Это исправление тестового состояния, а не дефект локализации приложения; VERIFIED будет только после прогона на новом SHA.
+**Последний полностью прочитанный CI baseline:** `main` SHA `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2`. Следующий UI increment включён в этот commit batch; его acceptance принадлежит resulting SHA после push.
 
-| Проверка | Факт на audit SHA | Вывод |
+| Проверка | Факт на SHA `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2` | Вывод |
 |---|---|---|
-| GitHub Pages build/deploy, run `49848412829` | SUCCESS: build, deploy, report-build-status | Публикация работает |
-| Server Release Pack, run `49848416893` | SUCCESS; exact-SHA artifact существует | Пакет собран, не установлен на VPS |
-| Graphify, run `49848416616` | SUCCESS | Архитектурный отчёт построен |
-| Independent Quality, run `49848416840` | **FAILURE** | Release acceptance не пройдена |
-| Root app smoke | 22 passed, 2 failed | 2 локализованные accessibility/test-selector ошибки |
-| Chromium full regression | CANCELLED после root-smoke failure | Полный браузерный прогон отсутствует |
-| Published Pages release-contract job | SKIPPED | Live опубликованная версия на этом прогоне не проверена |
-| Static analysis | SKIPPED по конфигурации запуска | Не трактовать как pass |
-
-**Две найденные root-smoke ошибки:**
-1. Кнопка создания проекта теряла accessible name после переключения RU → EN. Исправление добавляет явное локализованное имя в `applyUiLanguage`.
-2. E2E тест Agents использовал глобальный selector, который находил четыре законных entry points. Исправление ограничило selector меню Functions. Оставшийся root-smoke сбой оказался тестовой последовательностью: после перехода на mobile sidebar корректно закрыт и помечен aria-hidden/inert, но тест пытался вычислить accessible name скрытой кнопки. Исправление повторно открывает sidebar перед этой проверкой; UI label не нужно дублировать отдельным setter.
+| GitHub Pages build/deploy, run [49967394366](https://github.com/DorpNay/skills-github-pages/actions/runs/49967394366) | SUCCESS | Build/deploy прошли |
+| Server Release Pack, run [49967395971](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395971) | SUCCESS; artifact `17075958873` существует | SHA-bound пакет собран, не установлен |
+| Graphify, run [49967396402](https://github.com/DorpNay/skills-github-pages/actions/runs/49967396402) | SUCCESS | Отчёт построен |
+| Independent Quality, run [49967395949](https://github.com/DorpNay/skills-github-pages/actions/runs/49967395949) | **CANCELLED** | Полная приёмка не пройдена |
+| Root app smoke | SUCCESS | Корневой smoke зелёный на этом SHA |
+| Context / Integrity / Security sentinels | SUCCESS | Эти независимые проверки прошли |
+| Chromium full regression | CANCELLED | Полный браузерный проход отсутствует |
+| Published Pages release-contract | SKIPPED | Live revision contract на этом прогоне не проверен |
+| Lighthouse | Advisory baseline only | Performance budget не закрыт |
 
 **Статусные определения:** `VERIFIED` — успешное подтверждение нужного сценария на указанном SHA; `IMPLEMENTED` — код существует, но приёмка не пройдена; `PARTIAL` — часть сценария работает, есть явные пробелы; `BLOCKED` — нужен недоступный runtime/решение владельца; `DEFERRED` — сознательно перенесено за границу Stage 1.
 
@@ -107,26 +104,26 @@
 
 | ID | Статус | Что это означает на сегодня |
 |---|---|---|
-| E1.1 | PARTIAL | Pages deployed; root smoke has 2 failures, live release contract skipped |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Design system in code; full Chromium and device acceptance pending |
-| E1.3 | PARTIAL | RU/EN copy broadly implemented; locale/accessibility regression remains |
+| E1.1 | PARTIAL | Pages build/deploy and root smoke passed on `c1d5a3f`; full Chromium was cancelled and live release contract skipped |
+| E1.2 | IMPLEMENTED / UNVERIFIED | Tiffany design system exists; owner-directed menu/header/mobile refinements are now specified and partly implemented; responsive/device acceptance pending |
+| E1.3 | PARTIAL | RU/EN copy exists; complete aria/title/placeholder/error sweep and owner-requested concise menu copy remain |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
 | E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
 | E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL | Provider/model catalogs work; final curated helper-model set and real route checks remain |
+| E1.7 | PARTIAL / RE-DESIGN SPECIFIED | Existing catalogs and quick selector work; six-provider shortlist and server-managed-vs-BYOK routing are specified, not yet implemented |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
 | E1.11 | PARTIAL | Search routes/fallback and URL-oriented tests exist; live source attribution smoke remains |
 | E1.12 | PARTIAL | Skills/tools framework exists; final user-facing minimum tool set needs a live chat walk-through |
-| E1.13 | PARTIAL | Chat-native AgentRun path exists; actual enabled worker on owner Gateway not verified |
+| E1.13 | PARTIAL | Bounded chat-native worker exists; remove independent composer launch affordances (implemented in current UI batch); live owner-Gateway task remains unverified |
 | E1.14 | PARTIAL | Bounded worker lifecycle/reconnect/cancel implemented; one real delegated task remains to verify |
 | E1.15 | DEFERRED / RESOLVED | Full coding sandbox moved to E2.1; not a Stage 1 blocker |
 | E1.16 | PARTIAL | Context selection/manifest tests exist; verify actual model payload and project switching on live route |
 | E1.17 | PARTIAL | Personal/shared memory CRUD and portable bundles exist; desktop/iOS persistence and quota acceptance remain |
 | E1.18 | PARTIAL | Project-specific instructions/memory scopes tested; live cross-project isolation acceptance remains |
 | E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains |
-| E1.20 | PARTIAL | Project/chat CRUD, navigation and recovery paths exist; integrated full round-trip remains |
+| E1.20 | PARTIAL | Chat-row `…` menu already supports add/move/detach; duplicate Project Settings controls are hidden in this UI batch; integrated round-trip remains |
 | E1.21 | PARTIAL | Local attachment library and downloadable bytes implemented; remote sources/processed artifacts are not unified |
 | E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback are implemented and E2E-covered; exact-SHA/device acceptance remains |
 | E1.23 | PARTIAL | ZIP imports/exports files and restores local attachment bytes; chronological structure and remote-source transfer remain |
@@ -134,9 +131,9 @@
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway recording/transcription path exist; browser/device acceptance and permission/error checks remain |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; stop/error/language/device acceptance remains |
 | E1.27 | PARTIAL / RUNTIME-DEPENDENT | Half-duplex client flow exists; local Gateway ASR/TTS are disabled by default and live cycle is unverified |
-| E1.28 | VERIFIED — PACK ONLY | Exact-SHA Server Release Pack artifact built and CI-tested; no VPS deployment implied |
+| E1.28 | VERIFIED — PACK ONLY | Server Release Pack run `49967395971` succeeded on `c1d5a3f`; artifact `17075958873` (2,223,345 bytes); no VPS deployment implied |
 | E1.29 | PARTIAL | Owner runbook is packaged; target OS/host commands not validated on owner machine |
-| E1.30 | OPEN | Consolidated Stage 1 release acceptance has not passed |
+| E1.30 | OPEN | Quality workflow was cancelled, Chromium/live contract are not green, and owner host/model smoke is not done |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
 
@@ -231,6 +228,59 @@
 
 **Не блокируют Stage 1:** full coding sandbox (E2.1), Offline Core, advanced RAG/Source Vault, Notebook Studio, full-duplex audio, model training и широкая система провайдеров.
 
+## 1.8 Новые решения владельца и уточнения UX — 2026-12-19
+
+Это уточнения существующих E1/E2 acceptance criteria, а не отдельный backlog. Последние прямые решения владельца имеют приоритет.
+
+### E1.2–E1.5 — интерфейс и навигация
+
+- [ ] Меню Functions / Agents / Research / Skills и другие каталоги действий: крупные одинаковые кнопки-секции сеткой по две колонки; для шести пунктов — три строки. Hover/pressed/selected эффекты должны оставаться в границах кнопки; учитывать `prefers-reduced-motion`.
+- [ ] Каждая функция открывается в текущем окне как panel/submenu с явным Back/Close, короткой подписью и свёрнутым расширенным пояснением.
+- [ ] Язык и тема — вертикальная пара одинаковых прямоугольных кнопок в шапке. Стандарт размера иконок/кнопок единый; у всех кнопок понятные значки и центрирование текста.
+- [ ] Сохранить режимный переключатель aLandi/aCodingi/aNoteBooki в виде тонкой линии с цветом активного режима; раскрытие трёх режимов по горизонтали, яркое выбранное состояние и сворачивание после выбора.
+- [ ] Web control поставить рядом с Fast/Thorough; видимый ярлык «Объём» убрать. Состояния Web сделать компактной строкой. Model picker оставить в области основного toolbar, показывать модели только активного provider; смену server/provider выполнять только в Settings.
+- [ ] Устранить скачок чата при фокусе composer, не теряя scroll anchoring и мобильную клавиатуру. До воспроизведения на реальном viewport/Playwright regression не менять scroll logic наугад.
+- [ ] Шапка: часы слева от эмблемы; mark дополняется словом «landi»; project title обрезается ellipsis до часов и раскрывается по нажатию; chat title может визуально проходить под часами, не перекрывая элементы управления.
+- [ ] Workspace и его меню не должны закрывать Projects/Chats; основные списки имеют приоритет и сохраняют scroll/ширину. Контурное свечение рисуется по периметру самой кнопки, без вынесенного вращающегося луча.
+- [ ] Светлая/тёмная темы должны сохранять контраст текста и согласованную палитру с Tiffany. Сохранить текущие токены и проверить WCAG contrast на фактических foreground/background парах.
+- [ ] На телефоне скрывать большие welcome feature cards; быстрые действия — компактный раскрываемый список, изначально свёрнутый. Главный CTA создаёт новый чат, а не возвращает в существующий.
+- [ ] Память убрать из sidebar shortcuts; оставить доступ к пользовательской памяти в настройках aLandi, память проекта — в настройках проекта. Перенос чата — только из меню `…` его строки.
+
+### E1.6–E1.12 — модели и provider UX
+
+**Предлагаемый фиксированный список из шести видимых provider-кнопок:**
+1. **OpenRouter** — первый выбор: один OpenAI-compatible API, единый каталог и маршрутизация/failover между провайдерами.
+2. **Kilo AI Gateway** — единый OpenAI-compatible gateway и сотни моделей; публичный каталог моделей доступен отдельно от inference-авторизации.
+3. **Groq**.
+4. **Google AI Studio / Gemini**.
+5. **Hugging Face Inference** — BYOK.
+6. **Anthropic Claude API** — BYOK; добавлен как шестой first-party provider.
+
+Предполагаемое разделение: OpenRouter/Kilo/Groq/Google — server-managed credentials; Hugging Face/Anthropic — пользовательские BYOK. Это `SPECIFIED`, не готовые подключения. Managed keys выдаются только через owner-configured Gateway/server environment и никогда не встраиваются в публичный Pages bundle. Никакие ключи не извлекать из публичных репозиториев. Секреты не включать в Git, export или браузерный каталог.
+
+- [ ] Провайдеры отображать большими кнопками в 2 колонки; две BYOK карточки выделять другим цветом и пометкой «Нужен свой ключ».
+- [ ] Для managed routes показывать кнопку Connect/Disconnect и реальный статус; для BYOK проверять подключение при сохранении/вставке ключа. Убрать отдельные «Обновить модели» и «Проверить соединение».
+- [ ] Обновлять каталог при открытии provider settings, при изменении ключа и по TTL/stale; показывать только модели с фактической поддержкой inference для выбранного provider.
+- [ ] Состояния подключения: idle → connecting → connected/error с анимацией только внутри status indicator, доступными текстовыми aria-live подсказками и без фиктивного зелёного состояния.
+- [ ] Подключение проверять bounded-путём: сначала model-list/capability endpoint, затем не более одной лёгкой inference-проверки выбранной модели; не повторять платные completion по разным моделям бесконтрольно. При fallback сохранять provider isolation и не отправлять пользовательский prompt неожиданному провайдеру.
+- [ ] Server / third-party route panels взаимно исключаются; перед отключением активного маршрута показывать подтверждение. Частичные настройки сохраняются автоматически без утечки ключей в профили.
+
+### E1.13–E1.20 — agent, память и проекты
+
+- [ ] Agent не запускается отдельной кнопкой из composer plus; владелец обращается к нему обычной фразой в чате, а модель инициирует только bounded task по обоснованной необходимости. Результат всегда возвращается в тот же разговор.
+- [ ] Сохранять честные статусы реального worker; независимая команда субагентов из малых моделей — E2.6. Произвольное редактирование/исполнение кода только с sandbox и остаётся E2.1.
+- [ ] Перемещение/добавление/извлечение чата выполнять из его строки `…`; не показывать прямой селектор «Проект текущего чата» в Project Settings.
+- [ ] Проверить memory payload, scopes и local persistence фактически на устройстве; не считать сохранённый manifest гарантией передачи памяти модели.
+
+### E1.21–E1.30 — файлы, голос и выпуск
+
+- [ ] E1 File Library остаётся базовой: имя, тип, размер, дата, чат/проект и доступность байтов. Собственная aLandi directory должна получать копию доступных байтов, а не зависеть от хрупких путей; iOS — честный ZIP/file-picker fallback.
+- [ ] Базовые вложения и ZIP round-trip — E1.21–E1.24. Универсальная конвертация PDF/Office/EPUB/media, сжатие, OCR и durable processing jobs — E2.12; полный Source Vault/версии/lineage — E2.10.
+- [ ] Диктовка и TTS используют соответствующие понятные microphone / waveform / play icons вместо стрелок; capability и ограничения browser-managed ASR описывать честно.
+- [ ] Грамматика и EN↔RU (приоритет), далее RU↔TH и TH↔EN — проверять на реальной основной модели отдельными сценариями. Dedicated translation/RAG toolkit не объявлять готовым без реализации и тестов.
+- [ ] Доменные локальные базы знаний (медицина, программирование, справочные/энциклопедические, математические, учебные, психологические, литературные, научные и базовые технологические знания) — E2.10–E2.11 + Offline Core E2.2, с проверкой лицензий, размера и обновляемости. Сейчас полного набора локальных баз нет.
+- [ ] Оптимизация весов/обучение — E2.9. На Stage 1 подтвердить маршрут выбранной модели и измерить latency/throughput/ресурсы на owner host; не заявлять оптимальность до benchmark на целевом железе.
+
 ## 2. Этап 2 — Deep aLandi (после Этапа 1)
 
 Эти задачи не блокируют Landing Core. Planned-карточки допустимы, если не перегружают интерфейс.
@@ -291,13 +341,14 @@
 
 ## 4. Текущая отправная точка
 
-- Audit baseline: `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138` (2026-12-17).
-- Pages build/deploy run `49848412829`: SUCCESS на точном SHA.
-- Server Release Pack run `49848416893`: SUCCESS на точном SHA; artifact `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138` существует.
-- Graphify run `49848416616`: SUCCESS.
-- Quality run `49848416840`: FAILURE. Security, Context, Integrity and Jekyll sentinels succeeded; root smoke had 22 passed / 2 failed; Chromium was cancelled; Published Pages release-contract was skipped.
-- Exact failing conditions and detailed open tasks are recorded in section 1.7 above.
-- Do not treat this SHA or this state as a completed Stage 1 release. Do not run owner host/DNS/deployment actions without explicit permission.
+- Последняя полностью прочитанная база `main`: `c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2` (2026-12-17).
+- Pages build/deploy run `49967394366`: SUCCESS.
+- Server Release Pack run `49967395971`: SUCCESS; artifact ID `17075958873`, size 2,223,345 bytes, digest `sha256:2db108d8aab18d9665ca92ca2a0e521dc98d112f5e2dd3ecfcf7ecbe4dbe25eb`.
+- Graphify run `49967396402`: SUCCESS.
+- Quality run `49967395949`: CANCELLED. Root smoke PASS; Context/Integrity/Security PASS; Chromium CANCELLED; live Pages release-contract SKIPPED; Lighthouse advisory only.
+- Новый UX batch в текущем push меняет `index.md`, две E2E-спеки, NOW и INTEL. Его проверка должна читаться только по resulting main SHA. Не выдавать baseline результаты за результаты нового SHA.
+- Нет доказательства установленного owner server, authenticated completion на owner model, live search, iOS voice, полного file round-trip или E1.30 acceptance.
+- Не выполнять host/DNS/secrets/paid resources/destructive operations/production deployment без отдельного прямого разрешения владельца.
 
 ## 5. Единственные активные ориентиры
 

@@ -3399,3 +3399,14 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 
 - Added user-initiated `navigator.storage.persist()` (never on page load) plus `persisted()` and approximate `estimate()` display. The interface explicitly states persistent storage is not a backup and recommends regular export when permission is denied.
 - Rationale: browser storage is best-effort by default; `persist()` can reduce automatic eviction but may be denied. `estimate()` is approximate and writes may still fail with `QuotaExceededError`. Sources: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria, https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist, https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate, https://web.dev/articles/persistent-storage.
+
+
+## 2026-12-19 — Provider shortlist and credential boundary
+
+- **OpenRouter:** https://openrouter.ai/blog/insights/model-routing/ — unified endpoint, model/provider routing and documented provider failover. Current reviewed description reports 400+ models across 70+ providers. Chosen as the first visible provider candidate because one API surface exposes several inference routes and provider fallback.
+- **Kilo AI Gateway:** https://kilo.ai/docs/gateway/models-and-providers — unified OpenAI-compatible API and a public `GET /api/v1/models` catalogue endpoint; https://kilo.ai/docs/gateway/authentication — inference uses a Bearer API key except anonymous free-model access, and OAuth 2.1 is available for third-party apps.
+- **Google AI Studio:** https://aistudio.google.com/docs/get-started — Gemini API requests require an owner-created API key; managed routing therefore belongs behind aServi/Gateway, not in the static client.
+- **Anthropic Claude API:** https://platform.claude.com/docs/en/api/overview — direct first-party API selected as the optional sixth provider, exposed as BYOK in the proposed six-provider shortlist.
+- **Proposed visible roster:** OpenRouter, Kilo, Groq, Google AI Studio (four server-managed credentials), Hugging Face and Anthropic (two BYOK). Exact API adapter/capability tests for each provider are still required before implementation.
+- **Credential boundary:** no API keys copied from public repositories or embedded in GitHub Pages. Server-managed credentials must be owner-configured in the private Gateway/server environment; BYOK secrets remain user-controlled and excluded from profiles/exports.
+- **Reuse verdict:** INSPIRE/API integration only. No upstream code or dependencies copied in this review; provider routing remains SPECIFIED, not IMPLEMENTED/VERIFIED.
