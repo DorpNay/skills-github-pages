@@ -2415,20 +2415,19 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             for model in available_models
         ]})
 
-    def configured_managed_provider(provider_id: str):
+    def managed_provider_config(provider_id: str):
         provider = provider_by_id(provider_id)
         if provider is None:
             raise HTTPException(404, "Unknown managed provider")
         key = dict(config.managed_provider_keys).get(provider_id, "")
-        if not key:
-            raise HTTPException(503, "Managed provider is not configured on this Gateway")
         return provider, key
 
-    async def fetch_managed_provider_models(request: Request, provider, key: str) -> list[dict[str, str]]:
+    async def fetch_managed_provider_models(request: Request, provider, key: str = "") -> list[dict[str, str]]:
         response = None
+        headers = {"Authorization": f"Bearer {key}"} if provider.catalog_auth_required else {}
         try:
             response = await request.app.state.client.send(request.app.state.client.build_request(
-                "GET", f"{provider.base_url}/models", headers={"Authorization": f"Bearer {key}"},
+                "GET", f"{provider.base_url}/models", headers=headers,
             ), stream=True)
             response.raise_for_status()
             raw = await response.aread()
@@ -2459,7 +2458,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         request: Request, provider_id: str, authorization: str | None = Header(default=None),
     ) -> JSONResponse:
         authorize(config, authorization)
-        provider, key = configured_managed_provider(provider_id)
+        provider, key = managed_provider_config(provider_id)
+        if provider.catalog_auth_required and not key:
+            raise HTTPException(503, "Managed provider model catalog is not configured on this Gateway")
         models = await fetch_managed_provider_models(request, provider, key)
         return JSONResponse({"object": "list", "data": models}, headers={"Cache-Control": "no-store"})
 
@@ -2468,7 +2469,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         request: Request, provider_id: str, authorization: str | None = Header(default=None),
     ) -> Response:
         authorize(config, authorization)
-        provider, key = configured_managed_provider(provider_id)
+        provider, key = managed_provider_config(provider_id)
+        if not key:
+            raise HTTPException(503, "Managed provider inference is not configured on this Gateway")
         body = await read_limited_body(request, config.max_body_bytes)
         try:
             decoded = json.loads(body)
