@@ -12866,15 +12866,21 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
     });
     const syncComposerViewport = () => {
-      // Resize events can arrive in different orders when a focused textarea and
-      // the visual viewport change together. Defer one frame so measurements use
-      // the browser's settled viewport, and listen to both resize event sources.
+      // Capture the reader's position before the keyboard/visual viewport changes.
+      // Re-evaluating "near bottom" after the viewport shrinks can incorrectly
+      // turn a mid-history position into an auto-scroll request.
+      const chatBox=$('chatBox');
+      const previousScrollTop=chatBox?.scrollTop||0;
+      const wasNearBottom=!!chatBox&&(chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<150);
       window.requestAnimationFrame(() => {
         const viewportHeight = Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight));
         document.body.style.height = `${viewportHeight}px`;
         syncComposerPopoverViewport();
         autoResizeTextarea($('userInput'));
-        scrollToBottom(false);
+        if(chatBox){
+          if(wasNearBottom)scrollToBottom(true);
+          else chatBox.scrollTop=previousScrollTop;
+        }
       });
     };
     window.visualViewport?.addEventListener('resize', syncComposerViewport, { passive: true });

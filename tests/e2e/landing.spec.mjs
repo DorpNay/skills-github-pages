@@ -512,6 +512,26 @@ test('settings prioritize layout and system prompt while advanced groups stay co
   expect(order).toEqual([...order].sort((a,b)=>a-b));
 });
 
+test('composer viewport resize preserves the reader position away from the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const chat = page.locator('#chatBox');
+  await chat.evaluate(el => {
+    el.replaceChildren();
+    for (let i = 0; i < 30; i++) {
+      const row = document.createElement('div');
+      row.textContent = 'Scroll anchor fixture ' + i;
+      row.style.height = '72px';
+      row.style.minHeight = '72px';
+      el.appendChild(row);
+    }
+    el.scrollTop = 240;
+  });
+  await expect.poll(() => chat.evaluate(el => el.scrollTop)).toBe(240);
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await expect.poll(() => chat.evaluate(el => el.scrollTop)).toBe(240);
+});
+
 test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#appSidebarToggle').click();

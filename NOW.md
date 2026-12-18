@@ -4,7 +4,7 @@
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
 **Verified parent SHA:** `332e00e8e6ec1d5cca120d2d13d47f19c764c4cb`  
-**Current batch:** same-window Functions submenu Back navigation + collapsed welcome quick actions + deterministic Playwright regression; new SHA and workflow evidence must be read after push.
+**Current batch:** Functions submenu Back navigation + collapsed welcome quick actions + chat scroll anchoring across visual viewport resize; exact-SHA workflow evidence pending.
 
 ## Mission
 
@@ -41,7 +41,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Current order
 
-1. Run Playwright function-menu Back + collapsed quick-actions regressions, root smoke, full Chromium and published Pages contract on the resulting SHA.
+1. Run Playwright function-menu Back + collapsed quick-actions + scroll-anchor regressions, root smoke, full Chromium and published Pages contract on the resulting SHA.
 2. Implement provider settings as a coherent server-managed/BYOK architecture slice, not a visual-only selector.
 3. Fix scroll anchoring using a reproducing viewport test.
 4. Continue workspace/header/toolbar and quick-actions slices with focused E2E.
