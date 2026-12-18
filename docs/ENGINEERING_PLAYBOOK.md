@@ -1,7 +1,7 @@
 # aLandi Engineering Playbook
 
 **Version:** 2.0 · **Updated:** 2026-12-11  
-**Authority:** operational companion to root AGENTS.md. The two-stage master plan is the only active acceptance registry.
+**Authority:** operational companion to root AGENTS.md. ACCEPTANCE.md is the sole live status/evidence ledger (1.1–9.4); the two-stage master plan defines scope and priorities only.
 
 ## 1. Default mode: RADICAL LANDING DELIVERY
 

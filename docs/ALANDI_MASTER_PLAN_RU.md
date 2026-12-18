@@ -96,168 +96,11 @@
 - [ ] **E1.29 — Owner first-run guide.** *PARTIAL:* `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` уже входит в SHA-bound pack и объясняет проверку checksum/SHA, dry-run, локальное создание API key/env, установку, health checks и rollback. Осталось сократить путь до ясных owner actions, согласовать с целевой ОС/архитектурой/моделью и проверить команды на реальном owner host. Никакой host deployment/DNS не выполнялся.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
-## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-18
+## 1.7 Учёт статуса и приёмки Stage 1
 
-### Последний PR-кандидат — 2026-12-18
+**Единственный источник статусов:** [ACCEPTANCE.md](../ACCEPTANCE.md). В нём находятся все критерии 1.1–9.4, текущие состояния, exact-SHA evidence, ссылки на Actions runs и owner-gated действия.
 
-**Кандидат:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909 в PR #214.  
-**Изменения:** Provider Hub/Landing UX плюс единая File Library и перенос доступных Project Source artifacts.  
-**Статическая проверка:** PASS — V8 parse для изменённых inline scripts, local-directory.js и нового E2E source.  
-**Exact-SHA CI:** проверки Quality на текущем PR head ожидаются; смотри активный run в PR Checks. Предыдущий run на code SHA 66f3fa01f09a9252ef78fcc364f28cc07bec3909 был cancelled после docs-only commit; это не PASS.  
-**Live Pages:** не выполнялся на PR-кандидате; merge/deploy не разрешены.  
-**Live Gateway, real provider completion, iOS Safari, microphone/ASR/TTS:** NOT_RUN.
-
-Предыдущий кандидат 53e995b270109102fb9dada2e26c70a81d744008 имел успешные Integrity/Security/Context, Tailwind/Jekyll, SHA artifact и inline AST checks, но root smoke был cancelled, а Chromium не завершился до замены кандидата. Это не полный PASS.
-
-### Исторический аудит main SHA 4f53ebdf78cbcad6c812746e3103cb861eb4e138
-
-### Статус по точному SHA
-
-**Аудит выполнен по `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138`.** После аудита устранён неоднозначный Agents selector; затем обнаружено, что второй root-smoke failure проверял accessible name кнопки внутри корректно скрытого mobile sidebar. E2E теперь повторно открывает sidebar перед вычислением имени. Это исправление тестового состояния, а не дефект локализации приложения; VERIFIED будет только после прогона на новом SHA.
-
-| Проверка | Факт на audit SHA | Вывод |
-|---|---|---|
-| GitHub Pages build/deploy, run `49848412829` | SUCCESS: build, deploy, report-build-status | Публикация работает |
-| Server Release Pack, run `49848416893` | SUCCESS; exact-SHA artifact существует | Пакет собран, не установлен на VPS |
-| Graphify, run `49848416616` | SUCCESS | Архитектурный отчёт построен |
-| Independent Quality, run `49848416840` | **FAILURE** | Release acceptance не пройдена |
-| Root app smoke | 22 passed, 2 failed | 2 локализованные accessibility/test-selector ошибки |
-| Chromium full regression | CANCELLED после root-smoke failure | Полный браузерный прогон отсутствует |
-| Published Pages release-contract job | SKIPPED | Live опубликованная версия на этом прогоне не проверена |
-| Static analysis | SKIPPED по конфигурации запуска | Не трактовать как pass |
-
-**Две найденные root-smoke ошибки:**
-1. Кнопка создания проекта теряла accessible name после переключения RU → EN. Исправление добавляет явное локализованное имя в `applyUiLanguage`.
-2. E2E тест Agents использовал глобальный selector, который находил четыре законных entry points. Исправление ограничило selector меню Functions. Оставшийся root-smoke сбой оказался тестовой последовательностью: после перехода на mobile sidebar корректно закрыт и помечен aria-hidden/inert, но тест пытался вычислить accessible name скрытой кнопки. Исправление повторно открывает sidebar перед этой проверкой; UI label не нужно дублировать отдельным setter.
-
-**Статусные определения:** `VERIFIED` — успешное подтверждение нужного сценария на указанном SHA; `IMPLEMENTED` — код существует, но приёмка не пройдена; `PARTIAL` — часть сценария работает, есть явные пробелы; `BLOCKED` — нужен недоступный runtime/решение владельца; `DEFERRED` — сознательно перенесено за границу Stage 1.
-
-### Краткая матрица готовности всех E1 пунктов
-
-| ID | Статус | Что это означает на сегодня |
-|---|---|---|
-| E1.1 | PARTIAL | Pages deployed; root smoke has 2 failures, live release contract skipped |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Design system in code; full Chromium and device acceptance pending |
-| E1.3 | PARTIAL | RU/EN copy broadly implemented; locale/accessibility regression remains |
-| E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
-| E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
-| E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL | Provider/model catalogs work; final curated helper-model set and real route checks remain |
-| E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
-| E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
-| E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
-| E1.11 | PARTIAL | Search routes/fallback and URL-oriented tests exist; live source attribution smoke remains |
-| E1.12 | PARTIAL | Skills/tools framework exists; final user-facing minimum tool set needs a live chat walk-through |
-| E1.13 | PARTIAL | Chat-native AgentRun path exists; actual enabled worker on owner Gateway not verified |
-| E1.14 | PARTIAL | Bounded worker lifecycle/reconnect/cancel implemented; one real delegated task remains to verify |
-| E1.15 | DEFERRED / RESOLVED | Full coding sandbox moved to E2.1; not a Stage 1 blocker |
-| E1.16 | PARTIAL | Context selection/manifest tests exist; verify actual model payload and project switching on live route |
-| E1.17 | PARTIAL | Personal/shared memory CRUD and portable bundles exist; desktop/iOS persistence and quota acceptance remain |
-| E1.18 | PARTIAL | Project-specific instructions/memory scopes tested; live cross-project isolation acceptance remains |
-| E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains |
-| E1.20 | PARTIAL | Project/chat CRUD, navigation and recovery paths exist; integrated full round-trip remains |
-| E1.21 | IMPLEMENTED / UNVERIFIED | Unified local/remote/local-copy File Library with Project Sources metadata, artifact download/delete; exact-SHA browser acceptance pending |
-| E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback are implemented and E2E-covered; exact-SHA/device acceptance remains |
-| E1.23 | PARTIAL / IMPLEMENTED | ZIP/directory now exports available remote Project Source artifact bytes and restores verified local copies; chronology and full round-trip acceptance remain |
-| E1.24 | PARTIAL | Browser capability fallback exists; real iOS Safari and supported desktop permission lifecycle remain |
-| E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway recording/transcription path exist; browser/device acceptance and permission/error checks remain |
-| E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; stop/error/language/device acceptance remains |
-| E1.27 | PARTIAL / RUNTIME-DEPENDENT | Half-duplex client flow exists; local Gateway ASR/TTS are disabled by default and live cycle is unverified |
-| E1.28 | VERIFIED — PACK ONLY | Exact-SHA Server Release Pack artifact built and CI-tested; no VPS deployment implied |
-| E1.29 | PARTIAL | Owner runbook is packaged; target OS/host commands not validated on owner machine |
-| E1.30 | OPEN | Consolidated Stage 1 release acceptance has not passed |
-
-### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
-
-**Осталось сделать:**
-- [ ] Получить зелёный root app smoke на одном актуальном SHA: boot, binding delegated controls, primary navigation, отсутствие runtime errors.
-- [ ] Получить полный Chromium прогон, включая действительную опубликованную Pages версию; текущий полный Chromium был cancelled.
-- [ ] Пройти Lighthouse/performance budget на актуальном артефакте: LCP/CLS, общий размер/запросы, отсутствие блокирующих ресурсов и regressions.
-- [ ] Проверить responsive сетку на ширинах 320/360/390/768/1024/1440 px, длинные имена, длинные сообщения, клавиатуру, safe areas и touch targets.
-- [ ] Довести RU/EN не только для основных label, но и для accessible names, title, placeholder, dialog/status/error/empty/recovery copy; исправить найденную потерю имени кнопки проекта и подтвердить round-trip RU → EN → RU.
-- [ ] Инвентаризировать все Planned/disabled controls: у каждого должно быть честное «Запланировано/Недоступно» и объяснение; не должно оставаться кликабельных имитаций неподключённых возможностей.
-- [ ] Повторить опубликованный revision/cache/service-worker smoke после последнего коммита; проверить первый визит, reload и обновление клиента.
-
-**Что уже есть:** Pages реально собирается и публикуется; визуальная система, compact controls, responsive/touch/focus, RU/EN, root bindings покрываются большим набором E2E. Это пока не закрывает группу целиком из-за текущего Quality failure и отсутствия полного Chromium/live-contract прохода.
-
-### B. Основной чат, модели, режимы и поиск — E1.6–E1.12
-
-**Осталось сделать:**
-- [ ] Подтвердить один реальный authenticated chat completion через тот Gateway/model route, который владелец будет использовать; mock E2E и зелёный Pages этого не доказывают.
-- [ ] Зафиксировать рекомендуемый Stage 1 набор primary + small helper models: exact model IDs, provider, context size, необходимые ресурсы и fallback; оставить недоступные модели явно отключёнными.
-- [ ] Пройти полный пользовательский цикл: новый чат → выбрать модель → отправить → увидеть streaming/route → Stop с сохранением partial answer → Retry/Continue → reload/recovery → история/ветвление.
-- [ ] Проверить ошибки: 401 не запускает fallback, явный 429 Retry-After повторяется ограниченно, неоднозначный 503 не дублирует POST, same-provider/cross-provider fallback требует предусмотренное подтверждение.
-- [ ] Подтвердить, что Fast и Thorough действительно меняют budget/effort на Gateway, но не превращают стандартный Direct Chat в ненужный multi-stage pipeline.
-- [ ] Подтвердить, что Internet On/Off хранится отдельно на чат; при Off ни один online tool не вызывается, при On модель может вызвать web_search.
-- [ ] Выполнить живой online search smoke на реальном источнике: запрос → найденные результаты → ответ с атрибуцией/URL; отдельно проверить fallback без Tavily и запрет сетевого вызова при Internet Off.
-- [ ] Свести небольшой базовый набор tools/Skills, реально вызываемых в чате: web search, чтение пользовательских вложений, project sources/context, ограниченная внутренняя операция. Удалить/пометить Planned всё, что пока не подключено к чату.
-
-**Что уже есть:** Direct Chat SSE streaming, Stop/partial output, Retry/regenerate/edit branching, duplicate-turn protection, chat-scoped drafts/attachments, модельный каталог, отдельные Fast/Thorough и web settings, поисковые fallback и E2E проверки. Основной пробел — live owner Gateway/model/search smoke и успешный consolidated browser run.
-
-### C. Chat-native agent и делегация — E1.13–E1.15
-
-**Осталось сделать:**
-- [ ] На живом Gateway подтвердить один bounded worker run, который запускается из запроса в текущем чате и возвращает реальный результат в тот же transcript.
-- [ ] Проверить явный owner request и justified delegation: понятное задание, ограниченный контекст, видимые реальные статусы, cancel, reconnect/resume, bounded output и отсутствие выдуманного прогресса.
-- [ ] Убедиться, что при disabled/missing/unknown capability UI честно сообщает недоступность и не предлагает фиктивный запуск.
-- [x] Граница coding agent решена: arbitrary code execution и полноценный project coding sandbox перенесены в E2.1. Это не блокер Landing Core.
-
-### D. Контекст, пользовательская память, память проектов и чаты — E1.16–E1.20
-
-**Осталось сделать:**
-- [ ] Провести живой контекстный сценарий: активный чат + выбранный проект + только разрешённые факты памяти → проверить manifest и фактический payload запроса. Подтвердить, что project context не перезаписывает активную принадлежность чата.
-- [ ] Проверить смену проекта/чата в середине работы: старый контекст прекращает подмешиваться, черновик/модель/настройки остаются у своего чата.
-- [ ] На desktop и iOS Safari проверить чтение/создание/правку/удаление personal и shared memory, подтверждение scope, восстановление после reload и ошибки quota/storage.
-- [ ] Проверить проектную память и инструкции на двух разных проектах: факты и system instructions не пересекаются; удаление/переключение не удаляет чужие данные.
-- [ ] Проверить Chat Memory отдельно: цель/настройки/последняя continuity хранятся в своём chat scope, не становятся global memory без явного действия.
-- [ ] Пройти end-to-end проекты и чаты: create/rename/edit, filter/select, move/detach/delete, clone, per-chat settings, project bundle export/import, восстановление и backup при частичной порче данных.
-- [ ] Прогнать quota/corrupt-storage/recovery сценарии на чистом профиле и подтвердить, что исходные пользовательские данные не теряются при отказе записи.
-
-**Что уже есть:** scoped context, memory scopes/provenance, project memory/instructions, per-chat web preference, project/chat navigation and CRUD, portable memory bundles, recovery backups и широкие регрессионные тесты. Нужна единая приёмка целостности на desktop/mobile и фактическом Gateway payload.
-
-### E. File Library, вложения, aLandi directory и переносимость — E1.21–E1.24
-
-**Осталось сделать:**
-- [ ] Завершить хронологическую организацию: папки/имена/индексы с датами и устойчивыми IDs, навигация по периодам, отсутствие коллизий имён.
-- [ ] Завершить round-trip на чистом профиле: export JSON/ZIP/directory → import → восстановить проекты, чаты, memory, drafts, локальные вложения и Project Source copies; отдельно подтвердить повторный импорт и конфликтные записи.
-- [ ] Подтвердить фактические ZIP limits: до 32 MiB на файл и 64 MiB общий архив; отсутствующие/слишком большие байты явно отмечаются в index и не выдаются за сохранённые.
-- [ ] Проверить Desktop File System Access на поддерживаемом Chromium: permission request/re-check/revoke, частичный write failure, повторный export и поведение при уже существующей папке.
-- [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через showDirectoryPicker.
-- [ ] Пройти backup после persistent-storage grant/deny и storage quota warning; объяснить пользователю, что persist не заменяет резервную копию.
-- [ ] Если владелец хочет вернуть импортированную локальную копию в другой Gateway, сделать это отдельным явным действием с подтверждением; текущий import не загружает файлы на сервер автоматически.
-
-**Что уже есть:** единый File Library показывает local chat attachments, удалённые Project Sources и восстановленные local source copies; Project Source documents можно скачать по artifact role и удалить на aServi с подтверждением. ZIP/directory export включает доступные original/derived bytes в Library/project-sources/ и сохраняет project/document/artifact IDs, SHA-256, role, archivePath и bytesIncluded; import проверяет digest и сохраняет копии в отдельной IndexedDB без overwrite конфликтов. Local attachments по-прежнему экспортируются/восстанавливаются в Library/attachments/.
-
-### F. Диктовка, озвучивание и голосовой диалог — E1.25–E1.27
-
-**Осталось сделать:**
-- [ ] Добавить/пройти явные E2E тесты browser dictation: permission denied, unsupported browser, partial/final result, stop, редактирование до отправки, RU/EN.
-- [ ] Пройти TTS: Gateway audio и browser SpeechSynthesis fallback, stop/cancel, длинный текст/ошибка/отсутствие voice pack, RU/EN.
-- [ ] На owner Gateway включить только реально установленные local ASR/TTS runtimes; проверить capability endpoint и отсутствие зелёного статуса до фактического ответа.
-- [ ] Пройти half-duplex voice loop: record → stop → transcription → edit/confirm → model answer → local TTS → next utterance; проверить cancel, смену чата/маршрута, timeout и ошибку модели.
-- [ ] Ясно описать границы браузерной диктовки: SpeechRecognition может использовать browser-managed/remote recognition service; это не on-device/offline гарантия.
-- [ ] Не развивать full-duplex/AEC/barge-in на Stage 1; это остаётся дальнейшим улучшением, если надёжный half-duplex не требует дополнительных обязательных шагов.
-
-**Что уже есть:** browser SpeechRecognition dictation fallback, browser/OS SpeechSynthesis fallback, Gateway ASR/TTS path и half-duplex conversation code. Локальные Gateway ASR/TTS выключены по умолчанию; live runtime и browser/device acceptance ещё не пройдены.
-
-### G. Серверный пакет, инструкция и финальный выпуск — E1.28–E1.30
-
-**Осталось сделать:**
-- [x] SHA-bound Server Release Pack собран и проверен CI на audit SHA; artifact не истёк. Секреты и веса моделей в него не включены.
-- [ ] Упростить owner runbook до короткого и точного списка owner действий для выбранного Linux/Python/Gateway/model route; оставить подробные команды в раскрываемом/дополнительном разделе.
-- [ ] Подтвердить runbook на target OS/architecture и зафиксировать требуемые Python, disk/RAM, модельный тег, env variables, service start, liveness/readiness и authenticated model smoke. Это пока не сделано на сервере владельца.
-- [ ] После отдельного разрешения владельца выполнить его host actions: скачать exact artifact, проверить checksums/SHA, dry-run, настроить секреты локально, установить, проверить service/health и одну модель. DNS/host/TLS/paid resources не входят в текущую работу без отдельного прямого разрешения.
-- [ ] Выполнить consolidated release acceptance: Pages current revision + Quality + Chromium + Lighthouse + real Gateway/model/search + memory/projects/files/voice + first-run guide. Только этот gate закрывает E1.30.
-
-### Приоритет выполнения (порядок, а не новый backlog)
-
-1. Починить два root-smoke сбоя и добиться зелёного Quality + полного Chromium.
-2. Провести main chat + real search + Fast/Thorough + Internet on/off на живом owner Gateway/model.
-3. Пройти memory/project scope и полный portable export/import round-trip.
-4. Пройти dictation/TTS/half-duplex после подтверждения доступных ASR/TTS capabilities.
-5. Свести owner runbook и провести единый Stage 1 release acceptance.
-
-**Не блокируют Stage 1:** full coding sandbox (E2.1), Offline Core, advanced RAG/Source Vault, Notebook Studio, full-duplex audio, model training и широкая система провайдеров.
+Этот документ определяет продуктовый scope и порядок Stage 1/Stage 2. Он не дублирует статусы, результаты CI или список открытых проверок. После изменения требований обновляй scope здесь; после реализации/проверки — соответствующие строки только в ACCEPTANCE.md. NOW.md остаётся короткой операционной сводкой.
 
 ## 2. Этап 2 — Deep aLandi (после Этапа 1)
 
@@ -319,18 +162,14 @@
 
 ## 4. Текущая отправная точка
 
-- Audit baseline: `main` SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138` (2026-12-17).
-- Pages build/deploy run `49848412829`: SUCCESS на точном SHA.
-- Server Release Pack run `49848416893`: SUCCESS на точном SHA; artifact `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138` существует.
-- Graphify run `49848416616`: SUCCESS.
-- Quality run `49848416840`: FAILURE. Security, Context, Integrity and Jekyll sentinels succeeded; root smoke had 22 passed / 2 failed; Chromium was cancelled; Published Pages release-contract was skipped.
-- Exact failing conditions and detailed open tasks are recorded in section 1.7 above.
-- Do not treat this SHA or this state as a completed Stage 1 release. Do not run owner host/DNS/deployment actions without explicit permission.
+Операционный checkpoint, точный кодовый SHA, CI runs и owner-gated ограничения ведутся в NOW.md и ACCEPTANCE.md. Исторические main/Pages/Server Pack результаты остаются в ledger как историческое evidence и не считаются текущей приёмкой.
 
 ## 5. Единственные активные ориентиры
 
 - [AGENTS.md](../AGENTS.md) — обязательный инженерный контракт.
-- [NOW.md](../NOW.md) — операционная точка.
+- [ACCEPTANCE.md](../ACCEPTANCE.md) — единственный ledger статусов и evidence 1.1–9.4.
+- [NOW.md](../NOW.md) — короткая операционная точка.
+- [OWNER.md](../OWNER.md) — owner-only handoff и live actions.
 - [Инструкция ChatGPT Project](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md).
 - [Engineering Playbook](ENGINEERING_PLAYBOOK.md).
 - [INTEL.md](../INTEL.md) — внешние компоненты, источники, лицензии и reuse verdicts.

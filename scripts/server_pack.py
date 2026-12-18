@@ -46,6 +46,7 @@ SCRIPT_FILES = (
     "normalize_artifact_symlinks.py",
     "seal_offline_core_artifact.sh",
     "server_pack.py",
+    "owner-smoke.sh",
 )
 
 CODER_SKILL_IDS = (
@@ -240,7 +241,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "scripts/owner-smoke.sh", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
@@ -430,7 +431,7 @@ Source commit: {source_sha}
 
 Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
 проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, пример Caddy,
-runtime manifests и установочные скрипты. Распаковка
+runtime manifests, owner-smoke.sh и установочные скрипты. Распаковка
 и проверка пакета не изменяют сервер.
 
 ## Что не включено

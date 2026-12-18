@@ -35,6 +35,7 @@ def make_pack(root: Path, sha: str) -> Path:
         "pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
         "uv.lock": 'version = 1\nrequires-python = ">=3.12"\n',
         "scripts/server_pack.py": "# pack installer\n",
+        "scripts/owner-smoke.sh": "#!/usr/bin/env bash\nset -euo pipefail\n",
         "scripts/download_server_transfer_set.py": "# transfer downloader\n",
         "scripts/download_primary_model.sh": "#!/usr/bin/env bash\nset -euo pipefail\n",
         "infra/deploy/Caddyfile.example": (
@@ -121,6 +122,7 @@ class ServerPackTests(unittest.TestCase):
     def test_release_pack_only_ships_preflight_scripts_available_in_the_pack(self):
         self.assertIn("check_deploy_preflight.py", server_pack.SCRIPT_FILES)
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
+        self.assertIn("owner-smoke.sh", server_pack.SCRIPT_FILES)
         self.assertIn("download_server_transfer_set.py", server_pack.SCRIPT_FILES)
         self.assertIn("normalize_artifact_symlinks.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_model_runtime_lock.py", server_pack.SCRIPT_FILES)
@@ -353,6 +355,17 @@ class ServerPackTests(unittest.TestCase):
     def test_server_release_rebuilds_when_owner_runbook_changes(self):
         workflow = (MODULE_PATH.parents[1] / ".github/workflows/server-release-pack.yml").read_text(encoding="utf-8")
         self.assertIn("      - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'", workflow)
+        self.assertIn("      - 'scripts/owner-smoke.sh'", workflow)
+
+
+    def test_owner_smoke_script_passes_bash_syntax_check(self):
+        script = MODULE_PATH.parents[1] / "scripts" / "owner-smoke.sh"
+        self.assertTrue(script.is_file())
+        result = subprocess.run(["bash", "-n", str(script)], check=False, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        content = script.read_text(encoding="utf-8")
+        for required in ("chat/completions", "search/web", "PRAGMA integrity_check", "--apply-rollback"):
+            self.assertIn(required, content)
 
 
     def test_owner_runbook_is_stage1_release_handoff(self):
