@@ -16,6 +16,7 @@ const htmlSource = readFileSync(sourcePath, 'utf8');
 const appBundlePath = resolve(root, 'assets/js/alandi-app.js');
 const appBundle = existsSync(appBundlePath) ? readFileSync(appBundlePath, 'utf8') : '';
 const source = htmlSource + '\n' + appBundle;
+const serviceWorkerSource = readFileSync(resolve(root, 'sw.js'), 'utf8');
 const fail = (message) => { throw new Error(message); };
 const includes = (needle, message) => assert.ok(source.includes(needle), message);
 const matches = (pattern, message) => assert.match(source, pattern, message);
@@ -351,6 +352,9 @@ const suites = {
       for (const skill of ['research', 'code-review', 'data-analysis', 'planning', 'multimodal']) {
         assert.ok(existsSync(resolve(root, 'skills/' + skill + '.txt')), 'Missing on-demand skill: ' + skill);
       }
+    }],
+    ['offline shell includes the main application bundle', () => {
+      assert.ok(serviceWorkerSource.includes("'assets/js/alandi-app.js'"), 'The main application bundle must be part of the offline shell cache contract.');
     }],
     ['application JavaScript parses without executing', () => {
       assert.ok(appBundle.length > 1000, 'The external application bundle is missing.');

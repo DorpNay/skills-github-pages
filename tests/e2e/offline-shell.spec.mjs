@@ -119,10 +119,12 @@ test('Offline Core lists missing shell resources and repairs them only after an 
     const revision = workerUrl.searchParams.get('v') || 'dev';
     const cache = await caches.open('alandi-shell-' + revision.slice(0, 16));
     await cache.delete(new URL('assets/js/vendor/purify-3.4.16.min.js', location.href).href);
+    await cache.delete(new URL('assets/js/alandi-app.js', location.href).href);
     window.dispatchEvent(new Event('online'));
   });
   await expect(page.locator('#offlineShellValue')).toHaveAttribute('data-cache-ready', 'false');
   await expect(page.locator('#offlineShellMissingPaths')).toContainText('purify-3.4.16.min.js');
+  await expect(page.locator('#offlineShellMissingPaths')).toContainText('alandi-app.js');
   const repair = page.locator('#offlineCoreRepairButton');
   await expect(repair).toBeVisible();
   await repair.click();
