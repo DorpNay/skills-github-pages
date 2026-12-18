@@ -8567,11 +8567,10 @@ test('client-facing tool and clipboard failures never expose raw exception diagn
 test('root app binds delegated controls after initial load', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(String(error)));
-  // Wait for the navigation commit; deferred app initialization is verified by the controls below.
-  await page.goto(APP_PATH, { waitUntil: 'commit' });
-  const settings = page.locator('#settingsModal');
-  await expect(settings).toBeHidden();
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => pageErrors).toEqual([]);
+
+  const settings = page.locator('#settingsModal');
   await expect(settings).toBeHidden();
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(settings).toBeVisible();

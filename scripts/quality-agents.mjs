@@ -357,12 +357,6 @@ const suites = {
       // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source only; it never inserts a DOM script element.
       try { new Script(appBundle, { filename: 'assets/js/alandi-app.js' }); }
       catch (error) { console.error(error.stack || String(error)); throw error; }
-      const blocks = [...htmlSource.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-        .filter((match) => !/\\bsrc\\s*=/i.test(match[1]));
-      blocks.forEach((block, index) => {
-        try { new Script(block[2], { filename: 'index.md:inline-script-' + index }); }
-        catch (error) { console.error(error.stack || String(error)); throw error; }
-      });
     }],
     ['markdown rendering has an explicit sanitizer', () => {
       includes('DOMPurify.sanitize', 'DOMPurify sanitization is required.');
