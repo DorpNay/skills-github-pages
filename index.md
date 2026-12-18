@@ -7779,6 +7779,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           }
 
           safeSet('ai_provider_connection_'+provider,'');
+          if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,english?'Connection failed — check provider key':'Ошибка подключения — проверь ключ провайдера');
           const status=Number.isInteger(lastError?.status)?' (HTTP '+lastError.status+')':'';
           updateApiKeyLamp('error',english?'Could not confirm the model'+status+'. Check the provider key and model ID.':'Не удалось подтвердить модель'+status+'. Проверьте ключ провайдера и ID модели.');
           showToast(english?'Provider/model check failed.':'Проверка провайдера не пройдена.','error');return;
@@ -7818,6 +7819,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           return;
         }
         safeSet('ai_provider_connection_'+provider,'');
+        if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,english?'Connection failed — check Gateway or BYOK key':'Ошибка подключения — проверь Gateway или BYOK-ключ');
         updateApiKeyLamp('error',english?'Connection check failed. Check network, CORS and provider settings.':'Проверка соединения не удалась. Проверьте сеть, CORS и настройки провайдера.');
         showToast(english?'Provider/model check failed.':'Проверка провайдера не пройдена.','error');
       }finally{
