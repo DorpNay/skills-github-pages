@@ -3,7 +3,8 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Current main SHA:** `24ed399342d58655a3c9be1488903bef54c77028`  
+**Latest implementation SHA:** `24ed399342d58655a3c9be1488903bef54c77028`  
+**Latest checkpoint/docs SHA:** `fd1fe509ebe98282d83f547443b4a75215d0c0e1`  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
 
