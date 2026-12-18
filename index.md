@@ -1703,6 +1703,89 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       #functionsMenu .toolbar-menu-option:active { transform:none!important; }
     }
 
+
+    /* 2026-12-19 Landing batch: workspace, header and toolbar alignment. */
+    #sidebar { min-height:0; }
+    #projectPanel,#chatSection,#workspaceSection { position:relative!important; }
+    #projectPanel,#chatSection { z-index:2; }
+    #workspaceSection { z-index:1; }
+    #workspaceSection[open] {
+      flex:0 0 auto!important;
+      max-height:none!important;
+      overflow:visible!important;
+      border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border))!important;
+      box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 9%,transparent),0 8px 24px color-mix(in srgb,var(--ui-bg) 45%,transparent);
+    }
+    #workspaceSection>summary { transition:border-color .2s ease,background .2s ease,box-shadow .2s ease; }
+    #workspaceSection:hover>summary { border-color:color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));box-shadow:0 0 14px color-mix(in srgb,var(--ui-tiffany) 9%,transparent); }
+    #workspaceSection[open]>summary { box-shadow:inset 0 0 16px color-mix(in srgb,var(--ui-tiffany) 8%,transparent); }
+    #workspaceNavigationContent { position:relative!important;max-height:none!important;overflow:visible!important; }
+    .app-header { position:relative;z-index:8; }
+    .app-header #aLandiClock { order:2; }
+    .app-header #brandIdentity { order:3; }
+    .app-header #activeProjectTitle {
+      cursor:pointer;
+      max-width:min(100%,32rem);
+      transition:max-width .18s ease,background .18s ease,border-color .18s ease;
+    }
+    .app-header #activeProjectTitle:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:2px; }
+    .app-header #activeProjectTitle.is-expanded {
+      position:absolute;
+      left:0;
+      top:calc(100% + 3px);
+      z-index:30;
+      display:block;
+      width:max-content;
+      max-width:min(82vw,34rem);
+      padding:8px 11px;
+      white-space:normal;
+      overflow-wrap:anywhere;
+      border-radius:10px;
+      background:var(--ui-surface-raised);
+      border-color:var(--ui-tiffany);
+      color:var(--ui-text);
+      box-shadow:var(--ui-shadow-dialog),0 0 18px var(--ui-tiffany-soft);
+      text-transform:none;
+      letter-spacing:0;
+      font-size:11px;
+    }
+    .header-chat-title { position:relative; }
+    #modeToolbar {
+      display:grid!important;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      align-items:center;
+      column-gap:8px!important;
+      row-gap:7px!important;
+    }
+    #modeToolbar>.mode-hint-row { grid-column:1/-1;grid-row:1; }
+    #modeToolbar>div:has(#modeFast),
+    #modeToolbar>div:has(#quickModelPickerWrap) { display:contents!important; }
+    #modeToolbar #modeFast { grid-column:1;grid-row:2; }
+    #modeToolbar #modeDeep { grid-column:2;grid-row:2; }
+    #modeToolbar #searchModeMenu { grid-column:3;grid-row:2;min-width:0; }
+    #modeToolbar #quickModelPickerWrap { grid-column:1/span 2;grid-row:3;min-width:0; }
+    #modeToolbar #functionsMenu { grid-column:3;grid-row:3;min-width:0; }
+    #modeToolbar #modeFast,#modeToolbar #modeDeep,
+    #modeToolbar #searchModeSummary,#modeToolbar #quickModelSelect,
+    #modeToolbar #functionsMenuSummary {
+      width:100%;min-width:0;min-height:40px;
+      display:flex;align-items:center;justify-content:center;
+      text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    #modeToolbar #searchModeSummary { padding-inline:5px;font-size:10px; }
+    #modeToolbar #quickModelSelect { text-align:left;justify-content:flex-start; }
+    #modeToolbar .toolbar-menu-panel { z-index:60; }
+    @media(max-width:520px) {
+      #modeToolbar { column-gap:5px!important;row-gap:6px!important; }
+      #modeToolbar #modeFast,#modeToolbar #modeDeep,#modeToolbar #searchModeSummary,
+      #modeToolbar #quickModelSelect,#modeToolbar #functionsMenuSummary { min-height:38px;font-size:10px; }
+      #modeToolbar #searchModeSummary { font-size:9px;padding-inline:3px; }
+      .app-header #activeProjectTitle.is-expanded { max-width:min(88vw,34rem); }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #workspaceSection>summary,.app-header #activeProjectTitle { transition:none!important; }
+    }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -2037,7 +2120,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   <header class="app-header px-3 py-2 border-b flex items-center shrink-0 gap-2">
     <button type="button" id="appSidebarToggle" data-action="toggle-sidebar" aria-controls="sidebar" aria-expanded="false" data-i18n-aria-label="sidebarMenuOpenAria" aria-label="Открыть меню" class="header-icon text-xl px-2 py-1 shrink-0">☰</button>
     <div class="header-chat-title min-w-0 flex-1">
-      <span id="activeProjectTitle" class="active-project-title" aria-live="polite"></span>
+      <span id="activeProjectTitle" class="active-project-title" role="button" tabindex="0" aria-expanded="false" aria-label="Развернуть название проекта" data-expandable-project-title aria-live="polite"></span>
       <h1 id="activeChatTitle" tabindex="0" data-i18n-aria-label="activeChatTitleAria" aria-label="Название текущего чата" class="font-semibold text-xs sm:text-sm truncate">Новый чат</h1>
       <button type="button" id="branchParentButton" data-action="return-to-branch-parent" class="hidden min-h-[44px] max-w-full truncate text-left text-[10px] text-blue-300 underline underline-offset-2 hover:text-blue-200" aria-label="Вернуться к исходному чату">↩ К исходному чату</button>
     </div>
@@ -13647,5 +13730,26 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   desktop.addEventListener?.('change', sync);
 })();
 </script>
+
+<script id="alandiProjectTitleDisclosure">
+(() => {
+  const title=document.getElementById('activeProjectTitle');
+  if(!title)return;
+  const setExpanded=value=>{
+    title.classList.toggle('is-expanded',value);
+    title.setAttribute('aria-expanded',String(value));
+  };
+  title.addEventListener('click',()=>setExpanded(title.getAttribute('aria-expanded')!=='true'));
+  title.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();setExpanded(title.getAttribute('aria-expanded')!=='true');}
+    if(event.key==='Escape')setExpanded(false);
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(title.getAttribute('aria-expanded')==='true'&&!title.contains(event.target))setExpanded(false);
+  });
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')setExpanded(false);});
+})();
+</script>
+
 </body>
 </html>
