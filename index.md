@@ -1814,6 +1814,71 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     #settingsModal #memoryToolsDetails>summary { min-height:42px; }
 
+    /* Motion language: tactile, restrained, and never required to understand state. */
+    :root {
+      --motion-spring:cubic-bezier(.34,1.42,.64,1);
+      --motion-glide:cubic-bezier(.22,1,.36,1);
+    }
+    .ambient-control,#modeToolbar button,.header-language-select,.composer-tool,.header-icon {
+      transition:transform 320ms var(--motion-glide),background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease);
+      transform-origin:center;
+    }
+    .ambient-control:active,#modeToolbar button:active,.header-language-select:active,.composer-tool:active,.header-icon:active {
+      transform:scaleX(1.045) scaleY(.975);
+      transition-timing-function:var(--motion-spring);
+    }
+    .ambient-control[aria-pressed="true"],#modeToolbar button[aria-pressed="true"] {
+      transform:scaleX(1.018);
+    }
+    button[data-action^="close-"] {
+      display:inline-grid;
+      place-items:center;
+      min-width:44px;
+      min-height:44px;
+    }
+    #settingsModal .settings-header-actions [data-action="close-settings"],
+    #messageViewerModal [data-action="close-message-viewer"] {
+      min-width:44px;
+      min-height:44px;
+    }
+    @keyframes ui-success-pulse {
+      0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--pulse-color,var(--ui-success)) 52%,transparent); }
+      100% { box-shadow:0 0 0 11px transparent; }
+    }
+    .cloud-status-indicator[data-state="connected"],
+    .api-key-row[data-state="connected"] .key-lamp {
+      --pulse-color:var(--ui-success);
+      animation:ui-success-pulse 620ms ease-out;
+    }
+    @keyframes ui-theme-wipe {
+      from { clip-path:circle(0 at var(--theme-x,50vw) var(--theme-y,50vh)); }
+      to { clip-path:circle(150vmax at var(--theme-x,50vw) var(--theme-y,50vh)); }
+    }
+    ::view-transition-old(root) { animation:none; }
+    ::view-transition-new(root) { animation:ui-theme-wipe 480ms var(--motion-glide) both; }
+    @media (prefers-reduced-motion:reduce) {
+      .ambient-control,#modeToolbar button,.header-language-select,.composer-tool,.header-icon { transition:none!important; }
+      .ambient-control:active,#modeToolbar button:active,.header-language-select:active,.composer-tool:active,.header-icon:active { transform:none!important; }
+      .ambient-control[aria-pressed="true"],#modeToolbar button[aria-pressed="true"] { transform:none!important; }
+      .cloud-status-indicator[data-state="connected"],.api-key-row[data-state="connected"] .key-lamp { animation:none!important; }
+      ::view-transition-new(root) { animation:none!important; }
+    }
+    html[data-motion="off"] .ambient-control,
+    html[data-motion="off"] #modeToolbar button,
+    html[data-motion="off"] .header-language-select,
+    html[data-motion="off"] .composer-tool,
+    html[data-motion="off"] .header-icon { transition:none!important; }
+    html[data-motion="off"] .ambient-control:active,
+    html[data-motion="off"] #modeToolbar button:active,
+    html[data-motion="off"] .header-language-select:active,
+    html[data-motion="off"] .composer-tool:active,
+    html[data-motion="off"] .header-icon:active,
+    html[data-motion="off"] .ambient-control[aria-pressed="true"],
+    html[data-motion="off"] #modeToolbar button[aria-pressed="true"] { transform:none!important; }
+    html[data-motion="off"] .cloud-status-indicator[data-state="connected"],
+    html[data-motion="off"] .api-key-row[data-state="connected"] .key-lamp { animation:none!important; }
+    html[data-motion="off"]::view-transition-new(root) { animation:none!important; }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -4261,9 +4326,23 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         button.textContent=light?'☾':'☼';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(light));
       }
     }
-    function toggleHomeTheme(){
+    function toggleHomeTheme(source, event){
       const next=document.documentElement.dataset.theme==='light'?'dark':'light';
-      if($('uiTheme'))$('uiTheme').value=next;applyAppearance(next,$('uiMotion').value);safeSet('ai_ui_theme_v2',next);updateHomeThemeButton();
+      const apply=()=>{
+        if($('uiTheme'))$('uiTheme').value=next;
+        applyAppearance(next,$('uiMotion').value);
+        safeSet('ai_ui_theme_v2',next);
+        updateHomeThemeButton();
+      };
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||$('uiMotion')?.value==='off'||document.documentElement.dataset.motion==='off';
+      if(!reduced&&typeof document.startViewTransition==='function'){
+        const rect=source?.getBoundingClientRect?.();
+        const x=Number.isFinite(event?.clientX)&&event.clientX>0?event.clientX:(rect?rect.left+rect.width/2:window.innerWidth/2);
+        const y=Number.isFinite(event?.clientY)&&event.clientY>0?event.clientY:(rect?rect.top+rect.height/2:window.innerHeight/2);
+        document.documentElement.style.setProperty('--theme-x',x+'px');
+        document.documentElement.style.setProperty('--theme-y',y+'px');
+        try{document.startViewTransition(apply);}catch(_){apply();}
+      }else apply();
     }
     function updateBrandLogoControl(){
       const variant=$('brandIdentity')?.dataset.logoVariant==='wordmark'?'wordmark':'mark';
@@ -12588,7 +12667,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'close-function-panel': closeFunctionPanel();break;
           case 'function-panel-back': backToFunctionMenu();break;
           case 'apply-skill-quiz': applySkillQuiz();break;
-          case 'toggle-theme-cycle': toggleHomeTheme();break;
+          case 'toggle-theme-cycle': toggleHomeTheme(control,event);break;
           case 'toggle-logo-variant': toggleBrandLogoVariant();break;
           case 'paste-provider-key': await pasteIntoField('apiKey');break;
           case 'paste-aservi-key': await pasteIntoField('cloudApiKey');break;
