@@ -382,8 +382,9 @@ function labelChatProjectActions(){
  const list=$('chatList'),projects=$('projectNavigationList');
  const update=()=>{
   const english=(document.documentElement.lang||'ru').startsWith('en');
+  const label=english?'Move / remove from project':'Переместить / убрать из проекта';
   document.querySelectorAll('#chatList [data-action="chat-project"],#projectNavigationList [data-action="chat-project"]').forEach(button=>{
-   button.textContent=english?'Move / remove from project':'Переместить / убрать из проекта';
+   if(button.textContent!==label)button.textContent=label;
   });
  };
  [list,projects].filter(Boolean).forEach(node=>new MutationObserver(update).observe(node,{childList:true,subtree:true}));
@@ -431,7 +432,7 @@ function applyLandingErgonomics(){
  const rows=Array.from(toolbar.children).filter(node=>node.matches('.flex.items-center.gap-2.text-xs'));
  for(const row of rows){if(!row.querySelector('#modeFast,#modeDeep,#searchModeMenu,#quickModelPickerWrap,#functionsMenu'))row.remove();}
  const modeLabel=toolbar.querySelector('[data-i18n="modeLabel"]');
- const setLabel=()=>{if(modeLabel)modeLabel.textContent=tr('Режим:','Effort:');};
+ const setLabel=()=>{if(modeLabel){const label=tr('Режим:','Effort:');if(modeLabel.textContent!==label)modeLabel.textContent=label;}};
  setLabel();
  if(modeLabel)new MutationObserver(setLabel).observe(modeLabel,{childList:true,characterData:true,subtree:true});
  
@@ -451,7 +452,14 @@ function applyLandingErgonomics(){
  const brand=$('brandIdentity'),logoToggle=$('brandLogoSwitch');
  const fixBrand=()=>{
   if(brand&&brand.dataset.logoVariant!=='wordmark')brand.dataset.logoVariant='wordmark';
-  if(logoToggle){logoToggle.hidden=true;logoToggle.tabIndex=-1;logoToggle.setAttribute('aria-hidden','true');logoToggle.setAttribute('aria-pressed','true');logoToggle.setAttribute('aria-label',tr('Логотип aLandi зафиксирован','aLandi wordmark is fixed'));}
+  if(logoToggle){
+   if(logoToggle.hidden!==true)logoToggle.hidden=true;
+   if(logoToggle.tabIndex!==-1)logoToggle.tabIndex=-1;
+   if(logoToggle.getAttribute('aria-hidden')!=='true')logoToggle.setAttribute('aria-hidden','true');
+   if(logoToggle.getAttribute('aria-pressed')!=='true')logoToggle.setAttribute('aria-pressed','true');
+   const label=tr('Логотип aLandi зафиксирован','aLandi wordmark is fixed');
+   if(logoToggle.getAttribute('aria-label')!==label)logoToggle.setAttribute('aria-label',label);
+  }
  };
  fixBrand();
  if(brand)new MutationObserver(fixBrand).observe(brand,{attributes:true,attributeFilter:['data-logo-variant']});
