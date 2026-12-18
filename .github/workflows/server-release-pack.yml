@@ -15,6 +15,7 @@ on:
       - 'gateway/**'
       - 'models/**'
       - 'scripts/server_pack.py'
+      - 'scripts/owner-smoke.sh'
       - 'scripts/install_ollama_registry_model.py'
       - 'tests/test_ollama_registry_install.py'
       - 'scripts/download_ollama_registry_models.py'

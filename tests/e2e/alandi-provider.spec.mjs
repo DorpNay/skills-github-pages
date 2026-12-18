@@ -141,7 +141,7 @@ for (const language of ['ru', 'en']) {
     );
     await expect(button).toBeEnabled();
     await expect(button).toHaveAttribute('aria-busy', 'false');
-    await expect(button).toHaveText(language === 'en' ? 'Test connection and model' : 'Проверить соединение и модель');
+    await expect(button).toHaveText(language === 'en' ? 'Connect' : 'Подключить');
   });
 }
 

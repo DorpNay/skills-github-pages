@@ -90,6 +90,34 @@ curl -fsS http://127.0.0.1:8000/livez
 
 Домен, DNS, TLS, Caddy, Cloudflare Tunnel, firewall, billing и production deployment — отдельные действия владельца. Не направляй публичный ingress напрямую на Ollama или Gateway; сначала проверь выбранную схему публикации.
 
+## 4. Live owner smoke after the service is ready
+
+The exact-SHA release pack includes scripts/owner-smoke.sh. Run it from the unpacked release directory on the target host. The script does not log the API key or model response text.
+
+Set values locally; do not put secrets in a command string or shell history:
+
+~~~bash
+export ALANDI_BASE_URL="http://127.0.0.1:8000/v1"
+read -rsp "Gateway API key: " ALANDI_API_KEY
+printf '\n'
+export ALANDI_API_KEY
+export ALANDI_MODEL="EXACT_INSTALLED_MODEL_ID"
+export ALANDI_WEB_QUERY="a current public fact to verify with sources"
+export ALANDI_BACKUP_DIR="$HOME/alandi-backups"
+
+sudo --preserve-env=ALANDI_BASE_URL,ALANDI_API_KEY,ALANDI_MODEL,ALANDI_WEB_QUERY,ALANDI_BACKUP_DIR \
+  bash ./scripts/owner-smoke.sh
+unset ALANDI_API_KEY
+~~~
+
+Use the exact model installed/configured on this host. HTTP is accepted only for loopback; a remote Gateway must use HTTPS. The completion response is the decisive model probe. readyz is informational because the Gateway may use an external-compatible model route instead of local Ollama.
+
+The search step requires ALANDI_SEARXNG_ENABLED=true and a real configured private SearXNG service. If it is disabled or unavailable, the script reports BLOCKED and continues with the backup rehearsal. Enable it only when the search service has actually been installed and tested.
+
+The backup archive includes the local Gateway env file and data directory. It can contain credentials and user data; it is written with mode 0600 under a private mode-0700 directory. Keep it private and never upload it to GitHub or this chat. The restore step extracts into a temporary directory and verifies SQLite integrity; it does not overwrite live data.
+
+Rollback dry-run requires a previous release to exist. On the first-ever install it may report BLOCKED until a later release has been installed. Actual rollback is never applied by default; the explicit --apply-rollback flag is a separate owner decision and must only be used after reviewing the dry-run and verifying the backup.
+
 ## Граница готовности
 
 Server Release Pack считается **подготовленным**, когда artifact и checksums прошли CI на точном SHA. Этап 1 нельзя считать полностью завершённым до фактического owner-host health check, authenticated model completion и browser chat smoke. Никакой сервер не считается развёрнутым только по факту сборки пакета.

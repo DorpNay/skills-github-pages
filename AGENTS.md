@@ -4,7 +4,7 @@
 
 ## 0. Mission: Landing first
 
-The current live checkpoint is maintained in `NOW.md`; the only active acceptance/backlog register is `docs/ALANDI_MASTER_PLAN_RU.md`, including its detailed Stage 1 readiness section. Reconcile status against exact-SHA GitHub Actions evidence; never infer acceptance from implementation or Pages build alone.
+The current live checkpoint is maintained in `NOW.md`. ACCEPTANCE.md is the sole live status/evidence ledger for all Stage 1 acceptance points 1.1–9.4. docs/ALANDI_MASTER_PLAN_RU.md defines Stage 1/Stage 2 product scope and priorities only; it is not a competing status ledger. Reconcile every status against exact-SHA evidence; never infer acceptance from implementation or a Pages build alone.
 
 The owner's latest explicit direction supersedes stale priorities in historical plans and archived documents.
 
@@ -63,7 +63,7 @@ Use this precedence:
 5. Relevant implementation/spec/tests and INTEL.md for the exact slice.
 6. Archived documents only to recover history; never to override the current plan.
 
-The two-stage master plan replaces the previous visible P0–P8 execution order. Old plans are kept under docs/archive/. Do not maintain a competing backlog.
+The two-stage master plan replaces the previous visible P0–P8 execution order. Old plans are kept under docs/archive/. Do not maintain a second live status ledger: update ACCEPTANCE.md for status/evidence, NOW.md for the operational checkpoint, and the master plan only when product scope or priorities change.
 
 ## 3. Owner communication
 

@@ -12,7 +12,11 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = resolve(root, 'index.md');
-const source = readFileSync(sourcePath, 'utf8');
+const htmlSource = readFileSync(sourcePath, 'utf8');
+const appBundlePath = resolve(root, 'assets/js/alandi-app.js');
+const appBundle = existsSync(appBundlePath) ? readFileSync(appBundlePath, 'utf8') : '';
+const source = htmlSource + '\n' + appBundle;
+const serviceWorkerSource = readFileSync(resolve(root, 'sw.js'), 'utf8');
 const fail = (message) => { throw new Error(message); };
 const includes = (needle, message) => assert.ok(source.includes(needle), message);
 const matches = (pattern, message) => assert.match(source, pattern, message);
@@ -22,7 +26,9 @@ const suites = {
       matches(/^---\s*\n[\s\S]*?layout:\s*null[\s\S]*?---\s*\n/, 'Expected layout: null front matter.');
       matches(/<html\s+lang="ru">/i, 'Russian document language is missing.');
       matches(/<meta\s+name="viewport"[^>]*>/i, 'Mobile viewport metadata is missing.');
-      matches(/<\/html>\s*$/, 'Document must close its html element.');
+      assert.match(htmlSource, /<\/html>\s*$/, 'Document must close its html element.');
+      assert.ok(htmlSource.includes('<script src="assets/js/alandi-app.js" defer></script>'), 'The main application must load as a deferred external bundle.');
+      assert.ok(appBundle.length > 1000, 'The external main application bundle must exist and be non-empty.');
     }],
     ['critical UI controls exist', () => {
       for (const id of ['chatBox', 'userInput', 'sendBtn', 'stopBtn', 'settingsModal', 'apiKey', 'apiKeyShell', 'apiKeyStatus', 'baseUrl', 'modelName', 'systemPromptInput', 'memoryBox', 'toggleSearch', 'toggleMultiAgent', 'modeFast', 'modeDeep', 'modeHint', 'providerPreset', 'modelPreset', 'modelSearch', 'refreshModelCatalog', 'providerHint', 'providerDocsLink', 'traceModal', 'traceContent', 'settingsProfileFile', 'toast', 'uiTheme', 'uiLanguage', 'uiMotion', 'cloudSettingsCard', 'cloudStatusDot', 'cloudStatus', 'cloudBaseUrl', 'cloudBaseUrlError', 'cloudModel', 'cloudModelError', 'cloudApiKey', 'cloudApiKeyError', 'clockDigital', 'homeThemeToggle', 'brandIdentity', 'brandMarkSymbol', 'brandWordmarkSymbol', 'brandLogoSwitch', 'projectPanel', 'projectSettingsModal', 'currentProjectSelect', 'projectMemoryToggle', 'globalMemoryToggle', 'projectManagerDetails', 'projectMemoryBox', 'importProjectFile', 'functionsMenu', 'functionsMenuSummary', 'functionPanelModal', 'skillPresetSelect', 'deepResearchMethodSelect', 'voiceMenu', 'attachTextButton', 'textAttachmentInput']) {
@@ -198,7 +204,7 @@ const suites = {
       includes("return /^[a-f0-9]{64}$/.test(digest) ? digest : null;", 'Only a validated SHA-256 digest may become a response-cache key.');
       includes('if (cacheKey && !directTextWillStream && !useSearch', 'Response-cache reads must require a valid SHA-256 key and remain disabled for streaming Direct Chat.');
       includes('if (cacheKey && !directTextWillStream && assistantMessage.content', 'Response-cache writes must require a valid SHA-256 key and remain disabled for streaming Direct Chat.');
-      includes('const directTextWillStream = !useSearch && !useMultiAgent && requestImages.length===0', 'Ordinary Direct Chat turns must be recognized as streaming before response-cache lookup.');
+      includes('const directTextWillStream = !useSearch && !projectSourceSearchAvailable && !useMultiAgent && requestImages.length===0', 'Ordinary Direct Chat turns must be recognized as streaming before response-cache lookup.');
       includes('cacheKey && !directTextWillStream', 'Exact response cache must never serve or store stale output for streaming Direct Chat turns.');
       includes('configuredPromptFingerprintAlgorithm:/^[a-f0-9]{64}$/.test', 'Prompt fingerprint telemetry must report unavailable rather than falling back to a weak hash.');
       includes('sources.length!==new Set(sources.map(source=>source.id)).size', 'Direct Chat context source IDs must be unique before durable submission.');
@@ -236,7 +242,7 @@ const suites = {
       includes('function downloadTraceJson()', 'Research trace JSON export must remain available.');
       assert.ok(!source.includes("safeGet(STORAGE.model) === 'gemini-3.8-flash'"), 'A valid Gemini 3.8 model must not be downgraded on load.');
       includes('function getApiCandidates(requestedModel)', 'Provider failover must discover only configured credentials.');
-      includes("if(!key && provider!=='kilo') continue;", 'Only the explicitly selected Kilo Free route may omit an API key.');
+      includes('if(!key) continue;', 'Provider failover must use only providers with configured credentials.');
       includes('function connectAlandiAServi()', 'The primary aServi route status must be verified with a real completion.');
       includes('id="cloudStatusDot" data-state="disconnected"', 'Cloud connection must begin unconfirmed.');
       includes('if(error.modelUnavailable)', 'Only a model-specific provider failure may trigger same-provider model selection.');
@@ -309,7 +315,7 @@ const suites = {
       includes("const maxToolCallsPerRun = extendedToolBudget ? MAX_TOOL_CALLS_PER_DEEP_RUN : 1;", 'Only work effort may increase per-run tool calls.');
       includes("performTavilySearch(args.query.trim().slice(0, 500), signal, searchResultMode)", 'Tavily result breadth must use the independent search scope.');
       includes("performPublicKnowledgeSearch(args.source, args.query.trim().slice(0, 300), signal, searchResultMode)", 'Public search breadth must use the independent search scope.');
-      includes("readPublicWebpage(args.url.trim().slice(0, 1500), signal, searchResultMode)", 'Webpage extraction depth must use the independent search scope.');
+      includes("readPublicWebpage(args.url.trim().slice(0,1500),signal,searchResultMode)", 'Webpage extraction depth must use the independent search scope.');
       assert.ok(!source.includes("const extendedToolBudget = mode === 'deep' || extendedSearch;"), 'Search scope must not increase execution budget.');
       assert.ok(!source.includes("mode === 'fast' && index > 0 && !extendedSearch"), 'Fast-mode tool limits must not depend on search scope.');
       assert.equal(source.includes('researchStudio'), false, 'Retired Research Studio source and UI must be absent.');
@@ -347,15 +353,14 @@ const suites = {
         assert.ok(existsSync(resolve(root, 'skills/' + skill + '.txt')), 'Missing on-demand skill: ' + skill);
       }
     }],
-    ['inline JavaScript parses without executing', () => {
-      const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-        .filter((match) => !/\bsrc\s*=/i.test(match[1]));
-      assert.ok(blocks.length > 0, 'No inline application script found.');
-      blocks.forEach((block, index) => {
-        // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source only; it never inserts a DOM script element.
-        try { new Script(block[2], { filename: 'index.md:inline-script-' + index }); } // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source; it does not create a DOM script element.
-        catch (error) { console.error(error.stack || String(error)); throw error; }
-      });
+    ['offline shell includes the main application bundle', () => {
+      assert.ok(serviceWorkerSource.includes("'assets/js/alandi-app.js'"), 'The main application bundle must be part of the offline shell cache contract.');
+    }],
+    ['application JavaScript parses without executing', () => {
+      assert.ok(appBundle.length > 1000, 'The external application bundle is missing.');
+      // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source only; it never inserts a DOM script element.
+      try { new Script(appBundle, { filename: 'assets/js/alandi-app.js' }); }
+      catch (error) { console.error(error.stack || String(error)); throw error; }
     }],
     ['markdown rendering has an explicit sanitizer', () => {
       includes('DOMPurify.sanitize', 'DOMPurify sanitization is required.');
@@ -444,9 +449,13 @@ const suites = {
       const built = resolve(root, '_site/index.html');
       assert.ok(existsSync(built), 'Jekyll build did not produce _site/index.html.');
       const html = readFileSync(built, 'utf8');
+      const appBundle = resolve(root, '_site/assets/js/alandi-app.js');
       assert.match(html, /<html\s+lang="ru">/i, 'Built page is missing the expected document.');
       assert.match(html, /id="chatBox"/, 'Built page is missing the chat UI.');
-      assert.match(html, /DOMPurify\.sanitize/, 'Built page is missing the sanitization path.');
+      const appScriptTag = (html.match(/<script\b[^>]*>/gi) || []).find(tag => tag.includes('alandi-app.js')) || '';
+      assert.ok(appScriptTag && /\bdefer\b/i.test(appScriptTag), 'Built page must load the deferred main application bundle; observed tag: ' + (appScriptTag || 'not found'));
+      assert.ok(existsSync(appBundle), 'Jekyll build did not publish the main application bundle.');
+      assert.match(readFileSync(appBundle, 'utf8'), /DOMPurify\.sanitize/, 'The published application bundle is missing the sanitization path.');
       assert.ok(existsSync(resolve(root, '_site/skills/research.txt')), 'Built site must publish the on-demand research skill.');
       assert.ok(existsSync(resolve(root, '_site/skills/multimodal.txt')), 'Built site must publish the on-demand multimodal skill.');
       for (const privateSkill of [
