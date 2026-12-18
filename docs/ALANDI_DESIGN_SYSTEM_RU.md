@@ -35,7 +35,7 @@ The interface should feel like a calm, precise personal workspace:
 | Impeccable (Apache-2.0) | Design vocabulary, critique/audit, anti-pattern checks, accessibility and rendered-browser verification | ADOPT as the primary design review method; adapt commands/checks to current static Pages stack |
 | Anthropic `frontend-design` skill (Apache-2.0) | Distinct art direction, explicit design intent, production-grade UI guidance | ADAPT as design brief and implementation checklist |
 | Taste Skill (MIT) | Art direction, reference images, deliberate visual direction, real browser check | INSPIRE; use selected workflow principles, not its full installer/toolchain |
-| Hallmark (license verify per exact revision before copying) | Theme variation, macrostructure choice, anti-slop gates, real-browser lint and fresh-context review | INSPIRE; adapt the gates to aLandi product UI |
+| Hallmark (MIT, verify exact revision before copying) | Theme variation, macrostructure choice, anti-slop gates, real-browser lint and fresh-context review | INSPIRE; adapt the gates to aLandi product UI |
 | hardikpandya/stop-slop (MIT) | Detect formulaic wording, structural clichés and low-information copy | ADAPT for UX copy and assistant prose |
 | antislop-sampler (Apache-2.0) | Phrase-aware backtracking at token sampling time | DEFER for model-serving paths that expose raw logits/completions; not a generic postprocessor for hosted chat APIs |
 | Anthropic Agent Skills | Portable `SKILL.md` packages, metadata, scoped workflows and progressive references | ADOPT the portable skill packaging pattern where useful |

@@ -3,7 +3,8 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest UI integration SHA:** `97ebc7887f5541c0145c13797336e917a1cb68ba`
+**Latest UI integration SHA:** `97ebc7887f5541c0145c13797336e917a1cb68ba`  
+**Latest research/docs SHA:** `236e20063f1352c526a2f309bbe1edd4ed764855`
 
 ## Mission
 
@@ -11,11 +12,10 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Current integrated UI batch
 
-**IMPLEMENTED on main at UI integration SHA d85d4494e910fc47a7099ab08cedd3ab88124808:**
+**IMPLEMENTED on main at UI integration SHA `97ebc7887f5541c0145c13797336e917a1cb68ba`:**
 - Workspace remains after Projects/Chats; expanded Workspace content is bounded by its own scroll area.
-- Global memory controls are now outside the general sidebar and live in aLandi Settings; project memory remains in Project Settings.
 - Project and chat navigation retain higher visual/order priority than Workspace.
-- Global memory controls have been moved out of the general sidebar into aLandi Settings; project-specific memory remains in Project Settings.
+- Global memory controls are outside the general sidebar and live in aLandi Settings; project-specific memory remains in Project Settings.
 - Header project title expands with pointer or keyboard, exposes `aria-expanded`, and closes on outside interaction or Escape.
 - Main toolbar uses a three-column layout: Fast, Thorough and Web on the first control row; model picker and Functions on the next row. Request behavior is unchanged.
 - Earlier integrated fixes remain: Functions submenu Back navigation, collapsed welcome quick actions, and chat scroll-anchor preservation across visual viewport resize.
@@ -26,13 +26,20 @@ For UI integration SHA `97ebc7887f5541c0145c13797336e917a1cb68ba`:
 - Pages build/deploy run [50404394838](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394838): **CANCELLED** after a subsequent documentation-only push; no deployment of this final UI SHA is claimed.
 - Server Release Pack run [50404394350](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394350): **IN PROGRESS** at last read.
 - Independent Quality Sentinels run [50404394241](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394241): **PENDING** at last read; no pass inferred.
-- Graphify run [50404394353](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394353): **QUEUED** at last read.
+- Graphify run [50404394353](https://github.com/DorpNay/skills-github-pages/actions/runs/50404394353): **SUCCESS**.
 
 **NOT VERIFIED:** new Playwright scenarios for toolbar geometry, project-title disclosure and Workspace containment; full Chromium/quality suite; live owner Gateway completion/search; full memory/file ZIP round-trip; real iOS Safari and voice acceptance.
 
 ## Provider architecture boundary
 
 The six-provider Hub is **NOT IMPLEMENTED**. Current third-party provider settings still use the legacy browser-side credential flow and manual catalog/test controls. The current public Gateway does not yet provide the managed provider-key vault/connection API required for the proposed managed routes. Do not replace this with visual-only cards or claim safe managed credentials. Implement the Gateway credential boundary and provider contract before presenting the new Hub as operational.
+
+## Latest research/docs commit evidence
+
+For docs/research SHA `236e20063f1352c526a2f309bbe1edd4ed764855`:
+- Lite Gateway Tests [50408689133](https://github.com/DorpNay/skills-github-pages/actions/runs/50408689133): **IN PROGRESS** at last read.
+- Server Release Pack [50408689238](https://github.com/DorpNay/skills-github-pages/actions/runs/50408689238): **IN PROGRESS** at last read.
+- Pages [50408687534](https://github.com/DorpNay/skills-github-pages/actions/runs/50408687534): **QUEUED** at last read.
 
 ## Unified design direction
 
