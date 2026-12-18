@@ -9,6 +9,15 @@
 - Метаданные context_length в /v1/models; значение обязано совпадать с контекстом, реально настроенным для Ollama.
 - Prompts не пишутся в логи; upstream errors не раскрывают raw body.
 
+## Managed provider Gateway (server-side credentials)
+
+- Authenticated routes: `GET /v1/providers`, `GET /v1/providers/{provider_id}/models`, and `POST /v1/providers/{provider_id}/chat/completions`.
+- Supported fixed upstreams: Groq (`https://api.groq.com/openai/v1`), Google AI Studio (`https://generativelanguage.googleapis.com/v1beta/openai`), OpenRouter (`https://openrouter.ai/api/v1`) and Hugging Face (`https://router.huggingface.co/v1`). The upstream origin is code-owned; no request field can select a host or URL.
+- Configure only on the Gateway host: `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`, `ALANDI_PROVIDER_OPENROUTER_API_KEY`, and `ALANDI_PROVIDER_HUGGINGFACE_API_KEY`. Blank means not configured. Values are excluded from Settings repr, API responses and logs. Never place these secrets in Git, GitHub Pages settings, browser storage or exports.
+- Model catalogs are fetched live from each provider and reduced to bounded OpenAI model records. Chat requests must select a model present in that live catalog. The Gateway forwards standard JSON/SSE requests with the server-held provider credential, uses bounded concurrency and sanitizes upstream errors.
+- All routes still require the user's Gateway Bearer token. Provider keys are not returned to the browser. No provider key management, billing limits or automatic spending controls are implied by this proxy.
+- **UI status:** the new server routes are implemented and tested in the Gateway; the Landing Provider Hub is not yet wired to them. Existing browser-side BYOK settings remain unchanged until the UI integration and its isolation/consent tests are complete. No real provider key has been configured and no live provider call or VPS deployment is claimed.
+
 ## Локальная конвертация офисных документов
 
 - `POST /v1/documents/convert?filename=report.docx` принимает Office-файл и возвращает PDF. Поддерживаются DOC/DOCX/ODT/RTF, XLS/XLSX/ODS, PPT/PPTX/ODP.
