@@ -389,3 +389,22 @@
 **Лицензии:** root LICENSE репозитория сейчас MIT; этот пакет не меняет лицензию проекта. Apache-2.0 предпочтителен для новых reusable dependencies, но проверка выполняется для конкретной версии/файла и транзитивных компонентов.
 
 **DISCOVERED / not integrated:** все источники внесены в INTEL.md. ORCA и Strata требуют точных canonical URLs для снятия неоднозначности.
+
+
+## 1.11 Provider Hub — Gateway boundary and first Landing integration — 2026-12-19
+
+**PARTIAL / IMPLEMENTED, exact-SHA browser acceptance pending.**
+
+- [x] Gateway fixed registry for the four server-managed routes: OpenRouter, Kilo, Groq and Google AI Studio/Gemini. No arbitrary upstream URL can be supplied by the browser.
+- [x] Authenticated provider registry, live model-catalog route and chat-completions route. Live model IDs are checked before inference; model catalogue responses are bounded; concurrency is bounded; SSE is forwarded; upstream errors are sanitized.
+- [x] Kilo catalogue access is separated from inference authorization: its upstream catalogue is public, but the aLandi proxy still requires its own Gateway Bearer token and inference requires the configured Kilo server key.
+- [x] Landing displays four Managed cards and two visually distinct BYOK cards. Hugging Face BYOK is selectable; Anthropic BYOK remains explicitly disabled until the native Messages API adapter is implemented. Do not call all six connections operational.
+- [x] Managed provider keys are environment-only: `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`. No real keys are configured in this repository.
+- [x] Provider and Gateway auth credentials migrate from legacy persistent localStorage into tab-scoped sessionStorage. New BYOK/Gateway keys are written only to sessionStorage and are excluded from profile/export; the Gateway base URL is non-secret configuration.
+- [ ] Complete exact-SHA Quality/Chromium tests for the managed-card flow, BYOK session migration, menu actions and memory relocation.
+- [ ] Add native Anthropic Messages API adapter (request conversion, tools/tool results, streaming, usage/error normalization) before enabling its BYOK card.
+- [ ] Add real Connect/Disconnect controls and bounded capability checks; remove redundant manual refresh/test controls only after the automatic path is verified.
+- [ ] Complete live model-catalog refresh/TTL, provider status synchronization and explicit consent before any cross-provider fallback. Managed routes already keep fallback within the selected provider.
+- [ ] Run one real provider call only after the owner configures server-side credentials; no live/paid inference or host changes are authorized by this implementation.
+
+**Gateway evidence:** `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `gateway/.env.example` and `gateway/README_RU.md`. The Gateway implementation passed Lite Gateway Tests and Server Release Pack on its earlier exact SHA; the latest UI/provider-card and session-migration changes require a fresh browser gate.

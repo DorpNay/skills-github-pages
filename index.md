@@ -2811,17 +2811,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       for (const provider of Object.keys(PROVIDERS)) {
         if (provider === 'pollinations' || PROVIDERS[provider]?.managed === true) continue;
         const legacy = safeGet(providerKeyStorage(provider));
-        if (legacy) { safeSessionSet(providerKeyStorage(provider), legacy); safeSet(providerKeyStorage(provider), ''); }
+        if (legacy) { safeSessionSet(providerKeyStorage(provider), legacy); safeRemove(providerKeyStorage(provider)); }
       }
       for (const provider of ['alandi', ...Object.keys(PROVIDERS).filter(id=>PROVIDERS[id]?.managed===true)]) {
         const legacy = safeGet(providerKeyStorage(provider));
         if (legacy) {
           if (provider === 'alandi') safeSessionSet(providerKeyStorage(provider), legacy);
-          safeSet(providerKeyStorage(provider), '');
+          safeRemove(providerKeyStorage(provider));
         }
       }
       const legacyGemini = safeGet(STORAGE.apiKey);
-      if (legacyGemini) { safeSessionSet(STORAGE.apiKey, legacyGemini); safeSet(STORAGE.apiKey, ''); }
+      if (legacyGemini) { safeSessionSet(STORAGE.apiKey, legacyGemini); safeRemove(STORAGE.apiKey); }
     }
     function getProviderRequestKey(provider) {
       if (PROVIDERS[provider]?.managed === true) {
@@ -2984,6 +2984,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         return false;
       }
     }
+    function safeRemove(key) { try { localStorage.removeItem(key); return true; } catch (_) { return false; } }
     function restoreStorageValue(key, rawValue) {
       try {
         if (rawValue === null) localStorage.removeItem(key);
