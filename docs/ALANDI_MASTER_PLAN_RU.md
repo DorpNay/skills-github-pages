@@ -103,7 +103,7 @@
 **Кандидат:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909 в PR #214.  
 **Изменения:** Provider Hub/Landing UX плюс единая File Library и перенос доступных Project Source artifacts.  
 **Статическая проверка:** PASS — V8 parse для изменённых inline scripts, local-directory.js и нового E2E source.  
-**Exact-SHA CI:** Independent Quality run 50245397367 ожидает/проходит проверку; до завершения всех jobs не считать Chromium/root smoke принятыми.  
+**Exact-SHA CI:** проверки Quality на текущем PR head ожидаются; смотри активный run в PR Checks. Предыдущий run на code SHA 66f3fa01f09a9252ef78fcc364f28cc07bec3909 был cancelled после docs-only commit; это не PASS.  
 **Live Pages:** не выполнялся на PR-кандидате; merge/deploy не разрешены.  
 **Live Gateway, real provider completion, iOS Safari, microphone/ASR/TTS:** NOT_RUN.
 

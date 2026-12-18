@@ -5,6 +5,7 @@
 **Main HEAD:** c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2  
 **Active implementation branch:** work/landing-provider-hub  
 **Current code candidate:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909  
+**Latest branch head:** docs-only follow-up after that code candidate; no code changed after 66f3fa0  
 **PR:** #214 — open, not merged  
 **Base:** main at c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2
 
