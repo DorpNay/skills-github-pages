@@ -95,6 +95,8 @@ jobs:
         run: node --test tests/check-action-pinning.test.mjs
       - name: Test aLandi portable ZIP archives
         run: node --test tests/portable-archive.test.mjs
+      - name: Syntax-check external main application bundle
+        run: node --check assets/js/alandi-app.js
       - name: Parse app JavaScript and check UI structure
         run: node scripts/quality-agents.mjs integrity
       - name: Parse browser Python worker module

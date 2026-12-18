@@ -12,7 +12,10 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = resolve(root, 'index.md');
-const source = readFileSync(sourcePath, 'utf8');
+const htmlSource = readFileSync(sourcePath, 'utf8');
+const appBundlePath = resolve(root, 'assets/js/alandi-app.js');
+const appBundle = existsSync(appBundlePath) ? readFileSync(appBundlePath, 'utf8') : '';
+const source = htmlSource + '\n' + appBundle;
 const fail = (message) => { throw new Error(message); };
 const includes = (needle, message) => assert.ok(source.includes(needle), message);
 const matches = (pattern, message) => assert.match(source, pattern, message);
@@ -22,7 +25,9 @@ const suites = {
       matches(/^---\s*\n[\s\S]*?layout:\s*null[\s\S]*?---\s*\n/, 'Expected layout: null front matter.');
       matches(/<html\s+lang="ru">/i, 'Russian document language is missing.');
       matches(/<meta\s+name="viewport"[^>]*>/i, 'Mobile viewport metadata is missing.');
-      matches(/<\/html>\s*$/, 'Document must close its html element.');
+      assert.match(htmlSource, /<\/html>\s*$/, 'Document must close its html element.');
+      assert.ok(htmlSource.includes('<script src="assets/js/alandi-app.js" defer></script>'), 'The main application must load as a deferred external bundle.');
+      assert.ok(appBundle.length > 1000, 'The external main application bundle must exist and be non-empty.');
     }],
     ['critical UI controls exist', () => {
       for (const id of ['chatBox', 'userInput', 'sendBtn', 'stopBtn', 'settingsModal', 'apiKey', 'apiKeyShell', 'apiKeyStatus', 'baseUrl', 'modelName', 'systemPromptInput', 'memoryBox', 'toggleSearch', 'toggleMultiAgent', 'modeFast', 'modeDeep', 'modeHint', 'providerPreset', 'modelPreset', 'modelSearch', 'refreshModelCatalog', 'providerHint', 'providerDocsLink', 'traceModal', 'traceContent', 'settingsProfileFile', 'toast', 'uiTheme', 'uiLanguage', 'uiMotion', 'cloudSettingsCard', 'cloudStatusDot', 'cloudStatus', 'cloudBaseUrl', 'cloudBaseUrlError', 'cloudModel', 'cloudModelError', 'cloudApiKey', 'cloudApiKeyError', 'clockDigital', 'homeThemeToggle', 'brandIdentity', 'brandMarkSymbol', 'brandWordmarkSymbol', 'brandLogoSwitch', 'projectPanel', 'projectSettingsModal', 'currentProjectSelect', 'projectMemoryToggle', 'globalMemoryToggle', 'projectManagerDetails', 'projectMemoryBox', 'importProjectFile', 'functionsMenu', 'functionsMenuSummary', 'functionPanelModal', 'skillPresetSelect', 'deepResearchMethodSelect', 'voiceMenu', 'attachTextButton', 'textAttachmentInput']) {
@@ -347,13 +352,15 @@ const suites = {
         assert.ok(existsSync(resolve(root, 'skills/' + skill + '.txt')), 'Missing on-demand skill: ' + skill);
       }
     }],
-    ['inline JavaScript parses without executing', () => {
-      const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-        .filter((match) => !/\bsrc\s*=/i.test(match[1]));
-      assert.ok(blocks.length > 0, 'No inline application script found.');
+    ['application JavaScript parses without executing', () => {
+      assert.ok(appBundle.length > 1000, 'The external application bundle is missing.');
+      // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source only; it never inserts a DOM script element.
+      try { new Script(appBundle, { filename: 'assets/js/alandi-app.js' }); }
+      catch (error) { console.error(error.stack || String(error)); throw error; }
+      const blocks = [...htmlSource.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+        .filter((match) => !/\\bsrc\\s*=/i.test(match[1]));
       blocks.forEach((block, index) => {
-        // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source only; it never inserts a DOM script element.
-        try { new Script(block[2], { filename: 'index.md:inline-script-' + index }); } // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source; it does not create a DOM script element.
+        try { new Script(block[2], { filename: 'index.md:inline-script-' + index }); }
         catch (error) { console.error(error.stack || String(error)); throw error; }
       });
     }],
