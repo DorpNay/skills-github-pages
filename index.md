@@ -247,6 +247,20 @@ permalink: /
     .toolbar-menu[open] > summary,.toolbar-menu > summary:hover { background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany); }
     .toolbar-menu-panel { position:absolute;left:0;top:calc(100% + 6px);z-index:110;width:min(92vw,340px);max-height:min(58dvh,420px);overflow-y:auto;padding:var(--ui-space-2);border:var(--ui-border-width) solid var(--ui-border);border-radius:var(--ui-radius-md);background:var(--ui-surface);color:var(--ui-text);box-shadow:var(--ui-shadow-overlay); }
     .toolbar-menu-panel-right { left:auto;right:0; }
+    .toolbar-menu-panel {
+      transform:scale(.97);
+      transform-origin:var(--menu-origin-x,14px) var(--menu-origin-y,8px);
+      opacity:0;
+      transition:transform 170ms var(--motion-glide),opacity 130ms ease;
+    }
+    .toolbar-menu[open] > .toolbar-menu-panel { transform:scale(1);opacity:1; }
+    @starting-style {
+      .toolbar-menu[open] > .toolbar-menu-panel { transform:scale(.97);opacity:0; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .toolbar-menu-panel { transition:none!important;transform:none!important; }
+    }
+    html[data-motion="off"] .toolbar-menu-panel { transition:none!important;transform:none!important; }
     .agent-work-menu { position:relative;flex:none;max-width:none; }
     .agent-work-menu > summary { width:auto;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:.35rem;padding:6px 8px;font-size:10px; }
     .agent-work-menu-state { max-width:92px;overflow:hidden;text-overflow:ellipsis;color:var(--ui-text-muted);font-weight:500; }
@@ -4317,6 +4331,15 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(!$('researchFunctionSettings').classList.contains('hidden'))renderResearchConfiguration();
     }
     window.addEventListener('resize',syncComposerPlaceholder,{passive:true});
+    document.addEventListener('click',event=>{
+      const summary=event.target.closest('details.toolbar-menu > summary');
+      if(!summary)return;
+      const rect=summary.getBoundingClientRect();
+      const menu=summary.parentElement;
+      const x=Math.max(0,Math.min(rect.width,event.clientX-rect.left));
+      menu.style.setProperty('--menu-origin-x',x+'px');
+      menu.style.setProperty('--menu-origin-y','8px');
+    },true);
     function updateHomeThemeButton(){
       const light=document.documentElement.dataset.theme==='light';
       const english=getUiLanguage()==='en';
