@@ -7789,7 +7789,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           return;
         }
         $('modelName').value=result.candidateModel;safeSet(STORAGE.model,result.candidateModel);safeSet(STORAGE.provider,provider);safeSet(STORAGE.baseUrl,baseUrl);
-        if(key){safeSessionSet(providerKeyStorage(provider),key);if(provider==='gemini')safeSessionSet(STORAGE.apiKey,key);}
+        if(key&&!PROVIDERS[provider]?.managed){safeSessionSet(providerKeyStorage(provider),key);if(provider==='gemini')safeSessionSet(STORAGE.apiKey,key);}
         safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,baseUrl,model:result.candidateModel,keyFingerprint:fingerprint,requestedModel:model,testedAt:new Date().toISOString()}));
         if(provider==='alandi'&&key&&isPrimaryCloudSettingsCurrent()){
           safeSet('ai_alandi_cloud_base_url',baseUrl);safeSet('ai_alandi_cloud_model',result.candidateModel);
