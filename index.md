@@ -2807,6 +2807,22 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function safeSessionSet(key,value) { try { sessionStorage.setItem(key,String(value)); return true; } catch (_) { return false; } }
     function safeSessionRemove(key) { try { sessionStorage.removeItem(key); } catch (_) {} }
     function clearPollinationsSession() { Object.values(POLLINATIONS_SESSION).forEach(safeSessionRemove); safeSet('ai_provider_connection_pollinations',''); }
+    function migrateProviderSecretsToSession() {
+      for (const provider of Object.keys(PROVIDERS)) {
+        if (provider === 'pollinations' || PROVIDERS[provider]?.managed === true) continue;
+        const legacy = safeGet(providerKeyStorage(provider));
+        if (legacy) { safeSessionSet(providerKeyStorage(provider), legacy); safeSet(providerKeyStorage(provider), ''); }
+      }
+      for (const provider of ['alandi', ...Object.keys(PROVIDERS).filter(id=>PROVIDERS[id]?.managed===true)]) {
+        const legacy = safeGet(providerKeyStorage(provider));
+        if (legacy) {
+          if (provider === 'alandi') safeSessionSet(providerKeyStorage(provider), legacy);
+          safeSet(providerKeyStorage(provider), '');
+        }
+      }
+      const legacyGemini = safeGet(STORAGE.apiKey);
+      if (legacyGemini) { safeSessionSet(STORAGE.apiKey, legacyGemini); safeSet(STORAGE.apiKey, ''); }
+    }
     function getProviderRequestKey(provider) {
       if (PROVIDERS[provider]?.managed === true) {
         try { return getAlandiGatewayConfig().key; } catch (_) { return ''; }
@@ -2817,7 +2833,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if(token) clearPollinationsSession();
         return '';
       }
-      return safeGet(providerKeyStorage(provider)) || (provider === 'gemini' ? safeGet(STORAGE.apiKey) : '') || '';
+      return safeSessionGet(providerKeyStorage(provider)) || (provider === 'gemini' ? safeSessionGet(STORAGE.apiKey) : '') || '';
     }
     function getConfiguredApiKey() { return getProviderRequestKey(currentProvider()); }
     function getProviderBaseUrl(provider) {
@@ -5391,17 +5407,15 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     async function refreshProviderHubStatus(){
       const english=getUiLanguage()==='en';
       const status=(id,value)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
-      const gatewayBase=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||'').trim().replace(/\/+$/,'');
-      const gatewayKey=String(getProviderRequestKey('alandi')||$('cloudApiKey')?.value||'').trim();
-      if(!gatewayBase||!gatewayKey){
+      let gateway;
+      try { gateway=getAlandiGatewayConfig(); }
+      catch(_){
         for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Connect aLandi Gateway in Server settings':'Подключи aLandi Gateway в настройках «Сервер»');
-        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key saved':'BYOK-ключ сохранён'):(english?'Your API key is required':'Нужен собственный API-ключ'));
+        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'):(english?'Your API key is required':'Нужен собственный API-ключ'));
         return;
       }
       try{
-        const parsed=new URL(gatewayBase);
-        if(parsed.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname))throw new Error('gateway_origin');
-        const response=await fetch(gatewayBase+'/providers',{headers:{Authorization:'Bearer '+gatewayKey,Accept:'application/json'},cache:'no-store'});
+        const response=await fetch(gateway.baseUrl+'/providers',{headers:{Authorization:'Bearer '+gateway.key,Accept:'application/json'},cache:'no-store'});
         if(!response.ok)throw new Error('gateway_status');
         const payload=await response.json();
         const entries=Array.isArray(payload?.data)?payload.data:[];
@@ -5414,7 +5428,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               : (english?'Server key not configured':'Ключ на сервере не задан');
           status(id,value);
         }
-        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key saved':'BYOK-ключ сохранён'):(english?'Your API key is required':'Нужен собственный API-ключ'));
+        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'):(english?'Your API key is required':'Нужен собственный API-ключ'));
       }catch(_){
         for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят');
       }
@@ -6676,7 +6690,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const managed=config.managed===true;
       if(!initial){
         const oldProvider=safeGet(STORAGE.provider)||'gemini',oldKey=$('apiKey').value.trim();
-        if(oldKey&&!PROVIDERS[oldProvider]?.managed)safeSet(providerKeyStorage(oldProvider),oldKey);
+        if(oldKey&&!PROVIDERS[oldProvider]?.managed)safeSessionSet(providerKeyStorage(oldProvider),oldKey);
       }
       safeSet(STORAGE.provider,provider);
       if ($('providerPreset')) $('providerPreset').value = provider === 'alandi' ? '' : provider;
@@ -6702,7 +6716,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         ?'Маршрут проходит через aLandi Gateway. Ключ провайдера хранится только на сервере.'
         :'Сначала подключи aLandi Gateway в разделе «Сервер». Ключ провайдера в браузер вводить не нужно.';
       $('apiKey').disabled=managed;
-      $('apiKey').value=managed?'':(safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'');
+      $('apiKey').value=managed?'':(safeSessionGet(providerKeyStorage(provider))||(provider==='gemini'?safeSessionGet(STORAGE.apiKey):'')||'');
       const hints={
         custom:'Введите Base URL, модель и ключ API.',
         pollinations:'Шаги: создайте App Key pk_… → добавьте точный Redirect URI → подключите аккаунт. Временный токен хранится только в этой вкладке.',
@@ -6786,16 +6800,15 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       $('uiTheme').value = ['dark','light'].includes(savedTheme) ? savedTheme : 'dark';
       $('uiMotion').value = ['auto','reduced','off'].includes(savedMotion) ? savedMotion : 'auto';
       applyAppearance($('uiTheme').value, $('uiMotion').value);
+      migrateProviderSecretsToSession();
       const savedProvider=safeGet(STORAGE.provider);
       $('cloudBaseUrl').value=safeGet('ai_alandi_cloud_base_url')||(savedProvider==='alandi'?safeGet(STORAGE.baseUrl):'')||'';
       $('cloudModel').value=safeGet('ai_alandi_cloud_model')||(savedProvider==='alandi'?safeGet(STORAGE.model):'')||'';
-      $('cloudApiKey').value=safeGet(providerKeyStorage('alandi'))||'';
+      $('cloudApiKey').value=safeSessionGet(providerKeyStorage('alandi'))||'';
       if (savedProvider && savedProvider !== 'gemini') {
-        const legacyKey = safeGet(STORAGE.apiKey);
-        const selectedProviderKey = safeGet(providerKeyStorage(savedProvider));
-        // Older builds wrote every provider's key into the legacy Gemini slot.
-        // If the legacy value duplicates the active provider's own key, clear that ambiguous copy.
-        if (legacyKey && selectedProviderKey && legacyKey === selectedProviderKey) safeSet(STORAGE.apiKey, '');
+        const legacyKey = safeSessionGet(STORAGE.apiKey);
+        const selectedProviderKey = safeSessionGet(providerKeyStorage(savedProvider));
+        if (legacyKey && selectedProviderKey && legacyKey === selectedProviderKey) safeSessionRemove(STORAGE.apiKey);
       }
       const provider=savedProvider && Object.prototype.hasOwnProperty.call(PROVIDERS,savedProvider)?savedProvider:'alandi';
       if (savedProvider && !Object.prototype.hasOwnProperty.call(PROVIDERS,savedProvider)) {
@@ -7332,12 +7345,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       if (!model) { showToast(english?'Enter a model ID.':'Укажите имя модели.', 'error'); $('modelName').focus({preventScroll:true}); return; }
       if (/\/chat\/completions$/i.test(baseUrl)) baseUrl = baseUrl.replace(/\/chat\/completions$/i, '');
-      const existingKey=managed?'':(safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||''),apiKey=managed?'':(enteredApiKey||existingKey);
+      const existingKey=managed?'':(safeSessionGet(providerKeyStorage(provider))||(provider==='gemini'?safeSessionGet(STORAGE.apiKey):'')||''),apiKey=managed?'':(enteredApiKey||existingKey);
       const saved=[
         safeSet(STORAGE.provider,provider),safeSet(STORAGE.baseUrl,baseUrl),
         ...(provider==='cloudflare'?[safeSet(STORAGE.cloudflareAccountId,cloudflareAccountId)]:[]),
-        ...(provider==='gemini'&&enteredApiKey?[safeSet(STORAGE.apiKey,enteredApiKey)]:[]),
-        ...(enteredApiKey?[safeSet(providerKeyStorage(provider),enteredApiKey)]:[]),
+        ...(provider==='gemini'&&enteredApiKey?[safeSessionSet(STORAGE.apiKey,enteredApiKey)]:[]),
+        ...(enteredApiKey?[safeSessionSet(providerKeyStorage(provider),enteredApiKey)]:[]),
         safeSet(STORAGE.model,model),
         safeSet(STORAGE.composerPosition, applyComposerPosition($('composerPosition').value)),
         safeSet(STORAGE.systemPrompt,$('systemPromptInput').value.trim()||DEFAULT_SYSTEM)
@@ -7538,7 +7551,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const provider=currentProvider();
       const inputKey=PROVIDERS[provider]?.managed===true
         ? getProviderRequestKey(provider)
-        : ($('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'');
+        : ($('apiKey').value.trim()||safeSessionGet(providerKeyStorage(provider))||(provider==='gemini'?safeSessionGet(STORAGE.apiKey):'')||'');
       const baseUrl=$('baseUrl').value.trim().replace(/\/+$/,''),model=$('modelName').value.trim();
       if(provider==='kilo'&&!inputKey){
         let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_kilo')||'null');}catch(_){}
@@ -7552,7 +7565,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(!verificationKey){updateApiKeyLamp('pending','Ключ задан, но сеанс провайдера ещё не подключён.');return;}
       let v=null;try{v=JSON.parse(safeGet('ai_provider_connection_'+provider)||'null');}catch(_){}
       const fingerprint=await providerKeyFingerprint(verificationKey);
-      const currentProviderKey=PROVIDERS[provider]?.managed===true?getProviderRequestKey(provider):(provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||''));
+      const currentProviderKey=PROVIDERS[provider]?.managed===true?getProviderRequestKey(provider):(provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||safeSessionGet(providerKeyStorage(provider))||(provider==='gemini'?safeSessionGet(STORAGE.apiKey):'')||''));
       if(provider!==currentProvider()||baseUrl!==$('baseUrl').value.trim().replace(/\/+$/,'')||model!==$('modelName').value.trim()||verificationKey!==currentProviderKey)return;
       if(fingerprint&&v&&v.keyFingerprint===fingerprint&&v.baseUrl===baseUrl&&v.model===model&&v.ok)
         updateApiKeyLamp('connected','Зелёный — последняя проверка именно этой модели и текущего ключа прошла успешно.');
@@ -7648,7 +7661,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           return;
         }
         $('modelName').value=result.candidateModel;safeSet(STORAGE.model,result.candidateModel);safeSet(STORAGE.provider,provider);safeSet(STORAGE.baseUrl,baseUrl);
-        if(key){safeSet(providerKeyStorage(provider),key);if(provider==='gemini')safeSet(STORAGE.apiKey,key);}
+        if(key){safeSessionSet(providerKeyStorage(provider),key);if(provider==='gemini')safeSessionSet(STORAGE.apiKey,key);}
         safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,baseUrl,model:result.candidateModel,keyFingerprint:fingerprint,requestedModel:model,testedAt:new Date().toISOString()}));
         if(provider==='alandi'&&key&&isPrimaryCloudSettingsCurrent()){
           safeSet('ai_alandi_cloud_base_url',baseUrl);safeSet('ai_alandi_cloud_model',result.candidateModel);
@@ -7723,7 +7736,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           return;
         }
         safeSet('ai_alandi_cloud_base_url',baseUrl);
-        safeSet('ai_alandi_cloud_model',model);safeSet(providerKeyStorage('alandi'),key);
+        safeSet('ai_alandi_cloud_model',model);safeSessionSet(providerKeyStorage('alandi'),key);
         safeSet(STORAGE.provider,'alandi');safeSet(STORAGE.baseUrl,baseUrl);safeSet(STORAGE.model,model);
         const verified={ok:true,baseUrl,model,keyFingerprint:fingerprint,testedAt:new Date().toISOString()};
         safeSet('ai_provider_connection_alandi',JSON.stringify(verified));
@@ -7779,11 +7792,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         ? 'Remove the selected provider credential from this browser? This does not revoke it with the provider. You can add it again in Settings.'
         : 'Удалить учётные данные выбранного провайдера из этого браузера? Это не отзывает их у провайдера. Их можно добавить снова в настройках.';
       if(!confirm(confirmation))return;
-      safeSet(providerKeyStorage(provider),'');
+      safeSessionRemove(providerKeyStorage(provider));
       if (provider !== 'pollinations') safeSet(providerModelCatalogStaleKey(provider), 'true');
       if(provider==='pollinations')clearPollinationsSession();
       if(provider==='cloudflare'){safeSet(STORAGE.cloudflareAccountId,'');$('cloudflareAccountId').value='';$('baseUrl').value='';}
-      if(provider==='gemini')safeSet(STORAGE.apiKey,'');
+      if(provider==='gemini')safeSessionRemove(STORAGE.apiKey);
       safeSet('ai_provider_connection_'+provider,'');$('apiKey').value='';
       const message=english?'Selected provider credential removed from this browser.':'Учётные данные выбранного провайдера удалены из этого браузера.';
       updateApiKeyLamp('empty',message);showToast(message);
