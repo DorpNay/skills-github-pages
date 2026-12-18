@@ -1892,6 +1892,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     html[data-motion="off"] .cloud-status-indicator[data-state="connected"],
     html[data-motion="off"] .api-key-row[data-state="connected"] .key-lamp { animation:none!important; }
     html[data-motion="off"]::view-transition-new(root) { animation:none!important; }
+    html[data-motion="reduced"] .ambient-control,
+    html[data-motion="reduced"] #modeToolbar button,
+    html[data-motion="reduced"] .header-language-select,
+    html[data-motion="reduced"] .composer-tool,
+    html[data-motion="reduced"] .header-icon { transition-duration:.01ms!important; }
+    html[data-motion="reduced"] .cloud-status-indicator[data-state="connected"],
+    html[data-motion="reduced"] .api-key-row[data-state="connected"] .key-lamp,
+    html[data-motion="reduced"]::view-transition-new(root) { animation:none!important; }
 
 </style>
 </head>
@@ -4357,7 +4365,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         safeSet('ai_ui_theme_v2',next);
         updateHomeThemeButton();
       };
-      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||$('uiMotion')?.value==='off'||document.documentElement.dataset.motion==='off';
+      const motionPreference=$('uiMotion')?.value||'auto';
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches||motionPreference==='reduced'||motionPreference==='off'||document.documentElement.dataset.motion==='reduced'||document.documentElement.dataset.motion==='off';
       if(!reduced&&typeof document.startViewTransition==='function'){
         const rect=source?.getBoundingClientRect?.();
         const x=Number.isFinite(event?.clientX)&&event.clientX>0?event.clientX:(rect?rect.left+rect.width/2:window.innerWidth/2);
