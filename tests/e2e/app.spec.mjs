@@ -10112,6 +10112,7 @@ test('Deep Research catalogue distinguishes one executable method from planned c
 
 test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK cards', async ({ page }) => {
   const modelRequests = [];
+  const probeRequests = [];
   await page.addInitScript(() => {
     localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.test/v1');
     sessionStorage.setItem('ai_api_key_alandi', 'e2e-gateway-token-not-a-provider-key');
@@ -10132,10 +10133,13 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
       body: JSON.stringify({ object: 'list', data: [{ id: 'openai/gpt-oss-120b', owned_by: 'groq' }] })
     });
   });
-  await page.route('https://gateway.test/v1/providers/groq/chat/completions', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ model: 'openai/gpt-oss-120b', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
-  }));
+  await page.route('https://gateway.test/v1/providers/groq/chat/completions', route => {
+    probeRequests.push(route.request().headers()['authorization']);
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'openai/gpt-oss-120b', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
+    });
+  });
   page.on('dialog', dialog => dialog.accept());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
@@ -10158,8 +10162,16 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   await expect(page.locator('#managedProviderNotice')).toContainText('Ключ провайдера хранится только на сервере');
   await expect(page.locator('[data-provider="managed_groq"]')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => modelRequests.length).toBeGreaterThan(0);
+  await expect.poll(() => probeRequests.length).toBeGreaterThan(0);
   expect(modelRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
+  expect(probeRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
+  await expect(page.locator('[data-provider-status="groq"]')).toContainText('Подключено в этой вкладке');
   await expect(page.locator('#modelPreset option[value="openai/gpt-oss-120b"]')).toHaveCount(1);
+  await page.locator('[data-provider="huggingface"]').click();
+  await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open', '');
+  await expect(page.locator('#apiKeyShell')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#apiKey')).toBeEnabled();
+  await expect(page.locator('#baseUrl')).toHaveValue('https://router.huggingface.co/v1');
   expect(await page.evaluate(() => localStorage.getItem('ai_api_key_managed_groq'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBeNull();
   expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_alandi'))).toBe('e2e-gateway-token-not-a-provider-key');
