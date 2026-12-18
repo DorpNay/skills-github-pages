@@ -2425,15 +2425,22 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         return provider, key
 
     async def fetch_managed_provider_models(request: Request, provider, key: str) -> list[dict[str, str]]:
+        response = None
         try:
-            response = await request.app.state.client.get(
-                f"{provider.base_url}/models", headers={"Authorization": f"Bearer {key}"},
-            )
+            response = await request.app.state.client.send(request.app.state.client.build_request(
+                "GET", f"{provider.base_url}/models", headers={"Authorization": f"Bearer {key}"},
+            ), stream=True)
             response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError, asyncio.TimeoutError):
+            raw = await response.aread()
+            if len(raw) > 4 * 1024 * 1024:
+                raise ValueError("Provider model catalog exceeds the response limit")
+            payload = json.loads(raw)
+        except (httpx.HTTPError, ValueError, UnicodeDecodeError, asyncio.TimeoutError):
             logger.warning("Managed provider model catalog failed for %s; credentials and body omitted", provider.id)
             raise HTTPException(502, "Managed provider model catalog is unavailable") from None
+        finally:
+            if response is not None:
+                await response.aclose()
         models = normalize_model_catalog(payload)
         if not models:
             raise HTTPException(502, "Managed provider returned no compatible model catalog")
@@ -2475,6 +2482,15 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         except asyncio.TimeoutError:
             return JSONResponse(status_code=429, content={"error": {"message": "Provider gateway is busy; retry shortly.", "type": "rate_limit_error"}}, headers={"Retry-After": "3", "Cache-Control": "no-store"})
         upstream = None
+        slot_released = False
+
+        def release_provider_slot() -> None:
+            nonlocal slot_released
+            if not slot_released:
+                slot_released = True
+                semaphore.release()
+
+        streaming_response = False
         try:
             upstream = await request.app.state.client.send(request.app.state.client.build_request(
                 "POST", f"{provider.base_url}/chat/completions",
@@ -2505,14 +2521,15 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                         try:
                             await upstream.aclose()
                         finally:
-                            semaphore.release()
+                            release_provider_slot()
+                streaming_response = True
                 return StreamingResponse(forward_provider_stream(), status_code=upstream.status_code, media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-AI-Route": provider.id})
             response_body = await upstream.aread()
             return Response(content=response_body, status_code=upstream.status_code, media_type="application/json", headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
         except asyncio.CancelledError:
             if upstream is not None:
                 await upstream.aclose()
-            semaphore.release()
+            release_provider_slot()
             raise
         except (httpx.HTTPError, asyncio.TimeoutError):
             if upstream is not None:
@@ -2520,8 +2537,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             logger.warning("Managed provider request failed for %s; credentials and body omitted", provider.id)
             return JSONResponse(status_code=502, content={"error": {"message": "Managed provider is unavailable.", "type": "upstream_error"}}, headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
         finally:
-            if upstream is None or not stream or upstream.status_code >= 400:
-                semaphore.release()
+            if not streaming_response:
+                release_provider_slot()
 
     @app.post("/v1/training/preflight")
     async def training_preflight(request: Request,
