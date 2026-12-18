@@ -677,3 +677,17 @@ test('expanded Workspace stays in its own scroll area and never overlays chat na
   expect(metrics.maxHeight).not.toBe('none');
   expect(metrics.chatOrder).toBeLessThan(metrics.workspaceOrder);
 });
+
+
+test('global memory is accessed from aLandi settings, not the general sidebar',async({page})=>{
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#sidebar #memoryPanel')).toHaveCount(0);
+  await expect(page.locator('#settingsModal #memoryPanel')).toHaveCount(1);
+  await page.locator('#sidebar [data-action="toggle-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  const memory=page.locator('#settingsModal #memoryPanel');
+  await expect(memory.locator('#memoryToolsDetails')).toBeAttached();
+  await memory.locator('#memoryToolsDetails > summary').click();
+  await expect(memory.locator('#globalMemoryDetails')).toBeVisible();
+  await expect(memory.locator('#personalMemoryDetails')).toBeVisible();
+});

@@ -1800,6 +1800,19 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     #sidebar #chatSection { min-height:min(180px,24vh)!important; }
     #sidebar #chatList { min-height:4rem; }
 
+
+    #settingsModal #memoryPanel {
+      margin:0!important;padding:10px!important;
+      border:1px solid var(--ui-border)!important;
+      border-radius:12px!important;
+      background:var(--ui-surface)!important;
+    }
+    #settingsModal #memoryToolsDetails {
+      border:1px solid var(--ui-border)!important;
+      background:var(--ui-surface-raised)!important;
+    }
+    #settingsModal #memoryToolsDetails>summary { min-height:42px; }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -13762,6 +13775,17 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     if(title.getAttribute('aria-expanded')==='true'&&!title.contains(event.target))setExpanded(false);
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape')setExpanded(false);});
+})();
+</script>
+
+
+<script id="alandiMemorySettingsRelocation">
+(() => {
+  const panel=document.getElementById('memoryPanel');
+  const target=document.querySelector('#additionalSettings > .p-3');
+  if(!panel||!target||target.contains(panel))return;
+  panel.className='settings-group rounded-xl border border-gray-700 p-3 space-y-2';
+  target.appendChild(panel);
 })();
 </script>
 

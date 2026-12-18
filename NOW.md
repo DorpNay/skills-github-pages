@@ -3,7 +3,7 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest UI integration SHA:** `d85d4494e910fc47a7099ab08cedd3ab88124808`
+**Latest UI integration SHA:** pending next commit
 
 ## Mission
 
@@ -14,6 +14,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 **IMPLEMENTED on main at UI integration SHA d85d4494e910fc47a7099ab08cedd3ab88124808:**
 - Workspace remains after Projects/Chats; expanded Workspace content is bounded by its own scroll area.
 - Project and chat navigation retain higher visual/order priority than Workspace.
+- Global memory controls have been moved out of the general sidebar into aLandi Settings; project-specific memory remains in Project Settings.
 - Header project title expands with pointer or keyboard, exposes `aria-expanded`, and closes on outside interaction or Escape.
 - Main toolbar uses a three-column layout: Fast, Thorough and Web on the first control row; model picker and Functions on the next row. Request behavior is unchanged.
 - Earlier integrated fixes remain: Functions submenu Back navigation, collapsed welcome quick actions, and chat scroll-anchor preservation across visual viewport resize.
