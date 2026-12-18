@@ -10132,6 +10132,10 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
       body: JSON.stringify({ object: 'list', data: [{ id: 'openai/gpt-oss-120b', owned_by: 'groq' }] })
     });
   });
+  await page.route('https://gateway.test/v1/providers/groq/chat/completions', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ model: 'openai/gpt-oss-120b', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
+  }));
   page.on('dialog', dialog => dialog.accept());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
