@@ -7536,7 +7536,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     async function refreshApiKeyLamp(){
       const provider=currentProvider();
-      const inputKey=$('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'';
+      const inputKey=PROVIDERS[provider]?.managed===true
+        ? getProviderRequestKey(provider)
+        : ($('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'');
       const baseUrl=$('baseUrl').value.trim().replace(/\/+$/,''),model=$('modelName').value.trim();
       if(provider==='kilo'&&!inputKey){
         let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_kilo')||'null');}catch(_){}
@@ -7550,7 +7552,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(!verificationKey){updateApiKeyLamp('pending','Ключ задан, но сеанс провайдера ещё не подключён.');return;}
       let v=null;try{v=JSON.parse(safeGet('ai_provider_connection_'+provider)||'null');}catch(_){}
       const fingerprint=await providerKeyFingerprint(verificationKey);
-      const currentProviderKey=provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||'');
+      const currentProviderKey=PROVIDERS[provider]?.managed===true?getProviderRequestKey(provider):(provider==='pollinations'?getProviderRequestKey(provider):($('apiKey').value.trim()||safeGet(providerKeyStorage(provider))||(provider==='gemini'?safeGet(STORAGE.apiKey):'')||''));
       if(provider!==currentProvider()||baseUrl!==$('baseUrl').value.trim().replace(/\/+$/,'')||model!==$('modelName').value.trim()||verificationKey!==currentProviderKey)return;
       if(fingerprint&&v&&v.keyFingerprint===fingerprint&&v.baseUrl===baseUrl&&v.model===model&&v.ok)
         updateApiKeyLamp('connected','Зелёный — последняя проверка именно этой модели и текущего ключа прошла успешно.');
