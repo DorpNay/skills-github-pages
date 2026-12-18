@@ -74,3 +74,30 @@ For Stage 1, keep the existing browser speech fallbacks and Gateway voice contra
 ## 7. Evidence status
 
 This document is a design direction, not evidence that the listed upstream projects have been integrated. Upstream entries in `INTEL.md` record discovery and preliminary license/fit findings. No new dependency, skill installer, TTS model or browser-agent runtime is added by this document.
+
+
+## 8. Micro-interaction policy — adopted 2026-12-19
+
+The supplied interaction catalogue is a source of patterns, not a checklist to implement wholesale. The adopted rule is **quiet by default, tactile on direct manipulation, and explicit on state change**.
+
+### Implemented in the Landing Core
+- **Toggle squash / tap-pill glide:** short spring-like press feedback and a very subtle selected-state emphasis on existing controls. The transform does not change layout geometry.
+- **Origin-aware menus:** toolbar menus receive a click-relative transform origin and a restrained scale/opacity entrance. Native details semantics and keyboard activation remain the source of truth.
+- **Pulse-to-confirm:** a single short success pulse on a real connected status transition. No perpetual green breathing animation and no animation used as a substitute for status text.
+- **Accessible close targets:** close actions have at least 44 × 44 CSS-pixel hit areas.
+- **Theme wipe:** View Transitions API is a progressive enhancement for the header theme switch. The normal theme change remains the fallback; the transition is skipped when motion is disabled or reduced.
+
+### Deliberately deferred or rejected
+- **Hold-to-confirm:** do not replace native confirmation with a pointer-only hold gesture. It is harder to discover and can exclude keyboard, switch and assistive-technology users. Revisit only as an optional redundant gesture with keyboard-equivalent semantics and cancellation tests.
+- **Toast stack:** the existing single #toast is consumed by many workflows and E2E checks and exposes assertive/polite live-region semantics. Do not change its contract until operation IDs, acknowledgement and recovery states are designed. A queue must never hide an error behind a newer success.
+- **Skeleton handoff / expand focus:** avoid View Transitions around streamed assistant output or large content replacement. It can obscure incremental updates, disturb scroll anchoring and create unnecessary visual movement.
+- **Rubber-band JS, magnetic hover, velocity tilt, drag lift and swipe actions:** retain native scrolling and existing keyboard-operable menus. Add these only when a real drag/swipe interaction exists and has a non-gesture alternative.
+- **Mask reveal, staged entrance, text decode and odometer:** not part of the core chat interaction language; no measurable usability gain for the current product.
+- **Scroll-driven animation and content-visibility:** defer until browser support and actual long-list performance are measured. Do not add containment to chat rows without scroll/focus regression evidence.
+- **Collapse-delete:** preserve the existing confirmation and focus-restoration behavior; do not animate an item away before the underlying operation has succeeded.
+
+### Acceptance constraints
+- Every motion effect is non-essential and has a static fallback.
+- prefers-reduced-motion, the in-app Motion = Off setting, and existing Auto behavior suppress the new effects.
+- Motion must not affect chat scroll anchoring, streaming, focus restoration, touch hit areas, or accessible status text.
+- Verify the rendered effect in Chromium and a real iOS Safari pass before calling the design acceptance complete.
