@@ -43,7 +43,7 @@ Main has not been modified by this work. No merge or production deployment has b
 
 - V8 syntax parse: PASS for updated index.md inline scripts, assets/js/local-directory.js and tests/e2e/local-directory.spec.mjs.
 - New Project Sources export/import E2E: authored; exact-SHA browser run pending.
-- Current PR Quality run 50245397367 is pending on exact candidate 66f3fa01f09a9252ef78fcc364f28cc07bec3909.
+- Exact-SHA Quality/root smoke/Chromium checks are pending on the current PR head; see PR #214 Checks. A previous candidate run was cancelled by subsequent branch commits and is not a pass.
 - Previous candidate 53e995b270109102fb9dada2e26c70a81d744008: Integrity, Security, Context, Tailwind/Jekyll, SHA artifact and inline AST checks passed; root smoke was cancelled and Chromium was still running when superseded. Do not treat that run as a complete pass.
 - Live authenticated provider/Gateway checks, iOS Safari, microphone and real ASR/TTS: NOT_RUN.
 - This work is IMPLEMENTED, not VERIFIED, and not a published release.
