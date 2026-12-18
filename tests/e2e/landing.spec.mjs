@@ -630,3 +630,50 @@ test('all secondary menu choices share the compact visual scale while retaining 
     expect(geometry.hitInset, id + ' hit region should extend beyond the visual control').toMatch(/-7px/);
   }
 });
+
+
+test('toolbar aligns Web beside Fast/Thorough and keeps the model picker on the next row',async({page})=>{
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    const layout=await page.evaluate(()=>{
+      const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,width:r.width,height:r.height};};
+      return {fast:rect('#modeFast'),deep:rect('#modeDeep'),web:rect('#searchModeSummary'),model:rect('#quickModelSelect'),functions:rect('#functionsMenuSummary')};
+    });
+    expect(layout.web.x).toBeGreaterThan(layout.deep.right-1);
+    expect(Math.abs(layout.web.y-layout.fast.y)).toBeLessThanOrEqual(3);
+    expect(layout.model.y).toBeGreaterThan(layout.web.y);
+    expect(layout.functions.y).toBeGreaterThan(layout.web.y);
+    expect(layout.web.right).toBeLessThanOrEqual(viewport.width);
+  }
+});
+
+test('project title disclosure expands on activation and closes on outside interaction',async({page})=>{
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  const title=page.locator('#activeProjectTitle');
+  await title.evaluate(el=>{el.textContent='A deliberately long project title used to verify the expandable header label';});
+  await expect(title).toHaveAttribute('role','button');
+  await expect(title).toHaveAttribute('aria-expanded','false');
+  await title.click();
+  await expect(title).toHaveAttribute('aria-expanded','true');
+  await expect(title).toHaveClass(/is-expanded/);
+  await page.locator('#activeChatTitle').click();
+  await expect(title).toHaveAttribute('aria-expanded','false');
+  await expect(title).not.toHaveClass(/is-expanded/);
+});
+
+test('expanded Workspace stays in its own scroll area and never overlays chat navigation',async({page})=>{
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#workspaceNavToggle').click();
+  const metrics=await page.locator('#workspaceNavigationContent').evaluate(el=>({
+    position:getComputedStyle(el).position,
+    overflowY:getComputedStyle(el).overflowY,
+    maxHeight:getComputedStyle(el).maxHeight,
+    chatOrder:Array.from(el.parentElement.parentElement.children).indexOf(document.querySelector('#chatSection')),
+    workspaceOrder:Array.from(el.parentElement.parentElement.children).indexOf(document.querySelector('#workspaceSection'))
+  }));
+  expect(metrics.position).not.toBe('fixed');
+  expect(metrics.overflowY).toBe('auto');
+  expect(metrics.maxHeight).not.toBe('none');
+  expect(metrics.chatOrder).toBeLessThan(metrics.workspaceOrder);
+});

@@ -3,8 +3,8 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Verified parent SHA:** `332e00e8e6ec1d5cca120d2d13d47f19c764c4cb`  
-**Current batch:** Functions submenu Back navigation + collapsed welcome quick actions + chat scroll anchoring across visual viewport resize; exact-SHA workflow evidence pending.
+**Current integration SHA:** pending commit below  
+**Current batch:** Workspace priority/scroll containment + expandable project title + Fast/Thorough/Web/model toolbar alignment; exact-SHA E2E pending.nctions submenu Back navigation + collapsed welcome quick actions + chat scroll anchoring across visual viewport resize; exact-SHA workflow evidence pending.
 
 ## Mission
 
@@ -39,13 +39,25 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 - Local memory final payload/round-trip, file ZIP round-trip, owner Gateway completion/search, iOS and live voice acceptance.
 - Full coding sandbox and advanced multi-agent remain Stage 2.
 
+## Current integration batch — 2026-12-19
+
+Implemented in code on main:
+- Workspace remains after Projects/Chats; its expanded contents now have an internal bounded scroll region rather than overlaying or covering chat navigation.
+- Header project title is keyboard- and pointer-expandable, with an accessible expanded state and outside/Escape dismissal.
+- Toolbar is reorganized as a three-column grid: Fast and Thorough with Web alongside; model picker and Functions on the next row. This is layout only; existing request semantics are unchanged.
+- Prior batch remains: Functions submenu Back, collapsed welcome quick actions, and viewport-resize scroll anchoring.
+
+Not yet verified:
+- New Playwright assertions for toolbar geometry at desktop/mobile, project-title disclosure, and Workspace scroll containment.
+- Exact-SHA full Chromium, Pages and independent quality workflows.
+- Provider Hub redesign remains NOT IMPLEMENTED; current provider UI and credential path are still legacy.
+- Owner Gateway completion/search, full memory/file ZIP round-trip, live iOS Safari and voice acceptance remain NOT VERIFIED.
+
 ## Current order
 
-1. Run Playwright function-menu Back + collapsed quick-actions + scroll-anchor regressions, root smoke, full Chromium and published Pages contract on the resulting SHA.
-2. Implement provider settings as a coherent server-managed/BYOK architecture slice, not a visual-only selector.
-3. Fix scroll anchoring using a reproducing viewport test.
-4. Continue workspace/header/toolbar and quick-actions slices with focused E2E.
-5. Complete owner Gateway smoke and remaining Stage 1 release acceptance.
+1. Verify this four-slice UI integration on its exact SHA.
+2. Implement the provider architecture only with a real Gateway-managed credential boundary; do not present visual-only provider cards as complete.
+3. Continue the remaining Stage 1 acceptance and owner Gateway smoke.
 
 ## Release safety
 

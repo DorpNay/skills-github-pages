@@ -362,3 +362,16 @@
 - [Архив](archive/) — история, не активный backlog.
 
 Прежний P0–P8 мастер-план сохранён в docs/archive/ALANDI_MASTER_PLAN_P0_P8_SUPERSEDED_2026-12-11.md. Он больше не задаёт приоритеты.
+
+
+## 1.9 Интеграционный UI-пакет — 2026-12-19
+
+**IMPLEMENTED / exact-SHA E2E pending:**
+- Workspace расположен после Projects/Chats; раскрытое содержимое ограничено собственной прокручиваемой областью, чтобы не перекрывать навигацию чатов.
+- Название активного проекта в header раскрывается по pointer/keyboard, имеет aria-expanded и закрывается по внешнему нажатию/Escape.
+- Основной toolbar перестроен в три колонки: Fast, Thorough и Web в одной строке; выбор модели и Functions — следующая строка. Request semantics не менялись.
+- Ранее реализованные Back в Functions, collapsed Quick actions и scroll-anchor на resize сохранены.
+
+**NOT VERIFIED:** Playwright для новых геометрических/keyboard сценариев, полный Chromium, Pages exact-SHA и независимые quality checks.
+
+**NOT IMPLEMENTED:** новый Provider Hub с шестью согласованными карточками, managed/BYOK маршрутизацией и безопасным серверным хранением ключей. Текущий legacy provider UI не считать завершением этого требования.

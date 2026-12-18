@@ -1786,6 +1786,20 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       #workspaceSection>summary,.app-header #activeProjectTitle { transition:none!important; }
     }
 
+    /* Keep the Workspace drawer subordinate to the Projects and Chats lists. */
+    #workspaceSection[open] #workspaceNavigationContent {
+      max-height:min(22vh,190px);
+      overflow-y:auto!important;
+      overscroll-behavior:contain;
+      scrollbar-gutter:stable;
+    }
+    #sidebar #projectPanel { order:1; }
+    #sidebar #chatSection { order:2; }
+    #sidebar #workspaceSection { order:3; }
+    #sidebar #memoryPanel { order:4; }
+    #sidebar #chatSection { min-height:min(180px,24vh)!important; }
+    #sidebar #chatList { min-height:4rem; }
+
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
