@@ -8576,6 +8576,10 @@ test('root app binds delegated controls after initial load', async ({ page }) =>
   await expect(settings).toBeHidden();
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(settings).toBeVisible();
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(page.locator('#uiLanguage')).toHaveValue('en');
+  await page.locator('#uiLanguage').selectOption('ru');
+  await expect(page.locator('#uiLanguage')).toHaveValue('ru');
   await page.locator('#settingsModal [data-action="close-settings"]').click();
   await expect(settings).toBeHidden();
 
