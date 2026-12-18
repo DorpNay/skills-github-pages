@@ -206,7 +206,7 @@ def validate_kiwix_base_url(value: str) -> str:
 
 @dataclass(frozen=True)
 class Settings:
-    api_key: str
+    api_key: str = field(repr=False)
     ollama_base_url: str
     allowed_models: tuple[str, ...]
     cors_origins: tuple[str, ...]
@@ -266,9 +266,9 @@ class Settings:
     model_size_advisory_mb: int = 6144
     oauth_enabled: bool = False
     oauth_path: str = "/var/lib/alandi-gateway/oauth.sqlite3"
-    oauth_encryption_key: str = ""
+    oauth_encryption_key: str = field(default="", repr=False)
     google_oauth_client_id: str = ""
-    google_oauth_client_secret: str = ""
+    google_oauth_client_secret: str = field(default="", repr=False)
     google_oauth_redirect_uri: str = ""
     oauth_success_redirect: str = "https://dorpnay.github.io/skills-github-pages/"
     github_app_enabled: bool = False
