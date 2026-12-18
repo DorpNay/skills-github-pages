@@ -5,8 +5,8 @@
 **Operational checkpoint:** NOW.md. **Owner-only actions:** OWNER.md.  
 **Current PR:** #214 — https://github.com/DorpNay/skills-github-pages/pull/214  
 **Main baseline:** c1d5a3f8691eb12a1afe41eb26cbca05f99dbeb2  
-**Previous exact PR head:** 4d5223cae3dd6c38603b0ebb72e9b27b2c4749a9  
-**Implementation candidate:** 66f3fa01f09a9252ef78fcc364f28cc07bec3909 (code); latest pre-batch branch head also included documentation-only commits.
+**Previous exact PR head:** 4c69728c64d9b33359dd59025115408f4fcf002f
+**Implementation candidate:** 4c69728c64d9b33359dd59025115408f4fcf002f (current code candidate; exact-SHA verification in progress).
 
 ## Status vocabulary
 
@@ -27,7 +27,7 @@ A cancelled job is never PASS. A Jekyll build is not a deployed Pages contract. 
 | 1.2 | IMPLEMENTED / UNVERIFIED | Responsive layout, mobile controls, focus and accessibility checks exist; full Chromium, Lighthouse budget and native-device acceptance are not green on one final SHA. |
 | 1.3 | PARTIAL | RU/EN localization is broad, but accessible names, titles, placeholders, dialogs, errors and empty/recovery states still need a complete locale sweep. |
 | 1.4 | PARTIAL | Planned/disabled capability states exist. A full clickable-affordance audit (each control must work or state unavailable) remains open. |
-| 1.5 | PARTIAL | Tailwind/Jekyll and SHA artifact checks passed on the prior PR candidate; consolidated exact-SHA CI and live Pages served-revision contract have not passed. |
+| 1.5 | PARTIAL | Jekyll build produced the site on 4c69728; the build sentinel failed because its script-tag regex was over-escaped (test defect identified, correction queued). Root app smoke, integrity, security and context sentinels passed on 4c69728; Chromium was cancelled and Pages release contract skipped on PR event. |
 
 ## 2. Main chat, provider/model routing and chat controls
 
@@ -97,14 +97,14 @@ A cancelled job is never PASS. A Jekyll build is not a deployed Pages contract. 
 
 | ID | Status | Acceptance / evidence |
 |---|---|---|
-| 9.1 | PARTIAL | Prior exact PR run 50245861118: Integrity/Security/Context/Jekyll PASS, root smoke CANCELLED at 20-minute timeout, Chromium still running at last observation, live Pages contract skipped. Current final-SHA CI has not run yet. |
+| 9.1 | PARTIAL | PR Quality run 50266954591 on 4c69728: Integrity, root app smoke, Security and Context PASS; Jekyll build step failed only at the app-bundle script-tag sentinel due to over-escaped regex; Chromium CANCELLED; Pages release contract skipped on PR event. |
 | 9.2 | OPEN / NOT_RUN | Served SHA, first visit, deep link, reload and live Pages cache/service-worker contract must pass after authorized publication. |
 | 9.3 | OWNER-GATED / NOT_RUN | Owner must verify live Gateway completion/search/backup/device checks and explicitly confirm. |
 | 9.4 | OPEN | Stage 1 may be called code-complete only after all automatable gates pass on one SHA; release completion additionally requires owner-gated confirmation. |
 
 ## Exact evidence and next acceptance attempt
 
-- Prior PR Quality run: https://github.com/DorpNay/skills-github-pages/actions/runs/50245861118 (head 4d5223cae3dd6c38603b0ebb72e9b27b2c4749a9). Root smoke was CANCELLED, not passed; Chromium was IN_PROGRESS at last observation; published Pages contract was skipped on the PR event.
+- Current PR Quality run: https://github.com/DorpNay/skills-github-pages/actions/runs/50266954591 (head 4c69728c64d9b33359dd59025115408f4fcf002f). Integrity, root app smoke, Security and Context PASS; Jekyll build sentinel fails on a regex escaping defect in the sentinel itself; Chromium CANCELLED; published Pages contract skipped on the PR event.
 - Same prior head: Dead Code Audit https://github.com/DorpNay/skills-github-pages/actions/runs/50245861164 SUCCESS; Lite Gateway Tests https://github.com/DorpNay/skills-github-pages/actions/runs/50245861149 SUCCESS; Graphify https://github.com/DorpNay/skills-github-pages/actions/runs/50245861105 SUCCESS.
 - Historical Server Release Pack: run 49848416893 on SHA 4f53ebdf78cbcad6c812746e3103cb861eb4e138 — pack-only evidence. A new exact-SHA pack is required after the owner-smoke integration.
 - Next exact-head PR checks: https://github.com/DorpNay/skills-github-pages/pull/214/checks

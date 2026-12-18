@@ -452,8 +452,8 @@ const suites = {
       const appBundle = resolve(root, '_site/assets/js/alandi-app.js');
       assert.match(html, /<html\s+lang="ru">/i, 'Built page is missing the expected document.');
       assert.match(html, /id="chatBox"/, 'Built page is missing the chat UI.');
-      const appScriptTag = (html.match(/<script\\b[^>]*>/gi) || []).find(tag => tag.includes('alandi-app.js')) || '';
-      assert.ok(appScriptTag && /\\bdefer\\b/i.test(appScriptTag), 'Built page must load the deferred main application bundle; observed tag: ' + (appScriptTag || 'not found'));
+      const appScriptTag = (html.match(/<script\b[^>]*>/gi) || []).find(tag => tag.includes('alandi-app.js')) || '';
+      assert.ok(appScriptTag && /\bdefer\b/i.test(appScriptTag), 'Built page must load the deferred main application bundle; observed tag: ' + (appScriptTag || 'not found'));
       assert.ok(existsSync(appBundle), 'Jekyll build did not publish the main application bundle.');
       assert.match(readFileSync(appBundle, 'utf8'), /DOMPurify\.sanitize/, 'The published application bundle is missing the sanitization path.');
       assert.ok(existsSync(resolve(root, '_site/skills/research.txt')), 'Built site must publish the on-demand research skill.');
