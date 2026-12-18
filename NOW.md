@@ -4,7 +4,7 @@
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
 **Verified parent SHA:** `332e00e8e6ec1d5cca120d2d13d47f19c764c4cb`  
-**Current batch:** same-window Functions submenu Back navigation + deterministic Playwright regression; new SHA and workflow evidence must be read after push.
+**Current batch:** same-window Functions submenu Back navigation + collapsed welcome quick actions + deterministic Playwright regression; new SHA and workflow evidence must be read after push.
 
 ## Mission
 
@@ -24,7 +24,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 - Functions panels: Research, Agents, Skills, Connectors render in the same page modal; concise summary and collapsed Details already exist.
 - **This batch adds an explicit Back to Functions control** to each function panel. Back returns to the same toolbar menu without navigating away; Close remains a distinct action.
 - Chat-native AgentRun status remains in the conversation. No separate AgentRun launch button in composer.
-- Mobile welcome feature cards hidden on phone widths; compact collapsed quick actions and primary new-chat CTA remain open requirements.
+- Mobile welcome feature cards hidden on phone widths; compact collapsed quick actions are now implemented. The welcome prompt remains a focus-composer action inside an already-created empty chat.
 - Provider architecture remains legacy: multiple presets, manual refresh/test controls and browser-side provider credential persistence. The six-card server-managed/BYOK replacement is specified but NOT IMPLEMENTED.
 - Model catalog auto-refresh on opening provider settings exists for configured routes, but it is not a substitute for new provider UX or private Gateway credentials.
 
@@ -41,7 +41,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Current order
 
-1. Run Playwright function-menu Back regression, root smoke, full Chromium and published Pages contract on the resulting SHA.
+1. Run Playwright function-menu Back + collapsed quick-actions regressions, root smoke, full Chromium and published Pages contract on the resulting SHA.
 2. Implement provider settings as a coherent server-managed/BYOK architecture slice, not a visual-only selector.
 3. Fix scroll anchoring using a reproducing viewport test.
 4. Continue workspace/header/toolbar and quick-actions slices with focused E2E.

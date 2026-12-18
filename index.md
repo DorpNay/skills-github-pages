@@ -4953,9 +4953,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         promptSend.textContent = '➤';
         prompt.append(promptIcon, promptCopy, promptSend);
         prompt.addEventListener('click', () => {
-          const composer = $('userInput');
-          composer?.focus({ preventScroll: true });
-          composer?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+          $('userInput')?.focus({ preventScroll: true });
         });
         hero.append(emblem, copy, prompt);
         primary.appendChild(hero);
@@ -4976,6 +4974,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           button.append(symbol, text);
           return button;
         };
+        const quickActions = document.createElement('details');
+        quickActions.className = 'chat-welcome-quick-actions compact-explainer';
+        const quickActionsSummary = document.createElement('summary');
+        quickActionsSummary.className = 'chat-welcome-quick-actions-summary';
+        quickActionsSummary.textContent = english ? 'Quick actions' : 'Быстрые действия';
+        quickActions.appendChild(quickActionsSummary);
         const actionRow = document.createElement('div');
         actionRow.className = 'chat-welcome-actions';
         actionRow.append(
@@ -4984,7 +4988,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           makeAction('choose-any-file', english ? 'Work with files' : 'Работа с файлами', '▤'),
           makeAction('open-voice-menu', english ? 'Voice and audio' : 'Голос и аудио', '🎙')
         );
-        primary.appendChild(actionRow);
+        quickActions.appendChild(actionRow);
+        primary.appendChild(quickActions);
 
         const projectSection = document.createElement('section');
         projectSection.className = 'chat-welcome-side-card';

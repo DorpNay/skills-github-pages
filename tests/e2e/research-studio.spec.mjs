@@ -2,6 +2,18 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+test('welcome quick actions are compact and collapsed until requested', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const quick = page.locator('#chatBox .chat-welcome-quick-actions');
+  await expect(quick).toBeVisible();
+  await expect(quick).not.toHaveAttribute('open', '');
+  await expect(quick.locator('summary')).toHaveText('Быстрые действия');
+  await expect(quick.locator('.chat-welcome-action')).toHaveCount(4);
+  await quick.locator('summary').click();
+  await expect(quick).toHaveAttribute('open', '');
+  await expect(quick.locator('.chat-welcome-action')).toHaveCount(4);
+});
+
 test('retired Research Studio stays absent while owner-approved Functions menu is present', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#researchStudioModal')).toHaveCount(0);

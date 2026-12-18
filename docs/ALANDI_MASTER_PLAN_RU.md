@@ -243,7 +243,9 @@
 - [ ] Шапка: часы слева от эмблемы; mark дополняется словом «landi»; project title обрезается ellipsis до часов и раскрывается по нажатию; chat title может визуально проходить под часами, не перекрывая элементы управления.
 - [ ] Workspace и его меню не должны закрывать Projects/Chats; основные списки имеют приоритет и сохраняют scroll/ширину. Контурное свечение рисуется по периметру самой кнопки, без вынесенного вращающегося луча.
 - [ ] Светлая/тёмная темы должны сохранять контраст текста и согласованную палитру с Tiffany. Сохранить текущие токены и проверить WCAG contrast на фактических foreground/background парах.
-- [x] Большие welcome feature cards скрыты на телефонах. [ ] Быстрые действия должны стать компактным закрытым по умолчанию списком; главный welcome CTA должен создавать новый чат (пока не подтверждено).
+- [x] Большие welcome feature cards скрыты на телефонах.
+- [x] **IMPLEMENTED / E2E pending:** welcome quick actions are a compact disclosure collapsed by default; expanding reveals the four existing actions.
+- [ ] The welcome prompt focuses the composer in the already-created empty chat; a separate explicit new-chat CTA is not implemented and must not be claimed.
 - [ ] Память убрать из sidebar shortcuts; оставить доступ к пользовательской памяти в настройках aLandi, память проекта — в настройках проекта. Перенос чата — только из меню `…` его строки.
 
 ### E1.6–E1.12 — модели и provider UX
