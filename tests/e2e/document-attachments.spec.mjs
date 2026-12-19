@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 async function configureAServi(page, model, key) {
   const group = page.locator('#aserviSettingsGroup');
   if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();

@@ -3004,6 +3004,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(!list||!status)return;
       const english=getUiLanguage()==='en';
       list.replaceChildren();
+      $('alandiLocalLibraryHeading').textContent=english?'Local attachment library':'Локальная библиотека вложений';
+      $('alandiLocalLibraryRefresh').textContent=english?'Refresh':'Обновить';
+      list.setAttribute('aria-label',english?'Local files sent in chats':'Локальные файлы, отправленные в чатах');
       if(!('indexedDB' in window)){status.textContent=english?'Local file storage is unavailable in this browser.':'Локальное хранилище файлов недоступно в этом браузере.';return;}
       status.textContent=english?'Loading local files…':'Загружаю локальные файлы…';
       try{

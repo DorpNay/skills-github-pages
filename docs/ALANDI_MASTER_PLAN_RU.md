@@ -422,3 +422,17 @@
 - [x] Added RU/EN Playwright coverage for Managed disconnect, BYOK disconnect, cancel-without-mutation, Gateway-key isolation and fresh catalog cache reuse.
 - [ ] Verify these scenarios in the exact-SHA Chromium/Quality run. Static inline-script parse passed locally; do not mark browser acceptance VERIFIED until the run is green.
 
+
+
+## 1.13 Local attachment library — persistent sent-file workflow — 2026-12-19
+
+**IMPLEMENTED / exact-SHA browser acceptance pending.**
+
+- [x] Added a separate IndexedDB `library` object store (database schema v2); existing draft attachment records remain in their original store.
+- [x] On successful Direct chat completion, supported attachment bytes are copied into the local library before draft records are cleared. AgentRun accepted tasks also persist their supported file attachments.
+- [x] Library lists saved files with chat title, size and saved date; supports local download and deletion of the local copy without changing chat history.
+- [x] Added a 128 MiB library storage cap with an explicit warning when files are skipped.
+- [x] Images, documents and audio retain their local bytes; video entries retain extracted preview frames and download as a JSON frame bundle, not as the original video. Unsupported file types without bytes are not falsely listed.
+- [ ] Verify IndexedDB v1-to-v2 upgrade, successful send retention, download/delete and storage-limit behavior in Chromium; include library files in portable ZIP backup/import in a follow-up slice.
+- [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
+
