@@ -27,6 +27,42 @@ async function openTransferPanel(page) {
   await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
 }
 
+async function seedLocalAttachment(page) {
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onupgradeneeded = () => {
+        const store = request.result.createObjectStore('attachments', { keyPath: 'key' });
+        store.createIndex('chatId', 'chatId', { unique: false });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readwrite');
+      tx.objectStore('attachments').put({
+        key: 'chat-portable:attachment-portable',
+        id: 'attachment-portable',
+        chatId: 'chat-portable',
+        kind: 'document',
+        name: 'portable-note.txt',
+        mime: 'text/plain',
+        size: 22,
+        savedAt: 1796947200000,
+        isLibraryItem: false,
+        file: new Blob(['attachment round-trip'], { type: 'text/plain' })
+      });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+}
+
 test('desktop folder creation writes all six aLandi directories and excludes credentials', async ({ page }) => {
   await page.addInitScript(() => {
     const makeDirectory = name => ({
@@ -87,6 +123,7 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   await seedPortableData(sourcePage);
   await sourcePage.goto('/');
   await openTransferPanel(sourcePage);
+  await seedLocalAttachment(sourcePage);
 
   const downloadPromise = sourcePage.waitForEvent('download');
   await sourcePage.locator('#alandiZipExportButton').click();
@@ -101,6 +138,13 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   expect(snapshot.chats.some(chat => chat.title === 'Portable chat')).toBe(true);
   expect(snapshot.projects.some(project => project.name === 'Portable project')).toBe(true);
   expect(backupText).not.toContain('PORTABLE_SECRET_SENTINEL');
+  const attachmentIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Library/attachments-index.json')));
+  expect(attachmentIndex.attachments).toHaveLength(1);
+  expect(attachmentIndex.attachments[0]).toMatchObject({
+    id: 'attachment-portable', chatId: 'chat-portable', bytesIncluded: true,
+    archivePath: 'aLandi/Library/attachments/chat-portable/attachment-portable/portable-note.txt'
+  });
+  expect(new TextDecoder().decode(entries.get(attachmentIndex.attachments[0].archivePath))).toBe('attachment round-trip');
   for (const folder of ['Chats', 'Projects', 'Library', 'Exports', 'Backups', 'Offline-Core']) {
     expect(entries.has('aLandi/' + folder + '/')).toBe(true);
   }
@@ -120,6 +164,28 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   }));
   expect(restored.chats.filter(chat => chat.id === 'chat-portable')).toHaveLength(1);
   expect(restored.projects.filter(project => project.id === 'project-portable' && project.name === 'Portable project')).toHaveLength(1);
+  const restoredAttachment = await targetPage.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').get('chat-portable:attachment-portable');
+      const record = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      if (!record) return null;
+      return { name: record.name, mime: record.mime, text: await record.file.text() };
+    } finally {
+      db.close();
+    }
+  });
+  expect(restoredAttachment).toEqual({
+    name: 'portable-note.txt', mime: 'text/plain', text: 'attachment round-trip'
+  });
 
   await targetPage.locator('#alandiPortableImportFile').setInputFiles({
     name: 'aLandi.zip', mimeType: 'application/zip', buffer: archiveBuffer
@@ -131,6 +197,24 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   }));
   expect(restoredAgain.chats.filter(chat => chat.id === 'chat-portable')).toHaveLength(1);
   expect(restoredAgain.projects.filter(project => project.id === 'project-portable')).toHaveLength(1);
+  const attachmentCount = await targetPage.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').count();
+      return await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
+  });
+  expect(attachmentCount).toBe(1);
   await sourceContext.close();
   await targetContext.close();
 });
