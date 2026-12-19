@@ -5680,8 +5680,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         }else status('huggingface',english?'Your API key is required':'Нужен собственный API-ключ');
         if(PROVIDERS[selected]?.managed){
           const id=PROVIDERS[selected].managedProviderId,entry=entries.find(item=>item?.id===id);
-          if(entry?.configured===true||id==='kilo')void refreshModelCatalog({quiet:true,force:true,provider:selected});
-        }else if(selected==='huggingface'&&hfKey)void refreshModelCatalog({quiet:true,force:true,provider:selected});
+          if(entry?.configured===true||id==='kilo')void refreshModelCatalog({quiet:true,force:false,provider:selected});
+        }else if(selected==='huggingface'&&hfKey)void refreshModelCatalog({quiet:true,force:false,provider:selected});
       }catch(_){
         for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят');
       }
