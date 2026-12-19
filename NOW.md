@@ -18,6 +18,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core on GitHub Pages is
 - Voice browser tests cover editable dictation and browser SpeechSynthesis fallback/stop. These are mocked API tests, not physical-device or owner-Gateway verification.
 - Online search now runs through the authenticated Gateway: configured private SearXNG first, then Tavily keyless Search when SearXNG is not configured. Fast/Thorough pass basic/advanced depth; ordinary chat appends up to five normalized source links and provider attribution. The UI discloses the external Tavily fallback and shared rate limits. No API key or SDK dependency added.
 - Server release pack now includes the Direct-IP Caddy template that its verifier requires; the fixture asserts the Ollama loopback URL. ARM64 model smoke uses Ollama /api/chat with think=false and has passed a real Qwen3.5 inference.
+- Unified File Library now combines local IndexedDB chat attachments with project-scoped aServi source catalogs and original/derived artifacts. Authenticated download, confirmed remote deletion, filename handling and the local-ZIP exclusion boundary are implemented; exact-SHA Chromium acceptance remains pending.
 
 ## Exact-SHA evidence — app-code SHA `f79a7f1c569ca69a0541159008a1176d698dd0ba`
 - [Pages build/deploy 50547256659](https://github.com/DorpNay/skills-github-pages/actions/runs/50547256659): **SUCCESS** on this SHA.
