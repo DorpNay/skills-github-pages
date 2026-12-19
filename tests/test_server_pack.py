@@ -24,7 +24,7 @@ def make_pack(root: Path, sha: str) -> Path:
         "web/index.html": f'<meta name="alandi-build-revision" content="{sha}">',
         "gateway/app.py": "from fastapi import FastAPI\n",
         "gateway/requirements.txt": "fastapi==0.0.0\n",
-        "gateway/.env.example": "ALANDI_API_KEY=replace-with-a-local-secret\n",
+        "gateway/.env.example": "ALANDI_API_KEY=replace-with-a-local-secret\nOLLAMA_BASE_URL=http://127.0.0.1:11434\n",
         "gateway/alandi-gateway.service": (
             "User=alandi\nEnvironmentFile=/etc/alandi-gateway.env\n"
             "WorkingDirectory=/opt/alandi/skills-github-pages/gateway\n"
@@ -155,7 +155,9 @@ class ServerPackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_pack(Path(temporary) / "pack", "5" * 40)
             caddy = (root / "infra/deploy/Caddyfile.ip.example").read_text(encoding="utf-8")
+            env_example = (root / "gateway/.env.example").read_text(encoding="utf-8")
             server_pack.verify_tree(root)
+            self.assertIn("OLLAMA_BASE_URL=http://127.0.0.1:11434", env_example)
             self.assertIn("default_sni YOUR_PUBLIC_IPV4", caddy)
             self.assertIn("profile shortlived", caddy)
             self.assertIn("reverse_proxy 127.0.0.1:8000", caddy)
