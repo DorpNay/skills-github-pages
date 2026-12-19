@@ -332,4 +332,4 @@ curl -fsS http://127.0.0.1:8000/livez
 
 ## Граница готовности
 
-Server Release Pack — это подготовленный source artifact, а не автоматически развернутый сервер. Этап 1 считается завершённым только после exact-SHA CI, работающего owner VPS, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
+Server Release Pack — это подготовленный source artifact, а не автоматически развернутый сервер. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
