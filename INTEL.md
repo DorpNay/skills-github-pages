@@ -3465,3 +3465,9 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - Stage 1 adapter order: private configured SearXNG first; otherwise Tavily keyless (default on, no API key); user-controlled per-chat Internet remains the browser-side gate. If private SearXNG is configured but fails, the Gateway fails closed rather than silently sending the query to Tavily.
 - Search requests contain only the model-generated search query and bounded search parameters, not the chat transcript. Tavily keyless is rate-limited; ALANDI_TAVILY_KEYLESS_ENABLED=false disables the external fallback. Search results are normalized, bounded, HTTPS-only and no-store.
 - No third-party source code was copied; integration follows the published HTTP contract. No package or license inventory change is required.
+
+### Qwen3.5/Ollama thinking API note (2026-12-19)
+
+- Official Ollama thinking docs: https://docs.ollama.com/capabilities/thinking — thinking models return separate thinking/final-answer fields; top-level think=false disables thinking where supported.
+- ARM64 smoke now uses /api/chat with top-level think=false and validates message.content. Qwen3.5 /api/generate has a documented/confirmed asymmetry where reasoning can consume the generation budget and leave response empty; do not treat that as an architecture/model failure. See https://github.com/ollama/ollama/issues/14793.
+- The application chat contract continues to expose only the final answer to the user; effort selection is explicitly mapped to the model's supported Ollama reasoning control.
