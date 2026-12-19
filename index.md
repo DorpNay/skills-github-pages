@@ -2772,7 +2772,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       cloudflare: { label: 'Cloudflare Workers AI', docsUrl: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/', baseUrl: '', models: [['@cf/openai/gpt-oss-120b','GPT-OSS 120B · reasoning'], ['@cf/openai/gpt-oss-20b','GPT-OSS 20B · lighter'], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B · fast']] },
       nvidia: { label: 'NVIDIA NIM', docsUrl: 'https://build.nvidia.com/settings', baseUrl: 'https://integrate.api.nvidia.com/v1', models: [['z-ai/glm-5.3','GLM-5.3 · reasoning/coding'], ['openai/gpt-oss-20b','GPT-OSS 20B · reasoning']] },
       huggingface: { byok: true, label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
-      alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['qwen3.5:4b','Qwen3.5 4B · локальный сервер']] },
+      alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['huihui_ai/qwen3.5-abliterated:4B','Qwen3.5 4B · локальный сервер']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
     const MAX_TOOL_ROUNDS = 4;
@@ -5695,7 +5695,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       safeSet('ai_provider_connection_'+provider,'');
       if(byok){safeSessionRemove(providerKeyStorage(provider));safeSet(providerModelCatalogStaleKey(provider),'true');}
       const serverBase=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||'').trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
-      const serverModel=String(safeGet('ai_alandi_cloud_model')||'qwen3.5:4b').trim();
+      const serverModel=String(safeGet('ai_alandi_cloud_model')||'huihui_ai/qwen3.5-abliterated:4B').trim();
       safeSet(STORAGE.provider,'alandi');safeSet(STORAGE.baseUrl,serverBase);safeSet(STORAGE.model,serverModel);
       const select=$('providerPreset');if(select)select.value='';
       applyProviderPreset('alandi',true);$('baseUrl').value=serverBase;$('modelName').value=serverModel;
@@ -7140,7 +7140,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if (savedProvider && !Object.prototype.hasOwnProperty.call(PROVIDERS,savedProvider)) {
         // A removed provider preset must not leave a stale endpoint active.
         safeSet(STORAGE.baseUrl, '');
-        safeSet(STORAGE.model, 'qwen3.5:4b');
+        safeSet(STORAGE.model, 'huihui_ai/qwen3.5-abliterated:4B');
       }
 
       $('providerPreset').value=provider==='alandi'?'':provider;
