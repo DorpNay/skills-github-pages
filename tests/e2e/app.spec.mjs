@@ -39,6 +39,7 @@ async function openMemorySettings(page) {
   const modal = page.locator('#settingsModal');
   if (!(await modal.isVisible())) await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(modal).toBeVisible();
+  await openAdditionalSettings(page);
   await expect(page.locator('#settingsModal #memoryPanel')).toBeVisible();
 }
 
@@ -10239,6 +10240,8 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   const projectMenu = projectRow.locator('.project-row-menu');
   await projectMenu.locator('summary').click();
   await expect(chatMenu).not.toHaveAttribute('open', '');
+  await expect(projectMenu).not.toHaveAttribute('open', '');
+  await projectMenu.locator('summary').click();
   await expect(projectMenu).toHaveAttribute('open', '');
   await projectMenu.locator('.project-row-menu-panel [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
