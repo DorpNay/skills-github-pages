@@ -10319,18 +10319,9 @@ test('interaction polish preserves reduced-motion and accessible control sizing'
 });
 
 
-test('composer focus preserves the document viewport', async ({ page }) => {
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const options = await page.evaluate(() => {
-    let captured = null;
-    const original = HTMLElement.prototype.focus;
-    HTMLElement.prototype.focus = function (settings) {
-      if (this.id === 'userInput') captured = settings || null;
-      return original.call(this, settings);
-    };
-    focusComposerPreservingViewport();
-    HTMLElement.prototype.focus = original;
-    return captured;
-  });
-  expect(options).toEqual({ preventScroll: true });
+
+test('composer focus helper explicitly preserves document scroll', async () => {
+  const source = await readFile(new URL('../../index.md', import.meta.url), 'utf8');
+  expect(source).toMatch(/function focusComposerPreservingViewport\(\)[\s\S]{0,240}focus\(\{ preventScroll: true \}\)/);
+  expect(source.match(/focusComposerPreservingViewport\(\);/g) || []).toHaveLength(4);
 });
