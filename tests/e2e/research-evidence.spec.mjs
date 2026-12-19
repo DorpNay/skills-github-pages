@@ -152,16 +152,18 @@ test('ordinary chat appends verified links for sources returned by web_search', 
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     return route.fulfill({
-    status: 200, headers: cors,
-    contentType: 'application/json', body: JSON.stringify({ items: [] })
-  }));
+      status: 200, headers: cors,
+      contentType: 'application/json', body: JSON.stringify({ items: [] })
+    });
+  });
   await page.route('https://hn.algolia.com/api/v1/search**', async route => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     return route.fulfill({
-    status: 200, headers: cors,
-    contentType: 'application/json', body: JSON.stringify({ hits: [] })
-  }));
+      status: 200, headers: cors,
+      contentType: 'application/json', body: JSON.stringify({ hits: [] })
+    });
+  });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
