@@ -1956,3 +1956,28 @@ for (const language of ['ru', 'en']) {
     expect(credentials.provider).toBe('alandi');
   });
 }
+
+
+for (const language of ['ru', 'en']) {
+  test('disconnect confirmation can be declined without changing provider state (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'managed_groq');
+      localStorage.setItem('ai_api_key_alandi', 'gateway-session-token-not-a-provider-key');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
+    const before = await page.evaluate(() => ({
+      provider: localStorage.getItem('ai_api_provider'),
+      gatewayKey: sessionStorage.getItem('ai_api_key_alandi')
+    }));
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.locator('#disconnectSelectedProvider').click();
+    await expect(page.locator('#providerPreset')).toHaveValue('managed_groq');
+    const after = await page.evaluate(() => ({
+      provider: localStorage.getItem('ai_api_provider'),
+      gatewayKey: sessionStorage.getItem('ai_api_key_alandi')
+    }));
+    expect(after).toEqual(before);
+  });
+}
