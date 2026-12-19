@@ -10524,7 +10524,8 @@ let agentRuntimeRefreshPromise = null;
         }
         const localDeterministic = safeGet(STORAGE.provider)==='alandi' && !useSearch && !useMultiAgent && !tools;
         const streamDirect = !tools && !useSearch && !useMultiAgent && requestImages.length === 0;
-        const body = { model, messages: apiMessages, stream: streamDirect, ...(localDeterministic ? {temperature:0} : {}) };
+        const qwenAbliteratedLocal=selectedProvider==='alandi'&&/^huihui_ai\/qwen3\.5-abliterated:/i.test(model);
+        const body = { model, messages: apiMessages, stream: streamDirect, ...(localDeterministic ? {temperature:0} : {}), ...(qwenAbliteratedLocal ? {reasoning_effort:mode==='deep'?'high':'none'} : {}) };
         if (tools && round < maxToolRounds && executedToolCalls < maxToolCallsPerRun) { body.tools = tools; body.tool_choice = 'auto'; }
         showLocalizedStatus(round===0?'liveStatusModelWaiting':'liveStatusSearchProcessing');
         let streamPreview = null;
