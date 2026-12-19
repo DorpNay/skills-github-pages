@@ -1,3 +1,8 @@
+## Latest implementation slice — Composer viewport stability
+
+- Composer focus paths now request `preventScroll`, with a guarded fallback for older browsers, so focusing after attachment handling or completed turns does not intentionally jump the document to the top.
+- Exact-SHA browser regression coverage remains pending; no browser pass is claimed until its run completes.
+
 ## Latest implementation slice — Provider Hub connection lifecycle
 
 - Six primary cards: Managed OpenRouter, Kilo, Groq and Google AI Studio; BYOK Hugging Face and xAI.

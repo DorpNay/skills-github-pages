@@ -4868,7 +4868,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       renderDraftAttachments();
       composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
       await persistComposerAttachments(chatId,pendingComposerAttachments);
-      $('userInput').focus();
+      focusComposerPreservingViewport();
+    }
+    function focusComposerPreservingViewport() {
+      const composer = $('userInput');
+      if (!composer) return;
+      try { composer.focus({ preventScroll: true }); }
+      catch (_) { composer.focus(); }
     }
     function autoResizeTextarea(textarea) {
       if (!textarea) return;
@@ -11175,7 +11181,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           publishDirectChatTabStatus(sourceChatId,'finished');
           activeController=null;activeChatId=null;isGenerating=false;
           hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}
-          activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);$('userInput').focus();
+          activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);focusComposerPreservingViewport();
         }
       }
     }
@@ -11316,7 +11322,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             if(comparisonPaneControllers.get(controllerKey)===controller)comparisonPaneControllers.delete(controllerKey);
             if(requestStarted){message.content=comparisonMessageText(message);refreshComparisonMessage(message);updateState([...chats]);announceChatUpdate(second.state==='succeeded'?'complete':second.state==='cancelled'?'stopped':'error');}
             else refreshComparisonMessage(message);
-            if(activeController===controller){publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();refreshComparisonMessage(message);}
+            if(activeController===controller){publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);focusComposerPreservingViewport();refreshComparisonMessage(message);}
           }
         }
     function fillTwoModelDirective(kind) {
@@ -11454,7 +11460,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         message.content=comparisonMessageText(message);refreshComparisonMessage(message);updateState([...chats]);
         if(activeController===controller){
           publishDirectChatTabStatus(chat.id,'finished');activeController=null;activeChatId=null;isGenerating=false;
-          hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);$('userInput').focus();refreshComparisonMessage(message);
+          hideStatus();if(statusTimerId){clearInterval(statusTimerId);statusTimerId=null;}setBusy(false);focusComposerPreservingViewport();refreshComparisonMessage(message);
         }
         announceChatUpdate(item.state==='succeeded'?'complete':item.state==='cancelled'?'stopped':'error');
       }
