@@ -30,6 +30,7 @@ on:
       - 'docs/ALANDI_MASTER_PLAN_RU.md'
       - 'scripts/check_deploy_preflight.py'
       - 'infra/deploy/**'
+      - 'infra/search/**'
       - '.github/workflows/server-release-pack.yml'
       - '.github/workflows/offline-core-pack.yml'
 
