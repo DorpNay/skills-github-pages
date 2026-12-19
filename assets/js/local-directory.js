@@ -466,7 +466,8 @@ async function renderLocalLibrary() {
       button.type = 'button';
       button.dataset.libraryAction = 'download';
       button.dataset.libraryKey = record.key;
-      button.className = 'shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px] text-gray-200';
+      button.className = 'min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-gray-700 px-3 py-2 text-[10px] text-gray-200';
+      button.setAttribute('aria-label', labels.libraryDownload + ': ' + record.name);
       button.textContent = labels.libraryDownload;
       button.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:')) && !(Array.isArray(record.frames) && record.frames.length);
       const actions = document.createElement('div');
@@ -475,7 +476,8 @@ async function renderLocalLibrary() {
       remove.type = 'button';
       remove.dataset.libraryAction = 'delete';
       remove.dataset.libraryKey = record.key;
-      remove.className = 'rounded-lg border border-rose-900/70 px-2 py-1.5 text-[10px] text-rose-300';
+      remove.className = 'min-h-[44px] min-w-[44px] rounded-lg border border-rose-900/70 px-3 py-2 text-[10px] text-rose-300';
+      remove.setAttribute('aria-label', labels.libraryDelete + ': ' + record.name);
       remove.textContent = labels.libraryDelete;
       actions.append(button, remove);
       item.append(details, actions);

@@ -96,6 +96,12 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#alandiLocalLibrary > summary').click();
   await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
+  const libraryActionBoxes = await page.locator('#alandiLocalLibraryList button').evaluateAll(buttons => buttons.map(button => {
+    const box = button.getBoundingClientRect();
+    return { width: box.width, height: box.height, label: button.getAttribute('aria-label') };
+  }));
+  expect(libraryActionBoxes.length).toBe(2);
+  expect(libraryActionBoxes.every(box => box.width >= 44 && box.height >= 44 && box.label.includes('brief.pdf'))).toBe(true);
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#alandiLocalLibraryList [data-library-action="download"]').click();
   const download = await downloadPromise;
