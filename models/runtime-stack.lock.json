@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-05",
+  "updated_on": "2026-12-19",
   "status": "ARTIFACTS_VERIFIED_NOT_INSTALLED",
   "target_profile": {
     "os": "Linux",
@@ -453,7 +453,7 @@
       "pip_check_verified": true,
       "expires_on": "2026-12-21T11:39:56Z"
     },
-    "total_all_artifact_bytes": 14535409261,
+    "total_all_artifact_bytes": 14292631039,
     "bonsai_helper": {
       "workflow_run": 44900155036,
       "artifact_id": 14705039504,
@@ -468,18 +468,19 @@
       "expires_on": "2026-12-21T11:39:49Z"
     },
     "openshell_runtime": {
-      "workflow_run": 47120279695,
-      "artifact_id": 15730610292,
+      "workflow_run": null,
+      "artifact_id": null,
       "artifact_name": "openshell-v0.1.11-ubuntu24.04-x86_64",
-      "artifact_bytes": 242778222,
-      "artifact_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
+      "artifact_bytes": 0,
+      "artifact_sha256": null,
       "version": "0.1.11",
       "tag_commit": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
       "license": "Apache-2.0",
       "target": "Ubuntu 24.04 x86_64",
       "install_state": "CANDIDATE_NOT_INSTALLED",
-      "artifact_state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
-      "expires_on": "2026-12-17T13:52:33Z"
+      "artifact_state": "DEFERRED_STAGE_2",
+      "expires_on": null,
+      "deferred_reason": "The genuine coding sandbox is E2.1 / Stage 2. Do not make its x86_64 host-specific binary a Stage 1 or ARM64 release gate. Refresh provenance only when E2.1 implementation begins."
     }
   }
 }
