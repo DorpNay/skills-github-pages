@@ -366,7 +366,7 @@ permalink: /
     .chat-row-menu { position:relative; }
     .chat-row-menu[open] { z-index:120; }
     #chatRowMenuPageScrim { display:none;position:fixed;inset:0;z-index:49;background:rgba(0,0,0,.07); }
-    #chatRowMenuSidebarScrim { display:none;position:absolute;inset:0;z-index:80;background:transparent; }
+    #chatRowMenuSidebarScrim { display:none;position:absolute;inset:0;z-index:80;background:transparent;pointer-events:none; }
     body:has(#sidebar .chat-row[data-chat-id] .chat-row-menu[open]) #chatRowMenuPageScrim,
     body:has(#sidebar .chat-row[data-chat-id] .chat-row-menu[open]) #chatRowMenuSidebarScrim { display:block; }
     .chat-row-menu summary { list-style:none;display:grid;place-items:center;width:36px;height:36px;border:1px solid transparent;border-radius:10px;color:var(--ui-text-muted);font-size:19px;cursor:pointer; }
@@ -1738,6 +1738,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     #sidebar { min-height:0; }
     #projectPanel,#chatSection,#workspaceSection { position:relative!important; }
     #projectPanel,#chatSection { z-index:2; }
+    #sidebar #projectPanel:has(.project-row-menu[open]) { z-index:4!important; }
     #workspaceSection { z-index:1; }
     #workspaceSection[open] {
       flex:0 0 auto!important;
@@ -9357,17 +9358,24 @@ let agentRuntimeRefreshPromise = null;
       $('functionsMenuSummary')?.focus({preventScroll:true});
     }
     document.addEventListener('click', (event) => {
-      const toolbarMenus = ['searchModeMenu','functionsMenu','agentWorkMenu'].map(id => $(id)).filter(menu => menu?.open);
+      const toolbarMenus = ['searchModeMenu','functionsMenu','agentWorkMenu','languageMenu'].map(id => $(id)).filter(menu => menu?.open);
       const actionMenus = [...document.querySelectorAll('.chat-row-menu[open]')];
       if (!toolbarMenus.length && !actionMenus.length) return;
-      if (event.target.closest('#searchModeMenu, #functionsMenu, #agentWorkMenu, #languageMenu, .chat-row-menu')) return;
+      const target=event.target instanceof Element?event.target:null;
+      const clickInsideOpenMenu=target&&(
+        toolbarMenus.some(menu=>menu.contains(target))
+        ||actionMenus.some(menu=>menu.contains(target))
+      );
+      if(clickInsideOpenMenu)return;
       const actionMenuTrigger=actionMenus[0]?.querySelector('summary')||null;
       const toolbarMenuTrigger=toolbarMenus[0]?.querySelector('summary')||null;
       toolbarMenus.forEach(menu => { menu.open = false; });
       actionMenus.forEach(menu => { menu.open = false; });
+      // First outside tap dismisses only; the underlying control requires a second tap.
+      event.preventDefault();
+      event.stopImmediatePropagation();
       const focusTarget=actionMenuTrigger||toolbarMenuTrigger;
-      const clickedInteractive=event.target.closest('button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])');
-      if(focusTarget&&!clickedInteractive){
+      if(focusTarget){
         requestAnimationFrame(()=>{
           if(focusTarget.isConnected&&!focusTarget.closest('[inert]'))focusTarget.focus({preventScroll:true});
         });
