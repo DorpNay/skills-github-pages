@@ -10663,8 +10663,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             chat.activeAgentRunEventTail=[];
             updateState([...chats]);
             requestProjectContextByChat.delete(chat.id);
-            void promoteSentAttachmentsToLocalLibrary(chat.id,chosenAttachments);
-            void clearPersistedComposerAttachments(chat.id);
+            void promoteSentAttachmentsToLocalLibrary(chat.id,chosenAttachments).then(result=>{
+              if(!result.error&&!result.skipped)return clearPersistedComposerAttachments(chat.id);
+            });
             composerAttachmentsByChat.delete(chat.id);
             if(currentChatId===chat.id&&composerStateOwnerChatId===chat.id){
               selectedRequestProjectIds.clear();pendingComposerAttachments=[];
@@ -11079,8 +11080,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
         if(chat.twoModelMode===true){await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel,requestProjectIds,requestImages,chosenAttachments);if(chat.twoModelAutoMode===true){const pending=[...chat.messages].reverse().find(entry=>entry.comparison?.mode==='sequential'&&entry.comparison.state==='paused'&&entry.comparison.models?.[0]?.state==='succeeded'&&entry.comparison.models?.[1]?.state==='queued');if(pending){isGenerating=false;activeController=null;activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);await continueTwoModelDialogue(pending.id,false,true);}}}else await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
-        await promoteSentAttachmentsToLocalLibrary(chat.id,chosenAttachments);
-        await clearPersistedComposerAttachments(chat.id);
+        const librarySave=await promoteSentAttachmentsToLocalLibrary(chat.id,chosenAttachments);
+        if(!librarySave.error&&!librarySave.skipped)await clearPersistedComposerAttachments(chat.id);
         composerAttachmentsByChat.delete(chat.id);
         syncSettingsToActualRoute(lastSuccessfulRoute);
         saveRunDuration();
