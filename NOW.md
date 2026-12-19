@@ -2,9 +2,9 @@
 
 - Provider Hub: explicit tab-scoped Disconnect for Managed/Hugging Face, six-hour catalogue TTL, RU/EN tests for disconnect/cancel/key isolation/cache reuse.
 - Local files: sent attachments are promoted in the existing IndexedDB v1 store; they are excluded from composer draft restoration and retained after chat send.
-- Existing `assets/js/local-directory.js` now offers local download/delete with 44px action targets; ZIP export/import carries available attachment bytes and restores without overwriting existing local copies.
+- Existing `assets/js/local-directory.js` now offers local download/delete with 44px action targets; ZIP export/import carries available attachment bytes, restores library items even when their originating chat is absent, and skips existing keys instead of overwriting local copies.
 - Video preview frames are exported/restored as a JSON frame bundle, not as the original video.
-- **Implementation commits:** Provider Hub `439a64d`–`a389c95`; local-file workflow `0f96a49`, `3d7601b`, `7332feb`, `c654d87`, `aee8a8b`, `62c9322`.
+- **Implementation commits:** Provider Hub `439a64d`–`a389c95`; local-file workflow `0f96a49`, `3d7601b`, `7332feb`, `c654d87`, `aee8a8b`, `62c9322`, `8dac44f`.
 - **Status:** IMPLEMENTED; exact-SHA browser acceptance pending. Static parse of all 12 inline scripts, local-directory module and affected E2E spec passed; no Chromium E2E pass is claimed.
 
 # aLandi — NOW / live checkpoint
@@ -12,7 +12,7 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest implementation SHA:** `62c93223f59a535679015ce5b97ec856b84def3f`  
+**Latest implementation SHA:** `8dac44f148e86b5c13ea625c424f099036b31acf`  
 **Latest checkpoint/docs SHA:** updated in this checkpoint commit  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
@@ -32,11 +32,11 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Exact-SHA workflow evidence
 
-For latest implementation SHA `62c93223f59a535679015ce5b97ec856b84def3f`:
-- Pages build/deploy [50426119610](https://github.com/DorpNay/skills-github-pages/actions/runs/50426119610): **IN PROGRESS** at last read.
-- Server Release Pack [50426120893](https://github.com/DorpNay/skills-github-pages/actions/runs/50426120893): **IN PROGRESS** at last read.
-- Independent Quality Sentinels [50426120798](https://github.com/DorpNay/skills-github-pages/actions/runs/50426120798): **PENDING** at last read.
-- Immediately preceding `aee8a8b` Pages build and Server Release Pack succeeded; its Quality run was cancelled by a newer push. Do not transfer those results to `62c9322`.
+For latest implementation SHA `8dac44f148e86b5c13ea625c424f099036b31acf`:
+- Pages build/deploy [50426296172](https://github.com/DorpNay/skills-github-pages/actions/runs/50426296172): **IN PROGRESS** at last read.
+- Independent Quality Sentinels [50426297117](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297117): **PENDING** at last read.
+- Graphify [50426297167](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297167): **IN PROGRESS** at last read.
+- The Server Release Pack passed on the immediately preceding code SHA `3e57524` [50426274256](https://github.com/DorpNay/skills-github-pages/actions/runs/50426274256); do not transfer that result to `8dac44f`.
 - Pages build is not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
 
 ## Provider Hub — partial implementation
