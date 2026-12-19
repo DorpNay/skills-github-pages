@@ -289,8 +289,19 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
 
     openshell = by_id.get("openshell_v0_1_11", {})
     openshell_lock = runtime_lock.get("acquisition", {}).get("openshell_runtime", {})
-    if (openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("artifact_sha256") != openshell.get("archive_sha256") or openshell_lock.get("artifact_bytes") != openshell.get("size_bytes")):
-        errors.append("OpenShell artifact id/SHA-256 differs from runtime-stack.lock.json")
+    if openshell_lock.get("artifact_state") == "DEFERRED_STAGE_2":
+        if openshell.get("state") != "DEFERRED_STAGE_2_NOT_STAGED":
+            errors.append("OpenShell stage-2 asset must remain deferred")
+        if openshell.get("size_bytes") is not None or openshell.get("archive_sha256") is not None:
+            errors.append("OpenShell deferred component cannot claim staged bytes or archive SHA-256")
+        provenance = openshell.get("provenance", {})
+        if any(key in provenance for key in ("artifact_id", "artifact_run_id", "archive_bytes", "archive_sha256")):
+            errors.append("OpenShell deferred component cannot retain expired Actions artifact identifiers")
+        if openshell_lock.get("artifact_id") is not None or openshell_lock.get("artifact_bytes") != 0 or openshell_lock.get("artifact_sha256") is not None or openshell_lock.get("expires_on") is not None:
+            errors.append("OpenShell deferred runtime lock must not claim an expired artifact")
+    else:
+        if (openshell_lock.get("artifact_id") != openshell.get("provenance", {}).get("artifact_id") or openshell_lock.get("artifact_sha256") != openshell.get("archive_sha256") or openshell_lock.get("artifact_bytes") != openshell.get("size_bytes")):
+            errors.append("OpenShell artifact id/SHA-256 differs from runtime-stack.lock.json")
     if openshell_lock.get("tag_commit") != openshell.get("source", {}).get("revision"):
         errors.append("OpenShell source commit differs from runtime-stack.lock.json")
 
