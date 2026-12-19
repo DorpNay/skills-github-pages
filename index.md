@@ -2839,6 +2839,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let composerStateOwnerChatId = null;
     const CHAT_ATTACHMENT_DB_NAME='alandi-chat-attachments-v1';
     const CHAT_ATTACHMENT_STORE='attachments';
+    const LOCAL_LIBRARY_MAX_BYTES=128*1024*1024;
     const composerAttachmentRestorePromises=new Map();
     let composerAttachmentStorageWarningShown=false;
 

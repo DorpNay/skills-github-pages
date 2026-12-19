@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { readZip } from '../../assets/js/portable-archive.mjs';
 async function configureAServi(page, model, key) {
   const group = page.locator('#aserviSettingsGroup');
   if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
@@ -99,6 +100,15 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   await page.locator('#alandiLocalLibraryList [data-library-action="download"]').click();
   const download = await downloadPromise;
   expect((await readFile(await download.path())).toString()).toBe('%PDF-test fixture');
+
+  const zipPromise = page.waitForEvent('download');
+  await page.locator('#alandiZipExportButton').click();
+  const zipDownload = await zipPromise;
+  const archive = readZip(new Uint8Array(await readFile(await zipDownload.path())));
+  const archivedPdf = [...archive.keys()].find(path => path.startsWith('aLandi/Library/attachments/') && path.endsWith('/brief.pdf'));
+  expect(archivedPdf).toBeTruthy();
+  expect(Buffer.from(archive.get(archivedPdf)).toString()).toBe('%PDF-test fixture');
+
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#alandiLocalLibraryList [data-library-action="delete"]').click();
   await expect(page.locator('#alandiLocalLibraryList')).not.toContainText('brief.pdf');
