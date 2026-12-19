@@ -776,6 +776,7 @@ function init() {
           if (!deleted) return;
           const status = $('alandiProjectLibraryStatus');
           if (status) status.textContent = COPY[language()].remoteDeleteDone;
+          projectLibraryBusy = false;
           await renderProjectSourceLibrary(projectId);
           return;
         }

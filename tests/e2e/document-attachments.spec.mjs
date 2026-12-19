@@ -467,3 +467,87 @@ test('Office source is explicitly converted locally before scoped Project Source
   expect(artifactUploads[0].url).toContain(ingested.metadata.parent_artifact_id.replace(':','%3A'));
   expect(artifactUploads[1].url).toContain(ingested.metadata.artifact_id.replace(':','%3A'));
 });
+
+
+test('File Library unifies local attachments with scoped aServi project sources and artifacts', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'e2e-local-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ documents: { extraction: true }, rag: { enabled: true } })
+  }));
+  const artifactId = 'sha256:' + 'a'.repeat(64);
+  let sourceDeleted = false;
+  let deleteRequest = null;
+  await page.route('https://api.example.test/v1/rag/documents**', async route => {
+    const request = route.request();
+    if (request.method() === 'DELETE') {
+      deleteRequest = { url: request.url(), authorization: request.headers().authorization };
+      sourceDeleted = true;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ deleted: true }) });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify(sourceDeleted ? { count: 0, documents: [] } : {
+        count: 1,
+        documents: [{
+          document_id: 'doc-1',
+          chunk_count: 2,
+          metadata: {
+            original_name: 'remote-brief.pdf',
+            size_bytes: 16,
+            parser: 'local-pypdf',
+            sha256: 'b'.repeat(64),
+            imported_at: '2026-12-20T00:00:00Z'
+          },
+          artifacts: [{ artifact_id: artifactId, role: 'original', size_bytes: 16 }]
+        }]
+      })
+    });
+  });
+  await page.route(/https:\/\/api\.example\.test\/v1\/rag\/documents\/doc-1\/artifacts\//, async route => {
+    expect(route.request().headers().authorization).toBe('Bearer ' + 'd'.repeat(64));
+    await route.fulfill({
+      status: 200, contentType: 'application/pdf',
+      headers: { 'Cache-Control': 'no-store', 'Content-Disposition': "attachment; filename*=UTF-8''remote-brief.pdf" },
+      body: Buffer.from('%PDF-remote-library-artifact')
+    });
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
+  await page.locator('[data-action="toggle-sidebar"]').click();
+  await page.locator('#projectPanel [data-action="open-project-create"]').click();
+  await page.locator('#projectCreateNameInput').fill('Unified Library Project');
+  await page.locator('#projectCreateModal [data-action="create-project"]').click();
+  const projectId = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').find(project => project.name === 'Unified Library Project')?.id || '');
+  expect(projectId).not.toBe('');
+
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#alandiLocalLibrary > summary').click();
+  const projectSelect = page.locator('#alandiProjectLibraryProject');
+  await expect(projectSelect.locator('option')).toContainText('Unified Library Project');
+  await projectSelect.selectOption(projectId);
+  await expect(page.locator('#alandiProjectLibraryList')).toContainText('remote-brief.pdf');
+  await expect(page.locator('#alandiProjectLibraryList')).toContainText('local-pypdf');
+  const remoteButtons = page.locator('#alandiProjectLibraryList [data-project-library-action]');
+  await expect(remoteButtons).toHaveCount(2);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiProjectLibraryList [data-project-library-action="download"]').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('remote-brief.pdf');
+  expect((await readFile(await download.path())).toString()).toBe('%PDF-remote-library-artifact');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#alandiProjectLibraryList [data-project-library-action="delete"]').click();
+  await expect(page.locator('#alandiProjectLibraryList')).toContainText('В этом проекте пока нет удалённых источников.');
+  expect(deleteRequest).toMatchObject({ authorization: 'Bearer ' + 'd'.repeat(64) });
+  const deletedUrl = new URL(deleteRequest.url);
+  expect(deletedUrl.searchParams.get('scope')).toBe('project');
+  expect(deletedUrl.searchParams.get('scope_id')).toBe(projectId);
+  expect(deletedUrl.pathname).toBe('/v1/rag/documents/doc-1');
+});
