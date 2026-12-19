@@ -88,7 +88,7 @@ def test_capabilities_require_auth_and_only_report_enabled_flags():
     assert response.headers["cache-control"] == "no-store"
     payload = response.json()
     assert {key: value for key, value in payload.items() if key != "documents"} == {
-        "search": {"searxng": False},
+        "search": {"searxng": False, "tavily_keyless": True, "provider": "tavily-keyless"},
         "knowledge": {"kiwix": False},
         "audio": {"transcription": True, "speech": False, "speech_voices": []},
         "connectors": {"github_app": False},
