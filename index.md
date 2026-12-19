@@ -9850,9 +9850,9 @@ let agentRuntimeRefreshPromise = null;
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
-      const order=PROVIDERS[selectedProvider]?.managed===true
+      const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true
         ? [selectedProvider]
-        : [selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed):[])];
+        : [selectedProvider,...Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed)];
       const candidates = [], seen = new Set();
       const maxRouterCandidates = 16;
       for (const provider of order) {

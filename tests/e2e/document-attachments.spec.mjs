@@ -193,7 +193,7 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   expect(dbForOrphan).toBe(true);
   const orphanRestored = await page.evaluate(async ({ item, entries }) => {
     const map = new Map(entries.map(([path, bytes]) => [path, new Uint8Array(bytes)]));
-    return window.AlandiLocalDirectory.restoreLocalAttachments([item], map, new Set());
+    return window.AlandiLocalDirectory.restoreLocalAttachments([item, item], map, new Set());
   }, { item: pdfIndex, entries: archiveEntries });
   expect(orphanRestored).toBe(1);
   await page.locator('#alandiLocalLibraryRefresh').click();

@@ -342,6 +342,7 @@ async function listLocalAttachments() {
 
 async function restoreLocalAttachments(index, entries, validChatIds) {
   const restored = [];
+  const seenKeys = new Set();
   for (const item of index) {
     if (!item || typeof item.id !== 'string' || !item.id || typeof item.chatId !== 'string'
         || (item.isLibraryItem !== true && !validChatIds.has(item.chatId)) || typeof item.name !== 'string'
@@ -364,8 +365,11 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
     } else {
       restoredPayload.file = new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) });
     }
+    const key = item.chatId + ':' + item.id;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
     restored.push({
-      key: item.chatId + ':' + item.id, id: item.id, chatId: item.chatId,
+      key, id: item.id, chatId: item.chatId,
       kind: item.kind, name: item.name.slice(0, 240), mime: String(item.mime || '').slice(0, 160),
       chatTitle: String(item.chatTitle || '').slice(0, 120), size: item.size, savedAt: Number(item.savedAt) || Date.now(), isLibraryItem: true,
       ...restoredPayload

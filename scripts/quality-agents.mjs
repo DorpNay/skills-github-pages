@@ -77,7 +77,8 @@ const suites = {
       includes('const MAX_RESEARCH_EVIDENCE = 40;', 'Research evidence must have a deterministic size cap.');
       includes('const PROVIDERS = {', 'Provider/model presets must be available.');
       includes("alandi: { label: 'aServi'", 'The aLandi private gateway must be a first-class provider.');
-      includes("const order=[selectedProvider,...(selectedProvider!=='alandi'?Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'):[])];", 'Selecting aLandi must not enumerate third-party fallback routes.');
+      includes("const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true", 'Selecting aLandi and managed routes must stay on one provider.');
+      includes("Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed)", 'Cross-provider fallback must exclude the private aLandi Gateway and managed aliases.');
       includes('function getRequestDataScope(body, chat = null)', 'Cross-provider policy must classify the exact request data scope.');
       includes("if(requestScope.containsPrivateMemory)candidates=candidates.filter(candidate=>candidate.provider==='alandi');", 'Personal-memory requests must remain first-party only.');
       includes("else if(!requestScope.allowCrossProvider)candidates=candidates.filter(candidate=>candidate.provider===preferredProvider);", 'Attachment and unclassified payloads must not cross provider boundaries.');
