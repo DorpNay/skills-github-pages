@@ -56,12 +56,36 @@ def test_candidate_cannot_be_promoted_to_ready_without_owner_acceptance():
     assert any("cannot mark a component ready" in item for item in validate_manifest(changed, runtime_lock, artifacts))
 
 
-def test_qwen_compact_model_is_bound_to_the_locked_registry_tag_and_archive():
+def test_abliterated_primary_and_fallback_are_bound_to_the_immutable_registry():
+    manifest, runtime_lock, artifacts = load_inputs()
+    components = {item["id"]: item for item in manifest["components"]}
+    primary = components["qwen35_abliterated_huihui_4b"]
+    fallback = components["qwen35_abliterated_huihui_2b"]
+
+    assert primary["version"] == "huihui_ai/qwen3.5-abliterated:4B"
+    assert primary["role"] == "primary_chat_model"
+    assert primary["optional"] is False
+    assert fallback["version"] == "huihui_ai/qwen3.5-abliterated:2B"
+    assert fallback["role"] == "compact_abliterated_chat_fallback"
+    assert fallback["optional"] is True
+    assert primary["version"].split(":")[0] == fallback["version"].split(":")[0]
+    assert primary["state"] == fallback["state"] == "REGISTRY_PINNED_DOWNLOAD_NOT_STAGED"
+
+
+def test_abliterated_primary_registry_digest_cannot_drift():
     manifest, runtime_lock, artifacts = load_inputs()
     changed = copy.deepcopy(manifest)
-    candidate = next(item for item in changed["components"] if item["id"] == "qwen35_2b_q4_k_m")
+    candidate = next(item for item in changed["components"] if item["id"] == "qwen35_abliterated_huihui_4b")
     candidate["model_digest_prefix"] = "000000000000"
-    assert any("candidate digest differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+    assert any("qwen35_abliterated_huihui_4b: model digest prefix differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+
+
+def test_abliterated_fallback_registry_manifest_sha_cannot_drift():
+    manifest, runtime_lock, artifacts = load_inputs()
+    changed = copy.deepcopy(manifest)
+    candidate = next(item for item in changed["components"] if item["id"] == "qwen35_abliterated_huihui_2b")
+    candidate["provenance"]["registry_manifest_sha256"] = "0" * 64
+    assert any("qwen35_abliterated_huihui_2b: registry manifest SHA-256 differs" in item for item in validate_manifest(changed, runtime_lock, artifacts))
 
 
 def test_sha256_format_is_checked():
@@ -102,12 +126,16 @@ def test_tesseract_language_data_git_blobs_are_bound_to_artifact_manifest():
     assert any("Git blob SHA-1 values differ" in item for item in validate_manifest(changed, runtime_lock, artifacts))
 
 
-def test_openshell_artifact_is_bound_to_runtime_lock():
+def test_openshell_artifact_remains_deferred_until_stage_two():
     manifest, runtime_lock, artifacts = load_inputs()
+    candidate = next(item for item in manifest["components"] if item["id"] == "openshell_v0_1_11")
+    assert candidate["state"] == "DEFERRED_STAGE_2_NOT_STAGED"
+    assert runtime_lock["acquisition"]["openshell_runtime"]["artifact_state"] == "DEFERRED_STAGE_2"
+
     changed = copy.deepcopy(manifest)
     candidate = next(item for item in changed["components"] if item["id"] == "openshell_v0_1_11")
-    candidate["archive_sha256"] = "0" * 64
-    assert any("OpenShell artifact id/SHA-256" in item for item in validate_manifest(changed, runtime_lock, artifacts))
+    candidate["state"] = "DOWNLOADED_VERIFIED_NOT_INSTALLED"
+    assert any("OpenShell stage-2 asset must remain deferred" in item for item in validate_manifest(changed, runtime_lock, artifacts))
 
 
 def test_openshell_source_commit_is_bound_to_runtime_lock():
