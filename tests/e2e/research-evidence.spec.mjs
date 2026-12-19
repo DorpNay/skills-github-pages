@@ -23,8 +23,11 @@ const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    if (sessionStorage.getItem('__alandie2e_cleaned') !== '1') {
+      localStorage.clear();
+      sessionStorage.clear();
+      sessionStorage.setItem('__alandie2e_cleaned', '1');
+    }
   });
 });
 
