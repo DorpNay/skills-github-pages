@@ -661,7 +661,7 @@ test('aServi keyless search rate limit does not trigger client-side public fallb
   await page.route('https://alandi.example.test/**', async route => {
     const request = route.request();
     const cors = {
-      'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+      'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
       'access-control-allow-headers': 'authorization,content-type',
       'access-control-expose-headers': 'Retry-After',
