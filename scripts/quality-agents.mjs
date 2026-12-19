@@ -212,7 +212,7 @@ const suites = {
       includes('if ((stale || expired) && !allowStale) return null;', 'Expired or explicitly stale catalogs must not be used for automatic fallback.');
       includes('keyFingerprint, fetchedAt: Date.now(), models', 'Catalog persistence must store credential fingerprints, not credentials.');
       includes('async function refreshModelCatalog(options = {})', 'Model list refresh is a first-class action.');
-      includes("xai: { label: 'xAI · Grok'", 'xAI Grok must be a separate provider from Groq.');
+      includes("xai: { byok: true, label: 'xAI · Grok'", 'xAI Grok must remain a separate BYOK provider from Groq.');
       includes("pollinations: { label: 'Pollinations.ai'", 'Pollinations must use its own API catalog and endpoint.');
       includes("cloudflare: { label: 'Cloudflare Workers AI'", 'Cloudflare Workers AI must be a selectable provider.');
       includes('function finishPollinationsOAuth()', 'Pollinations OAuth callback must be implemented.');
