@@ -240,7 +240,8 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", OWNER_RUNBOOK_NAME,
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example",
+        "infra/search/settings.example.yml", "infra/search/docker-compose.yml", "infra/search/README_RU.md", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
@@ -299,6 +300,15 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         raise PackError("Self-hosted static site still contains the GitHub Pages baseurl")
     if "https://dorpnay.github.io/skills-github-pages" in html.lower():
         raise PackError("Self-hosted static site still advertises the GitHub Pages canonical URL")
+    search_settings = (root / "infra/search/settings.example.yml").read_text(encoding="utf-8")
+    search_compose = (root / "infra/search/docker-compose.yml").read_text(encoding="utf-8")
+    for marker in ("formats:", "- json", 'secret_key: "CHANGE_ME"', "valkey://valkey:6379/0"):
+        if marker not in search_settings:
+            raise PackError(f"SearXNG settings template is missing required contract: {marker}")
+    for marker in ('searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99',
+                   'valkey/valkey:9.2.2-alpine', '"127.0.0.1:8888:8080"', "searxng-cache:"):
+        if marker not in search_compose:
+            raise PackError(f"Private SearXNG compose template is missing required contract: {marker}")
     env_example = (root / "gateway/.env.example").read_text(encoding="utf-8")
     if "ALANDI_API_KEY=" not in env_example:
         raise PackError("Gateway environment example is missing ALANDI_API_KEY")
@@ -414,6 +424,7 @@ def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
     for name in SCRIPT_FILES:
         _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
     _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.example", stage / "infra/deploy/Caddyfile.example")
+    _copy_tree(REPO_ROOT / "infra/search", stage / "infra/search", allowed_suffixes={".yml", ".md"})
     _copy_file(REPO_ROOT / OWNER_RUNBOOK_SOURCE, stage / OWNER_RUNBOOK_NAME)
     _copy_file(REPO_ROOT / "pyproject.toml", stage / "pyproject.toml")
     _copy_file(REPO_ROOT / "uv.lock", stage / "uv.lock")
@@ -429,8 +440,8 @@ def _write_readme(path: Path, source_sha: str) -> None:
 Source commit: {source_sha}
 
 Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
-проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, пример Caddy,
-runtime manifests и установочные скрипты. Распаковка
+проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, примеры Caddy и
+приватного SearXNG/Valkey, runtime manifests и установочные скрипты. Распаковка
 и проверка пакета не изменяют сервер.
 
 ## Что не включено
@@ -477,7 +488,9 @@ sudo python3 scripts/server_pack.py install --pack-root . --expected-sha "{sourc
 Установщик создаёт /opt/alandi/releases/<source SHA> и атомарно переключает
 /opt/alandi/skills-github-pages, сохраняя предыдущий release для rollback.
 Он создаёт env-файл из примера только если файла ещё нет, не перезаписывает
-секреты и не включает/не запускает сервисы. Несовпадающий systemd unit
+секреты и не включает/не запускает сервисы. Приватный SearXNG разворачивается отдельно по
+infra/search/README_RU.md; его settings.yml и secret не входят в Git или release.
+Несовпадающий systemd unit
 сохраняется; новый вариант помещается рядом как .alandi-new.
 
 ## 3. Подготовить Python runtime
