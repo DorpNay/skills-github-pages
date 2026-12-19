@@ -572,8 +572,8 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
         body: JSON.stringify({
           provider: 'tavily-keyless', query: 'current Qwen documentation',
           results: [{
-            title: 'Tavily keyless search documentation',
-            url: 'https://docs.example.test/keyless-search',
+            title: 'Tavily [keyless] search documentation (official)',
+            url: 'https://docs.example.test/keyless-search_(official)',
             snippet: 'Official keyless search result returned by the Gateway.'
           }],
           count: 1
@@ -640,9 +640,10 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
   await expect(page.locator('#chatBox')).toContainText('The Gateway returned a public search source.', { timeout: 15000 });
   await expect(page.locator('#chatBox')).toContainText('Источники поиска');
   await expect(page.locator('#chatBox')).toContainText('aServi / Tavily keyless');
-  const sourceLink = page.locator('#chatBox a[href="https://docs.example.test/keyless-search"]');
+  const sourceLink = page.locator('#chatBox a[href="https://docs.example.test/keyless-search_%28official%29"]');
   await expect(sourceLink).toBeVisible();
-  await expect(sourceLink).toHaveText('Tavily keyless search documentation');
+  await expect(sourceLink).toHaveText('Tavily [keyless] search documentation (official)');
+  await expect(page.locator('#chatBox a[href="https://docs.example.test/keyless-search_(official)"]')).toHaveCount(0);
   expect(searchRequests).toHaveLength(1);
   expect(searchRequests[0].authorization).toBe('Bearer e2e-alandi-search-placeholder-key-0123456789');
   expect(searchRequests[0].url).toContain('q=current%20Qwen%20documentation');

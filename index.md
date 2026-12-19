@@ -10125,7 +10125,15 @@ let agentRuntimeRefreshPromise = null;
       return content;
     }
     function normalizeResearchEvidenceUrl(rawUrl) {
-      const candidate = String(rawUrl || '').trim().replace(/[),.;]+$/, '');
+      let candidate = String(rawUrl || '').trim();
+      // Strip sentence punctuation, but preserve balanced parentheses in legitimate URL paths.
+      while (/[.,;!?]$/.test(candidate)) candidate = candidate.slice(0, -1);
+      while (candidate.endsWith(')')) {
+        const opens = (candidate.match(/\(/g) || []).length;
+        const closes = (candidate.match(/\)/g) || []).length;
+        if (closes <= opens) break;
+        candidate = candidate.slice(0, -1);
+      }
       try {
         const url = validatePublicHttpsUrl(candidate);
         url.hash = '';
@@ -10197,14 +10205,19 @@ let agentRuntimeRefreshPromise = null;
       return collectResearchEvidence(filtered);
     }
 
+    function escapeMarkdownLinkLabel(value) {
+      return String(value || '').replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/([\[\]])/g, '\\$1').replace(/\s+/g, ' ').trim().slice(0, 180);
+    }
     function formatChatSearchSources(messages) {
       const sources = collectChatSearchEvidence(messages).slice(0, 5);
       if (!sources.length) return '';
       const english = getUiLanguage() === 'en';
       const items = sources.map((source, index) => {
-        const title = String(source.title || 'Source').replace(/[\r\n]+/g, ' ').replace(/\[/g, ' ').replace(/\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
-        const provider = String(source.source || '').replace(/[\r\n]+/g, ' ').slice(0, 80);
-        return (index + 1) + '. [' + title + '](' + source.url + ')' + (provider ? ' — ' + provider : '');
+        const title = escapeMarkdownLinkLabel(source.title || 'Source');
+        const provider = String(source.source || '').replace(/[\r\n]+/g, ' ').replace(/([\\`*_{}\[\]()#+.!|>~-])/g, '\\$1').slice(0, 80);
+        // Parentheses are valid in HTTPS paths but delimit Markdown destinations.
+        const destination = String(source.url || '').replace(/\(/g, '%28').replace(/\)/g, '%29');
+        return (index + 1) + '. [' + title + '](' + destination + ')' + (provider ? ' — ' + provider : '');
       });
       return (english ? 'Sources used' : 'Источники поиска') + '\n' + items.join('\n');
     }

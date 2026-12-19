@@ -3471,3 +3471,14 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - Official Ollama thinking docs: https://docs.ollama.com/capabilities/thinking — thinking models return separate thinking/final-answer fields; top-level think=false disables thinking where supported.
 - ARM64 smoke now uses /api/chat with top-level think=false and validates message.content. Qwen3.5 /api/generate has a documented/confirmed asymmetry where reasoning can consume the generation budget and leave response empty; do not treat that as an architecture/model failure. See https://github.com/ollama/ollama/issues/14793.
 - The application chat contract continues to expose only the final answer to the user; effort selection is explicitly mapped to the model's supported Ollama reasoning control.
+
+
+## P0 / E1.11 — Tavily keyless search (primary source review)
+- **Source:** [Tavily — Try Tavily Without an API Key](https://docs.tavily.com/documentation/keyless) · official Tavily documentation; API Search endpoint: https://docs.tavily.com/documentation/api-reference/endpoint/search.
+- **Reviewed:** 2026-12-19. **Evidence:** PRIMARY-VERIFIED for request contract and published keyless constraints; no independent privacy/retention assurance inferred.
+- **Contract verified:** POST `https://api.tavily.com/search`, header `X-Tavily-Access-Mode: keyless`, standard Search JSON schema; keyless Search/Extract are free but rate-limited and require no account/API key. A keyed Authorization header uses account limits instead. Search supports basic/advanced depth; advanced trades latency/credits for higher relevance.
+- **aLandi verdict:** ADAPT through the authenticated owner Gateway only; do not call Tavily directly from the public Pages client for the aServi route. Gateway keeps the keyless header server-side, bounds result count, maps provider responses to a stable schema, and returns controlled 503 on keyless rate limiting. Private SearXNG remains preferred when configured.
+- **Privacy/product disclosure:** the search query is sent to Tavily when keyless fallback is active. The UI states this provider/fallback and shared rate-limit behavior; Internet Off suppresses web tools. Do not describe this path as private/local or unlimited.
+- **Code provenance:** no upstream implementation code copied; protocol adapted from official API documentation. Existing first-party client/Gateway implementation remains authoritative.
+- **Related acceptance:** E1.11; Gateway contract tests and browser E2E. Search-source rendering now escapes untrusted Markdown labels and preserves balanced parentheses in valid source URLs.
+- **Status:** PRIMARY-VERIFIED + ADAPTED; integration acceptance remains pending until exact-SHA browser run and owner Gateway live request pass.
