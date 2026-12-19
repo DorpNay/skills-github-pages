@@ -311,6 +311,51 @@ def test_models_require_auth_and_return_only_allowlisted_installed_model():
     assert response.json()["data"][0]["context_length"] == 4096
 
 
+def test_abliterated_qwen_defaults_to_reasoning_off_for_fast_chat():
+    forwarded = []
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            forwarded.append(json.loads(request.content))
+            return httpx.Response(200, json={"model": MODEL, "choices": [{"message": {"role": "assistant", "content": "ok"}}]})
+        return httpx.Response(404)
+
+    with client_for(handler=handler) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+            json={"model": MODEL, "messages": [{"role": "user", "content": "say ok"}]},
+        )
+
+    assert response.status_code == 200
+    assert forwarded[0]["reasoning_effort"] == "none"
+
+
+def test_abliterated_qwen_preserves_thorough_reasoning_effort():
+    forwarded = []
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": MODEL}]})
+        if request.url.path == "/v1/chat/completions":
+            forwarded.append(json.loads(request.content))
+            return httpx.Response(200, json={"model": MODEL, "choices": [{"message": {"role": "assistant", "content": "reasoned answer"}}]})
+        return httpx.Response(404)
+
+    with client_for(handler=handler) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+            json={"model": MODEL, "messages": [{"role": "user", "content": "explain carefully"}],
+                  "reasoning_effort": "high"},
+        )
+
+    assert response.status_code == 200
+    assert forwarded[0]["reasoning_effort"] == "high"
+
+
 def test_chat_forwards_tools_and_openai_body():
     with client_for() as client:
         response = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {API_KEY}"},
