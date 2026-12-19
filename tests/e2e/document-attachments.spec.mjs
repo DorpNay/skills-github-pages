@@ -90,6 +90,17 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   expect(submittedUserContent).toContain('недоверенные справочные данные');
   expect(submittedUserContent).toContain('Summarize the attached report.');
   await expect(page.locator('#chatBox')).toContainText('Document summary ready.');
+
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#alandiLocalLibrary > summary').click();
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiLocalLibraryList [data-action="download-local-library-item"]').click();
+  const download = await downloadPromise;
+  expect((await readFile(await download.path())).toString()).toBe('%PDF-test fixture');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#alandiLocalLibraryList [data-action="delete-local-library-item"]').click();
+  await expect(page.locator('#alandiLocalLibraryList')).not.toContainText('brief.pdf');
 });
 
 

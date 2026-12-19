@@ -2239,8 +2239,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <details id="alandiLocalLibrary" class="compact-explainer">
           <summary id="alandiLocalLibraryHeading">Локальная библиотека вложений</summary>
           <div class="space-y-2 pt-2">
-            <div class="flex items-center justify-between gap-2"><p id="alandiLocalLibraryStatus" class="min-w-0 text-[10px] text-gray-500" role="status" aria-live="polite">Сохранённые вложения чатов на этом устройстве.</p><button type="button" id="alandiLocalLibraryRefresh" class="shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]">Обновить</button></div>
-            <ul id="alandiLocalLibraryList" class="space-y-1" aria-label="Локальные вложения чатов"></ul>
+            <div class="flex items-center justify-between gap-2"><p id="alandiLocalLibraryStatus" class="min-w-0 text-[10px] text-gray-500" role="status" aria-live="polite">Отправленные файлы, сохранённые на этом устройстве.</p><button type="button" id="alandiLocalLibraryRefresh" data-action="refresh-local-library" class="shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]">Обновить</button></div>
+            <ul id="alandiLocalLibraryList" class="space-y-1" aria-label="Локальные файлы, отправленные в чатах"></ul>
           </div>
         </details>
       </section>
@@ -2839,6 +2839,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let composerStateOwnerChatId = null;
     const CHAT_ATTACHMENT_DB_NAME='alandi-chat-attachments-v1';
     const CHAT_ATTACHMENT_STORE='attachments';
+    const CHAT_ATTACHMENT_LIBRARY_STORE='library';
+    const LOCAL_LIBRARY_MAX_BYTES=128*1024*1024;
     const composerAttachmentRestorePromises=new Map();
     let composerAttachmentStorageWarningShown=false;
 
@@ -2846,12 +2848,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(!('indexedDB' in window))return Promise.reject(new Error('indexeddb_unavailable'));
       if(openComposerAttachmentDb.promise)return openComposerAttachmentDb.promise;
       openComposerAttachmentDb.promise=new Promise((resolve,reject)=>{
-        const request=indexedDB.open(CHAT_ATTACHMENT_DB_NAME,1);
+        const request=indexedDB.open(CHAT_ATTACHMENT_DB_NAME,2);
         request.onupgradeneeded=()=>{
           const db=request.result;
           if(!db.objectStoreNames.contains(CHAT_ATTACHMENT_STORE)){
             const store=db.createObjectStore(CHAT_ATTACHMENT_STORE,{keyPath:'key'});
             store.createIndex('chatId','chatId',{unique:false});
+          }
+          if(!db.objectStoreNames.contains(CHAT_ATTACHMENT_LIBRARY_STORE)){
+            const library=db.createObjectStore(CHAT_ATTACHMENT_LIBRARY_STORE,{keyPath:'key'});
+            library.createIndex('chatId','chatId',{unique:false});
+            library.createIndex('savedAt','savedAt',{unique:false});
           }
         };
         request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db);};
@@ -2943,6 +2950,111 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       return pending;
     }
 
+
+    async function saveSentAttachmentsToLocalLibrary(chatId,attachments=[]){
+      const candidates=(Array.isArray(attachments)?attachments:[]).filter(item=>item&&typeof item.id==='string'
+        &&(item.file instanceof Blob||(typeof item.dataUrl==='string'&&item.dataUrl.startsWith('data:'))
+          ||(Array.isArray(item.frames)&&item.frames.some(frame=>typeof frame?.dataUrl==='string'&&frame.dataUrl.startsWith('data:')))));
+      if(!chatId||!candidates.length)return {saved:0,skipped:0};
+      try{
+        const db=await openComposerAttachmentDb();
+        const tx=db.transaction(CHAT_ATTACHMENT_LIBRARY_STORE,'readwrite');
+        const store=tx.objectStore(CHAT_ATTACHMENT_LIBRARY_STORE),request=store.getAll();
+        let saved=0,skipped=0;
+        request.onsuccess=()=>{
+          const existing=request.result||[];
+          const byKey=new Map(existing.map(item=>[item.key,item]));
+          let total=existing.reduce((sum,item)=>sum+(Number(item.size)||0),0);
+          const chatTitle=String(chats.find(item=>item.id===chatId)?.title||'Удалённый или неизвестный чат').slice(0,120);
+          for(const attachment of candidates){
+            const key=chatId+':'+attachment.id,previous=byKey.get(key);
+            const size=Math.max(0,Number(attachment.size)||0);
+            if(total-(Number(previous?.size)||0)+size>LOCAL_LIBRARY_MAX_BYTES){skipped++;continue;}
+            const record={
+              key,chatId,chatTitle,attachmentId:attachment.id,
+              name:String(attachment.name||'attachment').slice(0,240),
+              kind:['image','video','audio','document','unsupported'].includes(attachment.kind)?attachment.kind:'unsupported',
+              mime:String(attachment.mime||'application/octet-stream').slice(0,160),
+              size,savedAt:Date.now(),
+              ...(attachment.file instanceof Blob?{file:attachment.file}:{}),
+              ...(typeof attachment.dataUrl==='string'&&attachment.dataUrl.startsWith('data:')&&attachment.dataUrl.length<=20*1024*1024?{dataUrl:attachment.dataUrl}:{}),
+              ...(Array.isArray(attachment.frames)?{frames:attachment.frames.filter(frame=>frame&&typeof frame.name==='string'&&typeof frame.dataUrl==='string'&&frame.dataUrl.startsWith('data:')).slice(0,8).map(frame=>({name:frame.name.slice(0,160),dataUrl:frame.dataUrl.slice(0,4*1024*1024)}))}:{})
+            };
+            store.put(record);total=total-(Number(previous?.size)||0)+size;saved++;
+          }
+        };
+        await idbTransactionDone(tx);
+        if(saved||skipped)void renderAlandiLocalLibrary();
+        if(skipped)showToast(getUiLanguage()==='en'?'Some files were not added: the local library reached its 128 MiB limit.':'Часть файлов не добавлена: локальная библиотека достигла лимита 128 МиБ.','error');
+        return {saved,skipped};
+      }catch(error){
+        console.warn('Не удалось сохранить отправленные вложения в локальную библиотеку:',error);
+        showToast(getUiLanguage()==='en'?'The message was sent, but its files could not be saved to the local library.':'Сообщение отправлено, но файлы не удалось сохранить в локальную библиотеку.','error');
+        return {saved:0,skipped:candidates.length,error:true};
+      }
+    }
+    async function getLocalLibraryRecord(key){
+      const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_LIBRARY_STORE,'readonly');
+      const request=tx.objectStore(CHAT_ATTACHMENT_LIBRARY_STORE).get(String(key));
+      const record=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('library_read_failed'));});
+      await idbTransactionDone(tx);return record;
+    }
+    async function renderAlandiLocalLibrary(){
+      const list=$('alandiLocalLibraryList'),status=$('alandiLocalLibraryStatus');
+      if(!list||!status)return;
+      const english=getUiLanguage()==='en';
+      list.replaceChildren();
+      if(!('indexedDB' in window)){status.textContent=english?'Local file storage is unavailable in this browser.':'Локальное хранилище файлов недоступно в этом браузере.';return;}
+      status.textContent=english?'Loading local files…':'Загружаю локальные файлы…';
+      try{
+        const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_LIBRARY_STORE,'readonly'),request=tx.objectStore(CHAT_ATTACHMENT_LIBRARY_STORE).getAll();
+        const records=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error('library_list_failed'));});
+        await idbTransactionDone(tx);
+        records.sort((a,b)=>(Number(b.savedAt)||0)-(Number(a.savedAt)||0));
+        if(!records.length){
+          const empty=document.createElement('li');empty.className='rounded-lg border border-dashed border-gray-700 p-3 text-center text-[10px] text-gray-500';
+          empty.textContent=english?'Files you send in chats will appear here.':'Здесь появятся файлы, отправленные в чатах.';
+          list.appendChild(empty);status.textContent=english?'No saved files on this device.':'На этом устройстве пока нет сохранённых файлов.';return;
+        }
+        let total=0;
+        for(const record of records){
+          total+=Number(record.size)||0;
+          const item=document.createElement('li');item.className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-700/70 p-2';
+          const info=document.createElement('div');info.className='min-w-0 flex-1';
+          const name=document.createElement('strong');name.className='block truncate text-[11px]';name.textContent=String(record.name||'attachment');name.title=name.textContent;
+          const meta=document.createElement('span');meta.className='mt-1 block text-[9px] text-gray-500';
+          const size=Number(record.size)||0,formatted=size<1024?size+' B':size<1048576?(size/1024).toFixed(1)+' KiB':(size/1048576).toFixed(1)+' MiB';
+          const date=new Date(Number(record.savedAt)||Date.now()).toLocaleString(english?'en-US':'ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+          meta.textContent=String(record.chatTitle||'').slice(0,80)+' · '+formatted+' · '+date;
+          info.append(name,meta);
+          const actions=document.createElement('div');actions.className='flex shrink-0 gap-1';
+          const download=document.createElement('button');download.type='button';download.dataset.action='download-local-library-item';download.dataset.libraryKey=record.key;download.className='rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]';download.textContent=english?'Download':'Скачать';
+          const remove=document.createElement('button');remove.type='button';remove.dataset.action='delete-local-library-item';remove.dataset.libraryKey=record.key;remove.className='rounded-lg border border-rose-900/70 px-2 py-1.5 text-[10px] text-rose-300';remove.textContent=english?'Delete':'Удалить';
+          actions.append(download,remove);item.append(info,actions);list.appendChild(item);
+        }
+        const totalLabel=total<1048576?(total/1024).toFixed(1)+' KiB':(total/1048576).toFixed(1)+' MiB';
+        status.textContent=english?records.length+' saved file(s) · '+totalLabel+' on this device.':'Файлов: '+records.length+' · '+totalLabel+' на этом устройстве.';
+      }catch(error){
+        console.warn('Не удалось прочитать локальную библиотеку:',error);
+        status.textContent=english?'Could not read local files. Check browser storage.':'Не удалось прочитать локальные файлы. Проверь хранилище браузера.';
+      }
+    }
+    async function downloadLocalLibraryItem(key){
+      const record=await getLocalLibraryRecord(key);if(!record)throw new Error('Файл уже отсутствует в локальной библиотеке.');
+      let blob,filename=String(record.name||'attachment');
+      if(record.file instanceof Blob)blob=record.file;
+      else if(typeof record.dataUrl==='string'&&record.dataUrl.startsWith('data:'))blob=await (await fetch(record.dataUrl)).blob();
+      else if(Array.isArray(record.frames)&&record.frames.length){blob=new Blob([JSON.stringify({source:filename,frames:record.frames},null,2)],{type:'application/json'});filename=filename+'.frames.json';}
+      if(!(blob instanceof Blob))throw new Error('Для этого вложения не сохранились исходные байты.');
+      const url=URL.createObjectURL(blob),anchor=document.createElement('a');anchor.href=url;anchor.download=filename;anchor.style.display='none';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    }
+    async function deleteLocalLibraryItem(key){
+      const english=getUiLanguage()==='en';
+      if(!window.confirm(english?'Delete this local copy? The chat message will remain unchanged.':'Удалить эту локальную копию? Сообщение в чате останется без изменений.'))return;
+      const db=await openComposerAttachmentDb(),tx=db.transaction(CHAT_ATTACHMENT_LIBRARY_STORE,'readwrite');
+      tx.objectStore(CHAT_ATTACHMENT_LIBRARY_STORE).delete(String(key));await idbTransactionDone(tx);await renderAlandiLocalLibrary();
+      showToast(english?'Local file copy deleted.':'Локальная копия файла удалена.');
+    }
 
     function currentProvider() {
       const value = $('providerPreset')?.value || safeGet(STORAGE.provider) || 'alandi';
@@ -6773,7 +6885,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       modal.classList.toggle('hidden',!open);
       syncModalBackgroundInert();
-      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
+      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();void renderAlandiLocalLibrary();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
     }
     function providerModelCatalogKey(provider) { return 'ai_provider_model_catalog_v1_' + provider; }
@@ -10588,7 +10700,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       return messages.length||sources.length?{version:1,messages,sources}:null;
     }
 
-    async function sendAgentRunChatMessage({chat,prompt,requestProjectIds,requestImages,isRetry}) {
+    async function sendAgentRunChatMessage({chat,prompt,requestProjectIds,requestImages,chosenAttachments=[],isRetry}) {
       const input=$('userInput'),english=getUiLanguage()==='en';
       const reject=message=>{showToast(message,'error');return false;};
       if(!chat||typeof prompt!=='string'||!prompt.trim())return reject(english?'Enter a message first.':'Сначала введи сообщение.');
@@ -10631,6 +10743,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             chat.activeAgentRunEventTail=[];
             updateState([...chats]);
             requestProjectContextByChat.delete(chat.id);
+            void saveSentAttachmentsToLocalLibrary(chat.id,chosenAttachments);
             void clearPersistedComposerAttachments(chat.id);
             composerAttachmentsByChat.delete(chat.id);
             if(currentChatId===chat.id&&composerStateOwnerChatId===chat.id){
@@ -11046,6 +11159,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(STORAGE.multiAgent, String(useMultiAgent));
       try {
         if(chat.twoModelMode===true){await runTwoModelComparison(chat,controller.signal,provider,model,chat.comparisonModel,requestProjectIds,requestImages,chosenAttachments);if(chat.twoModelAutoMode===true){const pending=[...chat.messages].reverse().find(entry=>entry.comparison?.mode==='sequential'&&entry.comparison.state==='paused'&&entry.comparison.models?.[0]?.state==='succeeded'&&entry.comparison.models?.[1]?.state==='queued');if(pending){isGenerating=false;activeController=null;activeRunStartedAt=0;activeRunTelemetry=null;setBusy(false);await continueTwoModelDialogue(pending.id,false,true);}}}else await runAssistant(chat, controller.signal, useSearch, useMultiAgent, mode, false, '', requestProjectIds, requestImages);
+        await saveSentAttachmentsToLocalLibrary(chat.id,chosenAttachments);
         await clearPersistedComposerAttachments(chat.id);
         composerAttachmentsByChat.delete(chat.id);
         syncSettingsToActualRoute(lastSuccessfulRoute);
@@ -13077,6 +13191,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             break;
           }
           case 'disconnect-selected-provider': disconnectSelectedProvider(); break;
+          case 'refresh-local-library': await renderAlandiLocalLibrary(); break;
+          case 'download-local-library-item': try{await downloadLocalLibraryItem(control.dataset.libraryKey);}catch(error){showToast(error?.message||'Не удалось скачать файл.','error');} break;
+          case 'delete-local-library-item': await deleteLocalLibraryItem(control.dataset.libraryKey); break;
           case 'test-connection': await testProviderConnection(); break;
           case 'refresh-model-catalog': await refreshConnectedModelCatalogs({ quiet: false, force: true }); break;
           case 'clear-provider-key': clearProviderKey(); break;
