@@ -436,20 +436,6 @@
 - [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior, ZIP backup/import round-trip, orphaned library-item restore and non-overwriting restore in Chromium.
 - [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
 
-## 1.15 Unified File Library — local and project-scoped remote sources — 2026-12-20
-
-**IMPLEMENTED / exact-SHA Chromium acceptance pending.**
-
-- [x] Reuses the existing local IndexedDB attachment store; no schema migration or extra storage dependency.
-- [x] One File Library surface presents local chat attachments and remote aServi sources for a selected local project.
-- [x] Remote rows expose original/derived artifact metadata, SHA-256, parser/chunk information, bounded authenticated downloads and confirmed project-scoped deletion.
-- [x] Gateway CORS explicitly exposes Content-Disposition so the browser can read the RFC 6266 filename; UTF-8 filename*, quoted filename and safe metadata fallback are handled.
-- [x] UI makes remote/local storage boundaries explicit: remote source bytes stay on aServi and are excluded from local ZIP/directory export.
-- [x] Chromium E2E added for project-scoped listing, artifact download and delete. The pre-fix duplicate-renderer syntax issue was removed in commit 293277849; exact-SHA Quality run 50547257895 is pending.
-- [ ] Verify exact-SHA Chromium acceptance, then confirm iOS Safari storage/ZIP fallback and full clean-profile workspace round-trip.
-
-
-
 ## 1.14 Provider Hub — six primary routes and explicit connection lifecycle — 2026-12-19
 
 **IMPLEMENTED in source; exact-SHA browser acceptance pending.**
@@ -462,3 +448,16 @@
 - [x] Provider cards use consistent two-column sizing, Tiffany hover/press/selected states, animated connection indicators and reduced-motion fallback.
 - [ ] Verify RU/EN Managed Connect, BYOK key-paste auto-probe, Disconnect, catalogue refresh and route reset in exact-SHA Chromium/Quality.
 - [ ] Run live owner-host model smoke only after the owner configures credentials. No key, paid inference or Gateway deployment was performed by this code change.
+
+
+## 1.15 Unified File Library — local and project-scoped remote sources — 2026-12-20
+
+**IMPLEMENTED / exact-SHA Chromium acceptance pending.**
+
+- [x] Reuses the existing local IndexedDB attachment store; no schema migration or extra storage dependency.
+- [x] One File Library surface presents local chat attachments and remote aServi sources for a selected local project.
+- [x] Remote rows expose original/derived artifact metadata, SHA-256, parser/chunk information, bounded authenticated downloads and confirmed project-scoped deletion.
+- [x] Gateway CORS explicitly exposes Content-Disposition so the browser can read the RFC 6266 filename; UTF-8 filename*, quoted filename and safe metadata fallback are handled.
+- [x] UI makes remote/local storage boundaries explicit: remote source bytes stay on aServi and are excluded from local ZIP/directory export.
+- [x] Chromium E2E added for project-scoped listing, artifact download and delete. The pre-fix duplicate-renderer syntax issue was removed in commit 293277849; exact-SHA Quality run 50547257895 is pending.
+- [ ] Verify exact-SHA Chromium acceptance, then confirm iOS Safari storage/ZIP fallback and full clean-profile workspace round-trip.
