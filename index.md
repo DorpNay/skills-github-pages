@@ -68,6 +68,21 @@ permalink: /
     #settingsModal .cloud-status-copy { color:var(--ui-danger)!important; }
     #settingsModal .cloud-status-copy[data-state="connected"] { color:var(--ui-success)!important; }
     #settingsModal .cloud-status-copy[data-state="checking"] { color:var(--ui-warning)!important; }
+    #providerHubPanel .provider-choice-card { display:flex;min-height:88px;flex-direction:column;justify-content:center;gap:7px;text-align:center;background:linear-gradient(145deg,color-mix(in srgb,var(--ui-surface-raised) 88%,transparent),var(--ui-surface));border-color:var(--ui-border);transition:transform var(--motion-normal) var(--motion-ease),border-color var(--motion-normal) var(--motion-ease),box-shadow var(--motion-normal) var(--motion-ease),background var(--motion-normal) var(--motion-ease); }
+    #providerHubPanel .provider-choice-card > span:first-child { justify-content:center; }
+    #providerHubPanel .provider-choice-card:hover:not(:disabled) { transform:translateY(-2px);border-color:color-mix(in srgb,var(--ui-tiffany) 72%,var(--ui-border));box-shadow:0 8px 24px color-mix(in srgb,var(--ui-tiffany) 12%,transparent),inset 0 1px rgba(255,255,255,.04); }
+    #providerHubPanel .provider-choice-card:active:not(:disabled) { transform:scale(.985); }
+    #providerHubPanel .provider-choice-card[aria-pressed="true"] { border-color:var(--ui-tiffany);background:linear-gradient(145deg,var(--ui-tiffany-soft),var(--ui-surface));box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 45%,transparent),0 0 22px color-mix(in srgb,var(--ui-tiffany) 12%,transparent); }
+    #providerHubPanel [data-provider-status] { display:flex;align-items:center;justify-content:center;gap:6px;min-height:14px;overflow:hidden;text-overflow:ellipsis; }
+    #providerHubPanel [data-provider-status]::before { content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--ui-text-muted);opacity:.65; }
+    #providerHubPanel [data-provider-status][data-state="available"]::before { background:var(--ui-warning);opacity:1; }
+    #providerHubPanel [data-provider-status][data-state="checking"]::before { background:var(--ui-warning);opacity:1;animation:provider-status-pulse 1.1s ease-in-out infinite; }
+    #providerHubPanel [data-provider-status][data-state="connected"]::before { background:var(--ui-success);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ui-success) 16%,transparent),0 0 12px color-mix(in srgb,var(--ui-success) 55%,transparent); }
+    #providerHubPanel [data-provider-status][data-state="error"]::before { background:var(--ui-danger);opacity:1; }
+    #connectSelectedProvider { background:var(--ui-tiffany-soft);border-color:color-mix(in srgb,var(--ui-tiffany) 55%,var(--ui-border));color:var(--ui-text); }
+    #connectSelectedProvider:disabled { opacity:.48;cursor:not-allowed; }
+    @keyframes provider-status-pulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--ui-warning) 0%,transparent);opacity:.72; } 50% { box-shadow:0 0 0 5px color-mix(in srgb,var(--ui-warning) 18%,transparent);opacity:1; } }
+    @media (prefers-reduced-motion:reduce) { #providerHubPanel .provider-choice-card,#providerHubPanel [data-provider-status]::before { transition:none;animation:none!important; } }
     .advanced-field,.advanced-control { font-size:11px!important;padding:.42rem .55rem!important;min-height:30px; }
     #cloudStatus { margin:0;font-size:10px;line-height:1.2; }
     #cloudStatusDot { margin-top:0; }
@@ -2269,11 +2284,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <button type="button" data-action="select-provider-card" data-provider="managed_groq" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Groq</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="groq" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
           <button type="button" data-action="select-provider-card" data-provider="managed_gemini" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Google AI Studio</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="gemini" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
           <button type="button" data-action="select-provider-card" data-provider="huggingface" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Hugging Face</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="huggingface" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" disabled aria-disabled="true" data-provider-card data-provider="anthropic" aria-pressed="false" class="provider-choice-card rounded-xl border border-violet-900/50 bg-violet-950/10 p-3 text-left opacity-60 cursor-not-allowed"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Anthropic Claude</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span class="mt-1 block text-[10px] text-gray-400">Messages API adapter · в разработке</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="xai" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">xAI · Grok</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="xai" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-700/70 pt-3">
-          <p id="providerDisconnectHint" class="min-w-0 flex-1 text-[10px] leading-relaxed text-gray-400">Отключение влияет только на эту вкладку.</p>
-          <button type="button" id="disconnectSelectedProvider" data-action="disconnect-selected-provider" class="hidden shrink-0 rounded-lg border border-rose-900/70 px-3 py-2 text-[11px] font-semibold text-rose-300 hover:bg-rose-950/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Отключить</button>
+          <p id="providerDisconnectHint" class="min-w-0 flex-1 text-[10px] text-gray-400">Подключение управляется для выбранного провайдера.</p>
+          <div class="flex shrink-0 gap-2">
+            <button type="button" id="connectSelectedProvider" data-action="connect-selected-provider" class="hidden rounded-lg border border-cyan-700/70 bg-cyan-950/35 px-4 py-2 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-900/50">Подключить</button>
+            <button type="button" id="disconnectSelectedProvider" data-action="disconnect-selected-provider" class="hidden rounded-lg border border-rose-900/70 px-3 py-2 text-[11px] font-semibold text-rose-300 hover:bg-rose-950/30">Отключить</button>
+          </div>
         </div>
       </section>
       <details id="legacyProviderSettings" class="settings-subpanel rounded-xl border border-gray-700">
@@ -2748,11 +2766,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       managed_kilo: { label: 'Kilo AI Gateway · aLandi Gateway', docsUrl: 'https://kilo.ai/docs/gateway', baseUrl: '', managed: true, managedProviderId: 'kilo', models: [['anthropic/claude-sonnet-4.5','Claude Sonnet · Kilo']] },
       managed_groq: { label: 'Groq · aLandi Gateway', docsUrl: 'https://console.groq.com/docs', baseUrl: '', managed: true, managedProviderId: 'groq', models: [['openai/gpt-oss-120b','GPT-OSS 120B · Groq']] },
       managed_gemini: { label: 'Google AI Studio · aLandi Gateway', docsUrl: 'https://ai.google.dev/gemini-api/docs/openai', baseUrl: '', managed: true, managedProviderId: 'gemini', models: [['gemini-3.8-flash','Gemini 3.8 Flash']] },
-      xai: { label: 'xAI · Grok', docsUrl: 'https://console.x.ai/', baseUrl: 'https://api.x.ai/v1', models: [['grok-4.7','Grok 4.7'], ['grok-4.6','Grok 4.6']] },
+      xai: { byok: true, label: 'xAI · Grok', docsUrl: 'https://console.x.ai/', baseUrl: 'https://api.x.ai/v1', models: [['grok-4.7','Grok 4.7'], ['grok-4.6','Grok 4.6']] },
       pollinations: { label: 'Pollinations.ai', docsUrl: 'https://gen.pollinations.ai/docs', baseUrl: 'https://gen.pollinations.ai/v1', models: [['openai/gpt-5.4-nano','GPT-5.4 Nano · default'], ['deepseek/deepseek-v4-flash','DeepSeek V4 Flash'], ['x-ai/grok-4.7','Grok 4.7 через Pollinations'], ['google/gemini-3.8-flash','Gemini 3.8 Flash через Pollinations']] },
       cloudflare: { label: 'Cloudflare Workers AI', docsUrl: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/', baseUrl: '', models: [['@cf/openai/gpt-oss-120b','GPT-OSS 120B · reasoning'], ['@cf/openai/gpt-oss-20b','GPT-OSS 20B · lighter'], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B · fast']] },
       nvidia: { label: 'NVIDIA NIM', docsUrl: 'https://build.nvidia.com/settings', baseUrl: 'https://integrate.api.nvidia.com/v1', models: [['z-ai/glm-5.3','GLM-5.3 · reasoning/coding'], ['openai/gpt-oss-20b','GPT-OSS 20B · reasoning']] },
-      huggingface: { label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
+      huggingface: { byok: true, label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
       alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['qwen3.5:4b','Qwen3.5 4B · локальный сервер']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
@@ -5629,96 +5647,104 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let helperMemorySuggestionsProjectId=null;
     let helperMemoryBusy=false;
     function memoryUiText(key){return UI_TEXT[getUiLanguage()]?.[key]||UI_TEXT.ru[key]||key;}
-    function setProviderCardStatus(provider,value){
+    function setProviderCardStatus(provider,value,state='idle'){
       const id=PROVIDERS[provider]?.managedProviderId||provider;
-      document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
+      document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>{node.textContent=value;node.dataset.state=state;});
     }
     function syncProviderHubDisconnectControl(){
-      const button=$('disconnectSelectedProvider'),hint=$('providerDisconnectHint');
-      if(!button||!hint)return;
-      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=provider==='huggingface';
-      const available=managed||byok,english=getUiLanguage()==='en';
-      button.classList.toggle('hidden',!available);
-      button.textContent=english?'Disconnect':'Отключить';
-      hint.textContent=!available
-        ?(english?'Choose a managed provider or Hugging Face to see disconnect options.':'Выбери Managed-провайдера или Hugging Face, чтобы увидеть действие отключения.')
-        :managed
-          ?(english?'Disconnect this provider in this tab. The server-side key remains on your Gateway.':'Отключить провайдера в этой вкладке. Серверный ключ останется на Gateway.')
-          :(english?'Remove the Hugging Face key from this tab and return to aLandi.':'Удалить ключ Hugging Face из этой вкладки и вернуться к aLandi.');
+      const button=$('disconnectSelectedProvider'),connect=$('connectSelectedProvider'),hint=$('providerDisconnectHint');
+      if(!button||!connect||!hint)return;
+      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=PROVIDERS[provider]?.byok===true,english=getUiLanguage()==='en';
+      let gatewayReady=false,providerReady=false;
+      if(managed){
+        try{gatewayReady=Boolean(getProviderRequestKey(provider)&&getProviderBaseUrl(provider));}catch(_){}
+        const id=PROVIDERS[provider]?.managedProviderId;
+        providerReady=document.querySelector('[data-provider-status="'+id+'"]')?.dataset.available==='true';
+      }
+      const byokKey=byok&&Boolean(($('apiKey')?.value||'').trim()||getProviderRequestKey(provider));
+      connect.classList.toggle('hidden',!managed);connect.disabled=!(gatewayReady&&providerReady);
+      connect.textContent=english?'Connect':'Подключить';
+      connect.setAttribute('aria-label',english?'Connect the selected managed provider':'Подключить выбранного Managed-провайдера');
+      connect.title=!(gatewayReady&&providerReady)?(english?'Gateway or provider credentials are not available':'Gateway или ключ провайдера пока недоступен'):'';
+      button.classList.toggle('hidden',!(managed||byokKey));button.textContent=english?'Disconnect':'Отключить';
+      if(managed)hint.textContent=!(gatewayReady&&providerReady)
+        ?(english?'Configure the provider key on your Gateway before connecting.':'Перед подключением настрой ключ провайдера на Gateway.')
+        :(english?'Connect this route in this tab. The provider key stays on your Gateway.':'Подключи маршрут в этой вкладке. Ключ провайдера остаётся на Gateway.');
+      else if(provider==='huggingface')hint.textContent=english?'Remove the Hugging Face key from this tab to disconnect.':'Удалить ключ Hugging Face из этой вкладки, чтобы отключить.';
+      else if(provider==='xai')hint.textContent=english?'Remove the xAI key from this tab to disconnect.':'Удалить ключ xAI из этой вкладки, чтобы отключить.';
+      else hint.textContent=english?'Choose a provider card to connect or disconnect.':'Выбери карточку провайдера для подключения или отключения.';
       button.setAttribute('aria-label',managed
         ?(english?'Disconnect selected managed provider from this tab':'Отключить выбранного Managed-провайдера в этой вкладке')
-        :(english?'Remove Hugging Face key and disconnect':'Удалить ключ Hugging Face и отключить'));
+        :(english?'Remove the selected provider key and disconnect':'Удалить ключ выбранного провайдера и отключить'));
     }
     function disconnectSelectedProvider(){
-      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=provider==='huggingface';
+      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=PROVIDERS[provider]?.byok===true;
       if(!managed&&!byok)return;
-      const english=getUiLanguage()==='en';
+      const english=getUiLanguage()==='en',label=PROVIDERS[provider]?.label||provider;
       const message=managed
-        ?(english?'Disconnect '+(PROVIDERS[provider]?.label||provider)+' from this tab? Its server-side key will remain configured on your Gateway.':'Отключить '+(PROVIDERS[provider]?.label||provider)+' в этой вкладке? Серверный ключ останется настроенным на Gateway.')
-        :(english?'Remove the Hugging Face API key from this tab? This does not revoke the key with Hugging Face.':'Удалить API-ключ Hugging Face из этой вкладки? Это не отзывает ключ у Hugging Face.');
+        ?(english?'Disconnect '+label+' from this tab? Its server-side key will remain configured on your Gateway.':'Отключить '+label+' в этой вкладке? Серверный ключ останется настроенным на Gateway.')
+        :(english?'Remove the '+label+' API key from this tab? This does not revoke the key with the provider.':'Удалить API-ключ '+label+' из этой вкладки? Это не отзывает ключ у провайдера.');
       if(!window.confirm(message))return;
       safeSet('ai_provider_connection_'+provider,'');
-      if(byok){
-        safeSessionRemove(providerKeyStorage(provider));
-        safeSet(providerModelCatalogStaleKey(provider),'true');
-      }
-      const select=$('providerPreset');
-      if(select){select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));}
-      refreshApiKeyLamp();
-      void refreshProviderHubStatus();
+      if(byok){safeSessionRemove(providerKeyStorage(provider));safeSet(providerModelCatalogStaleKey(provider),'true');}
+      const serverBase=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||'').trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
+      const serverModel=String(safeGet('ai_alandi_cloud_model')||'qwen3.5:4b').trim();
+      safeSet(STORAGE.provider,'alandi');safeSet(STORAGE.baseUrl,serverBase);safeSet(STORAGE.model,serverModel);
+      const select=$('providerPreset');if(select)select.value='';
+      applyProviderPreset('alandi',true);$('baseUrl').value=serverBase;$('modelName').value=serverModel;
+      refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();
       showToast(managed
-        ?(english?'Provider disconnected from this tab. Gateway credentials were not changed.':'Провайдер отключён в этой вкладке. Данные Gateway не изменены.')
-        :(english?'Hugging Face key removed from this tab.':'Ключ Hugging Face удалён из этой вкладки.'));
+        ?(english?'Provider disconnected in this tab. Gateway credentials were not changed.':'Провайдер отключён в этой вкладке. Данные Gateway не изменены.')
+        :(english?label+' key removed from this tab.':'Ключ '+label+' удалён из этой вкладки.'));
     }
     async function refreshProviderHubStatus(){
       const english=getUiLanguage()==='en';
-      const status=(id,value)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
+      const status=(id,value,state='idle',available=false)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>{
+        node.textContent=value;node.dataset.state=state;node.dataset.available=String(Boolean(available));
+      });
+      const refreshByokStatus=async()=>{
+        const active=[];
+        for(const provider of ['huggingface','xai']){
+          const key=getProviderRequestKey(provider);
+          if(!key){status(provider,english?'API key required':'Нужен собственный ключ','idle',false);continue;}
+          const fingerprint=await providerKeyFingerprint(key);
+          let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_'+provider)||'null');}catch(_){}
+          const connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(provider));
+          status(provider,connected?(english?'Connected in this tab':'Подключено в этой вкладке'):(english?'Key active · check automatically':'Ключ задан · проверяется автоматически'),connected?'connected':'available',true);
+          active.push(provider);
+        }
+        return active;
+      };
       let gateway;
-      try { gateway=getAlandiGatewayConfig(); }
+      try{gateway=getAlandiGatewayConfig();}
       catch(_){
-        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Connect aLandi Gateway in Server settings':'Подключи aLandi Gateway в настройках «Сервер»');
-        status('huggingface',getProviderRequestKey('huggingface')?(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'):(english?'Your API key is required':'Нужен собственный API-ключ'));
-        return;
+        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Connect aLandi Gateway in Server settings':'Подключи aLandi Gateway в настройках сервера','idle',false);
+        const byok=await refreshByokStatus();
+        if(byok.length)await refreshConnectedModelCatalogs({quiet:true,force:false,providers:byok});
+        syncProviderHubDisconnectControl();return;
       }
       try{
         const response=await fetch(gateway.baseUrl+'/providers',{headers:{Authorization:'Bearer '+gateway.key,Accept:'application/json'},cache:'no-store'});
         if(!response.ok)throw new Error('gateway_status');
-        const payload=await response.json();
-        const entries=Array.isArray(payload?.data)?payload.data:[];
-        const selected=currentProvider();
-        const fingerprint=await providerKeyFingerprint(gateway.key);
+        const payload=await response.json(),entries=Array.isArray(payload?.data)?payload.data:[],selected=currentProvider();
+        const fingerprint=await providerKeyFingerprint(gateway.key),catalogProviders=[];
         for(const id of ['openrouter','kilo','groq','gemini']){
-          const entry=entries.find(item=>item?.id===id);
-          const selectedId=PROVIDERS[selected]?.managedProviderId===id;
+          const entry=entries.find(item=>item?.id===id),configured=entry?.configured===true,selectedId=PROVIDERS[selected]?.managedProviderId===id;
           let connected=false;
-          if(selectedId){
-            try{const marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){}
-          }
-          status(id,connected
-            ?(english?'Connected in this tab':'Подключено в этой вкладке')
-            :entry?.configured===true
-              ?(english?'Server key configured · select to connect':'Серверный ключ задан · можно подключить')
-              :id==='kilo'
-                ?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан')
-                :(english?'Server key not configured':'Ключ на сервере не задан'));
+          if(selectedId){try{const marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){}}
+          status(id,connected?(english?'Connected in this tab':'Подключено в этой вкладке'):configured?(english?'Server key configured · press Connect':'Ключ на сервере задан · нажми «Подключить»'):id==='kilo'?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан'):(english?'Server key not configured':'Ключ на сервере не задан'),connected?'connected':configured?'available':'idle',configured);
+          if(configured||id==='kilo')catalogProviders.push('managed_'+id);
         }
-        const hfKey=getProviderRequestKey('huggingface');
-        if(hfKey){
-          const hfFingerprint=await providerKeyFingerprint(hfKey);
-          let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_huggingface')||'null');}catch(_){}
-          status('huggingface',marker?.ok&&marker.keyFingerprint===hfFingerprint&&marker.baseUrl===getProviderBaseUrl('huggingface')
-            ?(english?'Connected in this tab':'Подключено в этой вкладке')
-            :(english?'BYOK key active for this tab':'BYOK-ключ активен в этой вкладке'));
-        }else status('huggingface',english?'Your API key is required':'Нужен собственный API-ключ');
-        if(PROVIDERS[selected]?.managed){
-          const id=PROVIDERS[selected].managedProviderId,entry=entries.find(item=>item?.id===id);
-          if(entry?.configured===true||id==='kilo')void refreshModelCatalog({quiet:true,force:false,provider:selected});
-        }else if(selected==='huggingface'&&hfKey)void refreshModelCatalog({quiet:true,force:false,provider:selected});
+        catalogProviders.push(...await refreshByokStatus());
+        const unique=[...new Set(catalogProviders)];
+        if(unique.length)await refreshConnectedModelCatalogs({quiet:true,force:false,providers:unique});
       }catch(_){
-        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят');
+        for(const id of ['openrouter','kilo','groq','gemini'])status(id,english?'Gateway unavailable or unauthorized':'Gateway недоступен или ключ сервера не принят','error',false);
+        const byok=await refreshByokStatus();
+        if(byok.length)await refreshConnectedModelCatalogs({quiet:true,force:false,providers:byok});
       }
+      syncProviderHubDisconnectControl();
     }
-
     function getAlandiGatewayConfig(){
       const raw=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||(safeGet(STORAGE.provider)==='alandi'?safeGet(STORAGE.baseUrl):'')||'').trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
       const key=String(getProviderRequestKey('alandi')||$('cloudApiKey')?.value||'').trim();
@@ -6974,6 +7000,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function applyProviderPreset(provider, initial = false) {
       const config=PROVIDERS[provider]||PROVIDERS.custom;
       const managed=config.managed===true;
+      const hubProvider=managed||config.byok===true;
+      $('providerPreset')?.classList.toggle('hidden',hubProvider);
+      $('baseUrl')?.classList.toggle('hidden',hubProvider);
+      $('modelName')?.classList.toggle('hidden',hubProvider);
+      $('refreshModelCatalog')?.classList.toggle('hidden',hubProvider);
+      document.querySelector('[data-action="test-connection"]')?.classList.toggle('hidden',hubProvider);
+      document.querySelector('[data-action="clear-provider-key"]')?.classList.toggle('hidden',hubProvider);
       if(!initial){
         const oldProvider=safeGet(STORAGE.provider)||'gemini',oldKey=$('apiKey').value.trim();
         if(oldKey&&!PROVIDERS[oldProvider]?.managed)safeSessionSet(providerKeyStorage(oldProvider),oldKey);
@@ -7739,10 +7772,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const quiet = options.quiet !== false;
       const force = options.force === true;
       const current = currentProvider();
-      const candidateProviders = options.includeOtherProviders === false ? [current] : Object.keys(PROVIDERS);
+      const candidateProviders = Array.isArray(options.providers)
+        ? [...new Set(options.providers.filter(provider=>PROVIDERS[provider]))]
+        : options.includeOtherProviders === false ? [current] : Object.keys(PROVIDERS);
       const providers = candidateProviders.filter(provider => {
         if (provider === 'custom') return provider === current && Boolean($('apiKey').value.trim() || getProviderRequestKey(provider));
-        if (PROVIDERS[provider]?.managed===true) return provider===current && Boolean(getProviderRequestKey(provider));
+        if (PROVIDERS[provider]?.managed===true) return Boolean(getProviderRequestKey(provider));
         if (provider === 'pollinations') return Boolean(safeGet(providerKeyStorage(provider)) || getProviderRequestKey(provider));
         if (provider === 'kilo') return provider === current; // Auto Free model catalog is intentionally keyless.
         return Boolean((provider === current ? $('apiKey').value.trim() : '') || getProviderRequestKey(provider));
@@ -7886,8 +7921,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       let parsed;try{parsed=new URL(baseUrl);}catch(_){updateApiKeyLamp('error',english?'Enter a valid Base URL.':'Укажи корректный Base URL.');return;}
       if(parsed.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname)){updateApiKeyLamp('error',english?'Remote APIs must use HTTPS.':'Для удалённого API нужен HTTPS.');return;}
       isTestingProviderConnection=true;
-      const button=document.querySelector('[data-action="test-connection"]');
-      if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=english?'Checking…':'Проверяю…';}
+      const hubManaged=PROVIDERS[provider]?.managed===true,hubByok=PROVIDERS[provider]?.byok===true;
+      const button=hubManaged?$('connectSelectedProvider'):(hubByok?null:document.querySelector('[data-action="test-connection"]'));
+      if(hubManaged||hubByok)setProviderCardStatus(provider,english?'Connecting…':'Подключаю…','checking');
+      if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=english?'Connecting…':'Подключаю…';}
       updateApiKeyLamp('pending',english?'Checking the model. A retry is attempted only when the API explicitly reports that the model ID is unavailable.':'Проверяю модель. Повторю попытку только если API явно сообщил, что ID модели недоступен.');
       showLocalizedStatus('liveStatusCheckConnection');
       let result=null,lastError=null;
@@ -7928,7 +7965,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           }
 
           safeSet('ai_provider_connection_'+provider,'');
-          if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,english?'Connection failed — check provider key':'Ошибка подключения — проверь ключ провайдера');
+          if(PROVIDERS[provider]?.managed||PROVIDERS[provider]?.byok===true)setProviderCardStatus(provider,english?'Connection failed — check provider key':'Ошибка подключения — проверь ключ провайдера','error');
           const status=Number.isInteger(lastError?.status)?' (HTTP '+lastError.status+')':'';
           updateApiKeyLamp('error',english?'Could not confirm the model'+status+'. Check the provider key and model ID.':'Не удалось подтвердить модель'+status+'. Проверьте ключ провайдера и ID модели.');
           showToast(english?'Provider/model check failed.':'Проверка провайдера не пройдена.','error');return;
@@ -7958,7 +7995,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         }
         if(result.candidateModel!==model)populateModelPresets(provider,result.candidateModel);
         updateApiKeyLamp('connected',english?'Connected — model '+result.candidateModel+' responded successfully; connection confirmed.':'Зелёный — модель '+result.candidateModel+' успешно ответила; соединение подтверждено.');
-        if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,getUiLanguage()==='en'?'Connected in this tab':'Подключено в этой вкладке');
+        if(PROVIDERS[provider]?.managed||PROVIDERS[provider]?.byok===true)setProviderCardStatus(provider,getUiLanguage()==='en'?'Connected in this tab':'Подключено в этой вкладке','connected');
+        syncProviderHubDisconnectControl();
         showToast(result.candidateModel!==model?(english?'Selected an available model: '+result.candidateModel:'Подобрана доступная модель: '+result.candidateModel):(english?'Provider and model check passed.':'Провайдер и модель прошли проверку.'));
         await refreshModelCatalog({quiet:true,force:true,provider,baseUrl,key});
       }catch(error){
@@ -7968,12 +8006,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           return;
         }
         safeSet('ai_provider_connection_'+provider,'');
-        if(PROVIDERS[provider]?.managed||provider==='huggingface')setProviderCardStatus(provider,english?'Connection failed — check Gateway or BYOK key':'Ошибка подключения — проверь Gateway или BYOK-ключ');
+        if(PROVIDERS[provider]?.managed||PROVIDERS[provider]?.byok===true)setProviderCardStatus(provider,english?'Connection failed — check Gateway or BYOK key':'Ошибка подключения — проверь Gateway или BYOK-ключ','error');
         updateApiKeyLamp('error',english?'Connection check failed. Check network, CORS and provider settings.':'Проверка соединения не удалась. Проверьте сеть, CORS и настройки провайдера.');
         showToast(english?'Provider/model check failed.':'Проверка провайдера не пройдена.','error');
       }finally{
         isTestingProviderConnection=false;
-        if(button){button.disabled=false;button.setAttribute('aria-busy','false');button.textContent=english?'Test connection and model':'Проверить соединение и модель';}
+        if(button){button.disabled=false;button.setAttribute('aria-busy','false');button.textContent=hubManaged?(english?'Connect':'Подключить'):(english?'Test connection and model':'Проверить соединение и модель');}
+        syncProviderHubDisconnectControl();
         hideStatus();if(provider==='alandi')void refreshCloudStatus();
       }
     }
@@ -8060,6 +8099,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(providerAutoConnectTimer)clearTimeout(providerAutoConnectTimer);
       providerAutoConnectTimer=setTimeout(async()=>{
         providerAutoConnectTimer=null;const provider=currentProvider();
+        if(PROVIDERS[provider]?.managed===true)return;
         // A freshly pasted key is intentionally not persisted until its connection probe succeeds.
         // Read the active field for ordinary providers so paste/input can trigger the first probe.
         const requestKey=provider==='pollinations'
@@ -13105,12 +13145,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             const select=$('providerPreset'),next=control.dataset.provider;
             if(select&&PROVIDERS[next]){
               select.value=next;
-              if(next==='huggingface')$('legacyProviderSettings').open=true;
-              else if(PROVIDERS[next]?.managed)$('legacyProviderSettings').open=false;
+              $('legacyProviderSettings').open=true;
               select.dispatchEvent(new Event('change',{bubbles:true}));
             }
             break;
           }
+          case 'connect-selected-provider': if(PROVIDERS[currentProvider()]?.managed===true)await testProviderConnection(); break;
           case 'disconnect-selected-provider': disconnectSelectedProvider(); break;
           case 'test-connection': await testProviderConnection(); break;
           case 'refresh-model-catalog': await refreshConnectedModelCatalogs({ quiet: false, force: true }); break;
@@ -13198,7 +13238,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(providerModelCatalogStaleKey('cloudflare'),'true');
       safeSet('ai_provider_connection_cloudflare','');refreshApiKeyLamp();
     });
-    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
+    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
     $('baseUrl').addEventListener('input',()=>{safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
     $('textAttachmentInput').addEventListener('change',handleTextAttachment);
     $('mediaAttachmentInput').addEventListener('change',handleMediaAttachment);

@@ -10126,6 +10126,13 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
       { id: 'gemini', configured: false }
     ] })
   }));
+  await page.route('https://gateway.test/v1/providers/openrouter/models', async route => {
+    modelRequests.push(route.request().headers()['authorization']);
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ object: 'list', data: [{ id: 'openai/gpt-oss-120b', owned_by: 'openrouter' }] })
+    });
+  });
   await page.route('https://gateway.test/v1/providers/groq/models', async route => {
     modelRequests.push(route.request().headers()['authorization']);
     await route.fulfill({
@@ -10150,7 +10157,10 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   await expect(page.locator('[data-provider-status="kilo"]')).toContainText('Публичный каталог');
   await expect(page.locator('[data-provider-status="groq"]')).toContainText('задан');
   await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Нужен собственный');
-  await expect(page.locator('[data-provider="anthropic"]')).toBeDisabled();
+  await expect(page.locator('[data-provider="xai"]')).toBeEnabled();
+  await expect(page.locator('[data-provider-status="xai"]')).toContainText('Нужен собственный');
+  await expect.poll(() => modelRequests.length).toBeGreaterThanOrEqual(2);
+  expect(modelRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
 
   await page.locator('[data-provider="managed_groq"]').click();
   await expect(page.locator('#providerPreset')).toHaveValue('managed_groq');
@@ -10161,7 +10171,10 @@ test('Provider Hub keeps managed credentials on Gateway and distinguishes BYOK c
   await expect(page.locator('#apiKey')).toHaveValue('');
   await expect(page.locator('#managedProviderNotice')).toContainText('Ключ провайдера хранится только на сервере');
   await expect(page.locator('[data-provider="managed_groq"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => modelRequests.length).toBeGreaterThan(0);
+  await expect(page.locator('#connectSelectedProvider')).toBeVisible();
+  await expect(page.locator('#connectSelectedProvider')).toBeEnabled();
+  await expect.poll(() => probeRequests.length).toBe(0);
+  await page.locator('#connectSelectedProvider').click();
   await expect.poll(() => probeRequests.length).toBeGreaterThan(0);
   expect(modelRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
   expect(probeRequests.every(value => value === 'Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);

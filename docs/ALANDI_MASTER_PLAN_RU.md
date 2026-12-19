@@ -34,7 +34,7 @@
 ### 1.2 Главный чат и модели
 
 - [ ] **E1.6 — Основной чат с главной моделью.** Реальные запросы/ответы, видимые модель/маршрут, потоковая выдача, Stop/Cancel, понятные ошибки и повтор.
-- [ ] **E1.7 — Набор небольших моделей.** Несколько полезных малых моделей для быстрых вспомогательных задач; без одновременной загрузки всех моделей и ложной доступности.
+- [ ] **E1.7 — Набор небольших моделей.** *PARTIAL:* четыре server-managed маршрута (OpenRouter, Kilo, Groq, Google AI Studio) и два BYOK-маршрута (Hugging Face, xAI). Managed требует явного Connect-probe; BYOK автоматически проверяется после вставки ключа. При открытии настроек обновляются каталоги настроенных маршрутов с шестичасовым TTL и ограниченной параллельностью. Exact-SHA browser acceptance и live owner smoke остаются.
 - [ ] **E1.8 — Базис Direct Chat.** Отправка/streaming, остановка и частичный результат, продолжение/восстановление, черновик, вложения, история, копирование/экспорт, ошибка, контекст и переключение модели.
 - [ ] **E1.9 — Fast / Thorough.** Оба режима реально влияют на глубину/бюджет обработки, сохраняя обычный прямой чат и не включая ненужный pipeline.
 - [ ] **E1.10 — Internet On / Off.** Настройка чата реально включает/отключает online-инструменты и отражается в запросе; это не декоративный переключатель.
@@ -110,7 +110,7 @@
 | E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
 | E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
 | E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL / IMPLEMENTED BASE | Fixed server-managed Gateway proxy for four providers, four Managed cards, Hugging Face BYOK and tab-scoped credential handling are implemented; Disconnect lifecycle is now implemented; Anthropic BYOK and final browser acceptance remain |
+| E1.7 | PARTIAL / IMPLEMENTED BASE | Four server-managed Gateway routes, explicit Managed Connect probe, Hugging Face + xAI tab-scoped BYOK, shared Disconnect and settings-open catalogue sync are implemented; exact-SHA Quality/Chromium and owner live provider smoke remain |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
@@ -375,7 +375,7 @@
 
 **NOT VERIFIED:** Playwright для новых геометрических/keyboard сценариев и переноса памяти, полный Chromium, Pages exact-SHA и независимые quality checks.
 
-**PARTIAL:** six-card Provider Hub is visible; four Managed routes use the fixed server proxy, Hugging Face BYOK is selectable, Anthropic remains disabled pending its native adapter. Do not treat the full Provider Hub requirement as complete until Disconnect, Anthropic, legacy isolation and exact-SHA browser acceptance pass.
+**PARTIAL:** six-card Provider Hub is visible; four Managed routes use the fixed server proxy, Hugging Face and xAI use BYOK adapters. Do not treat the full Provider Hub requirement as complete until explicit Connect, BYOK Disconnect, automatic catalogue sync and exact-SHA browser acceptance pass.
 
 
 ## 1.10 Единая дизайн-концепция и качество текста/голоса — 2026-12-19
@@ -398,13 +398,15 @@
 - [x] Gateway fixed registry for the four server-managed routes: OpenRouter, Kilo, Groq and Google AI Studio/Gemini. No arbitrary upstream URL can be supplied by the browser.
 - [x] Authenticated provider registry, live model-catalog route and chat-completions route. Live model IDs are checked before inference; model catalogue responses are bounded; concurrency is bounded; SSE is forwarded; upstream errors are sanitized.
 - [x] Kilo catalogue access is separated from inference authorization: its upstream catalogue is public, but the aLandi proxy still requires its own Gateway Bearer token and inference requires the configured Kilo server key.
-- [x] Landing displays four Managed cards and two visually distinct BYOK cards. Hugging Face BYOK is selectable; Anthropic BYOK remains explicitly disabled until the native Messages API adapter is implemented. Do not call all six connections operational.
+- [x] Landing displays four Managed cards and two visually distinct BYOK cards. Hugging Face and xAI BYOK use existing OpenAI-compatible adapters; do not call all six connections operational before live checks.
 - [x] Managed provider keys are environment-only: `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`. No real keys are configured in this repository.
 - [x] Provider and Gateway auth credentials migrate from legacy persistent localStorage into tab-scoped sessionStorage. New BYOK/Gateway keys are written only to sessionStorage and are excluded from profile/export; the Gateway base URL is non-secret configuration.
-- [ ] Complete exact-SHA Quality/Chromium tests for the managed-card flow, BYOK session migration, menu actions, memory relocation and the new motion interactions.
-- [ ] Add native Anthropic Messages API adapter (request conversion, tools/tool results, streaming, usage/error normalization) before enabling its BYOK card.
-- [x] Add explicit Disconnect control for the selected Managed route / Hugging Face BYOK; preserve Gateway server-side keys and remove only the tab-scoped BYOK key. Exact-SHA browser acceptance is pending.
-- [ ] Finish bounded capability checks and remove redundant manual refresh/test controls only after the automatic path is verified.
+- [x] xAI is exposed as the sixth primary provider card through its existing OpenAI-compatible adapter; Anthropic remains outside the primary hub until its native Messages API adapter exists.
+- [ ] Complete exact-SHA Quality/Chromium tests for Managed Connect, BYOK session migration, automatic catalogue refresh, Disconnect, menu actions and motion interactions.
+- [x] Managed card selection and connection are separate; the explicit Connect action runs the bounded live model probe.
+- [x] Hugging Face and xAI BYOK can be disconnected. Their tab-scoped keys are removed; Gateway credentials remain untouched and the active route returns to aLandi.
+- [x] Settings-open catalogue sync covers configured Managed routes and saved BYOK routes, uses the existing six-hour cache and caps concurrency at two.
+- [ ] Verify Provider Hub lifecycle in exact-SHA Chromium/Quality and perform owner-host live provider smoke.
 - [ ] Complete model-catalog TTL/stale behavior, provider status synchronization and explicit consent before any legacy cross-provider fallback. Managed routes already keep fallback within the selected provider.
 - [ ] Run one real provider call only after the owner configures server-side credentials; no live/paid inference or host changes are authorized by this implementation.
 
@@ -416,7 +418,7 @@
 **IMPLEMENTED / exact-SHA browser acceptance pending.**
 
 - [x] Selected Managed provider can be disconnected from the current browser tab. The route returns to aLandi; Gateway server-side credentials remain untouched.
-- [x] Hugging Face BYOK can be disconnected. Its key and connection marker are removed from tab-scoped session storage; this does not revoke the key at Hugging Face.
+- [x] Hugging Face and xAI BYOK can be disconnected. Their keys and connection markers are removed from tab-scoped session storage; this does not revoke either key at its provider.
 - [x] Both actions require explicit native confirmation. Declining leaves the selected provider and credentials unchanged.
 - [x] Provider Hub refresh on settings open now honors the six-hour model-catalog TTL and reuses a fresh cached catalog. Explicit manual refresh still forces a refresh.
 - [x] Added RU/EN Playwright coverage for Managed disconnect, BYOK disconnect, cancel-without-mutation, Gateway-key isolation and fresh catalog cache reuse.
@@ -436,3 +438,17 @@
 - [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior, ZIP backup/import round-trip, orphaned library-item restore and non-overwriting restore in Chromium.
 - [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
 
+
+
+## 1.14 Provider Hub — six primary routes and explicit connection lifecycle — 2026-12-19
+
+**IMPLEMENTED in source; exact-SHA browser acceptance pending.**
+
+- [x] Primary Hub contains OpenRouter, Kilo, Groq and Google AI Studio as server-managed routes, plus Hugging Face and xAI as BYOK.
+- [x] Managed card selection changes the route only. The separate Connect action runs a bounded live model probe; green status is reserved for a successful response.
+- [x] Hugging Face and xAI keys are tab-scoped. Key entry/paste triggers catalogue refresh and bounded model probe; Disconnect removes only the tab key and returns routing to aLandi.
+- [x] Opening Settings refreshes configured Managed catalogues and saved BYOK catalogues, with at most two concurrent requests and the existing six-hour cache.
+- [x] Primary Hub routes hide duplicate provider selection and manual Test/Refresh/Clear controls. Advanced legacy provider controls remain in the collapsed section.
+- [x] Provider cards use consistent two-column sizing, Tiffany hover/press/selected states, animated connection indicators and reduced-motion fallback.
+- [ ] Verify RU/EN Managed Connect, BYOK key-paste auto-probe, Disconnect, catalogue refresh and route reset in exact-SHA Chromium/Quality.
+- [ ] Run live owner-host model smoke only after the owner configures credentials. No key, paid inference or Gateway deployment was performed by this code change.

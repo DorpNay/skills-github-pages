@@ -1,18 +1,25 @@
-## Latest implementation slices — Provider Hub and local files
+## Latest implementation slice — Provider Hub connection lifecycle
 
-- Provider Hub: explicit tab-scoped Disconnect for Managed/Hugging Face, six-hour catalogue TTL, RU/EN tests for disconnect/cancel/key isolation/cache reuse.
-- Local files: sent attachments are promoted in the existing IndexedDB v1 store; they are excluded from composer draft restoration and retained after chat send.
-- Existing `assets/js/local-directory.js` now offers local download/delete with 44px action targets; ZIP export/import carries available attachment bytes, restores library items even when their originating chat is absent, and skips existing keys instead of overwriting local copies.
+- Six primary cards: Managed OpenRouter, Kilo, Groq and Google AI Studio; BYOK Hugging Face and xAI.
+- Managed card selection only chooses the route. The separate Connect action runs the live model probe; provider API keys remain on Gateway environment variables.
+- Hugging Face/xAI keys remain tab-session scoped; key input triggers catalogue refresh and the bounded provider/model probe. Disconnect removes only that tab key and returns the active route to aLandi.
+- Opening Settings refreshes configured Managed and saved BYOK catalogues, with at most two concurrent requests and the existing six-hour TTL.
+- Primary Hub routes hide duplicate provider selection and manual Test/Refresh/Clear controls; advanced legacy provider settings remain available separately.
+- Provider cards use consistent two-column sizing, Tiffany hover/press/selected states, animated connection indicators and reduced-motion fallback.
+- **Status:** IMPLEMENTED in source and covered by new RU/EN Playwright assertions; exact-SHA Quality/Chromium acceptance and real external-provider smoke are NOT_RUN for this checkpoint.
+
+## Latest local-files implementation
+
+- Sent attachments are retained in the existing IndexedDB v1 attachment store and excluded from composer draft restoration.
+- ZIP export/import carries available attachment bytes, restores library items after their chat is absent, and skips existing keys rather than overwriting local copies.
 - Video preview frames are exported/restored as a JSON frame bundle, not as the original video.
-- **Implementation commits:** Provider Hub `439a64d`–`a389c95`; local-file workflow `0f96a49`, `3d7601b`, `7332feb`, `c654d87`, `aee8a8b`, `62c9322`, `8dac44f`.
-- **Status:** IMPLEMENTED; exact-SHA browser acceptance pending. Static parse of all 12 inline scripts, local-directory module and affected E2E spec passed; no Chromium E2E pass is claimed.
 
 # aLandi — NOW / live checkpoint
 
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest implementation SHA:** `8dac44f148e86b5c13ea625c424f099036b31acf`  
+**Latest implementation SHA:** current main checkpoint (GitHub assigns the SHA to this commit).  
 **Latest checkpoint/docs SHA:** updated in this checkpoint commit  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
@@ -30,29 +37,27 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 - Motion polish adds restrained tactile press/glide, click-origin toolbar menus, one-shot connected-state pulse, 44 × 44 px close hit areas, and progressive theme wipe.
 - New Playwright coverage was added for motion/reduced-motion behavior, click-origin menus, managed provider routing, provider-card status and session-only credential behavior.
 
-## Exact-SHA workflow evidence
+## Previous exact-SHA workflow evidence (not transferable to this checkpoint)
 
-For latest implementation SHA `8dac44f148e86b5c13ea625c424f099036b31acf`:
-- Pages build/deploy [50426296172](https://github.com/DorpNay/skills-github-pages/actions/runs/50426296172): **IN PROGRESS** at last read.
-- Independent Quality Sentinels [50426297117](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297117): **PENDING** at last read.
-- Graphify [50426297167](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297167): **IN PROGRESS** at last read.
-- The Server Release Pack passed on the immediately preceding code SHA `3e57524` [50426274256](https://github.com/DorpNay/skills-github-pages/actions/runs/50426274256); do not transfer that result to `8dac44f`.
-- Pages build is not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
+For previous implementation SHA `8dac44f148e86b5c13ea625c424f099036b31acf` only:
+- Independent Quality Sentinels [50426297117](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297117): **PENDING** at latest read for that previous SHA.
+- Graphify [50426297167](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297167): **SUCCESS** for that previous SHA only.
+- The previous Pages build was not included in the latest push-run lookup; no Pages pass is asserted here.
+- None of these results transfers to the current main commit. Check its own Actions runs.
 
-## Provider Hub — partial implementation
+## Provider Hub — current implementation
 
 **IMPLEMENTED:**
-- Gateway fixed allowlist for OpenRouter, Kilo, Groq and Google AI Studio/Gemini; authenticated provider registry, model catalogue and chat-completions proxy.
-- Provider keys are read only from Gateway environment variables: `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`. No provider key is committed or configured in this repository.
-- Landing has four Managed cards, selectable Hugging Face BYOK, and a disabled Anthropic BYOK card until its native Messages API adapter is ready.
-- BYOK and Gateway auth tokens are tab-session scoped, not persisted in localStorage or settings exports. Gateway base URL is non-secret configuration.
-- Managed routes are fixed server-side routes; selected-provider fallback remains isolated. The UI surfaces configured/connected/failed states and refreshes the selected catalogue through the Gateway.
+- Four server-managed routes: OpenRouter, Kilo, Groq and Google AI Studio/Gemini. Provider API keys remain in Gateway environment variables and are not inserted into the Pages client.
+- Hugging Face and xAI are the two primary BYOK routes; keys remain tab-session scoped.
+- Managed selection and connection are separate; the explicit Connect action verifies a real model response. Green status is reserved for a successful probe.
+- Settings-open catalogue sync covers configured Managed and saved BYOK routes, uses the existing six-hour cache and max-two concurrency.
+- BYOK key input triggers the existing bounded model-catalog and model-probe flow. Disconnect removes only the tab-scoped BYOK key and returns the selected route to aLandi.
+- Main Hub routes hide duplicate provider selection and manual model Test/Refresh/Clear controls; advanced legacy provider settings remain available.
 
-**PARTIAL / NOT VERIFIED:**
-- Exact-SHA Quality/Chromium acceptance of the Provider Hub and credential migration is pending.
-- Anthropic Messages API adapter is not implemented; its card remains disabled.
-- Disconnect lifecycle is implemented for Managed/Hugging Face, and the selected catalogue now honors TTL; exact-SHA E2E is pending. Automatic capability sync and removal of redundant manual controls remain open.
-- No live provider keys, paid inference calls, owner-host secrets or production Gateway deployment were used.
+**NOT_VERIFIED / OWNER-GATED:**
+- Exact-SHA Quality/Chromium and Pages workflows for this commit must reach terminal states before browser acceptance is VERIFIED.
+- No real provider secrets, paid inference calls, owner-host configuration or production Gateway deployment were used. Live provider smoke remains owner-gated.
 
 ## Motion system — implemented, acceptance pending
 

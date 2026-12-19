@@ -1955,6 +1955,36 @@ for (const language of ['ru', 'en']) {
     expect(credentials.gateway).toBeNull();
     expect(credentials.provider).toBe('alandi');
   });
+
+  test('xAI disconnect removes only its tab-scoped BYOK key (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'xai');
+      localStorage.setItem('ai_api_key_xai', 'xai-tab-key-not-real');
+    });
+    await page.route('**/api.x.ai/v1/**', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'grok-4.7' }] })
+    }));
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
+    const disconnect = page.locator('#disconnectSelectedProvider');
+    await expect(disconnect).toBeVisible();
+    await expect(page.locator('#providerDisconnectHint')).toContainText(
+      language === 'en' ? 'Remove the xAI key' : 'Удалить ключ xAI'
+    );
+    page.once('dialog', dialog => dialog.accept());
+    await disconnect.click();
+    await expect(page.locator('#providerPreset')).toHaveValue('');
+    const credentials = await page.evaluate(() => ({
+      xai: sessionStorage.getItem('ai_api_key_xai'),
+      gateway: sessionStorage.getItem('ai_api_key_alandi'),
+      provider: localStorage.getItem('ai_api_provider')
+    }));
+    expect(credentials.xai).toBeNull();
+    expect(credentials.gateway).toBeNull();
+    expect(credentials.provider).toBe('alandi');
+  });
 }
 
 
