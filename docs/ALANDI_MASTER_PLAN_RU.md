@@ -39,6 +39,7 @@
 - [ ] **E1.9 — Fast / Thorough.** Оба режима реально влияют на глубину/бюджет обработки, сохраняя обычный прямой чат и не включая ненужный pipeline.
 - [ ] **E1.10 — Internet On / Off.** Настройка чата реально включает/отключает online-инструменты и отражается в запросе; это не декоративный переключатель.
 - [ ] **E1.11 — Online Search.** Модель вызывает поисковый инструмент, когда он включён и полезен; использует результаты и показывает атрибуцию. При выключенном интернете внешние инструменты не вызываются.
+  - **IMPLEMENTED / VERIFICATION PENDING:** authenticated Gateway search uses private SearXNG first and keyless Tavily when no private instance is configured; Fast/Thorough pass basic/advanced depth; ordinary chat appends up to five HTTPS source links with provider attribution. UI discloses the external fallback and shared limits. Gateway contract tests pass; exact-SHA browser E2E and live owner-Gateway search remain open.
 - [ ] **E1.12 — Базовые tools и Skills.** Минимальный полезный набор: поиск, чтение файлов, базовая обработка и вызов внутренних операций.
 
 ### 1.3 Агент внутри чата
@@ -111,7 +112,7 @@
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт; внутренний AgentRun не обходит web gate |
-| E1.11 | PARTIAL | Search routes/fallback и source-evidence tests есть; live source attribution не проверена |
+| E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway SearXNG priority + Tavily keyless fallback; Fast/Thorough depth; ordinary-chat source links/provider attribution. Gateway contract tests pass; browser E2E and live owner Gateway search remain open |
 | E1.12 | PARTIAL | Tools/Skills framework есть; real user-facing walk-through открыт |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat имеет внутренний `delegate_agent_task` в Thorough или по явной просьбе, только при выбранном aLandi и подтверждённой Gateway capability; результат возвращается в тот же чат; mocked E2E добавлен |
 | E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |

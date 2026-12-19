@@ -4,20 +4,21 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 ## Evidence checkpoint
 
-**App-code SHA:** `78ab8434b5d21642a77e5a579b9201da926cf9ce`
+**App-code SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`
 
 | Gate | Exact-SHA result |
 |---|---|
-| Pages build/deploy | [50432184375](https://github.com/DorpNay/skills-github-pages/actions/runs/50432184375) — **SUCCESS** |
-| Graphify | [50432185710](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185710) — **SUCCESS** |
-| Server Release Pack | [50432185723](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185723) — **SUCCESS**; artifact 17287250359, 2,245,771 bytes, SHA-256 `9587e913879286bf9db759a6f270324b9bf17ea30e9f9ddffd4ee88dd6059f36` |
-| Independent Quality Sentinels | [50432185714](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185714) — **PENDING** at last read |
-| Owner Gateway / authenticated completion | **NOT_RUN / OWNER-GATED** |
+| Pages build/deploy | [50492092394](https://github.com/DorpNay/skills-github-pages/actions/runs/50492092394) — **SUCCESS** |
+| Graphify | [50492093514](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093514) — **SUCCESS** |
+| Server Release Pack | [50492093466](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093466) — **SUCCESS**; artifact 17311801061, 2,260,007 bytes, archive SHA-256 `222990e6669549fd08ce4a3cc0347931c297518d19b014dc3622763a63c3c88e` |
+| Lite Gateway Tests | [50491589341](https://github.com/DorpNay/skills-github-pages/actions/runs/50491589341) — **SUCCESS** on backend SHA `7051da9`; Python 3.12/3.13/3.14 |
+| ARM64 model and Gateway smoke | [50491589343](https://github.com/DorpNay/skills-github-pages/actions/runs/50491589343) — **SUCCESS** on SHA `7051da9`; real Qwen3.5 final-answer inference |
+| Independent Quality Sentinels | [50492093387](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093387) — **PENDING** on app-code SHA |
+| Owner Gateway / authenticated live search | **NOT_RUN / OWNER-GATED** |
 | iOS Safari / physical microphone and TTS | **NOT_RUN** |
 | Consolidated E1.30 acceptance | **OPEN** |
 
-The older Quality run [50431349944](https://github.com/DorpNay/skills-github-pages/actions/runs/50431349944) on `a243ab4` had two known failures: root app smoke exposed three sidebar/menu interactions (scrim intercept and project/chat stacking), and the integrity sentinel expected the xAI provider without its current BYOK marker. The menu and provider-contract fixes are included in app-code SHA `78ab843`. The older run's Chromium job was still running at last read; do not treat it as a pass or as evidence for the current SHA.
-
+The Gateway and ARM64 runs are on `7051da9` because the subsequent `6d2a0ca` changes only the landing UI, browser tests and documentation; Gateway and ARM64 workflow sources are unchanged. The older Quality run [50488943324](https://github.com/DorpNay/skills-github-pages/actions/runs/50488943324) on `52e66` remains in progress and has an integrity-sentinel failure because the legacy provider-key migration rationale comment was missing. That rationale is present in `6d2a0ca`; the new exact-SHA Quality run is pending. Do not count the older run as a pass.
 ## E1 evidence matrix
 
 | ID | Status | Evidence / remaining gate |
@@ -32,7 +33,7 @@ The older Quality run [50431349944](https://github.com/DorpNay/skills-github-pag
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, stop, partial output, retry, branches, drafts, recovery and viewport-safe composer focus; current browser acceptance pending. |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior and regression tests; exact-SHA Quality pending. |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet On/Off gating and tests; live network smoke remains. Internal AgentRun is not a web-search bypass. |
-| E1.11 | PARTIAL | Search routes/fallback and source-evidence tests exist; live source attribution remains. |
+| E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway search: private SearXNG priority, Tavily keyless fallback, Fast/Thorough basic/advanced depth; ordinary chat adds up to five source links and provider attribution. Gateway tests pass; exact-SHA browser E2E pending; owner live Gateway request NOT_RUN. |
 | E1.12 | PARTIAL | Tools/Skills framework exists; real user-facing tool/skill walk-through remains. |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat exposes bounded `delegate_agent_task` only in Thorough mode or on explicit request, with aLandi selected and Gateway capability verified. Result is posted to the same chat; mocked E2E added. Live owner-Gateway task remains NOT_RUN. |
 | E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect support exists; live task, owner-Gateway resume and runtime verification remain. |
@@ -49,7 +50,7 @@ The older Quality run [50431349944](https://github.com/DorpNay/skills-github-pag
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED | Exact-SHA Server Release Pack SUCCESS on `78ab843`; artifact ID 17287250359 and SHA-256 recorded above. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Exact-SHA Server Release Pack SUCCESS on `6d2a0ca`; artifact ID 17311801061 and archive SHA-256 recorded above. Includes Direct-IP Caddy template; no VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Pages/Gateway/owner acceptance not complete. |
 

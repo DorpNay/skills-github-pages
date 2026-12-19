@@ -2,7 +2,8 @@
 
 **Reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`  
-**Latest app-code SHA:** `78ab8434b5d21642a77e5a579b9201da926cf9ce`  
+**Latest app-code SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`
+**Latest repository SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`  
 **Active requirement register:** `docs/ALANDI_MASTER_PLAN_RU.md`  
 **Evidence ledger:** `ACCEPTANCE.md` · **Owner gates:** `OWNER.md`
 
@@ -16,23 +17,30 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core on GitHub Pages is
 - ZIP transfer tests now include actual IndexedDB attachment Blob bytes, clean-profile restore and idempotent re-import.
 - Unsupported `showDirectoryPicker` now has an E2E test requiring a real downloadable aLandi ZIP fallback.
 - Voice browser tests cover editable dictation and browser SpeechSynthesis fallback/stop. These are mocked API tests, not physical-device or owner-Gateway verification.
+- Online search now runs through the authenticated Gateway: configured private SearXNG first, then Tavily keyless Search when SearXNG is not configured. Fast/Thorough pass basic/advanced depth; ordinary chat appends up to five normalized source links and provider attribution. The UI discloses the external Tavily fallback and shared rate limits. No API key or SDK dependency added.
+- Server release pack now includes the Direct-IP Caddy template that its verifier requires; the fixture asserts the Ollama loopback URL. ARM64 model smoke uses Ollama /api/chat with think=false and has passed a real Qwen3.5 inference.
 
-## Exact-SHA evidence — app-code SHA `78ab8434b5d21642a77e5a579b9201da926cf9ce`
-- [Pages build/deploy 50432184375](https://github.com/DorpNay/skills-github-pages/actions/runs/50432184375): **SUCCESS**.
-- [Graphify 50432185710](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185710): **SUCCESS**.
-- [Server Release Pack 50432185723](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185723): **SUCCESS**. Artifact ID `17287250359`, size 2,245,771 bytes, SHA-256 `9587e913879286bf9db759a6f270324b9bf17ea30e9f9ddffd4ee88dd6059f36`.
-- [Independent Quality Sentinels 50432185714](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185714): **PENDING** at last read.
-- Older Quality run [50431349944](https://github.com/DorpNay/skills-github-pages/actions/runs/50431349944) on SHA `a243ab4` recorded root-menu failures and a stale xAI integrity assertion; its full Chromium job was still running. The menu and provider-contract corrections are in `78ab843`; the current exact-SHA run remains pending and is the acceptance gate.
+## Exact-SHA evidence — app-code SHA `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`
+- [Pages build/deploy 50492092394](https://github.com/DorpNay/skills-github-pages/actions/runs/50492092394): **SUCCESS** on this SHA.
+- [Graphify 50492093514](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093514): **SUCCESS** on this SHA.
+- [Server Release Pack 50492093466](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093466): **SUCCESS** on this SHA. Artifact ID `17311801061`, size 2,260,007 bytes; archive SHA-256 `222990e6669549fd08ce4a3cc0347931c297518d19b014dc3622763a63c3c88e`.
+- [Lite Gateway Tests 50491589341](https://github.com/DorpNay/skills-github-pages/actions/runs/50491589341): **SUCCESS** on backend SHA `7051da919e102e4db774021bf8114f992e03011b` (Python 3.12/3.13/3.14); Gateway code is unchanged in `6d2a0ca`.
+- [ARM64 model and Gateway smoke 50491589343](https://github.com/DorpNay/skills-github-pages/actions/runs/50491589343): **SUCCESS** on SHA `7051da9`; real `qwen3.5-abliterated:4B` inference returned a final answer. The workflow/backend is unchanged in `6d2a0ca`.
+- [Independent Quality Sentinels 50492093387](https://github.com/DorpNay/skills-github-pages/actions/runs/50492093387): **PENDING** on this SHA; this is the browser-E2E acceptance gate. The older run [50488943324](https://github.com/DorpNay/skills-github-pages/actions/runs/50488943324) on `52e66` remains in progress and has an integrity-sentinel failure for the missing legacy-key migration rationale; the rationale comment is present in `6d2a0ca`. Do not count the older run as a pass.
+- Owner Gateway authenticated completion / live Tavily-or-SearXNG request: **NOT_RUN / OWNER-GATED**.
+- iOS Safari / physical microphone and TTS: **NOT_RUN**.
+- Consolidated E1.30 acceptance: **OPEN**.
 
 ## Product status
 - **IMPLEMENTED / acceptance pending:** Direct Chat, streaming/stop/retry, Fast/Thorough, per-chat Internet gate, project/chat navigation, memory scopes, Provider Hub, local attachment library, directory writer, ZIP import/export, browser dictation/read-aloud, and bounded internal AgentRun delegation.
-- **PARTIAL:** online search live attribution, minimum real tool/skill walk-through, live delegated worker task, unified local/remote Project Sources library, clean-profile chronological workspace round-trip, iOS Safari storage/ZIP/voice acceptance.
+- **IMPLEMENTED / VERIFICATION PENDING:** online search tool, private SearXNG priority, keyless Tavily Gateway fallback, Fast/Thorough search depth, ordinary-chat source attribution. Mocked browser/Gateway contracts are implemented; exact-SHA browser run and live owner Gateway request remain.
+- **PARTIAL:** minimum real tool/skill walk-through, live delegated worker task, unified local/remote Project Sources library, clean-profile chronological workspace round-trip, iOS Safari storage/ZIP/voice acceptance.
 - **OWNER-GATED:** real Gateway/model completion, external provider smoke, local ASR/TTS enablement, host first-run and published-client-to-owner-Gateway smoke.
 - **DEFERRED:** full coding agent with genuine isolated sandbox (E2.1), Offline Core and advanced multi-agent/research.
 
 ## Current order
-1. Let exact-SHA Quality/root smoke/Chromium and published-client checks finish; fix genuine failures without weakening assertions.
-2. Finish search/context/memory and File Library round-trip; keep unavailable capabilities explicit.
+1. Let exact-SHA Quality/Chromium run finish and verify the new Gateway keyless-search browser scenario; then perform one authenticated live search when the owner Gateway is available.
+2. Finish context/memory and File Library round-trip; keep unavailable capabilities explicit.
 3. Complete one consolidated desktop/mobile RU/EN/Lighthouse pass and iOS fallback review.
 4. Hand the owner the concise host checklist; do not deploy or configure DNS/secrets/paid services.
 
