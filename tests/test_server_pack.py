@@ -38,7 +38,8 @@ def make_pack(root: Path, sha: str) -> Path:
         "scripts/download_server_transfer_set.py": "# transfer downloader\n",
         "scripts/download_primary_model.sh": "#!/usr/bin/env bash\nset -euo pipefail\n",
         "infra/deploy/Caddyfile.example": (
-            "http://127.0.0.1:8080 {\n"
+            "http://:8080 {\n"
+            "  bind 127.0.0.1\n"
             "  reverse_proxy 127.0.0.1:8000\n"
             "  root * /opt/alandi/skills-github-pages/web\n"
             "}\n"
