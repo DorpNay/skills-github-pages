@@ -45,7 +45,7 @@
     python -m pip install -r gateway/requirements-dev.txt
     python -m pytest -q gateway/tests
     python -m compileall -q gateway
-    ollama pull qwen3.5:4b
+    ollama pull huihui_ai/qwen3.5-abliterated:4B
     cd gateway
     cp .env.example .env
     openssl rand -hex 32
