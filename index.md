@@ -1901,6 +1901,82 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     html[data-motion="reduced"] .api-key-row[data-state="connected"] .key-lamp,
     html[data-motion="reduced"]::view-transition-new(root) { animation:none!important; }
 
+
+/* aLandi interaction polish — restrained motion, consistent hit areas, no layout jumps */
+:root {
+  --alandi-motion-fast: 160ms;
+  --alandi-motion-normal: 240ms;
+  --alandi-motion-spring: cubic-bezier(.22,1,.36,1);
+  --alandi-motion-bounce: cubic-bezier(.34,1.56,.64,1);
+}
+:where(button,[role="button"],a,input,select,textarea,.toggle,.pill) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button,[role="button"],a) {
+  transition:
+    transform var(--alandi-motion-normal) var(--alandi-motion-spring),
+    box-shadow var(--alandi-motion-normal) ease,
+    border-color var(--alandi-motion-fast) ease,
+    background-color var(--alandi-motion-fast) ease,
+    color var(--alandi-motion-fast) ease,
+    opacity var(--alandi-motion-fast) ease;
+}
+:where(button,[role="button"],a):focus-visible,
+:where(input,select,textarea):focus-visible {
+  outline: 2px solid var(--tiffany, #62d6c7);
+  outline-offset: 3px;
+}
+@media (hover:hover) and (pointer:fine) {
+  :where(button,[role="button"],a):not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
+  }
+}
+:where(button,[role="button"],a):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(.975);
+  transition-duration: 90ms;
+}
+:where(.toggle,[role="switch"]) {
+  transform-origin: center;
+  transition: transform 360ms var(--alandi-motion-bounce), background-color 180ms ease;
+}
+:where(.toggle.active,[role="switch"][aria-checked="true"]) {
+  transform: scaleX(1.045);
+}
+:where(.pill,[role="tab"][aria-selected="true"],[aria-pressed="true"]) {
+  transition: transform 300ms var(--alandi-motion-spring), background-color 180ms ease, box-shadow 180ms ease;
+}
+:where(.toast,.toast-item,[role="status"].toast) {
+  animation: alandi-toast-in 240ms var(--alandi-motion-spring) both;
+}
+@keyframes alandi-toast-in {
+  from { opacity: 0; transform: translate3d(12px,5px,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+:where(.provider-status.success,.connection-status.success,.status-indicator.success) {
+  animation: alandi-success-pulse 620ms ease-out both;
+}
+@keyframes alandi-success-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tiffany, #62d6c7) 48%, transparent); }
+  100% { box-shadow: 0 0 0 9px transparent; }
+}
+:where(.modal-close,.dialog-close,[data-action*="close"],[aria-label*="Закрыть"],[aria-label*="Close"]) {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+}
+:where(.project-list-item,.chat-list-item,.file-list-item) {
+  contain: layout style;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
