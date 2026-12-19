@@ -10384,10 +10384,10 @@ let agentRuntimeRefreshPromise = null;
         }
       }
 
-      const agentDelegationRequested=/(?:\bagent\b|\bdelegate\b|\bsubagent\b|делегир|субагент|поручи.*агент|агент.*поручи)/i.test(String(latestUserMessage||''));
+      const agentDelegationRequested=/(?:\bagent\b|\bdelegate\b|\bsubagent\b|делегир|субагент|агент|поручи)/i.test(String(latestUserMessage||''));
       const agentToolEligible=selectedProvider==='alandi'&&requestImages.length===0
         &&!chat.activeAgentRunId&&!agentRuntimeActiveRun&&(mode==='deep'||agentDelegationRequested);
-      if(agentToolEligible)await ensureAgentRuntimeCapability();
+      if(agentToolEligible)await ensureAgentRuntimeCapability({force:agentDelegationRequested});
       const toolDefinitions = useSearch ? [
         { type: 'function', function: {
           name: 'web_search',
