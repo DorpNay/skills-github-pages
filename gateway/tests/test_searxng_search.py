@@ -88,13 +88,32 @@ def test_tavily_keyless_rate_limit_returns_retryable_status_and_retry_after():
     def handler(request):
         if request.url.path == "/api/tags":
             return httpx.Response(200, json={"models": []})
-        return httpx.Response(429, headers={"Retry-After": "17"}, json={"detail": "rate limit"})
+        return httpx.Response(429, headers={"Retry-After": "17"}, json={"error": {"retry_after_seconds": 99}, "detail": "rate limit"})
 
     with app_client(config(), handler) as client:
         response = client.get("/v1/search/web", params={"q": "rate limited"},
                               headers={"Authorization": f"Bearer {API_KEY}"})
     assert response.status_code == 429
     assert response.headers["retry-after"] == "17"
+    assert response.json()["detail"] == "Tavily keyless search limit reached"
+
+def test_tavily_keyless_rate_limit_uses_retry_after_seconds_from_error_envelope():
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": []})
+        return httpx.Response(429, json={
+            "error": {
+                "code": "keyless_limit_exceeded",
+                "retry_after_seconds": 37,
+                "window": "minute",
+            }
+        })
+
+    with app_client(config(), handler) as client:
+        response = client.get("/v1/search/web", params={"q": "rate limited"},
+                              headers={"Authorization": f"Bearer {API_KEY}"})
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "37"
     assert response.json()["detail"] == "Tavily keyless search limit reached"
 
 

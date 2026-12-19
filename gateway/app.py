@@ -3261,6 +3261,28 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 if response.status_code == 429 and provider == "tavily-keyless":
                     logger.info("Tavily keyless search rate limit reached")
                     retry_after = response.headers.get("Retry-After", "").strip()
+                    if not retry_after:
+                        error_body = bytearray()
+                        async for chunk in response.aiter_bytes():
+                            if len(error_body) + len(chunk) > 65_536:
+                                error_body.clear()
+                                break
+                            error_body.extend(chunk)
+                        if error_body:
+                            try:
+                                error_envelope = json.loads(error_body)
+                            except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
+                                error_envelope = {}
+                            error_data = error_envelope.get("error", {}) if isinstance(error_envelope, dict) else {}
+                            retry_value = error_data.get("retry_after_seconds") if isinstance(error_data, dict) else None
+                            if isinstance(retry_value, str) and retry_value.strip().isdigit():
+                                retry_seconds = int(retry_value.strip())
+                                retry_after = str(retry_seconds) if 0 <= retry_seconds <= 86_400 else ""
+                            elif isinstance(retry_value, (int, float)) and not isinstance(retry_value, bool) and 0 <= retry_value <= 86_400:
+                                retry_seconds = int(retry_value)
+                                if retry_seconds < retry_value:
+                                    retry_seconds += 1
+                                retry_after = str(retry_seconds)
                     headers = {"Retry-After": retry_after} if retry_after.isdigit() and len(retry_after) <= 5 else None
                     raise HTTPException(429, "Tavily keyless search limit reached", headers=headers)
                 if response.status_code != 200:
