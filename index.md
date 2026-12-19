@@ -2854,11 +2854,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             const store=db.createObjectStore(CHAT_ATTACHMENT_STORE,{keyPath:'key'});
             store.createIndex('chatId','chatId',{unique:false});
           }
-          if(!db.objectStoreNames.contains(CHAT_ATTACHMENT_LIBRARY_STORE)){
-            const library=db.createObjectStore(CHAT_ATTACHMENT_LIBRARY_STORE,{keyPath:'key'});
-            library.createIndex('chatId','chatId',{unique:false});
-            library.createIndex('savedAt','savedAt',{unique:false});
-          }
         };
         request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db);};
         request.onerror=()=>reject(request.error||new Error('indexeddb_open_failed'));
