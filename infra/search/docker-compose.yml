@@ -1,0 +1,46 @@
+# Private search backend for aLandi Gateway.
+# Only SearXNG is published, and only on the VPS loopback interface.
+services:
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - search
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    read_only: true
+    tmpfs:
+      - /data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+
+  searxng:
+    image: searxng/searxng:2026.12.18-f1f69fe65
+    restart: unless-stopped
+    depends_on:
+      valkey:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro
+      - searxng-cache:/var/cache/searxng
+    networks:
+      - search
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+
+networks:
+  search:
+    internal: true
+
+volumes:
+  searxng-cache:
