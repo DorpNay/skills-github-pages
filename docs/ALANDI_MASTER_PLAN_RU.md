@@ -110,7 +110,7 @@
 | E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
 | E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
 | E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL / IMPLEMENTED BASE | Fixed server-managed Gateway proxy for four providers, first four Managed cards, Hugging Face BYOK card and session-only credential handling are implemented; Anthropic BYOK, Disconnect and final browser acceptance remain |
+| E1.7 | PARTIAL / IMPLEMENTED BASE | Fixed server-managed Gateway proxy for four providers, four Managed cards, Hugging Face BYOK and tab-scoped credential handling are implemented; Disconnect lifecycle is now implemented; Anthropic BYOK and final browser acceptance remain |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |

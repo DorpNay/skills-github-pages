@@ -13,7 +13,7 @@
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
 **Latest implementation SHA:** `a389c95d22a295de99d4bb965896e2ace8711760`  
-**Latest checkpoint/docs SHA:** updated with this implementation checkpoint  
+**Latest checkpoint/docs SHA:** `5513cb1e25ea816a6bcb8c9588c68c860681cbb6` (previous checkpoint; this update follows)  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
 
@@ -49,7 +49,7 @@ For latest implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760`:
 **PARTIAL / NOT VERIFIED:**
 - Exact-SHA Quality/Chromium acceptance of the Provider Hub and credential migration is pending.
 - Anthropic Messages API adapter is not implemented; its card remains disabled.
-- Complete Connect/Disconnect UX, automatic capability/TTL synchronization and final removal of redundant manual provider controls remain open.
+- Disconnect lifecycle is implemented for Managed/Hugging Face, and the selected catalogue now honors TTL; exact-SHA E2E is pending. Automatic capability sync and removal of redundant manual controls remain open.
 - No live provider keys, paid inference calls, owner-host secrets or production Gateway deployment were used.
 
 ## Motion system — implemented, acceptance pending
