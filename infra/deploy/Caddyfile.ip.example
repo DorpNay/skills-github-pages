@@ -1,0 +1,21 @@
+{
+  email YOUR_EMAIL
+  default_sni YOUR_PUBLIC_IPV4
+}
+
+YOUR_PUBLIC_IPV4 {
+  tls {
+    issuer acme {
+      profile shortlived
+    }
+  }
+
+  @gateway path /v1/* /livez /readyz /healthz
+  handle @gateway {
+    reverse_proxy 127.0.0.1:8000
+  }
+
+  handle {
+    respond "Not Found" 404
+  }
+}
