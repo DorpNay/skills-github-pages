@@ -3457,3 +3457,11 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - **INTEGRATED:** legacy BYOK and Gateway auth keys are migrated from persistent localStorage into tab-scoped sessionStorage; they are not written to profile/export. The Gateway base URL remains non-secret persistent configuration. The OAuth public client ID for the legacy Pollinations flow is not a secret.
 - **VERIFICATION BOUNDARY:** Gateway tests and Server Release Pack passed on the Gateway implementation SHA before the latest Landing UI changes. Exact-SHA browser verification of the Provider Hub, the key-migration scenario, and all menu regressions is still pending. No live provider key, paid inference call, VPS secret, or deployment was used.
 - **Verdict:** ADAPT upstream APIs; no upstream SDK/runtime imported. The backend proxy is implemented; the Provider Hub remains PARTIAL until Anthropic BYOK, full Connect/Disconnect UX, live provider capability refresh, and exact-SHA browser acceptance are complete.
+
+### Stage 1 online search — keyless Tavily fallback (2026-12-19)
+
+- Official Tavily keyless documentation: https://tavilyai.mintlify.app/documentation/keyless — direct POST /search accepts X-Tavily-Access-Mode: keyless, no API key; Search/Extract only, shared rate limits. Keyed requests use the existing Bearer path.
+- Official JavaScript SDK: https://github.com/tavily-ai/tavily-js — MIT, keyless Search/Extract available. Not added as a dependency: the existing Gateway already uses httpx, so the documented REST contract is smaller and avoids bundling an SDK into GitHub Pages.
+- Stage 1 adapter order: private configured SearXNG first; otherwise Tavily keyless (default on, no API key); user-controlled per-chat Internet remains the browser-side gate. If private SearXNG is configured but fails, the Gateway fails closed rather than silently sending the query to Tavily.
+- Search requests contain only the model-generated search query and bounded search parameters, not the chat transcript. Tavily keyless is rate-limited; ALANDI_TAVILY_KEYLESS_ENABLED=false disables the external fallback. Search results are normalized, bounded, HTTPS-only and no-store.
+- No third-party source code was copied; integration follows the published HTTP contract. No package or license inventory change is required.

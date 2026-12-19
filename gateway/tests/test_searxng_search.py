@@ -1,3 +1,5 @@
+import json
+
 import httpx
 from fastapi.testclient import TestClient
 
@@ -22,17 +24,73 @@ def app_client(settings, handler):
     return TestClient(create_app(settings, transport=httpx.MockTransport(handler)))
 
 
-def test_searxng_is_disabled_by_default_and_requires_authentication():
+def test_tavily_keyless_search_is_available_by_default_and_requires_authentication():
+    requests = []
+
     def handler(request):
         if request.url.path == "/api/tags":
             return httpx.Response(200, json={"models": []})
-        return httpx.Response(200, json={"results": []})
+        requests.append(request)
+        assert request.url == httpx.URL("https://api.tavily.com/search")
+        assert request.headers.get("x-tavily-access-mode") == "keyless"
+        assert "authorization" not in request.headers
+        assert json.loads(request.content) == {
+            "query": "safe search", "search_depth": "basic", "max_results": 3, "include_answer": False,
+        }
+        return httpx.Response(200, json={"results": [{
+            "title": "Tavily result", "url": "https://docs.example.test/search",
+            "content": "A bounded search excerpt.", "published_date": "2026-12-01",
+        }]})
 
     with app_client(config(), handler) as client:
         assert client.get("/v1/search/web", params={"q": "safe search"}).status_code == 401
-        response = client.get("/v1/search/web", params={"q": "safe search"},
+        response = client.get("/v1/search/web", params={"q": "safe search", "limit": 3},
                               headers={"Authorization": f"Bearer {API_KEY}"})
-        assert response.status_code == 503
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {
+        "provider": "tavily-keyless", "query": "safe search", "count": 1,
+        "results": [{
+            "title": "Tavily result", "url": "https://docs.example.test/search",
+            "snippet": "A bounded search excerpt.", "engines": [], "published_at": "2026-12-01",
+        }],
+    }
+    assert len(requests) == 1
+
+
+def test_tavily_keyless_search_supports_advanced_depth_and_can_be_disabled():
+    requested = []
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": []})
+        requested.append(request)
+        return httpx.Response(200, json={"results": []})
+
+    auth = {"Authorization": f"Bearer {API_KEY}"}
+    with app_client(config(), handler) as client:
+        advanced = client.get("/v1/search/web", params={"q": "thorough", "limit": 5, "depth": "advanced"}, headers=auth)
+        invalid_depth = client.get("/v1/search/web", params={"q": "thorough", "depth": "unbounded"}, headers=auth)
+    assert advanced.status_code == 200
+    assert json.loads(requested[0].content)["search_depth"] == "advanced"
+    assert json.loads(requested[0].content)["max_results"] == 5
+    assert invalid_depth.status_code == 400
+
+    with app_client(config(tavily_keyless_enabled=False), handler) as client:
+        disabled = client.get("/v1/search/web", params={"q": "blocked"}, headers=auth)
+    assert disabled.status_code == 503
+
+
+def test_tavily_keyless_rate_limit_returns_a_controlled_unavailable_status():
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": []})
+        return httpx.Response(429, json={"detail": "rate limit"})
+
+    with app_client(config(), handler) as client:
+        response = client.get("/v1/search/web", params={"q": "rate limited"},
+                              headers={"Authorization": f"Bearer {API_KEY}"})
+    assert response.status_code == 503
 
 
 def test_searxng_normalizes_deduplicates_and_rejects_non_https_results():

@@ -235,6 +235,8 @@ class Settings:
     searxng_enabled: bool = False
     searxng_base_url: str = ""
     searxng_max_results: int = 5
+    # Tavily keyless Search fallback; user opt-in is still controlled by the per-chat Internet switch.
+    tavily_keyless_enabled: bool = True
     # Optional local kiwix-serve; loopback only and disabled until the operator starts it.
     kiwix_enabled: bool = False
     kiwix_base_url: str = ""
@@ -500,6 +502,7 @@ class Settings:
             searxng_enabled=searxng_enabled,
             searxng_base_url=searxng_base_url,
             searxng_max_results=int_env("ALANDI_SEARXNG_MAX_RESULTS", 5, 1),
+            tavily_keyless_enabled=bool_env("ALANDI_TAVILY_KEYLESS_ENABLED", True),
             kiwix_enabled=kiwix_enabled,
             kiwix_base_url=kiwix_base_url,
             kiwix_max_results=kiwix_max_results,
@@ -2375,7 +2378,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     async def capabilities(authorization: str | None = Header(default=None)) -> JSONResponse:
         authorize(config, authorization)
         return JSONResponse({
-            "search": {"searxng": config.searxng_enabled},
+            "search": {"searxng": config.searxng_enabled, "tavily_keyless": config.tavily_keyless_enabled,
+                       "provider": "searxng" if config.searxng_enabled else "tavily-keyless" if config.tavily_keyless_enabled else None},
             "knowledge": {"kiwix": config.kiwix_enabled},
             "audio": {
                 "transcription": config.audio_transcription_enabled,
@@ -3224,45 +3228,64 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                             headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/search/web")
-    async def search_web(request: Request, q: str, limit: int = 5,
+    async def search_web(request: Request, q: str, limit: int = 5, depth: str = "basic",
                          authorization: str | None = Header(default=None)) -> JSONResponse:
         authorize(config, authorization)
-        if not config.searxng_enabled or not config.searxng_base_url:
-            raise HTTPException(503, "SearXNG search is disabled")
         query = q.strip()
         if not query or len(query) > 300 or any(ord(char) < 32 for char in query):
             raise HTTPException(400, "q must contain 1 to 300 printable characters")
         if limit < 1 or limit > config.searxng_max_results:
             raise HTTPException(400, f"limit must be between 1 and {config.searxng_max_results}")
+        if depth not in {"basic", "advanced"}:
+            raise HTTPException(400, "depth must be basic or advanced")
+
+        provider = "searxng" if config.searxng_enabled and config.searxng_base_url else "tavily-keyless"
+        if provider == "tavily-keyless" and not config.tavily_keyless_enabled:
+            raise HTTPException(503, "Web search is disabled on this Gateway")
         try:
-            async with request.app.state.client.stream(
-                "GET", config.searxng_base_url + "/search",
-                params={"q": query, "format": "json", "categories": "general", "safesearch": 1},
-                headers={"Accept": "application/json"}, timeout=8.0, follow_redirects=False,
-            ) as response:
+            if provider == "searxng":
+                request_context = request.app.state.client.stream(
+                    "GET", config.searxng_base_url + "/search",
+                    params={"q": query, "format": "json", "categories": "general", "safesearch": 1},
+                    headers={"Accept": "application/json"}, timeout=8.0, follow_redirects=False,
+                )
+            else:
+                request_context = request.app.state.client.stream(
+                    "POST", "https://api.tavily.com/search",
+                    json={"query": query, "search_depth": depth, "max_results": limit, "include_answer": False},
+                    headers={"Accept": "application/json", "Content-Type": "application/json",
+                             "X-Tavily-Access-Mode": "keyless"},
+                    timeout=12.0, follow_redirects=False,
+                )
+            async with request_context as response:
+                if response.status_code == 429 and provider == "tavily-keyless":
+                    logger.info("Tavily keyless search rate limit reached")
+                    raise HTTPException(503, "Tavily keyless search limit reached")
                 if response.status_code != 200:
-                    logger.warning("Configured SearXNG returned HTTP %s", response.status_code)
-                    raise HTTPException(502, "SearXNG returned an unsuccessful response")
+                    logger.warning("%s search returned HTTP %s", provider, response.status_code)
+                    raise HTTPException(502, f"{provider} search returned an unsuccessful response")
                 declared_length = response.headers.get("content-length", "")
                 if declared_length.isdigit() and int(declared_length) > 1_000_000:
-                    raise HTTPException(502, "SearXNG response exceeds 1 MB")
+                    raise HTTPException(502, f"{provider} response exceeds 1 MB")
                 body = bytearray()
                 async for chunk in response.aiter_bytes():
                     body.extend(chunk)
                     if len(body) > 1_000_000:
-                        raise HTTPException(502, "SearXNG response exceeds 1 MB")
+                        raise HTTPException(502, f"{provider} response exceeds 1 MB")
+        except HTTPException:
+            raise
         except httpx.TimeoutException:
-            raise HTTPException(504, "SearXNG search timed out") from None
+            raise HTTPException(504, f"{provider} search timed out") from None
         except httpx.RequestError:
-            logger.warning("Configured SearXNG request failed")
-            raise HTTPException(502, "SearXNG search is unavailable") from None
+            logger.warning("%s search request failed", provider)
+            raise HTTPException(502, f"{provider} search is unavailable") from None
         try:
             payload = json.loads(body)
         except (ValueError, UnicodeDecodeError):
-            raise HTTPException(502, "SearXNG returned invalid JSON") from None
+            raise HTTPException(502, f"{provider} returned invalid JSON") from None
         raw_results = payload.get("results") if isinstance(payload, dict) else None
         if not isinstance(raw_results, list):
-            raise HTTPException(502, "SearXNG response has no results array")
+            raise HTTPException(502, f"{provider} response has no results array")
         results: list[dict[str, Any]] = []
         seen_urls: set[str] = set()
         for item in raw_results:
@@ -3281,16 +3304,17 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             engines = item.get("engines", [])
             if not isinstance(engines, list):
                 engines = []
+            published = item.get("publishedDate") if provider == "searxng" else item.get("published_date")
             results.append({
                 "title": str(item.get("title") or "Untitled result").strip()[:300],
                 "url": canonical_url,
                 "snippet": str(item.get("content") or "").strip()[:1200],
                 "engines": [str(engine)[:80] for engine in engines[:8] if isinstance(engine, str)],
-                "published_at": str(item.get("publishedDate") or "")[:80] or None,
+                "published_at": str(published or "")[:80] or None,
             })
             if len(results) >= limit:
                 break
-        return JSONResponse({"provider": "searxng", "query": query, "results": results, "count": len(results)},
+        return JSONResponse({"provider": provider, "query": query, "results": results, "count": len(results)},
                             headers={"Cache-Control": "no-store"})
 
 

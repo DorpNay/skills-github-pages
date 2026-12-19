@@ -9673,7 +9673,8 @@ let agentRuntimeRefreshPromise = null;
           let response;
           try {
             const limit = mode === 'deep' ? 5 : 3;
-            const endpoint = gateway.baseUrl + '/search/web?q=' + encodeURIComponent(query.slice(0,300)) + '&limit=' + limit;
+            const depth = mode === 'deep' ? 'advanced' : 'basic';
+            const endpoint = gateway.baseUrl + '/search/web?q=' + encodeURIComponent(query.slice(0,300)) + '&limit=' + limit + '&depth=' + depth;
             response = await fetch(endpoint, {
               method: 'GET',
               headers: { 'Authorization': 'Bearer ' + gateway.key, 'Accept': 'application/json' },
@@ -9701,7 +9702,8 @@ let agentRuntimeRefreshPromise = null;
               const snippet = String(result?.snippet || '').slice(0,contentLimit);
               return '[' + (index + 1) + '] ' + title + '\nURL: ' + url + '\n' + snippet;
             });
-            return results.length ? 'Источник: aServi / SearXNG\n' + results.join('\n\n') : 'aServi не нашёл результатов по этому запросу.';
+            const providerLabel = data.provider === 'tavily-keyless' ? 'aServi / Tavily keyless' : 'aServi / SearXNG';
+            return results.length ? 'Источник: ' + providerLabel + '\n' + results.join('\n\n') : 'aServi не нашёл результатов по этому запросу.';
           }
         }
       }
