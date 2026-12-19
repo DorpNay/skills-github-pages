@@ -4020,10 +4020,21 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const lines = String(source).replace(/\r\n?/g, '\n').split('\n');
       const out = [];
       let paragraph = [], listType = '', codeLines = [], inCode = false;
-      const inline = (value) => escapeHtml(value)
-        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+      const inline = (value) => {
+        const safeLinks = [];
+        const tokenized = String(value).replace(/\[((?:\\.|[^\]])*)\]\((https:\/\/[^)\s]+)\)/g, (match, rawLabel, rawUrl) => {
+          let href;
+          try { href = validatePublicHttpsUrl(rawUrl).href; } catch (_) { return rawLabel; }
+          const label = rawLabel.replace(/\\([\[\]\\])/g, '$1');
+          const index = safeLinks.push('<a href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + '</a>') - 1;
+          return '\u0000LINK' + index + '\u0000';
+        });
+        return escapeHtml(tokenized)
+          .replace(/\`([^\`\n]+)\`/g, '<code>$1</code>')
+          .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+          .replace(/\u0000LINK(\d+)\u0000/g, (_, index) => safeLinks[Number(index)] || '');
+      };
       const flushParagraph = () => {
         if (paragraph.length) out.push('<p>' + paragraph.map(inline).join('<br>') + '</p>');
         paragraph = [];

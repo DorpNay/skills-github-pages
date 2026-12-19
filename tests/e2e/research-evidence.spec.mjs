@@ -171,6 +171,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
     });
   });
 
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
