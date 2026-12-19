@@ -10,7 +10,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
     localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
     localStorage.setItem('ai_api_provider', 'alandi');
-    localStorage.setItem('ai_model_name', 'qwen3.5:4b');
+    localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
     localStorage.setItem('ai_web_search_preset_v1', 'offline');
     localStorage.setItem('ai_web_search', 'false');
     localStorage.setItem('ai_offline_mode', 'true');
@@ -28,7 +28,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
       schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', description: 'Bounded specialist', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
       strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
-      models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
+      models: ['huihui_ai/qwen3.5-abliterated:4B'], worker_concurrency: 1, max_pending_runs: 4,
       tools_enabled: false, filesystem_enabled: false, network_enabled: false
     } });
     if (url.pathname === '/v1/agent-runs' && route.request().method() === 'POST') {
@@ -57,7 +57,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
         expect(names).not.toContain('web_search');
         expect(body.tool_choice).toBe('auto');
         return route.fulfill({ json: {
-          model: 'qwen3.5:4b',
+          model: 'huihui_ai/qwen3.5-abliterated:4B',
           choices: [{ finish_reason: 'tool_calls', message: {
             role: 'assistant', content: null,
             tool_calls: [{ id: 'agent-tool-call-1', type: 'function', function: {
@@ -71,7 +71,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
         && message.tool_call_id === 'agent-tool-call-1'
         && String(message.content).includes('AgentRun accepted'))).toBe(true);
       return route.fulfill({ json: {
-        model: 'qwen3.5:4b',
+        model: 'huihui_ai/qwen3.5-abliterated:4B',
         choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'I delegated the focused review; its result will appear in this chat.' } }]
       } });
     }
@@ -94,7 +94,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     prompt: 'Independently review the conversation goal and return three concise risks.',
     scope_kind: 'conversation',
     profile_id: 'general',
-    model_id: 'qwen3.5:4b',
+    model_id: 'huihui_ai/qwen3.5-abliterated:4B',
     strategy_id: 'single'
   });
   expect(submitted.scope_id).toBeTruthy();
