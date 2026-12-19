@@ -271,6 +271,7 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
     # Bind the embedding, Python cache and OpenShell artifacts to the runtime lock.
     embedding_lock = runtime_lock.get("runtimes", {}).get("ollama", {}).get("model_tags", {}).get("rag_embedding", {})
     embedding = by_id.get("qwen3_embedding_06b_q8_0", {})
+    registry_artifacts = runtime_lock.get("acquisition", {}).get("ollama_registry", {}).get("artifacts", [])
     if embedding.get("version") != embedding_lock.get("tag") or embedding.get("model_digest_prefix") != embedding_lock.get("digest_prefix"):
         errors.append("Qwen3 embedding tag/digest differs from runtime-stack.lock.json")
     embedding_artifact = next((item for item in registry_artifacts if item.get("id") == embedding.get("provenance", {}).get("artifact_id")), None)
