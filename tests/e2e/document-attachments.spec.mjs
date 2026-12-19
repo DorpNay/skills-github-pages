@@ -109,6 +109,29 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   expect(archivedPdf).toBeTruthy();
   expect(Buffer.from(archive.get(archivedPdf)).toString()).toBe('%PDF-test fixture');
 
+  const libraryState = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').getAll();
+      request.onsuccess = () => resolve((request.result || []).find(item => item.name === 'brief.pdf') || null);
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = () => db.close();
+    });
+    return { isLibraryItem: record?.isLibraryItem === true, chatTitle: record?.chatTitle || '' };
+  });
+  expect(libraryState.isLibraryItem).toBe(true);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#draftAttachments')).not.toContainText('brief.pdf');
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#alandiLocalLibrary > summary').click();
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
+
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#alandiLocalLibraryList [data-library-action="delete"]').click();
   await expect(page.locator('#alandiLocalLibraryList')).not.toContainText('brief.pdf');

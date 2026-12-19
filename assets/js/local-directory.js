@@ -114,9 +114,14 @@ async function buildWorkspaceFiles() {
     if (!blob && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:')) {
       try { const response = await fetch(item.dataUrl); if (response.ok) blob = await response.blob(); } catch (_) {}
     }
+    let framesIncluded = false;
+    if (!blob && item.kind === 'video' && Array.isArray(item.frames) && item.frames.length) {
+      blob = new Blob([JSON.stringify({ source: item.name, frames: item.frames }, null, 2)], { type: 'application/json' });
+      framesIncluded = true;
+    }
     const safeChatId = safeSegment(item.chatId, 'chat');
     const safeId = safeSegment(item.id, 'attachment');
-    const safeName = safeSegment(item.name, 'file');
+    const safeName = safeSegment(item.name, 'file') + (framesIncluded ? '.frames.json' : '');
     let archivePath = null;
     if (blob && blob.size <= 32 * 1024 * 1024 && attachmentBytes + blob.size <= 64 * 1024 * 1024) {
       archivePath = ROOT + '/Library/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
@@ -125,8 +130,8 @@ async function buildWorkspaceFiles() {
     }
     attachmentIndex.push({
       id: item.id, chatId: item.chatId, kind: item.kind, name: item.name,
-      mime: item.mime || '', size: blob ? blob.size : Number(item.size) || 0,
-      savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
+      mime: item.mime || '', size: Number(item.size) || 0, archiveSize: blob ? blob.size : null,
+      framesIncluded, savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
     });
   }
   const chatIndex = snapshot.chats.map(chat => ({ id: chat.id, title: chat.title || '', projectId: chat.projectId || null, messageCount: chat.messages?.length || 0 }));
@@ -345,12 +350,24 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
     const prefix = ROOT + '/Library/attachments/';
     if (!item.archivePath.startsWith(prefix) || item.archivePath.includes('..') || item.archivePath.includes('\\')) continue;
     const bytes = entries.get(item.archivePath);
-    if (!(bytes instanceof Uint8Array) || bytes.byteLength !== item.size) continue;
+    const archiveSize = Number.isSafeInteger(item.archiveSize) ? item.archiveSize : item.size;
+    if (!(bytes instanceof Uint8Array) || archiveSize < 0 || archiveSize > 32 * 1024 * 1024 || bytes.byteLength !== archiveSize) continue;
+    let restoredPayload = {};
+    if (item.framesIncluded === true && item.kind === 'video') {
+      try {
+        const parsed = JSON.parse(decoder.decode(bytes));
+        const frames = Array.isArray(parsed?.frames) ? parsed.frames.filter(frame => frame && typeof frame.name === 'string' && typeof frame.dataUrl === 'string' && frame.dataUrl.startsWith('data:')).slice(0,8) : [];
+        if (!frames.length) continue;
+        restoredPayload.frames = frames;
+      } catch (_) { continue; }
+    } else {
+      restoredPayload.file = new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) });
+    }
     restored.push({
       key: item.chatId + ':' + item.id, id: item.id, chatId: item.chatId,
       kind: item.kind, name: item.name.slice(0, 240), mime: String(item.mime || '').slice(0, 160),
       size: item.size, savedAt: Number(item.savedAt) || Date.now(), isLibraryItem: true,
-      file: new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) })
+      ...restoredPayload
     });
   }
   if (!restored.length) return 0;
