@@ -19,7 +19,7 @@
     "resource_measurement": "No target host has been benchmarked; RAM peak, VRAM, latency and concurrent-model behavior remain unknown."
   },
   "size_budget": {
-    "known_candidate_payload_bytes": 8491011419,
+    "known_candidate_payload_bytes": 8248233197,
     "known_component_count": 16,
     "estimated_archive_bytes": null,
     "unmeasured_or_unacquired": [
@@ -29,7 +29,7 @@
       "ONNX Runtime transitive dependency wheelhouse size within the final mini archive"
     ],
     "disk_free_recommended_gb": 30,
-    "note": "The 4B primary and 2B fallback now use the owner-selected abliterated Qwen3.5 family pinned by models/manifest-ollama-registry.json. Registry-pinned model weights are not yet downloaded into a portable Offline Core archive. The full package still excludes unacquired runtime closure, and target-device memory/latency plus a single-archive install remain unverified."
+    "note": "The 4B primary and 2B fallback now use the owner-selected abliterated Qwen3.5 family pinned by models/manifest-ollama-registry.json. Registry-pinned model weights are not yet downloaded into a portable Offline Core archive. The full package still excludes unacquired runtime closure, and target-device memory/latency plus a single-archive install remain unverified. OpenShell is explicitly deferred to Stage 2 and excluded from the downloadable candidate payload until an architecture-matched sandbox is built."
   },
   "feature_matrix": [
     {
@@ -723,11 +723,11 @@
       "role": "optional_safe_coding_sandbox",
       "version": "0.1.11",
       "platform": "linux-x86_64",
-      "size_bytes": 242778222,
+      "size_bytes": null,
       "sha256": null,
-      "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
+      "archive_sha256": null,
       "license": "Apache-2.0",
-      "state": "CANDIDATE_HOST_GATE",
+      "state": "DEFERRED_STAGE_2_NOT_STAGED",
       "optional": true,
       "required_for_features": [
         "safe_local_coding"
@@ -737,13 +737,11 @@
         "revision": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2"
       },
       "provenance": {
-        "artifact_id": 15730610292,
-        "artifact_run_id": 47120279695,
-        "archive_bytes": 242778222,
-        "archive_sha256": "21a9121a91059cc846c541e3c6973a12b2796ca33b1a20a1c49238f25983f9b0",
-        "expires_on": "2026-12-17T13:52:33Z"
+        "source_repository": "https://github.com/NVIDIA/OpenShell",
+        "source_tag": "v0.1.11",
+        "source_commit": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2"
       },
-      "blocking_reason": "Staged candidate only. Kernel, namespaces, cgroups v2, KVM and escape acceptance are not verified on the owner host.",
+      "blocking_reason": "Stage 2 E2.1 only. The prior CI artifact expired; no binary is staged for Stage 1, and the host kernel/namespaces/cgroups/KVM/escape checks remain unverified.",
       "dependencies": [
         "Linux namespaces",
         "cgroups v2",
@@ -759,7 +757,8 @@
         "status": "NOT_IMPLEMENTED",
         "planned_release_root": "${ALANDI_HOME}/offline-core/releases/<version>/components/openshell",
         "rollback": "Do not activate before host acceptance; rollback by disabling the sandbox integration and restoring prior release pointer."
-      }
+      },
+      "notes": "Retain the Apache-2.0 source/version pin only. Rebuild and verify an architecture-matched release artifact when the real coding sandbox is started in Stage 2."
     }
   ],
   "excluded_candidates": [
