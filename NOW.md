@@ -1,18 +1,19 @@
-## Latest implementation slice — interaction polish
+## Latest implementation slice — Provider Hub lifecycle
 
-- Added shared CSS motion tokens and consistent press/hover/focus behavior, restrained spring transitions, toast entrance and success pulse.
-- Added 44px minimum close-control targets and explicit system `prefers-reduced-motion` suppression.
-- Added Playwright coverage for motion tokens, reduced-motion behavior and close-target sizing.
-- **Commit:** `ed49891b8cd2cba42761a4bba70926644f11531f` (includes UI commit `b6f75182c86295f8879e001667d81bce85d18271`).
-- **Status:** IMPLEMENTED; exact-SHA CI/E2E NOT VERIFIED. Runs were queued/pending when recorded; no green result is claimed.
+- Added an explicit Disconnect action for the selected Managed provider or Hugging Face BYOK, with a native confirmation step.
+- Managed disconnect deselects the route in this browser tab; the Gateway server-side provider key is not changed. Hugging Face disconnect removes only its tab-scoped BYOK key.
+- Provider Hub now honors the six-hour model-catalog TTL when settings open instead of forcing a network refresh every time. Manual refresh remains explicit.
+- Added RU/EN Playwright coverage for managed/BYOK disconnect, cancellation without mutation, Gateway-key isolation and fresh-catalog cache reuse.
+- **Implementation commits:** `439a64d`, `b4a85e3`, `8ec8c97`, `4a232fd`, `a389c95`.
+- **Status:** IMPLEMENTED; exact-SHA browser/Quality acceptance pending. Static parse of all 12 inline script blocks passed; this is not a substitute for Chromium E2E.
 
 # aLandi — NOW / live checkpoint
 
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest implementation SHA:** `24ed399342d58655a3c9be1488903bef54c77028`  
-**Latest checkpoint/docs SHA:** `fd1fe509ebe98282d83f547443b4a75215d0c0e1`  
+**Latest implementation SHA:** `a389c95d22a295de99d4bb965896e2ace8711760`  
+**Latest checkpoint/docs SHA:** updated with this implementation checkpoint  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
 
@@ -30,13 +31,11 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 
 ## Exact-SHA workflow evidence
 
-For current main SHA `24ed399342d58655a3c9be1488903bef54c77028`:
-- Pages build/deploy [50414200221](https://github.com/DorpNay/skills-github-pages/actions/runs/50414200221): **SUCCESS**.
-- Graphify Code-Only Architecture Pilot [50414201421](https://github.com/DorpNay/skills-github-pages/actions/runs/50414201421): **SUCCESS**.
-- Server Release Pack [50414201475](https://github.com/DorpNay/skills-github-pages/actions/runs/50414201475): **IN PROGRESS** at last read.
-- Independent Quality Sentinels [50414201398](https://github.com/DorpNay/skills-github-pages/actions/runs/50414201398): **PENDING** at last read; no E2E/quality pass inferred.
-
-A successful Pages workflow confirms the published Pages build/deploy job, not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
+For latest implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760`:
+- Pages build/deploy [50424480511](https://github.com/DorpNay/skills-github-pages/actions/runs/50424480511): **PENDING** at last read.
+- Independent Quality Sentinels [50424480787](https://github.com/DorpNay/skills-github-pages/actions/runs/50424480787): **PENDING** at last read.
+- The immediately preceding `2578bc4` Pages build and Server Release Pack succeeded, but its Quality run was cancelled by a newer push. Do not transfer those results to `a389c95`.
+- A successful Pages workflow confirms the published Pages build/deploy job, not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
 
 ## Provider Hub — partial implementation
 
@@ -71,7 +70,7 @@ A successful Pages workflow confirms the published Pages build/deploy job, not f
 
 ## Current order
 
-1. Finish exact-SHA Quality/Chromium and Server Release Pack checks for current main; resolve failures before adding more polish.
+1. Continue independent Stage 1 implementation while exact-SHA Quality/Chromium and Server Release Pack checks run; fix any failures before acceptance.
 2. Complete Provider Hub acceptance and the remaining real connection lifecycle without weakening provider isolation.
 3. Continue Stage 1 chat, online search, context/memory, file round-trip and voice owner-host acceptance.
 4. Run one bounded desktop/mobile visual pass and real iOS Safari/VoiceOver acceptance before declaring E1.2 complete.

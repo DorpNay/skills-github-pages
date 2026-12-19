@@ -403,8 +403,22 @@
 - [x] Provider and Gateway auth credentials migrate from legacy persistent localStorage into tab-scoped sessionStorage. New BYOK/Gateway keys are written only to sessionStorage and are excluded from profile/export; the Gateway base URL is non-secret configuration.
 - [ ] Complete exact-SHA Quality/Chromium tests for the managed-card flow, BYOK session migration, menu actions, memory relocation and the new motion interactions.
 - [ ] Add native Anthropic Messages API adapter (request conversion, tools/tool results, streaming, usage/error normalization) before enabling its BYOK card.
-- [ ] Add explicit Disconnect control and finish bounded capability checks; remove redundant manual refresh/test controls only after the automatic path is verified.
+- [x] Add explicit Disconnect control for the selected Managed route / Hugging Face BYOK; preserve Gateway server-side keys and remove only the tab-scoped BYOK key. Exact-SHA browser acceptance is pending.
+- [ ] Finish bounded capability checks and remove redundant manual refresh/test controls only after the automatic path is verified.
 - [ ] Complete model-catalog TTL/stale behavior, provider status synchronization and explicit consent before any legacy cross-provider fallback. Managed routes already keep fallback within the selected provider.
 - [ ] Run one real provider call only after the owner configures server-side credentials; no live/paid inference or host changes are authorized by this implementation.
 
-**Gateway evidence:** `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `gateway/.env.example` and `gateway/README_RU.md`. Lite Gateway Tests passed on `e418c3ff9ecc3ef22a4bc3b2f7eb99a397cf25a0` (run `50412782139`). Pages and Graphify passed on latest Landing SHA `24ed399342d58655a3c9be1488903bef54c77028` (runs `50414200221`, `50414201421`); Server Release Pack is still in progress and Quality/Chromium is pending.
+**Gateway evidence:** `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `gateway/.env.example` and `gateway/README_RU.md`. Lite Gateway Tests passed on `e418c3ff9ecc3ef22a4bc3b2f7eb99a397cf25a0` (run `50412782139`). Pages and Graphify passed on latest Landing implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760` (runs `50414200221`, `50414201421`); Server Release Pack is still in progress and Quality/Chromium is pending.
+
+
+## 1.12 Provider Hub disconnect lifecycle and catalog TTL — 2026-12-19
+
+**IMPLEMENTED / exact-SHA browser acceptance pending.**
+
+- [x] Selected Managed provider can be disconnected from the current browser tab. The route returns to aLandi; Gateway server-side credentials remain untouched.
+- [x] Hugging Face BYOK can be disconnected. Its key and connection marker are removed from tab-scoped session storage; this does not revoke the key at Hugging Face.
+- [x] Both actions require explicit native confirmation. Declining leaves the selected provider and credentials unchanged.
+- [x] Provider Hub refresh on settings open now honors the six-hour model-catalog TTL and reuses a fresh cached catalog. Explicit manual refresh still forces a refresh.
+- [x] Added RU/EN Playwright coverage for Managed disconnect, BYOK disconnect, cancel-without-mutation, Gateway-key isolation and fresh catalog cache reuse.
+- [ ] Verify these scenarios in the exact-SHA Chromium/Quality run. Static inline-script parse passed locally; do not mark browser acceptance VERIFIED until the run is green.
+
