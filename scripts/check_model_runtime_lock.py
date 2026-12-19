@@ -100,6 +100,13 @@ def validate_openshell_runtime(openshell: dict[str, Any], root: Path = ROOT) -> 
         digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
         require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
 
+    if openshell.get("artifact_state") == "DEFERRED_STAGE_2":
+        require(openshell.get("workflow_run") is None and openshell.get("artifact_id") is None, "deferred Stage 2 OpenShell must not claim a downloadable artifact")
+        require(openshell.get("artifact_bytes") == 0 and openshell.get("artifact_sha256") is None, "deferred Stage 2 OpenShell must not claim staged bytes or SHA-256")
+        require(openshell.get("expires_on") is None, "deferred Stage 2 OpenShell must not retain an expired artifact expiry")
+        require(isinstance(openshell.get("deferred_reason"), str) and "Stage 2" in openshell["deferred_reason"], "deferred OpenShell reason must identify the Stage 2 boundary")
+        return 0
+
     if openshell.get("artifact_state") == "PENDING_VERIFICATION":
         require(openshell.get("workflow_run") is None and openshell.get("artifact_id") is None, "pending OpenShell artifact must not claim a run or ID")
         require(openshell.get("artifact_bytes") == 0 and openshell.get("artifact_sha256") is None, "pending OpenShell artifact must not claim verified bytes or digest")
