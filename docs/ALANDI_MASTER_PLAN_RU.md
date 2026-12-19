@@ -84,46 +84,47 @@
 
 ### Статус по точному SHA
 
-**Последний app-code SHA:** `3d6828cc71cdf0bf7e53e6450cc734937eb41406` (2026-12-19). Это SHA кода; последующая документационная сверка не меняет клиентскую реализацию.
+**Последний app-code SHA:** `78ab8434b5d21642a77e5a579b9201da926cf9ce` (2026-12-19). Документационные изменения после этого SHA не меняют клиентскую реализацию.
 
-| Проверка | Факт на SHA `3d6828c` | Вывод |
+| Проверка | Факт на SHA `78ab843` | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) | SUCCESS on app-code SHA | Pipeline завершился; latest docs checkpoint run [50429305959](https://github.com/DorpNay/skills-github-pages/actions/runs/50429305959) is IN_PROGRESS; live client smoke remains separate |
-| Graphify, run [50428844202](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844202) | SUCCESS | Code graph/report построен |
-| Independent Quality Sentinels, run [50429307023](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307023) | PENDING | Ожидает завершения более старого long-running Chromium job; запуск привязан к docs checkpoint SHA `ba76a74` |
-| Server Release Pack, run [50429307022](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307022) | IN_PROGRESS | Сборка exact-SHA artifact/checksums на docs checkpoint SHA `ba76a74` |
+| Pages build/deploy, run [50432184375](https://github.com/DorpNay/skills-github-pages/actions/runs/50432184375) | SUCCESS | Pipeline завершился; опубликованный клиент ещё должен пройти Quality/live Chromium ladder |
+| Graphify, run [50432185710](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185710) | SUCCESS | Code graph/report построен |
+| Server Release Pack, run [50432185723](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185723) | SUCCESS | Artifact `17287250359`, 2,245,771 bytes, SHA-256 `9587e913879286bf9db759a6f270324b9bf17ea30e9f9ddffd4ee88dd6059f36` |
+| Independent Quality Sentinels, run [50432185714](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185714) | PENDING | Точный SHA `78ab843`; ждёт освобождения предыдущего long-running Chromium job |
 | Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Не выполнялись host install, live provider inference или authenticated completion |
 | iOS Safari / physical voice | NOT_RUN | Нужна проверка владельца на целевых устройствах |
 
-**Предыдущий Quality run:** [50427503185](https://github.com/DorpNay/skills-github-pages/actions/runs/50427503185) на SHA `1f0e4ed` зафиксировал устаревшую статическую проверку provider route и четыре Chromium-сбоя навигации/меню. Позднее исправлены provider contract assertion, память в Additional Settings, layering меню над dismiss scrim и двухтактное закрытие/открытие меню. Эти исправления ещё не считаются VERIFIED до завершения текущего Quality run.
+**Предыдущий Quality run:** [50431349944](https://github.com/DorpNay/skills-github-pages/actions/runs/50431349944) на SHA `a243ab4` выявил три сбоя root-smoke в меню проекта/чата из-за перехвата клика sidebar scrim и z-index project panel, а также устаревшее integrity assertion для xAI без BYOK marker. Исправления включены в `78ab843`: sidebar scrim больше не перехватывает hit-test, первый outside tap только закрывает меню, открытая project panel поднимается над chat section, xAI contract проверяет BYOK. Полный Chromium job предыдущего run был ещё in progress на последнем чтении; текущий exact-SHA Quality run остаётся pending.
 
 ### Краткая матрица готовности всех E1 пунктов
 
 | ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Pages pipeline SUCCESS; Quality/root smoke и live published-client smoke pending |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Дизайн-система и reduced-motion polish в коде; полный desktop/mobile/Lighthouse gate открыт |
+| E1.1 | PARTIAL | Pages pipeline SUCCESS; exact-SHA Quality и live published-client Chromium acceptance pending |
+| E1.2 | IMPLEMENTED / UNVERIFIED | Дизайн-система, reduced-motion polish и menu-layer fixes в коде; полный desktop/mobile/Lighthouse gate открыт |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
 | E1.5 | PARTIAL | Pages build проходит; performance budget и browser gate не закрыты |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat есть; реальная модель через owner Gateway не проверена |
-| E1.7 | PARTIAL | 4 Managed + 2 BYOK реализованы; точная браузерная приёмка и live provider smoke открыты |
+| E1.7 | PARTIAL | 4 Managed + 2 BYOK реализованы; live provider smoke остаётся |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
-| E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт |
-| E1.11 | PARTIAL | Search routes/fallback есть; live source attribution не проверена |
+| E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт; внутренний AgentRun не обходит web gate |
+| E1.11 | PARTIAL | Search routes/fallback и source-evidence tests есть; live source attribution не проверена |
 | E1.12 | PARTIAL | Tools/Skills framework есть; real user-facing walk-through открыт |
-| E1.13–E1.14 | PARTIAL | Bounded chat-native worker есть; реальная делегированная задача не проверена |
+| E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat имеет внутренний `delegate_agent_task` в Thorough или по явной просьбе, только при выбранном aLandi и подтверждённой Gateway capability; результат возвращается в тот же чат; mocked E2E добавлен |
+| E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |
 | E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |
-| E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный recovery round-trip открыты |
-| E1.21 | PARTIAL | Local attachment library есть; remote Project Sources и processed artifacts не объединены |
-| E1.22 | IMPLEMENTED / UNVERIFIED | Directory tree и ZIP fallback реализованы; iOS/device acceptance открыта |
-| E1.23 | PARTIAL | ZIP attachment restore, dedup и non-overwrite покрыты; clean-profile chronological round-trip и remote sources открыты |
+| E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный chronological recovery round-trip открыты |
+| E1.21 | PARTIAL | Local attachment library есть; remote Project Sources и processed artifacts пока не объединены в одном интерфейсе |
+| E1.22 | IMPLEMENTED / UNVERIFIED | Directory tree и ZIP fallback реализованы; тест отсутствующего folder picker проверяет фактический ZIP download; iOS/device acceptance открыта |
+| E1.23 | PARTIAL | IndexedDB Blob bytes проходят тест ZIP export → clean-profile restore → idempotent re-import; полный chronological workspace round-trip и remote-source bytes открыты |
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
-| E1.28 | PACK VERIFIED ON PRIOR SHA ONLY | Pack run 50428178379 SUCCESS на `62d8d2a`; финальный SHA pack нужен отдельно |
-| E1.29 | PARTIAL / OWNER-GATED | Runbook готовится; owner host/OS команды не проверялись |
+| E1.28 | PACK VERIFIED | Release Pack SUCCESS на точном app-code SHA `78ab843`; artifact и checksum записаны выше |
+| E1.29 | PARTIAL / OWNER-GATED | Runbook подготовлен; owner host/OS команды не проверялись |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
@@ -154,6 +155,8 @@
 **Что уже есть:** Direct Chat SSE streaming, Stop/partial output, Retry/regenerate/edit branching, duplicate-turn protection, chat-scoped drafts/attachments, модельный каталог, отдельные Fast/Thorough и web settings, поисковые fallback и E2E проверки. Основной пробел — live owner Gateway/model/search smoke и успешный consolidated browser run.
 
 ### C. Chat-native agent и делегация — E1.13–E1.15
+
+**Что уже реализовано:** Direct Chat может предложить модели внутренний `delegate_agent_task` в Thorough mode или при явной просьбе о делегации. Инструмент доступен только при выбранном aLandi и после проверки Gateway capability; один bounded worker, без tools/web/shell/filesystem/network. Результат автоматически добавляется в исходный чат. Отдельный AgentRun launch button не является основным сценарием. Добавлен mocked E2E contract; live owner-Gateway run остаётся OWNER-GATED.
 
 **Осталось сделать:**
 - [ ] На живом Gateway подтвердить один bounded worker run, который запускается из запроса в текущем чате и возвращает реальный результат в тот же transcript.
@@ -186,7 +189,7 @@
 - [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через `showDirectoryPicker`.
 - [ ] Пройти backup после persistent-storage grant/deny и storage quota warning; объяснить пользователю, что persist не заменяет резервную копию.
 
-**Что уже есть:** local attachment list/download; ZIP содержит available local Blob/data-URL bytes в `Library/attachments/<chat>/<id>/<name>`; index хранит `bytesIncluded` и archivePath; import проверяет chat scope/path/size и восстанавливает Blob в IndexedDB; duplicate ID conflicts abort before workspace mutation; directory export и ZIP fallback покрыты E2E.
+**Что уже есть:** local attachment list/download; ZIP содержит available local Blob/data-URL bytes в `Library/attachments/<chat>/<id>/<name>`; index хранит `bytesIncluded` и archivePath; import проверяет chat scope/path/size и восстанавливает Blob в IndexedDB; duplicate ID conflicts abort before workspace mutation. Добавлены E2E-проверки attachment bytes через clean-profile import и idempotent re-import, а также фактического ZIP download при отсутствии `showDirectoryPicker`.
 
 ### F. Диктовка, озвучивание и голосовой диалог — E1.25–E1.27
 
@@ -211,7 +214,7 @@
 
 ### Приоритет выполнения (порядок, а не новый backlog)
 
-1. Починить два root-smoke сбоя и добиться зелёного Quality + полного Chromium.
+1. Проверить fixes menu/provider-contract на точном SHA и добиться зелёного Quality + полного Chromium.
 2. Провести main chat + real search + Fast/Thorough + Internet on/off на живом owner Gateway/model.
 3. Пройти memory/project scope и полный portable export/import round-trip.
 4. Пройти dictation/TTS/half-duplex после подтверждения доступных ASR/TTS capabilities.
