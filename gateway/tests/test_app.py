@@ -612,6 +612,7 @@ def test_cors_allows_trace_propagation_headers_for_configured_frontend():
         actual = client.get("/healthz", headers={"Origin": "https://dorpnay.github.io"})
         exposed = actual.headers.get("access-control-expose-headers", "").lower()
         assert "retry-after" in exposed
+        assert "content-disposition" in exposed
 
 
 def test_trace_context_header_is_validated_generated_and_exposed():
