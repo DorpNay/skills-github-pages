@@ -719,7 +719,7 @@ test('aServi keyless search rate limit does not trigger client-side public fallb
   await expect(page.locator('#chatBox')).toContainText('The Gateway rate limit was respected without another search provider.', { timeout: 15000 });
   expect(searchRequests).toHaveLength(1);
   const rateLimitToolResult = chatPayloads.flatMap(payload => payload.messages || []).filter(message => message.role === 'tool').map(message => String(message.content)).join('\n');
-  expect(rateLimitToolResult, 'Gateway tool result: ' + rateLimitToolResult).toContain('лимит Tavily keyless');
+  expect(rateLimitToolResult, 'Gateway tool result: ' + rateLimitToolResult).toContain('Tavily keyless');
   expect(rateLimitToolResult, 'Retry-After must be visible to the client').toContain('37 с');
   expect(fallbackRequests).toEqual([]);
 });

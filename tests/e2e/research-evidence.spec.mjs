@@ -171,7 +171,8 @@ test('ordinary chat appends verified links for sources returned by web_search', 
     });
   });
 
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  await page.route('**/assets/js/vendor/marked-18.0.14.min.js', route => route.abort());
+  await page.route('**/assets/js/vendor/purify-3.4.16.min.js', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
@@ -195,6 +196,8 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   expect(modelCalls).toBe(1);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox')).toContainText('Answer grounded in a retrieved source.');
+  await expect(page.locator('#chatBox')).toContainText('Источники поиска');
   await expect(page.locator('#chatBox a[href^="https://en.wikipedia.org/wiki/Search_API_evidence"]')).toBeVisible();
 });
 

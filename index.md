@@ -4015,7 +4015,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
 
     // A small escaped renderer keeps basic structure readable when either CDN is unavailable.
-    // It deliberately does not render raw HTML or links; the normal path remains DOMPurify + marked.
+    // It never renders raw HTML; Markdown links are limited to validated public HTTPS destinations.
     function safeMarkdownFallback(source) {
       const lines = String(source).replace(/\r\n?/g, '\n').split('\n');
       const out = [];
