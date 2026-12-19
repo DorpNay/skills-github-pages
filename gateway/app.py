@@ -297,7 +297,7 @@ class Settings:
         base = validate_ollama_base_url(
             os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/"),
         )
-        models = tuple(item.strip() for item in os.getenv("ALANDI_ALLOWED_MODELS", "qwen3.5:4b,qwen3.5:2b-q4_K_M").split(",") if item.strip())
+        models = tuple(item.strip() for item in os.getenv("ALANDI_ALLOWED_MODELS", "huihui_ai/qwen3.5-abliterated:4B,huihui_ai/qwen3.5-abliterated:2B").split(",") if item.strip())
         if not models or len(set(models)) != len(models):
             raise ValueError("ALANDI_ALLOWED_MODELS must contain unique model tags")
         helper_model = os.getenv("ALANDI_HELPER_MODEL", "").strip()
