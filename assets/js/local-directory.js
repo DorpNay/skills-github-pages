@@ -19,6 +19,20 @@ const COPY = {
     libraryDeleteDone: 'Локальная копия вложения удалена.',
     libraryUnavailable: 'Байты файла недоступны; выбери исходник повторно.',
     libraryMeta: '{kind} · {size} · {date} · {chat}',
+    remoteHeading: 'Источники проектов · aServi',
+    remoteProject: 'Проект',
+    remoteChooseProject: 'Выбери проект',
+    remoteReady: 'Выбери проект, чтобы просмотреть сохранённые на aServi источники.',
+    remoteLoading: 'Загружаю источники проекта…',
+    remoteEmpty: 'В этом проекте пока нет удалённых источников.',
+    remoteUnavailable: 'Источники недоступны: подключи aServi и включи RAG/извлечение документов.',
+    remoteError: 'Не удалось загрузить источники: ',
+    remoteDownload: 'Скачать',
+    remoteDelete: 'Удалить',
+    remoteDeleteConfirm: 'Удалить этот источник и связанные оригинальные/производные файлы с aServi?',
+    remoteDeleteDone: 'Источник удалён с aServi.',
+    remoteMeta: '{size} · {chunks} фрагм. · {parser} · {date}',
+    remoteNotice: 'Удалённые файлы остаются на aServi и не входят в локальный ZIP.',
     heading: 'Папка aLandi',
     directory: 'Создать папку',
     zipExport: 'Скачать ZIP',
@@ -48,6 +62,20 @@ const COPY = {
     libraryDeleteDone: 'Local attachment copy deleted.',
     libraryUnavailable: 'File bytes are unavailable; select the original again.',
     libraryMeta: '{kind} · {size} · {date} · {chat}',
+    remoteHeading: 'Project sources · aServi',
+    remoteProject: 'Project',
+    remoteChooseProject: 'Choose a project',
+    remoteReady: 'Choose a project to view sources stored on aServi.',
+    remoteLoading: 'Loading project sources…',
+    remoteEmpty: 'This project has no remote sources yet.',
+    remoteUnavailable: 'Sources are unavailable: connect aServi and enable RAG/document extraction.',
+    remoteError: 'Could not load project sources: ',
+    remoteDownload: 'Download',
+    remoteDelete: 'Delete',
+    remoteDeleteConfirm: 'Delete this source and its original/derived files from aServi?',
+    remoteDeleteDone: 'Source deleted from aServi.',
+    remoteMeta: '{size} · {chunks} chunks · {parser} · {date}',
+    remoteNotice: 'Remote files stay on aServi and are not included in the local ZIP.',
     heading: 'aLandi folder',
     directory: 'Create folder',
     zipExport: 'Download ZIP',
@@ -431,7 +459,213 @@ async function downloadLocalAttachment(record) {
   downloadBlob(blob, filename);
 }
 
+let projectLibraryBusy = false;
+
+function formatLibraryDate(value) {
+  const parsed = Date.parse(String(value || ''));
+  return Number.isFinite(parsed) ? new Date(parsed).toLocaleDateString(language() === 'en' ? 'en' : 'ru') : '—';
+}
+
+async function renderProjectSourceLibrary(projectId = $('alandiProjectLibraryProject')?.value || '') {
+  const list = $('alandiProjectLibraryList');
+  const status = $('alandiProjectLibraryStatus');
+  const select = $('alandiProjectLibraryProject');
+  const refresh = $('alandiProjectLibraryRefresh');
+  if (!list || !status || !select) return;
+  const labels = COPY[language()];
+  list.replaceChildren();
+  if (!projectId) { status.textContent = labels.remoteReady; return; }
+  if (projectLibraryBusy) return;
+  const bridge = window.AlandiProjectSources;
+  if (!bridge?.list) { status.textContent = labels.remoteUnavailable; return; }
+  projectLibraryBusy = true;
+  select.disabled = true;
+  if (refresh) refresh.disabled = true;
+  status.textContent = labels.remoteLoading;
+  try {
+    const records = await bridge.list(projectId);
+    if (!Array.isArray(records)) throw new Error('invalid_project_source_catalog');
+    status.textContent = records.length ? String(records.length) : labels.remoteEmpty;
+    const fragment = document.createDocumentFragment();
+    for (const record of records) {
+      const item = document.createElement('li');
+      item.className = 'rounded-lg border border-gray-800 bg-gray-950/30 p-2 space-y-1.5';
+      const header = document.createElement('div');
+      header.className = 'flex items-start justify-between gap-2';
+      const details = document.createElement('div');
+      details.className = 'min-w-0 flex-1';
+      const name = document.createElement('strong');
+      name.className = 'block break-words text-[11px] text-gray-200';
+      name.textContent = record.name;
+      const meta = document.createElement('span');
+      meta.className = 'block break-words text-[9px] text-gray-500';
+      meta.textContent = labels.remoteMeta.replace('{size}', formatLibrarySize(record.sizeBytes))
+        .replace('{chunks}', String(record.chunkCount)).replace('{parser}', record.parser || '—')
+        .replace('{date}', formatLibraryDate(record.importedAt));
+      details.append(name, meta);
+      header.appendChild(details);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.dataset.projectLibraryAction = 'delete';
+      remove.dataset.documentId = record.documentId;
+      remove.dataset.projectId = projectId;
+      remove.className = 'min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-rose-900/70 px-2 py-2 text-[10px] text-rose-300';
+      remove.textContent = labels.remoteDelete;
+      remove.setAttribute('aria-label', labels.remoteDelete + ': ' + record.name);
+      header.appendChild(remove);
+      item.appendChild(header);
+      if (record.sha256) {
+        const digest = document.createElement('p');
+        digest.className = 'break-all font-mono text-[9px] text-gray-600';
+        digest.textContent = 'SHA-256 · ' + record.sha256;
+        item.appendChild(digest);
+      }
+      if (record.derivedName && record.derivedName !== record.name) {
+        const derived = document.createElement('p');
+        derived.className = 'break-words text-[9px] text-gray-500';
+        derived.textContent = (language() === 'en' ? 'Derived · ' : 'Производный файл · ') + record.derivedName;
+        item.appendChild(derived);
+      }
+      if (record.artifacts?.length) {
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap gap-1.5';
+        for (const artifact of record.artifacts) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.projectLibraryAction = 'download';
+          button.dataset.projectId = projectId;
+          button.dataset.documentId = record.documentId;
+          button.dataset.artifactId = artifact.artifactId;
+          button.className = 'min-h-[44px] rounded-lg border border-cyan-900/70 px-3 py-2 text-[10px] text-cyan-200';
+          button.textContent = (artifact.role === 'derived' ? (language() === 'en' ? 'Download PDF' : 'Скачать PDF') : labels.remoteDownload)
+            + ' · ' + formatLibrarySize(artifact.sizeBytes);
+          button.setAttribute('aria-label', button.textContent + ': ' + record.name);
+          actions.appendChild(button);
+        }
+        item.appendChild(actions);
+      } else {
+        const unavailable = document.createElement('p');
+        unavailable.className = 'text-[9px] text-gray-600';
+        unavailable.textContent = language() === 'en' ? 'No downloadable file artifact.' : 'Байты файла не сохранены.';
+        item.appendChild(unavailable);
+      }
+      fragment.appendChild(item);
+    }
+    list.appendChild(fragment);
+  } catch (error) {
+    status.textContent = labels.remoteError + String(error?.message || error).slice(0, 180);
+  } finally {
+    projectLibraryBusy = false;
+    select.disabled = false;
+    if (refresh) refresh.disabled = false;
+  }
+}
+
+async function renderProjectLibraryProjects() {
+  const select = $('alandiProjectLibraryProject');
+  const status = $('alandiProjectLibraryStatus');
+  if (!select || !status) return;
+  const labels = COPY[language()];
+  const previous = select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = labels.remoteChooseProject;
+  select.appendChild(placeholder);
+  const bridge = window.AlandiProjectSources;
+  const projects = bridge?.listProjects?.() || [];
+  for (const project of projects) {
+    if (!project || typeof project.id !== 'string' || typeof project.name !== 'string') continue;
+    const option = document.createElement('option');
+    option.value = project.id;
+    option.textContent = project.name;
+    select.appendChild(option);
+  }
+  if (projects.some(project => project.id === previous)) select.value = previous;
+  else select.value = '';
+  if (!projects.length) {
+    status.textContent = labels.remoteReady;
+    const empty = document.createElement('li');
+    empty.className = 'text-[10px] text-gray-500';
+    empty.textContent = language() === 'en' ? 'Create a project first.' : 'Сначала создай проект.';
+    $('alandiProjectLibraryList')?.replaceChildren(empty);
+  } else if (select.value) await renderProjectSourceLibrary(select.value);
+  else {
+    status.textContent = labels.remoteReady;
+    $('alandiProjectLibraryList')?.replaceChildren();
+  }
+}
+
+async function renderLibraryProjectsSafely() {
+  try { await renderProjectLibraryProjects(); }
+  catch (error) {
+    const status = $('alandiProjectLibraryStatus');
+    if (status) status.textContent = COPY[language()].remoteError + String(error?.message || error).slice(0, 180);
+  }
+}
+
 async function renderLocalLibrary() {
+  const list = $('alandiLocalLibraryList');
+  const status = $('alandiLocalLibraryStatus');
+  if (!list || !status) return;
+  const labels = COPY[language()];
+  list.replaceChildren();
+  try {
+    const records = await listLocalAttachments();
+    localLibraryRecords = new Map(records.map(record => [record.key, record]));
+    const titles = localChatTitles();
+    status.textContent = labels.libraryReady + ' ' + records.length;
+    if (!records.length) {
+      const empty = document.createElement('li');
+      empty.className = 'text-[10px] text-gray-500';
+      empty.textContent = labels.libraryEmpty;
+      list.appendChild(empty);
+    } else {
+      const fragment = document.createDocumentFragment();
+      for (const record of records) {
+        const item = document.createElement('li');
+        item.className = 'flex items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-950/30 p-2';
+        const details = document.createElement('div');
+        details.className = 'min-w-0 flex-1';
+        const name = document.createElement('strong');
+        name.className = 'block truncate text-[11px] text-gray-200';
+        name.textContent = record.name;
+        const meta = document.createElement('span');
+        meta.className = 'block truncate text-[9px] text-gray-500';
+        const date = Number.isFinite(Number(record.savedAt)) ? new Date(Number(record.savedAt)).toLocaleString(language() === 'en' ? 'en' : 'ru') : '—';
+        meta.textContent = labels.libraryMeta.replace('{kind}', String(record.kind))
+          .replace('{size}', formatLibrarySize(record.size)).replace('{date}', date)
+          .replace('{chat}', titles.get(record.chatId) || record.chatTitle || record.chatId);
+        details.append(name, meta);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.libraryAction = 'download';
+        button.dataset.libraryKey = record.key;
+        button.className = 'min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-gray-700 px-3 py-2 text-[10px] text-gray-200';
+        button.setAttribute('aria-label', labels.libraryDownload + ': ' + record.name);
+        button.textContent = labels.libraryDownload;
+        button.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:')) && !(Array.isArray(record.frames) && record.frames.length);
+        const actions = document.createElement('div');
+        actions.className = 'flex shrink-0 gap-1';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.dataset.libraryAction = 'delete';
+        remove.dataset.libraryKey = record.key;
+        remove.className = 'min-h-[44px] min-w-[44px] rounded-lg border border-rose-900/70 px-3 py-2 text-[10px] text-rose-300';
+        remove.setAttribute('aria-label', labels.libraryDelete + ': ' + record.name);
+        remove.textContent = labels.libraryDelete;
+        actions.append(button, remove);
+        item.append(details, actions);
+        fragment.appendChild(item);
+      }
+      list.appendChild(fragment);
+    }
+    await renderLibraryProjectsSafely();
+  } catch (error) {
+    status.textContent = labels.libraryError + String(error?.message || error);
+    await renderLibraryProjectsSafely();
+  }
+}
   const list = $('alandiLocalLibraryList');
   const status = $('alandiLocalLibraryStatus');
   if (!list || !status) return;
@@ -499,7 +733,9 @@ function updateLabels() {
   const mapping = [
     ['alandiPortableHeading', 'heading'], ['alandiDirectoryButton', 'directory'],
     ['alandiZipExportButton', 'zipExport'], ['alandiZipImportButton', 'zipImport'],
-    ['alandiLocalLibraryHeading', 'libraryHeading'], ['alandiLocalLibraryRefresh', 'libraryRefresh']
+    ['alandiLocalLibraryHeading', 'libraryHeading'], ['alandiLocalLibraryRefresh', 'libraryRefresh'],
+    ['alandiProjectLibraryHeading', 'remoteHeading'], ['alandiProjectLibraryProjectLabel', 'remoteProject'],
+    ['alandiProjectLibraryRefresh', 'libraryRefresh'], ['alandiProjectLibraryNotice', 'remoteNotice']
   ];
   for (const [id, key] of mapping) if ($(id)) $(id).textContent = labels[key];
   const privacy = $('alandiPortablePrivacy');
@@ -517,6 +753,41 @@ function init() {
   exportButton.addEventListener('click', () => withBusy(exportZip));
   $('alandiLocalLibraryRefresh')?.addEventListener('click', () => void renderLocalLibrary());
   $('alandiLocalLibrary')?.addEventListener('toggle', event => { if (event.currentTarget.open) void renderLocalLibrary(); });
+  $('alandiProjectLibraryProject')?.addEventListener('change', event => { void renderProjectSourceLibrary(event.currentTarget.value); });
+  $('alandiProjectLibraryRefresh')?.addEventListener('click', () => { void renderProjectSourceLibrary($('alandiProjectLibraryProject')?.value || ''); });
+  $('alandiProjectLibraryList')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-project-library-action]');
+    if (!button || projectLibraryBusy) return;
+    const action = button.dataset.projectLibraryAction;
+    const projectId = button.dataset.projectId;
+    const documentId = button.dataset.documentId;
+    const bridge = window.AlandiProjectSources;
+    if (!bridge || !projectId || !documentId) return;
+    projectLibraryBusy = true;
+    button.disabled = true;
+    void (async () => {
+      try {
+        if (action === 'download') {
+          const result = await bridge.download(projectId, documentId, button.dataset.artifactId);
+          if (!(result?.blob instanceof Blob) || !result.blob.size) throw new Error('project_artifact_unavailable');
+          downloadBlob(result.blob, result.filename || 'project-source.bin');
+        } else if (action === 'delete') {
+          const deleted = await bridge.delete(projectId, documentId);
+          if (!deleted) return;
+          const status = $('alandiProjectLibraryStatus');
+          if (status) status.textContent = COPY[language()].remoteDeleteDone;
+          await renderProjectSourceLibrary(projectId);
+          return;
+        }
+      } catch (error) {
+        const status = $('alandiProjectLibraryStatus');
+        if (status) status.textContent = COPY[language()].remoteError + String(error?.message || error).slice(0, 180);
+      } finally {
+        projectLibraryBusy = false;
+        if (button.isConnected) button.disabled = false;
+      }
+    })();
+  });
   $('alandiLocalLibraryList')?.addEventListener('click', event => {
     const button = event.target.closest('[data-library-action]');
     if (!button) return;

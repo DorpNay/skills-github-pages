@@ -2257,6 +2257,19 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <div class="space-y-2 pt-2">
             <div class="flex items-center justify-between gap-2"><p id="alandiLocalLibraryStatus" class="min-w-0 text-[10px] text-gray-500" role="status" aria-live="polite">Сохранённые вложения чатов на этом устройстве.</p><button type="button" id="alandiLocalLibraryRefresh"  class="shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]">Обновить</button></div>
             <ul id="alandiLocalLibraryList" class="space-y-1" aria-label="Локальные вложения чатов"></ul>
+          <section class="mt-3 border-t border-gray-800 pt-3 space-y-2" aria-labelledby="alandiProjectLibraryHeading">
+            <div class="flex items-center justify-between gap-2">
+              <strong id="alandiProjectLibraryHeading" class="text-[11px] font-semibold">Источники проектов · aServi</strong>
+              <button type="button" id="alandiProjectLibraryRefresh" class="min-h-10 shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px]">Обновить</button>
+            </div>
+            <label for="alandiProjectLibraryProject" id="alandiProjectLibraryProjectLabel" class="block text-[10px] text-gray-500">Проект</label>
+            <select id="alandiProjectLibraryProject" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-2 py-2 text-[11px]" aria-label="Проект для удалённых источников">
+              <option value="">Выбери проект</option>
+            </select>
+            <p id="alandiProjectLibraryStatus" class="text-[10px] leading-relaxed text-gray-500" role="status" aria-live="polite">Удалённые источники загружаются только по запросу.</p>
+            <ul id="alandiProjectLibraryList" class="space-y-1" aria-label="Источники и артефакты проектов"></ul>
+            <p id="alandiProjectLibraryNotice" class="text-[9px] leading-relaxed text-gray-600">Удалённые файлы остаются на aServi и не входят в локальный ZIP.</p>
+          </section>
           </div>
         </details>
       </section>
@@ -14266,6 +14279,81 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     } else {
         setTimeout(startDirectTurnRecovery, 0);
     }
+
+    window.AlandiProjectSources = Object.freeze({
+      listProjects() {
+        return projects.filter(project => project && typeof project.id === 'string' && typeof project.name === 'string')
+          .map(project => ({ id: project.id, name: project.name.slice(0, 120) }));
+      },
+      async list(projectId) {
+        if (typeof projectId !== 'string' || !projects.some(project => project.id === projectId)) throw new Error('project_not_found');
+        const config = getAlandiGatewayConfig();
+        const capabilities = await projectSourcesRequest(config, '/capabilities');
+        if (capabilities?.documents?.extraction !== true || capabilities?.rag?.enabled !== true) throw new Error('project_sources_unavailable');
+        const catalog = await projectSourcesRequest(config, projectSourcesCatalogPath(projectId));
+        if (!Array.isArray(catalog.documents) || catalog.documents.length > 500) throw new Error('project_source_catalog_invalid');
+        return catalog.documents.filter(source => source && typeof source.document_id === 'string')
+          .map(source => {
+            const metadata = source.metadata && typeof source.metadata === 'object' ? source.metadata : {};
+            const artifacts = Array.isArray(source.artifacts) ? source.artifacts.slice(0, 8).filter(item =>
+              item && typeof item.artifact_id === 'string' && item.artifact_id.length <= 200
+            ).map(item => ({
+              artifactId: item.artifact_id,
+              role: item.role === 'derived' ? 'derived' : 'original',
+              sizeBytes: Number.isSafeInteger(item.size_bytes) && item.size_bytes >= 0 ? item.size_bytes : 0
+            })) : [];
+            return {
+              documentId: source.document_id.slice(0, 200),
+              name: String(metadata.original_name || source.document_id).slice(0, 255),
+              derivedName: String(metadata.derived_name || '').slice(0, 255),
+              sizeBytes: Number.isSafeInteger(metadata.size_bytes) && metadata.size_bytes >= 0 ? metadata.size_bytes : 0,
+              chunkCount: Number.isSafeInteger(source.chunk_count) && source.chunk_count >= 0 ? source.chunk_count : 0,
+              parser: String(metadata.parser || '').slice(0, 120),
+              sha256: typeof metadata.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(metadata.sha256) ? metadata.sha256.toLowerCase() : '',
+              importedAt: String(metadata.imported_at || '').slice(0, 40),
+              artifacts
+            };
+          });
+      },
+      async download(projectId, documentId, artifactId) {
+        if (typeof projectId !== 'string' || !projects.some(project => project.id === projectId)
+            || typeof documentId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(documentId)
+            || typeof artifactId !== 'string' || !/^[A-Za-z0-9:_-]{1,200}$/.test(artifactId)) throw new Error('invalid_project_artifact');
+        const catalog = await this.list(projectId);
+        const source = catalog.find(item => item.documentId === documentId);
+        if (!source || !source.artifacts.some(item => item.artifactId === artifactId)) throw new Error('project_artifact_not_found');
+        const config = getAlandiGatewayConfig();
+        const query = new URLSearchParams({ scope: 'project', scope_id: projectId });
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 60000);
+        try {
+          const response = await fetch(config.baseUrl + '/rag/documents/' + encodeURIComponent(documentId) + '/artifacts/' + encodeURIComponent(artifactId) + '?' + query.toString(), {
+            headers: { Authorization: 'Bearer ' + config.key }, credentials: 'omit', cache: 'no-store', redirect: 'error', signal: controller.signal
+          });
+          if (!response.ok) throw new Error('project_artifact_download_failed');
+          const blob = await response.blob();
+          if (!blob.size || blob.size > 32 * 1024 * 1024) throw new Error('project_artifact_size_invalid');
+          const disposition = response.headers.get('content-disposition') || '';
+          const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+          let filename = source.name;
+          if (match) { try { filename = decodeURIComponent(match[1]); } catch (_) {} }
+          else if (source.derivedName && source.artifacts.find(item => item.artifactId === artifactId)?.role === 'derived') filename = source.derivedName;
+          filename = String(filename).replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 255) || 'project-source.bin';
+          return { blob, filename };
+        } finally { window.clearTimeout(timeout); }
+      },
+      async delete(projectId, documentId) {
+        if (typeof projectId !== 'string' || !projects.some(project => project.id === projectId)
+            || typeof documentId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(documentId)) throw new Error('invalid_project_source');
+        const catalog = await this.list(projectId);
+        if (!catalog.some(item => item.documentId === documentId)) throw new Error('project_source_not_found');
+        if (!window.confirm(projectSourcesText('projectSourcesDeleteConfirm'))) return false;
+        const config = getAlandiGatewayConfig();
+        const query = new URLSearchParams({ scope: 'project', scope_id: projectId });
+        await projectSourcesRequest(config, '/rag/documents/' + encodeURIComponent(documentId) + '?' + query.toString(), { method: 'DELETE' });
+        return true;
+      }
+    });
 
     window.AlandiPortableTransfer = Object.freeze({
       async exportSnapshot() {
