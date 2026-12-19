@@ -3306,12 +3306,12 @@ test('browser dictation appends editable text and stops without sending', async 
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
-  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\\n\\neditable dictated words');
+  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\n\neditable dictated words');
   const recognition = await page.evaluate(() => ({ language: window.__dictation?.lang, continuous: window.__dictation?.continuous }));
   expect(recognition).toEqual({ language: 'en-US', continuous: true });
   await page.locator('#stopBrowserDictationButton').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
-  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\\n\\neditable dictated words');
+  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\n\neditable dictated words');
   await expect(page.locator('#toast')).toContainText('Dictation finished');
   await expect(page.locator('#sendBtn')).toBeVisible();
 });
