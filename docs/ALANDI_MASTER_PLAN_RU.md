@@ -58,7 +58,7 @@
 ### 1.5 Файлы, локальная директория и экспорт
 
 - [ ] **E1.21 — Базовая File Library.** *PARTIAL:* локальные вложения чатов отображаются по имени/типу/размеру/дате/чату и скачиваются; доступные байты включены в ZIP backup. Осталось объединить в одном интерфейсе локальные вложения, Project Sources с сервера и созданные/обработанные артефакты с указанием владельца, источника и статуса доступности.
-- [ ] **E1.22 — Создание aLandi directory.** Пользователь создаёт локальную структуру из приложения:
+- [ ] **E1.22 — Создание aLandi directory.** *IMPLEMENTED; acceptance pending:* File System Access API creates the selected folder tree after explicit permission; unsupported browsers fall back to ZIP download/import. Chromium E2E covers both the directory writer and ZIP fallback. iOS Safari acceptance remains open. Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
     Chats/
@@ -68,7 +68,7 @@
     Backups/
     Offline-Core/   # reserved for Stage 2
   ~~~
-- [ ] **E1.23 — Хронологический export/import.** *PARTIAL:* stable IDs и project/chat links сохранены; идентичные записи пропускаются, конфликты ID/content останавливают импорт до изменения данных. ZIP переносит доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно) и восстанавливает их в IndexedDB. Осталось: хронологическая структура файлов/папок, объединение с Project Sources и обработанными артефактами, миграции формата и приёмка полного round-trip на чистом браузерном профиле.
+- [ ] **E1.23 — Хронологический export/import.** *PARTIAL:* stable IDs и project/chat links сохранены; идентичные записи пропускаются, конфликты ID/content останавливают импорт до изменения данных. ZIP переносит доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно) и восстанавливает их в IndexedDB; повторяющиеся записи `chatId:id` в attachment index теперь дедуплицируются до записи. E2E проверяет orphan restore, повторный import без overwrite существующей локальной копии и ZIP round-trip одного PDF. Осталось: хронологическая структура файлов/папок, объединение с Project Sources и обработанными артефактами, миграции формата и приёмка полного round-trip на чистом браузерном профиле.
 - [ ] **E1.24 — Desktop/iOS fallback.** Desktop folder permission — только после выбора владельца. iOS/unsupported browsers — ZIP/download + file-picker import; не обещать постоянный доступ к папкам.
 
 ### 1.6 Голос и подготовка сервера

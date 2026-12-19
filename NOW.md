@@ -1,4 +1,10 @@
-## Latest implementation slice — Composer viewport stability
+## Latest implementation slice — chat, provider isolation and portable files
+
+- Composer focus paths use `preventScroll` with a guarded fallback; the source-contract Playwright test is present.
+- Provider routing now explicitly keeps the direct aLandi route and each managed alias on one route. Third-party fallback enumeration is limited to eligible BYOK/custom routes and remains subject to the existing request-scope and one-request consent checks.
+- ZIP attachment restore deduplicates repeated `chatId:id` records before IndexedDB writes; the E2E orphan-restore case now supplies duplicate index entries and expects one restored record.
+- Exact-SHA Quality, root smoke and Chromium acceptance are pending for `62d8d2ad6d73afbfbcb72445a8dac8b16ce7ea0d`. The previous SHA `1f0e4edad814aeebfd971327dcfa485ec9888ae4` exposed one stale static assertion in Quality; it was corrected to assert the current route-isolation semantics. No pass is inferred from that correction.
+
 
 - Composer focus paths now request `preventScroll`, with a guarded fallback for older browsers, so focusing after attachment handling or completed turns does not intentionally jump the document to the top.
 - Exact-SHA browser regression coverage remains pending; no browser pass is claimed until its run completes.
@@ -24,8 +30,8 @@
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest implementation SHA:** current main checkpoint (GitHub assigns the SHA to this commit).  
-**Latest checkpoint/docs SHA:** updated in this checkpoint commit  
+**Latest implementation SHA:** `62d8d2ad6d73afbfbcb72445a8dac8b16ce7ea0d`.  
+**Latest checkpoint/docs SHA:** to be recorded after this documentation commit  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
 
@@ -38,11 +44,19 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 **IMPLEMENTED on main:**
 - Chat-first navigation and toolbar refinements remain integrated: Projects/Chats outrank Workspace; Workspace has its own bounded scroll area; global memory lives in aLandi Settings and project memory stays in Project Settings; project title disclosure is keyboard/pointer operable.
 - Provider Hub backend/UI integration is now present (details below).
-- The local attachment library retains sent files in the existing IndexedDB v1 attachment store, excludes promoted items from composer restoration, and reuses the same store for portable ZIP export/import.
+- The local attachment library retains sent files in the existing IndexedDB v1 attachment store, excludes promoted items from composer restoration, and reuses the same store for portable ZIP export/import. Duplicate attachment-index records are now deduplicated before restore writes.
 - Motion polish adds restrained tactile press/glide, click-origin toolbar menus, one-shot connected-state pulse, 44 × 44 px close hit areas, and progressive theme wipe.
 - New Playwright coverage was added for motion/reduced-motion behavior, click-origin menus, managed provider routing, provider-card status and session-only credential behavior.
 
-## Previous exact-SHA workflow evidence (not transferable to this checkpoint)
+## Exact-SHA workflow evidence
+
+For implementation SHA `62d8d2ad6d73afbfbcb72445a8dac8b16ce7ea0d` at last read:
+- Independent Quality Sentinels [50428178356](https://github.com/DorpNay/skills-github-pages/actions/runs/50428178356): **PENDING**.
+- aLandi Server Release Pack [50428178379](https://github.com/DorpNay/skills-github-pages/actions/runs/50428178379): **IN_PROGRESS**.
+- Graphify [50428178296](https://github.com/DorpNay/skills-github-pages/actions/runs/50428178296): **IN_PROGRESS**.
+- Earlier SHA `1f0e4edad814aeebfd971327dcfa485ec9888ae4` Quality run [50427503185](https://github.com/DorpNay/skills-github-pages/actions/runs/50427503185) had a stale provider-route source assertion; its other completed checks included ZIP unit tests and security sentinel. That failure is not hidden or treated as a pass.
+
+## Historical exact-SHA workflow evidence (not transferable)
 
 For previous implementation SHA `8dac44f148e86b5c13ea625c424f099036b31acf` only:
 - Independent Quality Sentinels [50426297117](https://github.com/DorpNay/skills-github-pages/actions/runs/50426297117): **PENDING** at latest read for that previous SHA.
@@ -82,9 +96,9 @@ For previous implementation SHA `8dac44f148e86b5c13ea625c424f099036b31acf` only:
 
 ## Current order
 
-1. Continue independent Stage 1 implementation while exact-SHA Quality/Chromium and Server Release Pack checks run; fix any failures before acceptance.
-2. Complete Provider Hub acceptance and the remaining real connection lifecycle without weakening provider isolation.
-3. Verify the local attachment library, IndexedDB v1 compatibility, non-overwriting ZIP restore and round-trip.
+1. Resolve exact-SHA Quality/root smoke/Chromium/Server Release Pack results for `62d8d2ad6d73afbfbcb72445a8dac8b16ce7ea0d`; fix genuine failures without weakening assertions.
+2. Complete Provider Hub acceptance and the remaining real connection lifecycle without weakening provider isolation; real external-provider smoke remains owner-gated.
+3. Finish File Library and ZIP acceptance: duplicate metadata is deduplicated, existing local copies are preserved, and full clean-profile round-trip plus iOS fallback remain to verify.
 4. Continue Stage 1 chat, online search, context/memory, file round-trip and voice owner-host acceptance.
 5. Run one bounded desktop/mobile visual pass and real iOS Safari/VoiceOver acceptance before declaring E1.2 complete.
 
