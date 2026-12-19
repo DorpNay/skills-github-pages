@@ -2,8 +2,7 @@
 
 **Reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`  
-**Latest app-code SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`
-**Latest repository SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`  
+**Latest app-code SHA:** `6d2a0ca8dc3cc5453f947471f14d7e57c075eabc`  
 **Active requirement register:** `docs/ALANDI_MASTER_PLAN_RU.md`  
 **Evidence ledger:** `ACCEPTANCE.md` · **Owner gates:** `OWNER.md`
 
