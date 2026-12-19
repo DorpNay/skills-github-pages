@@ -273,7 +273,7 @@ const suites = {
       includes("docsUrl: 'https://openrouter.ai/settings/keys'", 'OpenRouter key setup link must be available.');
       includes("docsUrl: 'https://build.nvidia.com/settings'", 'NVIDIA API key setup link must be available.');
       includes('function getConfiguredApiKey()', 'API keys must be selected per provider.');
-      includes('safeSessionSet(providerKeyStorage(provider),enteredApiKey)', 'Only an explicitly entered provider key should overwrite its tab-scoped stored value.');
+      includes('...(enteredApiKey?[safeSessionSet(providerKeyStorage(provider),enteredApiKey)]:[])', 'Only an explicitly entered provider key should overwrite its tab-scoped stored value.');
       includes("provider==='gemini'&&enteredApiKey?[safeSessionSet(STORAGE.apiKey,enteredApiKey)]:[]", 'Saving settings must keep Gemini credentials tab-scoped and must not erase them when the password field is blank.');
       includes('Older builds wrote every provider\'s key into the legacy Gemini slot.', 'Legacy cross-provider key contamination must be migrated safely.');
       includes('Разрешение действует только для одной отправки', 'Cross-provider fallback must require a per-request approval before transfer.');
