@@ -2271,6 +2271,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <button type="button" data-action="select-provider-card" data-provider="huggingface" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Hugging Face</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="huggingface" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
           <button type="button" disabled aria-disabled="true" data-provider-card data-provider="anthropic" aria-pressed="false" class="provider-choice-card rounded-xl border border-violet-900/50 bg-violet-950/10 p-3 text-left opacity-60 cursor-not-allowed"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Anthropic Claude</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span class="mt-1 block text-[10px] text-gray-400">Messages API adapter · в разработке</span></button>
         </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-700/70 pt-3">
+          <p id="providerDisconnectHint" class="min-w-0 flex-1 text-[10px] leading-relaxed text-gray-400">Отключение влияет только на эту вкладку.</p>
+          <button type="button" id="disconnectSelectedProvider" data-action="disconnect-selected-provider" class="hidden shrink-0 rounded-lg border border-rose-900/70 px-3 py-2 text-[11px] font-semibold text-rose-300 hover:bg-rose-950/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">Отключить</button>
+        </div>
       </section>
       <details id="legacyProviderSettings" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="thirdPartySettingsTitle">Сторонние провайдеры</summary>
@@ -5597,6 +5601,43 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const id=PROVIDERS[provider]?.managedProviderId||provider;
       document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
     }
+    function syncProviderHubDisconnectControl(){
+      const button=$('disconnectSelectedProvider'),hint=$('providerDisconnectHint');
+      if(!button||!hint)return;
+      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=provider==='huggingface';
+      const available=managed||byok,english=getUiLanguage()==='en';
+      button.classList.toggle('hidden',!available);
+      button.textContent=english?'Disconnect':'Отключить';
+      hint.textContent=!available
+        ?(english?'Choose a managed provider or Hugging Face to see disconnect options.':'Выбери Managed-провайдера или Hugging Face, чтобы увидеть действие отключения.')
+        :managed
+          ?(english?'Disconnect this provider in this tab. The server-side key remains on your Gateway.':'Отключить провайдера в этой вкладке. Серверный ключ останется на Gateway.')
+          :(english?'Remove the Hugging Face key from this tab and return to aLandi.':'Удалить ключ Hugging Face из этой вкладки и вернуться к aLandi.');
+      button.setAttribute('aria-label',managed
+        ?(english?'Disconnect selected managed provider from this tab':'Отключить выбранного Managed-провайдера в этой вкладке')
+        :(english?'Remove Hugging Face key and disconnect':'Удалить ключ Hugging Face и отключить'));
+    }
+    function disconnectSelectedProvider(){
+      const provider=currentProvider(),managed=PROVIDERS[provider]?.managed===true,byok=provider==='huggingface';
+      if(!managed&&!byok)return;
+      const english=getUiLanguage()==='en';
+      const message=managed
+        ?(english?'Disconnect '+(PROVIDERS[provider]?.label||provider)+' from this tab? Its server-side key will remain configured on your Gateway.':'Отключить '+(PROVIDERS[provider]?.label||provider)+' в этой вкладке? Серверный ключ останется настроенным на Gateway.')
+        :(english?'Remove the Hugging Face API key from this tab? This does not revoke the key with Hugging Face.':'Удалить API-ключ Hugging Face из этой вкладки? Это не отзывает ключ у Hugging Face.');
+      if(!window.confirm(message))return;
+      safeSet('ai_provider_connection_'+provider,'');
+      if(byok){
+        safeSessionRemove(providerKeyStorage(provider));
+        safeSet(providerModelCatalogStaleKey(provider),'true');
+      }
+      const select=$('providerPreset');
+      if(select){select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));}
+      refreshApiKeyLamp();
+      void refreshProviderHubStatus();
+      showToast(managed
+        ?(english?'Provider disconnected from this tab. Gateway credentials were not changed.':'Провайдер отключён в этой вкладке. Данные Gateway не изменены.')
+        :(english?'Hugging Face key removed from this tab.':'Ключ Hugging Face удалён из этой вкладки.'));
+    }
     async function refreshProviderHubStatus(){
       const english=getUiLanguage()==='en';
       const status=(id,value)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>node.textContent=value);
@@ -6732,7 +6773,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       modal.classList.toggle('hidden',!open);
       syncModalBackgroundInert();
-      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
+      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
     }
     function providerModelCatalogKey(provider) { return 'ai_provider_model_catalog_v1_' + provider; }
@@ -13035,6 +13076,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             }
             break;
           }
+          case 'disconnect-selected-provider': disconnectSelectedProvider(); break;
           case 'test-connection': await testProviderConnection(); break;
           case 'refresh-model-catalog': await refreshConnectedModelCatalogs({ quiet: false, force: true }); break;
           case 'clear-provider-key': clearProviderKey(); break;
@@ -13113,6 +13155,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
        refreshApiKeyLamp();
        if(currentProvider()==='pollinations'||currentProvider()==='kilo'||getProviderRequestKey(currentProvider()))void refreshModelCatalog({quiet:false,force:false,provider:currentProvider()});
        scheduleProviderAutoConnect();
+       syncProviderHubDisconnectControl();
      });
     $('cloudflareAccountId').addEventListener('input',()=>{
       const id=$('cloudflareAccountId').value.trim(),valid=/^[a-f0-9]{32}$/i.test(id);
