@@ -43,6 +43,16 @@ def make_pack(root: Path, sha: str) -> Path:
             "  root * /opt/alandi/skills-github-pages/web\n"
             "}\n"
         ),
+        "infra/search/settings.example.yml": (
+            'use_default_settings: true\\nsearch:\\n  formats:\\n    - html\\n    - json\\n'
+            'server:\\n  secret_key: "CHANGE_ME"\\nvalkey:\\n  url: valkey://valkey:6379/0\\n'
+        ),
+        "infra/search/docker-compose.yml": (
+            'services:\\n  searxng:\\n    image: searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99\\n'
+            '    ports:\\n      - "127.0.0.1:8888:8080"\\n  valkey:\\n    image: valkey/valkey:9.2.2-alpine\\n'
+            'volumes:\\n  searxng-cache:\\n'
+        ),
+        "infra/search/README_RU.md": "# Private SearXNG test fixture\\n",
         "PACK_README_RU.md": "Основная модель скачивается владельцем отдельно.\n",
         "OWNER_DEPLOYMENT_RUNBOOK_RU.md": "# Инструкция владельцу\\n",
         "MANIFEST.txt": "web/index.html\n",
@@ -117,6 +127,20 @@ class ServerPackTests(unittest.TestCase):
             self.assertEqual(server_pack.resolve_source_identity(), ("DorpNay/skills-github-pages", "main"))
         with self.assertRaises(server_pack.PackError):
             server_pack.resolve_source_identity("invalid\nrepository", "main")
+
+    def test_private_search_pack_contract_is_loopback_only_and_has_json_enabled(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "4" * 40)
+            settings = (root / "infra/search/settings.example.yml").read_text(encoding="utf-8")
+            compose = (root / "infra/search/docker-compose.yml").read_text(encoding="utf-8")
+            server_pack.verify_tree(root)
+            self.assertIn("- json", settings)
+            self.assertIn('secret_key: "CHANGE_ME"', settings)
+            self.assertIn("valkey://valkey:6379/0", settings)
+            self.assertIn('"127.0.0.1:8888:8080"', compose)
+            self.assertNotIn('0.0.0.0:8888', compose)
+            self.assertNotIn("internal: true", compose)
+            self.assertIn("searxng-cache:", compose)
 
     def test_release_pack_only_ships_preflight_scripts_available_in_the_pack(self):
         self.assertIn("check_deploy_preflight.py", server_pack.SCRIPT_FILES)
