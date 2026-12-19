@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+async function selectCustomProvider(page) {
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#providerPreset').selectOption('custom');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('custom');
+}
+
 async function setDeepResearchMethod(page, method) {
   await page.locator('#functionsMenuSummary').click();
   await page.locator('[data-action="open-function-panel"][data-function="research"]').click();
@@ -66,7 +72,7 @@ test('research trace captures a source returned by the webpage tool', async ({ p
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-evidence-model');
   await page.locator('#apiKey').fill('test-key');
@@ -168,7 +174,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-search-model');
   await page.locator('#apiKey').fill('test-key');
@@ -267,7 +273,7 @@ test('research trace explicitly persists source quotes, claims and contradiction
     document.getElementById('cloudApiKey').value = 'gateway-test-key';
   });
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-evidence-model');
   await page.locator('#apiKey').fill('test-key');

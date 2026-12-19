@@ -100,6 +100,12 @@ async function openAdditionalSettings(page) {
   if (!(await section.evaluate(element => element.open))) await section.locator(':scope > summary').click();
 }
 
+async function selectCustomProvider(page) {
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#providerPreset').selectOption('custom');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('custom');
+}
+
 async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
   const providerOrigin = new URL(baseUrl).origin;
   // The save action schedules a connection probe. Consume that probe here so
@@ -125,7 +131,7 @@ async function configureCustomProvider(page, modelName, baseUrl = 'https://api.e
   });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill(baseUrl);
   await page.locator('#modelName').fill(modelName);
   await page.locator('#apiKey').fill('e2e-settings-key');
@@ -1341,7 +1347,7 @@ test('API authentication errors are shown without losing the original user promp
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-test-model');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -1378,7 +1384,7 @@ test('provider connection loads filtered model catalog into selector and key del
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-model');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -1425,7 +1431,7 @@ test('switching providers explains an empty API key field inline', async ({ page
   }
   await expect(page.locator('#modelCatalogStatus')).toHaveText('Встроенные модели · каталог не обновлён.');
   await expect(page.getByText('Выбери провайдера. Ключ и соединение проверяются автоматически.')).toHaveCount(0);
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await expect(page.locator('#apiKey')).toHaveValue('');
   await expect(page.locator('#apiKeyStatus')).toBeVisible();
   await expect(page.locator('#apiKeyStatus')).toHaveText('Ключ не сохранён для выбранного провайдера.');
@@ -1451,7 +1457,7 @@ for (const language of ['ru', 'en']) {
     if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
       await page.locator('#legacyProviderSettings > summary').click();
     }
-    await page.locator('#providerPreset').selectOption('custom');
+    await selectCustomProvider(page);
     await page.locator('#baseUrl').fill('https://api.example.test/v1');
     await page.locator('#modelName').fill('e2e-provider-model');
     await page.locator('#apiKey').fill('e2e-provider-secret');
@@ -1490,7 +1496,7 @@ test('catalog remains usable when the saved model is missing from the live provi
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('retired-saved-model');
   await page.locator('#apiKey').fill('e2e-custom-model-catalog-key');
@@ -1589,7 +1595,7 @@ test('settings profile import restores preferences while preserving existing pro
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('before-import');
   await page.locator('#apiKey').fill('e2e-preserved-provider-secret');
@@ -1936,7 +1942,7 @@ test('research trace records prompt fingerprint, run settings, timings, and mode
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-trace-model');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -2003,7 +2009,7 @@ test('multi-agent preference skips a greeting and shows the actual route', async
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-model');
   await page.locator('#apiKey').fill('not-a-real-key');
@@ -2324,7 +2330,7 @@ test('dynamic chat catalog is used for bounded same-provider model fallback', as
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-primary-model');
   await page.locator('#apiKey').fill('e2e-dynamic-catalog-key');
@@ -2605,7 +2611,7 @@ test('pasting a provider key starts one bounded model-catalog and connection che
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-paste-model');
   await page.locator('#apiKey').evaluate(el => {
@@ -2737,7 +2743,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
   await ensureSidebarClosed(page);
   await page.locator('.app-header [data-action="toggle-settings"]').first().click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-project-model');
   await page.locator('#apiKey').fill('e2e-project-placeholder-key');
@@ -2892,7 +2898,7 @@ test('Deep mode caps tool fan-out, suppresses repeated calls, and still returns 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('tool-budget-model');
   await page.locator('#apiKey').fill('e2e-tool-budget-key');
@@ -3121,7 +3127,7 @@ test('web_search falls back to public sources when Tavily is not configured', as
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('open-search-model');
   await page.locator('#apiKey').fill('e2e-open-search-key');
@@ -3196,7 +3202,7 @@ test('Thai public-knowledge search uses Thai Wikipedia and returns a matching so
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('thai-search-model');
   await page.locator('#apiKey').fill('e2e-thai-search-key');
@@ -3430,7 +3436,7 @@ test('provider probe cannot mark changed credentials connected after an in-fligh
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('race-model');
   await page.locator('#apiKey').fill('first-race-key');
@@ -3539,7 +3545,7 @@ test('model catalog failures keep localized safe feedback', async ({ page }) => 
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if(!(await page.locator('#legacyProviderSettings').evaluate(el=>el.open)))await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-model');
   await page.locator('#apiKey').fill('e2e-provider-placeholder-key');
@@ -3565,7 +3571,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     if(!(await page.locator('#legacyProviderSettings').evaluate(el=>el.open)))await page.locator('#legacyProviderSettings > summary').click();
-    await page.locator('#providerPreset').selectOption('custom');
+    await selectCustomProvider(page);
     await page.locator('#baseUrl').fill('https://api.example.test/v1');
     await page.locator('#modelName').fill('e2e-provider-model');
     await page.locator('#apiKey').fill('e2e-provider-secret');
@@ -3795,7 +3801,7 @@ test('request-only project context is sent once and does not change the active c
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');await page.locator('#baseUrl').fill('https://api.example.test/v1');
+  await selectCustomProvider(page);await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('context-e2e');await page.locator('#apiKey').fill('e2e-context-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -3849,7 +3855,7 @@ test('image attachment is sent as multimodal content without persisting image by
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('vision-e2e');
   await page.locator('#apiKey').fill('e2e-vision-key');
@@ -4540,7 +4546,7 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
   if (!(await page.locator('#legacyProviderSettings').evaluate(el => el.open))) {
     await page.locator('#legacyProviderSettings > summary').click();
   }
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('message-viewer-model');
   await page.locator('#apiKey').fill('e2e-message-viewer-key');
@@ -8191,7 +8197,7 @@ test('request context caps selected projects at five with localized feedback in 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
-  await page.locator('#providerPreset').selectOption('custom');
+  await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('project-cap-e2e');
   await page.locator('#apiKey').fill('e2e-project-cap-key');
