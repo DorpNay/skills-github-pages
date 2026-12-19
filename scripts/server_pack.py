@@ -240,7 +240,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example",
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", "infra/deploy/Caddyfile.ip.example",
         "infra/search/settings.example.yml", "infra/search/docker-compose.yml", "infra/search/README_RU.md", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
@@ -323,6 +323,13 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
                    "/opt/alandi/skills-github-pages/web"):
         if marker not in caddy:
             raise PackError(f"Caddy template is missing required contract: {marker}")
+    ip_caddy = (root / "infra/deploy/Caddyfile.ip.example").read_text(encoding="utf-8")
+    for marker in ("default_sni YOUR_PUBLIC_IPV4", "issuer acme", "profile shortlived",
+                   "YOUR_PUBLIC_IPV4 {", "reverse_proxy 127.0.0.1:8000", 'respond "Not Found" 404'):
+        if marker not in ip_caddy:
+            raise PackError(f"Direct-IP Caddy template is missing required contract: {marker}")
+    if "0.0.0.0:8000" in ip_caddy or "127.0.0.1:11434" not in (root / "gateway/.env.example").read_text(encoding="utf-8"):
+        raise PackError("Direct-IP front door must proxy only to the loopback Gateway; Ollama must remain loopback-only")
     verify_checksums(root)
     return source
 
