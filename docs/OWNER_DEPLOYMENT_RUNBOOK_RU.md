@@ -127,8 +127,9 @@ sudo docker run --rm hello-world
 
 ```bash
 sha256sum -c SHA256SUMS
+ARTIFACT_ZIP="alandi-server-release-<SHA>.zip"  # впишите фактическое имя скачанного ZIP
 mkdir -p ./alandi-staging
-unzip -q <имя-artifact.zip> -d ./alandi-staging
+unzip -q "$ARTIFACT_ZIP" -d ./alandi-staging
 cd ./alandi-staging
 ```
 
