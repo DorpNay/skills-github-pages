@@ -319,7 +319,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         if marker not in service:
             raise PackError(f"Gateway systemd unit is missing required contract: {marker}")
     caddy = (root / "infra/deploy/Caddyfile.example").read_text(encoding="utf-8")
-    for marker in ("http://127.0.0.1:8080", "reverse_proxy 127.0.0.1:8000",
+    for marker in ("http://:8080", "bind 127.0.0.1", "reverse_proxy 127.0.0.1:8000",
                    "/opt/alandi/skills-github-pages/web"):
         if marker not in caddy:
             raise PackError(f"Caddy template is missing required contract: {marker}")
