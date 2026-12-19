@@ -544,6 +544,107 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
 });
 
 
+test('aServi keyless Tavily fallback is proxied by Gateway and attributed in chat', async ({ page }) => {
+  const chatPayloads = [];
+  const searchRequests = [];
+  const externalSearchRequests = [];
+  await page.route('https://alandi.example.test/**', async route => {
+    const request = route.request();
+    const origin = request.headers().origin || 'https://dorpnay.github.io';
+    const cors = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-max-age': '600'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    if (request.url().endsWith('/healthz')) return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}'
+    });
+    if (request.url().includes('/v1/models')) return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+    });
+    if (request.url().includes('/v1/search/web')) {
+      searchRequests.push({ url: request.url(), authorization: request.headers().authorization });
+      return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({
+          provider: 'tavily-keyless', query: 'current Qwen documentation',
+          results: [{
+            title: 'Tavily keyless search documentation',
+            url: 'https://docs.example.test/keyless-search',
+            snippet: 'Official keyless search result returned by the Gateway.'
+          }],
+          count: 1
+        })
+      });
+    }
+    if (request.url().includes('/v1/chat/completions')) {
+      const payload = request.postDataJSON();
+      chatPayloads.push(payload);
+      const hasToolResult = payload.messages?.some(message => message.role === 'tool');
+      const message = hasToolResult
+        ? { role: 'assistant', content: 'The Gateway returned a public search source.' }
+        : { role: 'assistant', tool_calls: [{
+            id: 'call-keyless-search-1', type: 'function',
+            function: { name: 'web_search', arguments: JSON.stringify({ query: 'current Qwen documentation' }) }
+          }] };
+      return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'aServi-keyless-search-test', object: 'chat.completion', model: 'qwen3.5:4b',
+          choices: [{ index: 0, message, finish_reason: hasToolResult ? 'stop' : 'tool_calls' }]
+        })
+      });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+  await page.route('https://api.tavily.com/**', route => {
+    externalSearchRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('https://*.wikipedia.org/**', route => {
+    externalSearchRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('https://api.github.com/search/repositories**', route => {
+    externalSearchRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('https://hn.algolia.com/api/v1/search**', route => {
+    externalSearchRequests.push(route.request().url());
+    return route.abort();
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#cloudModel').fill('qwen3.5:4b');
+  await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+  await page.locator('[data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'more');
+  await expect(page.locator('#searchModeSummary')).toHaveAttribute('title', /Tavily/);
+  await page.locator('#userInput').fill('Найди официальную документацию Qwen.');
+  await page.locator('#sendBtn').click();
+
+  await expect(page.locator('#chatBox')).toContainText('The Gateway returned a public search source.', { timeout: 15000 });
+  await expect(page.locator('#chatBox')).toContainText('Источники поиска');
+  await expect(page.locator('#chatBox')).toContainText('aServi / Tavily keyless');
+  const sourceLink = page.locator('#chatBox a[href="https://docs.example.test/keyless-search"]');
+  await expect(sourceLink).toBeVisible();
+  await expect(sourceLink).toHaveText('Tavily keyless search documentation');
+  expect(searchRequests).toHaveLength(1);
+  expect(searchRequests[0].authorization).toBe('Bearer e2e-alandi-search-placeholder-key-0123456789');
+  expect(searchRequests[0].url).toContain('q=current%20Qwen%20documentation');
+  expect(searchRequests[0].url).toContain('depth=advanced');
+  expect(chatPayloads.some(payload => payload.tools?.some(tool => tool.function?.name === 'web_search'))).toBe(true);
+  expect(externalSearchRequests).toEqual([]);
+});
+
+
 for (const language of ['ru', 'en']) {
   test('settings profile without explicit web permission keeps Direct Chat tool-free (' + language + ')', async ({ page }) => {
     const turnRequests = [];
