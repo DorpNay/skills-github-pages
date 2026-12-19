@@ -3121,6 +3121,7 @@ test('web_search falls back to public sources when Tavily is not configured', as
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
   await expect.poll(() => page.evaluate(() => ({ stored: localStorage.getItem('ai_api_provider'), selected: document.querySelector('#providerPreset')?.value }))).toEqual({ stored: 'custom', selected: 'custom' });
   await chooseSearchMode(page, 'normal');
+  await expect(page.locator('#searchModeSummary')).toHaveAttribute('title', /Wikipedia.*GitHub.*Hacker News/);
   await page.locator('#userInput').fill('Find evidence using the keyless open-search fallback.');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Open-source fallback completed.', { timeout: 20000 });

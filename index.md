@@ -4101,7 +4101,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         legacySettings:'Дополнительные настройки',settingsCoreGroup:'Основные настройки',settingsLayoutGroup:'Расположение и интерфейс',settingsAppearanceGroup:'Внешний вид и доступность',settingsBehaviorGroup:'Поведение и инструкции',settingsPrivacyGroup:'Приватность и резервирование',settingsTransferGroup:'Перенос настроек',composerPlaceholder:'Напиши сообщение...',
         modeLabel:'Режим:',modeGroupAria:'Режим обработки',modeFast:'⚡ Быстро',modeDeep:'🔬 Тщательно',searchLabel:'🌐 Веб-поиск',
         modeFastShort:'Быстро',modeDeepShort:'Тщательно',modeFastHelp:'Быстро: в прямом режиме — 1 раунд и 1 вызов инструмента; в конвейере это ограничивает исследовательский этап.',modeDeepHelp:'Тщательно: до 4 раундов, 3 вызовов за раунд и 8 за запуск; в конвейере эти параметры относятся к исследовательскому этапу.',
-        searchModeSummaryPrefix:'🌐 Веб',searchModeNormal:'Обычный',searchModeNormalShort:'Веб: обычный',searchModeNormalHelp:'Запрос отправляется в интернет-поиск. Без приватного SearXNG Gateway использует Tavily keyless с общими лимитами.',searchModeMore:'Расширенный',searchModeMoreShort:'Веб: расширенный',searchModeMoreHelp:'Больше результатов и извлечённого текста; без приватного SearXNG запрос уходит в Tavily keyless с общими лимитами.',searchModeOffline:'Выкл.',searchModeOfflineShort:'Веб: выкл.',searchModeOfflineHelp:'Веб-инструменты выключены; облачному API всё ещё может требоваться интернет.',
+        searchModeSummaryPrefix:'🌐 Веб',searchModeNormal:'Обычный',searchModeNormalShort:'Веб: обычный',searchModeNormalHelp:'Стандартный охват результатов и источников; внешний маршрут указан в подсказке.',searchModeMore:'Расширенный',searchModeMoreShort:'Веб: расширенный',searchModeMoreHelp:'Больше результатов и извлечённого текста; внешний маршрут указан в подсказке.',searchModeOffline:'Выкл.',searchModeOfflineShort:'Веб: выкл.',searchModeOfflineHelp:'Веб-инструменты выключены; облачному API всё ещё может требоваться интернет.',
         workflowDirectShort:'Прямой',workflowStructuredShort:'Конвейер',workflowDirectHelp:'Прямой способ выполнения: модель использует доступные инструменты в пределах выбранного режима.',workflowStructuredHelp:'Для подходящих сложных запросов запускает планировщик → исследователь → критик → синтезатор на выбранной модели. Быстро/Тщательно задаёт параметры инструментов исследовательского этапа.',
         skillAutoShort:'Авто',skillPlanningShort:'План',skillResearchShort:'Исслед.',skillCodeReviewShort:'Код',skillDataAnalysisShort:'Данные',skillAgentSystemsShort:'Агентные',skillMultimodalShort:'Мультимод.',taskProfileHelp:'Профиль меняет только инструкции и не включает инструменты или доступ к данным.',
         aserviGroupTitle:'aLandi aServi',thirdPartySettingsTitle:'Сторонние провайдеры',
@@ -4136,7 +4136,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         legacySettings:'Additional settings',settingsCoreGroup:'Core settings',settingsLayoutGroup:'Layout & interface',settingsAppearanceGroup:'Appearance & accessibility',settingsBehaviorGroup:'Behavior & instructions',settingsPrivacyGroup:'Privacy & fallback',settingsTransferGroup:'Settings transfer',composerPlaceholder:'Write a message...',
         modeLabel:'Mode:',modeGroupAria:'Processing mode',modeFast:'⚡ Quick',modeDeep:'🔬 Thorough',searchLabel:'🌐 Web search',
         modeFastShort:'Quick',modeDeepShort:'Thorough',modeFastHelp:'Quick: one tool round and one tool call in direct mode; in the pipeline this limits the research stage.',modeDeepHelp:'Thorough: up to 4 rounds, 3 calls per round and 8 per run; in the pipeline these settings apply to the research stage.',
-        searchModeSummaryPrefix:'🌐 Web',searchModeNormal:'Standard',searchModeNormalShort:'Web: standard',searchModeNormalHelp:'Sends the query to web search. Without private SearXNG, the Gateway uses rate-limited Tavily keyless search.',searchModeMore:'Expanded',searchModeMoreShort:'Web: expanded',searchModeMoreHelp:'More results and extracted text; without private SearXNG, the query goes to rate-limited Tavily keyless search.',searchModeOffline:'Off',searchModeOfflineShort:'Web: off',searchModeOfflineHelp:'Web tools are off; cloud APIs may still need internet.',
+        searchModeSummaryPrefix:'🌐 Web',searchModeNormal:'Standard',searchModeNormalShort:'Web: standard',searchModeNormalHelp:'Standard result coverage and sources; the active external route is shown in the tooltip.',searchModeMore:'Expanded',searchModeMoreShort:'Web: expanded',searchModeMoreHelp:'More results and extracted text; the active external route is shown in the tooltip.',searchModeOffline:'Off',searchModeOfflineShort:'Web: off',searchModeOfflineHelp:'Web tools are off; cloud APIs may still need internet.',
         workflowDirectShort:'Direct',workflowStructuredShort:'Pipeline',workflowDirectHelp:'Direct execution: the model can still use available tools within the selected effort mode.',workflowStructuredHelp:'Eligible complex requests use the planner → researcher → critic → synthesizer pipeline on the selected model. Quick/Thorough controls the research-stage tool settings.',
         skillAutoShort:'Auto',skillPlanningShort:'Plan',skillResearchShort:'Research',skillCodeReviewShort:'Code',skillDataAnalysisShort:'Data',skillAgentSystemsShort:'Agents',skillMultimodalShort:'Multimodal',taskProfileHelp:'A task profile changes instructions only; it does not enable tools or data access.',
         aserviGroupTitle:'aLandi aServi',thirdPartySettingsTitle:'Third-party providers',
@@ -8150,6 +8150,24 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const message=english?'Selected provider credential removed from this browser.':'Учётные данные выбранного провайдера удалены из этого браузера.';
       updateApiKeyLamp('empty',message);showToast(message);
     }
+    function getSearchProviderDisclosure() {
+      const english = getUiLanguage() === 'en';
+      const provider = currentProvider();
+      let gatewayReady = false;
+      if (provider === 'alandi') {
+        try { gatewayReady = Boolean(getAlandiGatewayConfig()); } catch (_) { /* Gateway is not configured */ }
+      }
+      if (gatewayReady) return english
+        ? 'Route: aServi Gateway. Private SearXNG is used when configured; otherwise the query is sent to Tavily keyless under shared rate limits. A keyless rate limit never triggers a silent provider switch.'
+        : 'Маршрут: aServi Gateway. Если настроен приватный SearXNG, используется он; иначе запрос отправляется в Tavily keyless с общими лимитами. При достижении лимита скрытого переключения провайдера нет.';
+      if (safeGet(STORAGE.tavilyKey)) return english
+        ? 'Route: Tavily API with your configured key. Search queries are sent to Tavily under that account’s limits.'
+        : 'Маршрут: Tavily API с твоим ключом. Поисковые запросы отправляются в Tavily и учитываются по лимитам этого аккаунта.';
+      return english
+        ? 'Route: public search APIs such as Wikipedia, GitHub and Hacker News. Queries are sent to those services; no Tavily keyless Gateway route is active.'
+        : 'Маршрут: открытые поисковые API, например Wikipedia, GitHub и Hacker News. Запросы отправляются этим сервисам; маршрут Tavily keyless через Gateway не активен.';
+    }
+
     function updateOfflineUI() {
       const chat = getCurrentChat();
       const mode = chat && VALID_SEARCH_MODES.has(chat.searchMode) ? chat.searchMode : (safeGet(STORAGE.offline) === 'true' || safeGet(STORAGE.search) !== 'true' ? 'offline' : 'normal');
@@ -8159,7 +8177,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const summary = $('searchModeSummary');
       if (summary) {
         summary.textContent = text.searchModeSummaryPrefix + ': ' + text[modeKey] + ' ▾';
-        summary.title = text[helpKey];
+        summary.title = mode === 'offline' ? text[helpKey] : text[helpKey] + ' ' + getSearchProviderDisclosure();
         summary.setAttribute('aria-label', summary.title);
       }
       const english = getUiLanguage() === 'en';
