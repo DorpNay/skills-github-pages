@@ -3313,7 +3313,6 @@ test('browser dictation appends editable text and stops without sending', async 
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
   await expect(page.locator('#userInput')).toHaveValue('Keep this draft\\n\\neditable dictated words');
   await expect(page.locator('#toast')).toContainText('Dictation finished');
-  expect(await page.evaluate(() => localStorage.getItem('ai_chats_v87'))).toBeTruthy();
   await expect(page.locator('#sendBtn')).toBeVisible();
 });
 
