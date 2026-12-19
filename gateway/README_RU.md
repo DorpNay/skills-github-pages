@@ -72,7 +72,7 @@
 В AI Mobile Agent выберите «Свой API»:
 
 - Base URL: https://<ваш-hostname>/v1
-- Model: qwen3.5:4b
+- Model: huihui_ai/qwen3.5-abliterated:4B
 - API Key: значение ALANDI_API_KEY, введённое в локальные настройки браузера
 
 Выключите cross-provider fallback для приватных запросов: иначе запрос может уйти другому сохранённому поставщику. Ключ в static-site localStorage подходит только для личного прототипа; не раздавайте его и не считайте такую схему multi-user авторизацией.
