@@ -19,6 +19,20 @@ API_KEY = "a" * 64
 MODEL = "huihui_ai/qwen3.5-abliterated:4B"
 
 
+def test_gateway_default_allowlist_uses_only_the_pinned_abliterated_family(monkeypatch):
+    monkeypatch.setenv("ALANDI_API_KEY", API_KEY)
+    monkeypatch.setenv("ALANDI_CORS_ORIGINS", "https://dorpnay.github.io")
+    monkeypatch.delenv("ALANDI_ALLOWED_MODELS", raising=False)
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+
+    config = Settings.from_env()
+
+    assert config.allowed_models == (
+        "huihui_ai/qwen3.5-abliterated:4B",
+        "huihui_ai/qwen3.5-abliterated:2B",
+    )
+
+
 def settings(**overrides):
     values = dict(api_key=API_KEY, ollama_base_url="http://ollama.test:11434",
                   allowed_models=(MODEL,), cors_origins=("https://dorpnay.github.io", "http://localhost:4000"),
