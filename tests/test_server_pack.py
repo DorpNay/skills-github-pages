@@ -44,6 +44,13 @@ def make_pack(root: Path, sha: str) -> Path:
             "  root * /opt/alandi/skills-github-pages/web\n"
             "}\n"
         ),
+        "infra/deploy/Caddyfile.ip.example": (
+            "{\n  email YOUR_EMAIL\n  default_sni YOUR_PUBLIC_IPV4\n}\n"
+            "YOUR_PUBLIC_IPV4 {\n  tls {\n    issuer acme {\n      profile shortlived\n    }\n  }\n"
+            "  @gateway path /v1/* /livez /readyz /healthz\n"
+            "  handle @gateway {\n    reverse_proxy 127.0.0.1:8000\n  }\n"
+            "  handle {\n    respond \"Not Found\" 404\n  }\n}\n"
+        ),
         "infra/search/settings.example.yml": (
             """use_default_settings: true
 search:
@@ -143,6 +150,18 @@ class ServerPackTests(unittest.TestCase):
             self.assertEqual(server_pack.resolve_source_identity(), ("DorpNay/skills-github-pages", "main"))
         with self.assertRaises(server_pack.PackError):
             server_pack.resolve_source_identity("invalid\nrepository", "main")
+
+    def test_direct_ip_caddy_template_uses_shortlived_tls_and_only_proxies_gateway(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_pack(Path(temporary) / "pack", "5" * 40)
+            caddy = (root / "infra/deploy/Caddyfile.ip.example").read_text(encoding="utf-8")
+            server_pack.verify_tree(root)
+            self.assertIn("default_sni YOUR_PUBLIC_IPV4", caddy)
+            self.assertIn("profile shortlived", caddy)
+            self.assertIn("reverse_proxy 127.0.0.1:8000", caddy)
+            self.assertNotIn("0.0.0.0:8000", caddy)
+            self.assertNotIn("11434", caddy)
+            self.assertIn('respond "Not Found" 404', caddy)
 
     def test_private_search_pack_contract_is_loopback_only_and_has_json_enabled(self):
         with tempfile.TemporaryDirectory() as temporary:
