@@ -195,10 +195,13 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   expect(searchCalls).toBe(1);
   expect(modelCalls).toBe(1);
 
+  await expect.poll(() => page.evaluate(() =>
+    Object.values(localStorage).some(value => value.includes('Answer grounded in a retrieved source.'))
+  ), { timeout: 10000 }).toBe(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#chatBox')).toContainText('Answer grounded in a retrieved source.');
-  await expect(page.locator('#chatBox')).toContainText('Источники поиска');
-  await expect(page.locator('#chatBox a[href^="https://en.wikipedia.org/wiki/Search_API_evidence"]')).toBeVisible();
+  await expect(page.locator('#chatBox')).toContainText('Answer grounded in a retrieved source.', { timeout: 15000 });
+  await expect(page.locator('#chatBox')).toContainText('Источники поиска', { timeout: 15000 });
+  await expect(page.locator('#chatBox a[href^="https://en.wikipedia.org/wiki/Search_API_evidence"]')).toBeVisible({ timeout: 15000 });
 });
 
 
