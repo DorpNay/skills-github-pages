@@ -127,20 +127,50 @@ def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], ar
         errors.append("feature matrix cannot mark any feature READY before target-host acceptance")
 
     by_id = {item.get("id"): item for item in components}
-    helper = runtime_lock.get("runtimes", {}).get("ollama", {}).get("model_tags", {}).get("helper", {})
-    chat = by_id.get("qwen35_2b_q4_k_m", {})
-    if chat.get("version") != helper.get("tag"):
-        errors.append("Qwen3.5-2B candidate tag differs from runtime-stack.lock.json")
-    if chat.get("model_digest_prefix") != helper.get("digest_prefix"):
-        errors.append("Qwen3.5-2B candidate digest differs from runtime-stack.lock.json")
-    if chat.get("size_bytes") != helper.get("size_estimate_bytes"):
-        errors.append("Qwen3.5-2B candidate size differs from runtime-stack.lock.json")
-    registry_artifacts = runtime_lock.get("acquisition", {}).get("ollama_registry", {}).get("artifacts", [])
-    helper_artifact = next((item for item in registry_artifacts if item.get("id") == chat.get("provenance", {}).get("artifact_id")), None)
-    if not helper_artifact:
-        errors.append("Qwen3.5-2B staged artifact id is absent from runtime-stack.lock.json")
-    elif helper_artifact.get("artifact_sha256") != chat.get("provenance", {}).get("archive_sha256"):
-        errors.append("Qwen3.5-2B staged archive SHA-256 differs from runtime-stack.lock.json")
+    registry_models = registry_manifest.get("models", []) if isinstance(registry_manifest, dict) else []
+    registry_by_id = {item.get("id"): item for item in registry_models if isinstance(item, dict)}
+
+    # The selected Stage 1 primary and Offline Core fallback are both pinned to
+    # the same upstream abliterated family. Validate them against the immutable
+    # Ollama registry manifest, not the historical plain-Qwen staging artifacts.
+    abliterated_models = (
+        ("qwen35_abliterated_huihui_4b", False),
+        ("qwen35_abliterated_huihui_2b", True),
+    )
+    for component_id, optional in abliterated_models:
+        component = by_id.get(component_id, {})
+        registry_entry = registry_by_id.get(component_id)
+        if not registry_entry:
+            errors.append(f"{component_id}: immutable Ollama registry manifest entry is missing")
+            continue
+        expected_tag = f"{registry_entry.get('namespace')}/{registry_entry.get('model')}:{registry_entry.get('tag')}"
+        if component.get("version") != expected_tag:
+            errors.append(f"{component_id}: model tag differs from the pinned Ollama registry manifest")
+        if component.get("model_digest_prefix") != registry_entry.get("model_page_short_digest"):
+            errors.append(f"{component_id}: model digest prefix differs from the pinned Ollama registry manifest")
+        if component.get("size_bytes") != registry_entry.get("total_bytes"):
+            errors.append(f"{component_id}: model package size differs from the pinned Ollama registry manifest")
+        if component.get("license") != registry_entry.get("license"):
+            errors.append(f"{component_id}: license differs from the pinned Ollama registry manifest")
+        if component.get("source", {}).get("url") != registry_entry.get("source_url"):
+            errors.append(f"{component_id}: source URL differs from the pinned Ollama registry manifest")
+        if component.get("provenance", {}).get("registry_manifest_sha256") != registry_entry.get("manifest_sha256"):
+            errors.append(f"{component_id}: registry manifest SHA-256 differs from the pinned Ollama registry manifest")
+        model_layer = next((item for item in registry_entry.get("layers", []) if item.get("filename") == "model.gguf"), {})
+        if component.get("provenance", {}).get("model_layer_sha256") != model_layer.get("digest", "").removeprefix("sha256:"):
+            errors.append(f"{component_id}: model layer SHA-256 differs from the pinned Ollama registry manifest")
+        if component.get("state") != "REGISTRY_PINNED_DOWNLOAD_NOT_STAGED":
+            errors.append(f"{component_id}: registry-pinned model must not be claimed downloaded before a portable package exists")
+        if component.get("optional") is not optional:
+            errors.append(f"{component_id}: optional flag differs from the selected model role")
+
+    if by_id.get("qwen35_abliterated_huihui_4b", {}).get("role") != "primary_chat_model":
+        errors.append("4B abliterated Qwen model must remain the primary chat model")
+    if by_id.get("qwen35_abliterated_huihui_2b", {}).get("role") != "compact_abliterated_chat_fallback":
+        errors.append("2B abliterated Qwen model must remain the compact fallback")
+    if by_id.get("qwen35_abliterated_huihui_2b", {}).get("version", "").split(":")[0] != by_id.get("qwen35_abliterated_huihui_4b", {}).get("version", "").split(":")[0]:
+        errors.append("primary and fallback chat models must use the same abliterated model family")
+
 
     artifacts_by_id = {item.get("id"): item for item in artifacts_manifest.get("packages", [])}
     package_component_ids = (
