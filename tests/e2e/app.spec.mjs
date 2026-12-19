@@ -107,28 +107,6 @@ async function selectCustomProvider(page) {
 }
 
 async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
-  const providerOrigin = new URL(baseUrl).origin;
-  // The save action schedules a connection probe. Consume that probe here so
-  // conversation tests only observe actual user turns; all other requests fall through.
-  await page.route(providerOrigin + '/**', async route => {
-    const request = route.request();
-    const cors = {
-      'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'authorization,content-type'
-    };
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
-    let payload = null;
-    try { payload = request.postDataJSON(); } catch (_) {}
-    const isProbe = payload?.messages?.some(message =>
-      message.role === 'user' && message.content === 'Reply with exactly OK. No other words.'
-    );
-    if (!isProbe) return route.fallback();
-    return route.fulfill({
-      status: 200, headers: cors, contentType: 'application/json',
-      body: JSON.stringify({ model: payload.model || modelName, choices: [{ message: { role: 'assistant', content: 'OK' } }] })
-    });
-  });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await page.locator('#legacyProviderSettings > summary').click();
   await selectCustomProvider(page);
@@ -3141,6 +3119,7 @@ test('web_search falls back to public sources when Tavily is not configured', as
   await page.locator('#apiKey').fill('e2e-open-search-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await expect.poll(() => page.evaluate(() => ({ stored: localStorage.getItem('ai_api_provider'), selected: document.querySelector('#providerPreset')?.value }))).toEqual({ stored: 'custom', selected: 'custom' });
   await chooseSearchMode(page, 'normal');
   await page.locator('#userInput').fill('Find evidence using the keyless open-search fallback.');
   await page.locator('#sendBtn').click();

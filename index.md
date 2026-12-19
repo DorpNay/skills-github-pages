@@ -9678,7 +9678,7 @@ let agentRuntimeRefreshPromise = null;
       // First-party aServi searches stay on the configured private gateway when its
       // optional SearXNG capability is enabled. Third-party providers keep their
       // existing explicit Tavily/open-source path; no cross-provider fallback occurs.
-      if ((safeGet(STORAGE.provider) || 'alandi') === 'alandi') {
+      if (currentProvider() === 'alandi') {
         let gateway = null;
         try { gateway = getAlandiGatewayConfig(); } catch (_) { /* no configured aServi route */ }
         if (gateway) {

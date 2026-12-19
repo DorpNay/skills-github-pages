@@ -181,6 +181,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   await page.locator('#apiKey').fill('test-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await expect.poll(() => page.evaluate(() => ({ stored: localStorage.getItem('ai_api_provider'), selected: document.querySelector('#providerPreset')?.value }))).toEqual({ stored: 'custom', selected: 'custom' });
   await chooseSearchMode(page, 'normal');
   await page.locator('#userInput').fill('Find a public source and answer from it.');
   await page.locator('#sendBtn').click();
