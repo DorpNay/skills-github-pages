@@ -8229,6 +8229,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       renderAgentConfiguration();
     }
 let agentRuntimeRefreshPromise = null;
+    let agentRuntimeCapabilityCheckedAt = 0;
     let agentRuntimeLastTasks = [];
     let agentRunChatLastTasks = [];
     let executionModeChangePromise = null;
@@ -8971,6 +8972,18 @@ let agentRuntimeRefreshPromise = null;
         }
       })().finally(()=>{agentRuntimeRefreshPromise=null;});
       return agentRuntimeRefreshPromise;
+    }
+
+    async function ensureAgentRuntimeCapability({force=false}={}) {
+      if(agentRuntimeActiveRun)return false;
+      const now=Date.now();
+      if(!force&&now-agentRuntimeCapabilityCheckedAt<60000)return agentRuntimeReady;
+      agentRuntimeCapabilityCheckedAt=now;
+      try { getAlandiGatewayConfig(); }
+      catch (_) { agentRuntimeReady=false;return false; }
+      try { await refreshAgentRunRuntime(); }
+      catch (_) { agentRuntimeReady=false; }
+      return agentRuntimeReady;
     }
 
     async function startAgentRuntimeRun(options={}) {
@@ -10371,7 +10384,11 @@ let agentRuntimeRefreshPromise = null;
         }
       }
 
-      const tools = useSearch ? [
+      const agentDelegationRequested=/(?:\\bagent\\b|\\bdelegate\\b|\\bsubagent\\b|делегир|субагент|поручи.*агент|агент.*поручи)/i.test(String(latestUserMessage||''));
+      const agentToolEligible=selectedProvider==='alandi'&&requestImages.length===0
+        &&!chat.activeAgentRunId&&!agentRuntimeActiveRun&&(mode==='deep'||agentDelegationRequested);
+      if(agentToolEligible)await ensureAgentRuntimeCapability();
+      const toolDefinitions = useSearch ? [
         { type: 'function', function: {
           name: 'web_search',
           description: 'Поиск в интернете через Tavily, если ключ настроен. Используй для общего веб-поиска и свежих страниц.',
@@ -10390,7 +10407,16 @@ let agentRuntimeRefreshPromise = null;
           description: 'Прочитать публичную HTTPS-страницу по известному URL и извлечь основной текст. Чтение может не сработать из-за CORS, авторизации, paywall или защиты сайта.',
           parameters: { type: 'object', properties: { url: { type: 'string', description: 'Полный публичный HTTPS URL страницы' } }, required: ['url'], additionalProperties: false }
         }}
-      ] : undefined;
+      ] : [];
+      if(agentToolEligible&&agentRuntimeReady&&!agentRuntimeActiveRun)toolDefinitions.push({
+        type:'function',
+        function:{
+          name:'delegate_agent_task',
+          description:'Delegate one bounded independent subtask to the private aLandi AgentRun worker. Use only when the user explicitly asks for delegation or a focused subtask materially benefits from it; do not use for trivial work. The worker has one model slot and no tools, web, shell, filesystem or network access. It uses only the explicitly selected aLandi Gateway and returns its result to this same conversation. Never send private context to another provider.',
+          parameters:{type:'object',properties:{task:{type:'string',minLength:1,maxLength:12000,description:'A self-contained, bounded task for the worker. Include only the context needed to complete it.'}},required:['task'],additionalProperties:false}
+        }
+      });
+      const tools=toolDefinitions.length?toolDefinitions:undefined;
 
       const extendedSearch = chat.searchMode === 'more';
       const extendedToolBudget = mode === 'deep';
@@ -10545,10 +10571,14 @@ let agentRuntimeRefreshPromise = null;
           if (cacheKey && !directTextWillStream && assistantMessage.content && assistantMessage.truncated!==true && !useSearch && !skipCache && !useMultiAgent) await CacheDB.set(cacheKey, assistantMessage.content);
           return;
         }
-        if (!useSearch) {
-          toolCalls.forEach((toolCall) => chat.messages.push({ role: 'tool', tool_call_id: toolCall.id, content: 'Инструменты отключены.' }));
+        const allowedToolNames=new Set((tools||[]).map(tool=>tool.function?.name).filter(Boolean));
+        if (!tools||toolCalls.some(toolCall=>!allowedToolNames.has(toolCall.function?.name))) {
+          toolCalls.forEach((toolCall)=>chat.messages.push({
+            role:'tool',tool_call_id:toolCall.id,
+            content:getUiLanguage()==='en'?'This tool is not available for the current request.':'Этот инструмент недоступен для текущего запроса.'
+          }));
           updateState([...chats]);
-          throw new Error('Модель попыталась вызвать инструмент, хотя веб-поиск выключен.');
+          throw new Error('Модель попыталась вызвать инструмент, который не был разрешён для текущего запроса.');
         }
         if (round === maxToolRounds) {
           assistantMessage.content = getUiLanguage() === 'en'
@@ -10580,7 +10610,7 @@ let agentRuntimeRefreshPromise = null;
             result = 'Повторный идентичный вызов подавлен, чтобы избежать лишнего обращения к инструменту.';
           } else if (index >= maxToolCallsPerRound || executedToolCalls >= maxToolCallsPerRun) {
             result = 'Вызов пропущен: достигнут лимит инструментов для текущего запуска.';
-          } else if (!['web_search', 'public_knowledge_search', 'read_webpage'].includes(name)) {
+          } else if (!allowedToolNames.has(name)) {
             result = 'Инструмент ' + String(name || 'без имени') + ' не поддерживается.';
           } else {
             seenToolCallKeys.add(toolSignature);
@@ -10593,9 +10623,11 @@ let agentRuntimeRefreshPromise = null;
               } else if (name === 'public_knowledge_search') {
                 if (typeof args.query !== 'string' || !args.query.trim() || typeof args.source !== 'string') result = 'Ошибка инструмента: нужны source и непустое поле query.';
                 else result = await performPublicKnowledgeSearch(args.source, args.query.trim().slice(0, 300), signal, searchResultMode);
-              } else {
+              } else if(name==='read_webpage') {
                 if (typeof args.url !== 'string' || !args.url.trim()) result = 'Ошибка инструмента: требуется полный HTTPS URL.';
                 else result = await readPublicWebpage(args.url.trim().slice(0, 1500), signal, searchResultMode);
+              } else if(name==='delegate_agent_task') {
+                result=await runChatAgentTool({task:args.task,chat,requestProjectIds,signal});
               }
             } catch (error) {
               if (error.name === 'AbortError') {
@@ -10606,7 +10638,9 @@ let agentRuntimeRefreshPromise = null;
                 updateState([...chats]);
                 throw abortError();
               }
-              result = getUiLanguage()==='en'?'The public tool failed. Check the URL and network connection, then try again.':'Не удалось выполнить публичный инструмент. Проверьте URL и сетевое соединение, затем повторите попытку.';
+              result = name==='delegate_agent_task'
+                ? agentRuntimeErrorText(error)
+                : (getUiLanguage()==='en'?'The public tool failed. Check the URL and network connection, then try again.':'Не удалось выполнить публичный инструмент. Проверьте URL и сетевое соединение, затем повторите попытку.');
             }
           }
           chat.messages.push({ role: 'tool', tool_call_id: id, content: result });
@@ -10781,6 +10815,89 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         hideStatus();
       }
       return accepted;
+    }
+
+    async function runChatAgentTool({task,chat,requestProjectIds=[],signal}) {
+      const english=getUiLanguage()==='en';
+      const message=(en,ru)=>english?en:ru;
+      if(currentProvider()!=='alandi')throw new Error(message(
+        'Internal delegation requires the explicitly selected aLandi Gateway. No provider fallback was attempted.',
+        'Внутренняя делегация требует явно выбранный aLandi Gateway. Переключения на другой провайдер не было.'
+      ));
+      if(typeof task!=='string'||!task.trim()||task.length>12000)throw new Error(message(
+        'The delegated task must contain 1–12,000 characters.',
+        'Делегированное задание должно содержать от 1 до 12 000 символов.'
+      ));
+      if(!chat||typeof chat.id!=='string'||!chat.id)throw new Error(message(
+        'The active conversation scope is unavailable.',
+        'Не удалось определить область активного чата.'
+      ));
+      if(agentRuntimeActiveRun||chat.activeAgentRunId)throw new Error(message(
+        'The single AgentRun worker is already busy. Check or cancel the active task first.',
+        'Единственный worker AgentRun уже занят. Сначала проверь или отмени активное задание.'
+      ));
+      if(!agentRuntimeReady&&!await ensureAgentRuntimeCapability({force:true}))throw new Error(message(
+        'AgentRun is unavailable or disabled on the Gateway.',
+        'AgentRun недоступен или выключен на Gateway.'
+      ));
+      const strategyId=agentRuntimeSafeStrategies.includes(chat.agentRuntimeStrategy)?chat.agentRuntimeStrategy:'single';
+      const modelId=$('agentRuntimeModel').value;
+      const profileId=['team_review','coder_review'].includes(strategyId)?'general':$('agentRuntimeProfile').value;
+      if(!modelId||![...$('agentRuntimeModel').options].some(option=>option.value===modelId)
+          ||!profileId||![...$('agentRuntimeProfile').options].some(option=>option.value===profileId)) {
+        throw new Error(message('AgentRun has no valid allowlisted model/profile.','Для AgentRun не выбран разрешённый профиль или модель.'));
+      }
+      const contextPacket=buildAgentRunContextPacket(chat,requestProjectIds,Math.max(0,11000-task.length),false);
+      const result=await startAgentRuntimeRun({
+        prompt:task.trim(),chat,contextPacket,origin:'chat',strategyId,modelId,profileId,
+        signal,propagateErrors:true,background:true,
+        onAccepted:(runId)=>{
+          chat.activeAgentRunId=runId;
+          chat.activeAgentRunMeta={runId,state:'queued',model:modelId,profile:profileId,strategy:strategyId,startedAt:Date.now()/1000};
+          chat.activeAgentRunLastEventSeq=0;
+          chat.activeAgentRunEventTail=[];
+          updateState([...chats]);
+        },
+        onObserved:(snapshot,runId)=>{
+          const ownerChat=chats.find(item=>item.id===chat.id);
+          if(!ownerChat||ownerChat.activeAgentRunId!==runId)return;
+          const state=snapshot?.run?.state;
+          if(!new Set(['succeeded','failed','cancelled','budget_exhausted','timed_out']).has(state))return;
+          ownerChat.agentRunStatusSummary={runId,state,updatedAt:Date.now()};
+          const agentRunInfo=buildAgentRunInfo({
+            chat:ownerChat,runId,state,snapshot,
+            events:agentRuntimeActiveRun?.id===runId?agentRuntimeActiveRun.chatEvents:ownerChat.activeAgentRunEventTail
+          });
+          delete ownerChat.activeAgentRunId;
+          delete ownerChat.activeAgentRunLastEventSeq;
+          delete ownerChat.activeAgentRunEventTail;
+          delete ownerChat.activeAgentRunMeta;
+          if(state==='succeeded'&&snapshot.output_available===true&&typeof snapshot.output==='string') {
+            ownerChat.messages.push({
+              role:'assistant',content:snapshot.output.slice(0,65536),
+              providerInfo:{provider:'alandi',providerLabel:'aLandi AgentRun',model:modelId,stage:'agent-run',at:new Date().toISOString()},
+              agentRunInfo
+            });
+          } else {
+            ownerChat.messages.push({
+              role:'assistant',
+              content:state==='succeeded'
+                ? message('AgentRun completed, but its output is unavailable.','AgentRun завершился, но результат недоступен.')
+                : message('AgentRun ended: ','AgentRun завершился: ')+agentRuntimeStatusText(state),
+              error:state!=='cancelled',agentRunInfo
+            });
+          }
+          updateState([...chats],currentChatId);
+        }
+      });
+      if(result?.accepted!==true)throw new Error(message(
+        'AgentRun did not accept the delegated task.',
+        'AgentRun не принял делегированное задание.'
+      ));
+      return message(
+        'AgentRun accepted the bounded task. Its result will be posted to this conversation when the worker finishes.',
+        'AgentRun принял ограниченное задание. Результат появится в этом чате после завершения worker.'
+      );
     }
 
     let directChatLockDatabasePromise = null;

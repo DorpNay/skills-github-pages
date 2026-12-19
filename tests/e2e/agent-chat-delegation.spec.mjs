@@ -1,0 +1,103 @@
+import { test, expect } from '@playwright/test';
+
+const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
+
+test('Direct Chat can delegate a bounded task internally while Internet is off', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_model_name', 'qwen3.5:4b');
+  });
+
+  let mainCalls = 0;
+  let submitted = null;
+  let webRequests = 0;
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/capabilities') return route.fulfill({ json: {
+      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
+    } });
+    if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0',
+      profiles: [{ id: 'general', label: 'General', description: 'Bounded specialist', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
+      strategies: [{ id: 'single', label: 'One specialist', status: 'available', task_count: 1, execution_mode: 'single', model_concurrency: 1, parallel_inference: false, tools: [], filesystem: false, network: false }],
+      models: ['qwen3.5:4b'], worker_concurrency: 1, max_pending_runs: 4,
+      tools_enabled: false, filesystem_enabled: false, network_enabled: false
+    } });
+    if (url.pathname === '/v1/agent-runs' && route.request().method() === 'POST') {
+      submitted = route.request().postDataJSON();
+      return route.fulfill({ status: 202, json: {
+        run: { run_id: 'run-chat-tool', state: 'queued' },
+        status_url: '/v1/agent-runs/run-chat-tool',
+        events_url: '/v1/agent-runs/run-chat-tool/events'
+      } });
+    }
+    if (url.pathname === '/v1/agent-runs/run-chat-tool/events') return route.fulfill({ json: {
+      run_id: 'run-chat-tool', events: [], last_event_seq: 0, next_after_event_seq: 0, state: 'succeeded'
+    } });
+    if (url.pathname === '/v1/agent-runs/run-chat-tool' && route.request().method() === 'GET') return route.fulfill({ json: {
+      run: { run_id: 'run-chat-tool', state: 'succeeded', created_at: Math.floor(Date.now()/1000)-2 },
+      output: 'Internal AgentRun result delivered in this chat.',
+      output_available: true, output_expired: false, tasks: [], events: [],
+      output_metadata: { finish: 'stop', truncated: false, stats: {}, context_fit: {} }
+    } });
+    if (url.pathname === '/v1/chat/completions') {
+      mainCalls += 1;
+      const body = route.request().postDataJSON();
+      if (mainCalls === 1) {
+        const names = (body.tools || []).map(tool => tool.function?.name);
+        expect(names).toContain('delegate_agent_task');
+        expect(names).not.toContain('web_search');
+        expect(body.tool_choice).toBe('auto');
+        return route.fulfill({ json: {
+          model: 'qwen3.5:4b',
+          choices: [{ finish_reason: 'tool_calls', message: {
+            role: 'assistant', content: null,
+            tool_calls: [{ id: 'agent-tool-call-1', type: 'function', function: {
+              name: 'delegate_agent_task',
+              arguments: JSON.stringify({ task: 'Independently review the conversation goal and return three concise risks.' })
+            } }]
+          } }]
+        } });
+      }
+      expect(body.messages.some(message => message.role === 'tool'
+        && message.tool_call_id === 'agent-tool-call-1'
+        && String(message.content).includes('AgentRun accepted'))).toBe(true);
+      return route.fulfill({ json: {
+        model: 'qwen3.5:4b',
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'I delegated the focused review; its result will appear in this chat.' } }]
+      } });
+    }
+    if (url.pathname.includes('/search') || url.hostname !== '127.0.0.1') webRequests += 1;
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#modeDeep').click();
+  await page.locator('#userInput').fill('Please delegate a focused review to an agent, then summarize the result.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('I delegated the focused review; its result will appear in this chat.');
+  await expect(page.locator('#chatBox')).toContainText('Internal AgentRun result delivered in this chat.');
+  expect(mainCalls).toBe(2);
+  expect(webRequests).toBe(0);
+  expect(submitted).toMatchObject({
+    schema_version: '1.0',
+    prompt: 'Independently review the conversation goal and return three concise risks.',
+    scope_kind: 'conversation',
+    profile_id: 'general',
+    model_id: 'qwen3.5:4b',
+    strategy_id: 'single'
+  });
+  expect(submitted.scope_id).toBeTruthy();
+  expect(submitted.context_packet.messages.some(message => message.content.includes('Please delegate a focused review'))).toBe(true);
+  const chat = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    return chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
+  });
+  expect(chat.messages.some(message => message.content === 'Internal AgentRun result delivered in this chat.')).toBe(true);
+  expect(chat.activeAgentRunId).toBeUndefined();
+});
