@@ -1,0 +1,103 @@
+name: aLandi ARM64 model and Gateway smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "gateway/**"
+      - "models/manifest-ollama-registry.json"
+      - "models/offline-core-mini.manifest.json"
+      - "models/runtime-stack.lock.json"
+      - "scripts/check_offline_core_mini_manifest.py"
+      - "tests/test_offline_core_mini_manifest.py"
+      - ".github/workflows/arm64-model-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alandi-arm64-model-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  arm64-model:
+    name: Native ARM64 Gateway and abliterated Qwen3.5 4B smoke
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Confirm native architecture and install locked Gateway dependencies
+        run: |
+          test "$(uname -m)" = "aarch64"
+          python -m pip install --disable-pip-version-check uv==0.13.6
+          uv lock --check
+          uv sync --locked --all-groups --no-install-project
+      - name: Compile Gateway and validate deployment and model manifests
+        run: |
+          uv run --locked python -m compileall -q gateway
+          uv run --locked python scripts/check_offline_core_mini_manifest.py
+          uv run --locked python scripts/check_deploy_preflight.py
+      - name: Run Gateway and repository regression tests on ARM64
+        run: |
+          uv run --locked python -m pytest -q gateway/tests
+          uv run --locked python -m pytest -q tests/test_offline_core_mini_manifest.py tests/test_ollama_registry_install.py tests/test_ollama_registry_download.py
+      - name: Install Ollama ARM64 runtime
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl enable --now ollama
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:11434/api/version >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/version
+      - name: Pull the pinned abliterated Qwen3.5 primary model
+        run: |
+          ollama pull huihui_ai/qwen3.5-abliterated:4B
+          ollama show huihui_ai/qwen3.5-abliterated:4B
+      - name: Exercise real ARM64 model inference with bounded context
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          endpoint = "http://127.0.0.1:11434/api/generate"
+          payload = {
+              "model": "huihui_ai/qwen3.5-abliterated:4B",
+              "prompt": "Reply with a short sentence confirming that the local aLandi ARM64 model smoke is working.",
+              "stream": False,
+              "keep_alive": "2m",
+              "options": {"num_ctx": 4096, "num_predict": 48, "temperature": 0}
+          }
+          request = urllib.request.Request(
+              endpoint,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+          started = time.monotonic()
+          try:
+              with urllib.request.urlopen(request, timeout=900) as response:
+                  result = json.load(response)
+          except (urllib.error.URLError, TimeoutError) as error:
+              raise SystemExit(f"ARM64 model completion failed: {error}") from error
+          text = result.get("response")
+          if not isinstance(text, str) or not text.strip():
+              raise SystemExit("ARM64 model returned an empty response")
+          if result.get("done") is not True:
+              raise SystemExit("ARM64 model did not complete the response")
+          print(json.dumps({
+              "model": result.get("model"),
+              "response": text,
+              "done": result.get("done"),
+              "total_duration_ns": result.get("total_duration"),
+              "wall_seconds": round(time.monotonic() - started, 2)
+          }, ensure_ascii=False))
+          PY
