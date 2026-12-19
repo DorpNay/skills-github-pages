@@ -135,6 +135,16 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#alandiLocalLibraryList [data-library-action="delete"]').click();
   await expect(page.locator('#alandiLocalLibraryList')).not.toContainText('brief.pdf');
+
+  await page.once('dialog', dialog => dialog.accept());
+  await page.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi-backup.zip',
+    mimeType: 'application/zip',
+    buffer: await readFile(await zipDownload.path())
+  });
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Восстановлено вложений: 1');
+  await page.locator('#alandiLocalLibraryRefresh').click();
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
 });
 
 
