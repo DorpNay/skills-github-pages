@@ -3058,7 +3058,8 @@ test('thorough mode with web search off does not expose web tools', async ({ pag
 test('web_search falls back to public sources when Tavily is not configured', async ({ page }) => {
   let modelCalls = 0, tavilyCalls = 0, publicSourceCalls = 0;
   await page.route('https://api.example.test/v1/models', async route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'open-search-model' }] })
+    status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'open-search-model' }] })
   }));
   await page.route('https://api.tavily.com/**', async route => {
     tavilyCalls++;
@@ -3066,17 +3067,17 @@ test('web_search falls back to public sources when Tavily is not configured', as
   });
   await page.route('https://en.wikipedia.org/**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, contentType: 'application/json',
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
       body: JSON.stringify({ query: { search: [{ title: 'Open Search Evidence', snippet: 'A public source confirms the fallback works.' }] } }) });
   });
   await page.route('https://api.github.com/search/repositories**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, contentType: 'application/json',
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
       body: JSON.stringify({ items: [{ full_name: 'example/open-search', html_url: 'https://github.com/example/open-search', stargazers_count: 7, updated_at: '2026-10-01T00:00:00Z', description: 'Public search fallback fixture' }] }) });
   });
   await page.route('https://hn.algolia.com/**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, contentType: 'application/json',
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
       body: JSON.stringify({ hits: [{ title: 'Fallback source result', url: 'https://news.example.test/fallback', points: 3, created_at: '2026-10-01T00:00:00Z', story_text: 'A fallback fixture result.' }] }) });
   });
   await page.route('https://api.example.test/v1/chat/completions', async route => {
