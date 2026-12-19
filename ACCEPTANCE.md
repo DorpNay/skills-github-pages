@@ -4,14 +4,15 @@ This file records evidence and open gates only. Requirement wording and canonica
 
 ## Evidence checkpoint
 
-**App-code SHA:** `3d6828cc71cdf0bf7e53e6450cc734937eb41406`
+**App-code SHA:** `3d6828cc71cdf0bf7e53e6450cc734937eb41406`  
+**Latest docs/release checkpoint SHA:** `ba76a74c1b32822190749f9051bcba896c14ead2` (no app-code changes since the app-code SHA)
 
 | Gate | Exact-SHA result |
 |---|---|
-| Pages build/deploy | [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) — **SUCCESS** |
+| Pages build/deploy | [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) — **SUCCESS** on app-code SHA; latest docs checkpoint run [50429305959](https://github.com/DorpNay/skills-github-pages/actions/runs/50429305959) — **IN_PROGRESS** |
 | Graphify | [50428844202](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844202) — **SUCCESS** |
-| Independent Quality Sentinels | [50428844235](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844235) — **PENDING** at last read |
-| Server Release Pack | Not run on this SHA. Previous [50428178379](https://github.com/DorpNay/skills-github-pages/actions/runs/50428178379) was for SHA `62d8d2a` only. |
+| Independent Quality Sentinels | [50429307023](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307023) — **PENDING** on docs/release checkpoint SHA |
+| Server Release Pack | [50429307022](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307022) — **IN_PROGRESS** on docs/release checkpoint SHA; artifact/checksums pending. |
 | Owner Gateway / authenticated completion | **NOT_RUN / OWNER-GATED** |
 | iOS Safari / real microphone and TTS | **NOT_RUN** |
 | Consolidated E1.30 acceptance | **OPEN** |

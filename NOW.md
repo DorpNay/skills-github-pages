@@ -3,6 +3,7 @@
 **Reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`  
 **Latest app-code SHA:** `3d6828cc71cdf0bf7e53e6450cc734937eb41406`  
+**Latest docs/release checkpoint:** `ba76a74c1b32822190749f9051bcba896c14ead2` (no app-code changes since the app-code SHA)  
 **Active requirement register:** `docs/ALANDI_MASTER_PLAN_RU.md`  
 **Evidence ledger:** `ACCEPTANCE.md` · **Owner gates:** `OWNER.md`
 
@@ -19,8 +20,8 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core on GitHub Pages is
 ## Exact-SHA evidence — app-code SHA `3d6828cc71cdf0bf7e53e6450cc734937eb41406`
 - [Pages build/deploy 50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887): **SUCCESS**.
 - [Graphify 50428844202](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844202): **SUCCESS**.
-- [Independent Quality Sentinels 50428844235](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844235): **PENDING** at last read; queued behind an older long-running Chromium run.
-- Server Release Pack is not yet built for this SHA. Previous pack [50428178379](https://github.com/DorpNay/skills-github-pages/actions/runs/50428178379) succeeded on `62d8d2ad6d73afbfbcb72445a8dac8b16ce7ea0d` only; it is not transferable.
+- [Independent Quality Sentinels 50429307023](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307023): **PENDING** on docs/release checkpoint SHA `ba76a74c1b32822190749f9051bcba896c14ead2`; queued behind an older long-running Chromium run.
+- Server Release Pack [50429307022](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307022): **IN_PROGRESS** on docs/release checkpoint SHA `ba76a74c1b32822190749f9051bcba896c14ead2`; artifact/checksums pending.
 - Older Quality run [50427503185](https://github.com/DorpNay/skills-github-pages/actions/runs/50427503185) on `1f0e4edad814aeebfd971327dcfa485ec9888ae4` exposed a stale provider assertion plus four sidebar/menu E2E failures. Corrections are in later commits; current exact-SHA rerun remains pending.
 
 ## Product status

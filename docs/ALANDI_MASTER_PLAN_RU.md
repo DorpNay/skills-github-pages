@@ -88,10 +88,10 @@
 
 | Проверка | Факт на SHA `3d6828c` | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) | SUCCESS | Pipeline завершился; live client smoke остаётся отдельной проверкой |
+| Pages build/deploy, run [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) | SUCCESS on app-code SHA | Pipeline завершился; latest docs checkpoint run [50429305959](https://github.com/DorpNay/skills-github-pages/actions/runs/50429305959) is IN_PROGRESS; live client smoke remains separate |
 | Graphify, run [50428844202](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844202) | SUCCESS | Code graph/report построен |
-| Independent Quality Sentinels, run [50428844235](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844235) | PENDING at last read | Ожидает завершения более старого long-running Chromium job |
-| Server Release Pack | NOT RUN on this SHA | Требуется SHA-bound artifact на финальном checkpoint SHA |
+| Independent Quality Sentinels, run [50429307023](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307023) | PENDING | Ожидает завершения более старого long-running Chromium job; запуск привязан к docs checkpoint SHA `ba76a74` |
+| Server Release Pack, run [50429307022](https://github.com/DorpNay/skills-github-pages/actions/runs/50429307022) | IN_PROGRESS | Сборка exact-SHA artifact/checksums на docs checkpoint SHA `ba76a74` |
 | Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Не выполнялись host install, live provider inference или authenticated completion |
 | iOS Safari / physical voice | NOT_RUN | Нужна проверка владельца на целевых устройствах |
 
@@ -338,8 +338,8 @@
 - Pages build/deploy run `50428842887`: SUCCESS on the app-code SHA.
 - Graphify run `50428844202`: SUCCESS on the app-code SHA.
 - Independent Quality run `50428844235`: PENDING at last read; its queue was behind an older long-running Chromium job. The old run `50427503185` recorded a stale provider assertion and four sidebar/menu failures; later commits corrected those contracts, but the rerun is not yet VERIFIED.
-- Server Release Pack run `50429204495`: IN_PROGRESS on documentation checkpoint SHA `88fa5e621e5d73007408244322270954572bf8a9`; artifact/checksum evidence must be read after completion.
-- Pages build/deploy on documentation checkpoint SHA `88fa5e621e5d73007408244322270954572bf8a9`: IN_PROGRESS at last read.
+- Server Release Pack run `50429307022`: IN_PROGRESS on documentation checkpoint SHA `ba76a74c1b32822190749f9051bcba896c14ead2`; artifact/checksum evidence must be read after completion.
+- Pages build/deploy run `50429305959`: IN_PROGRESS on the same documentation checkpoint.
 - No authenticated completion on owner Gateway, live attributed search, real iOS voice loop, full clean-profile file round-trip or Stage 1 E1.30 acceptance has been verified.
 - No owner host install, DNS, secrets, paid inference or production configuration was performed.
 
