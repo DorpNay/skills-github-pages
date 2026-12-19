@@ -11,6 +11,9 @@ on:
       - "models/runtime-stack.lock.json"
       - "scripts/check_offline_core_mini_manifest.py"
       - "tests/test_offline_core_mini_manifest.py"
+      - "scripts/server_pack.py"
+      - "tests/test_server_pack.py"
+      - "infra/deploy/**"
       - ".github/workflows/arm64-model-smoke.yml"
 
 permissions:
