@@ -485,7 +485,14 @@ async function renderProjectSourceLibrary(projectId = $('alandiProjectLibraryPro
   try {
     const records = await bridge.list(projectId);
     if (!Array.isArray(records)) throw new Error('invalid_project_source_catalog');
-    status.textContent = records.length ? String(records.length) : labels.remoteEmpty;
+    status.textContent = String(records.length);
+    if (!records.length) {
+      const empty = document.createElement('li');
+      empty.className = 'text-[10px] text-gray-500';
+      empty.textContent = labels.remoteEmpty;
+      list.appendChild(empty);
+      return;
+    }
     const fragment = document.createDocumentFragment();
     for (const record of records) {
       const item = document.createElement('li');
