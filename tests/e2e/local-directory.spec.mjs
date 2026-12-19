@@ -47,7 +47,7 @@ async function seedLocalAttachment(page) {
         kind: 'document',
         name: 'portable-note.txt',
         mime: 'text/plain',
-        size: 22,
+        size: 21,
         savedAt: 1796947200000,
         isLibraryItem: false,
         file: new Blob(['attachment round-trip'], { type: 'text/plain' })
