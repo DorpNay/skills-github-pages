@@ -69,12 +69,15 @@ def test_tavily_keyless_search_supports_advanced_depth_and_can_be_disabled():
 
     auth = {"Authorization": f"Bearer {API_KEY}"}
     with app_client(config(), handler) as client:
-        advanced = client.get("/v1/search/web", params={"q": "thorough", "limit": 5, "depth": "advanced"}, headers=auth)
+        advanced = client.get("/v1/search/web", params={"q": "thorough", "limit": 6, "depth": "advanced"}, headers=auth)
         invalid_depth = client.get("/v1/search/web", params={"q": "thorough", "depth": "unbounded"}, headers=auth)
     assert advanced.status_code == 200
     assert json.loads(requested[0].content)["search_depth"] == "advanced"
-    assert json.loads(requested[0].content)["max_results"] == 5
+    assert json.loads(requested[0].content)["max_results"] == 6
     assert invalid_depth.status_code == 400
+    with app_client(config(), handler) as client:
+        too_many = client.get("/v1/search/web", params={"q": "too many", "limit": 7}, headers=auth)
+    assert too_many.status_code == 400
 
     with app_client(config(tavily_keyless_enabled=False), handler) as client:
         disabled = client.get("/v1/search/web", params={"q": "blocked"}, headers=auth)

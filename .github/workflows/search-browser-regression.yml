@@ -1,0 +1,63 @@
+name: Search Browser Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.md"
+      - "tests/e2e/app.spec.mjs"
+      - "tests/e2e/alandi-provider.spec.mjs"
+      - "tests/e2e/research-evidence.spec.mjs"
+      - "gateway/**"
+      - ".github/workflows/search-browser-regression.yml"
+  pull_request:
+    paths:
+      - "index.md"
+      - "tests/e2e/app.spec.mjs"
+      - "tests/e2e/alandi-provider.spec.mjs"
+      - "tests/e2e/research-evidence.spec.mjs"
+      - "gateway/**"
+      - ".github/workflows/search-browser-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-browser-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  search-browser:
+    name: Search and source attribution in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Install pinned Chromium test runtime
+        run: |
+          sudo apt-get --yes remove --purge man-db
+          npm install --no-save --no-package-lock @playwright/test@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Run focused search regressions
+        run: |
+          npx playwright test \
+            tests/e2e/app.spec.mjs \
+            tests/e2e/research-evidence.spec.mjs \
+            tests/e2e/alandi-provider.spec.mjs \
+            --grep "Expanded search completed in quick mode|Standard search completed in thorough mode|web_search falls back to public sources when Tavily is not configured|ordinary chat appends verified links for sources returned by web_search|aServi keyless Tavily fallback is proxied by Gateway and attributed in chat|aServi web_search tool uses the private SearXNG gateway before external search"
+      - name: Upload focused browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-browser-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

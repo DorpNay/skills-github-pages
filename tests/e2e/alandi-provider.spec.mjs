@@ -582,6 +582,13 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
     }
     if (request.url().includes('/v1/chat/completions')) {
       const payload = request.postDataJSON();
+      const lastUserMessage = payload.messages?.filter(message => message.role === 'user').at(-1)?.content;
+      if (lastUserMessage === 'Reply with exactly OK.') {
+        return route.fulfill({
+          status: 200, headers: cors, contentType: 'application/json',
+          body: JSON.stringify({ model: 'qwen3.5:4b', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
+        });
+      }
       chatPayloads.push(payload);
       const hasToolResult = payload.messages?.some(message => message.role === 'tool');
       const message = hasToolResult
@@ -640,6 +647,7 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
   expect(searchRequests[0].authorization).toBe('Bearer e2e-alandi-search-placeholder-key-0123456789');
   expect(searchRequests[0].url).toContain('q=current%20Qwen%20documentation');
   expect(searchRequests[0].url).toContain('depth=advanced');
+  expect(searchRequests[0].url).toContain('limit=6');
   expect(chatPayloads.some(payload => payload.tools?.some(tool => tool.function?.name === 'web_search'))).toBe(true);
   expect(externalSearchRequests).toEqual([]);
 });

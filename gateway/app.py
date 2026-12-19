@@ -234,7 +234,7 @@ class Settings:
     # Optional fixed SearXNG service; disabled until the operator deploys and verifies it.
     searxng_enabled: bool = False
     searxng_base_url: str = ""
-    searxng_max_results: int = 5
+    searxng_max_results: int = 6
     # Tavily keyless Search fallback; user opt-in is still controlled by the per-chat Internet switch.
     tavily_keyless_enabled: bool = True
     # Optional local kiwix-serve; loopback only and disabled until the operator starts it.
@@ -501,7 +501,7 @@ class Settings:
             rag_max_chunk_chars=int_env("ALANDI_RAG_MAX_CHUNK_CHARS", 20_000, 100),
             searxng_enabled=searxng_enabled,
             searxng_base_url=searxng_base_url,
-            searxng_max_results=int_env("ALANDI_SEARXNG_MAX_RESULTS", 5, 1),
+            searxng_max_results=int_env("ALANDI_SEARXNG_MAX_RESULTS", 6, 1),
             tavily_keyless_enabled=bool_env("ALANDI_TAVILY_KEYLESS_ENABLED", True),
             kiwix_enabled=kiwix_enabled,
             kiwix_base_url=kiwix_base_url,
