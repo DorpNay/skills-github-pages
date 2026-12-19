@@ -177,7 +177,7 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
       tx.onerror = () => reject(tx.error);
     });
   }, { key: pdfIndex.chatId + ':' + pdfIndex.id, entries: archiveEntries });
-  const dbForOrphan = await page.evaluate(async () => {
+  const dbForOrphan = await page.evaluate(async ({ key }) => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('alandi-chat-attachments-v1', 1);
       request.onsuccess = () => resolve(request.result);
