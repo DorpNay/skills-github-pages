@@ -145,6 +145,51 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   await expect(page.locator('#alandiPortableStatus')).toContainText('Восстановлено вложений: 1');
   await page.locator('#alandiLocalLibraryRefresh').click();
   await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
+
+  const attachmentIndexBytes = archive.get('aLandi/Library/attachments-index.json');
+  const attachmentIndex = JSON.parse(new TextDecoder().decode(attachmentIndexBytes));
+  const pdfIndex = attachmentIndex.attachments.find(item => item.name === 'brief.pdf');
+  expect(pdfIndex).toBeTruthy();
+  const archiveEntries = [...archive.entries()].map(([path, bytes]) => [path, Array.from(bytes)]);
+  await page.evaluate(async ({ key, entries }) => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readwrite');
+      const store = tx.objectStore('attachments');
+      const request = store.get(key);
+      request.onsuccess = () => {
+        const record = request.result;
+        record.file = new Blob(['local newer copy'], { type: 'application/pdf' });
+        store.put(record);
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  }, { key: pdfIndex.chatId + ':' + pdfIndex.id, entries: archiveEntries });
+  const restoredAgain = await page.evaluate(async ({ item, entries }) => {
+    const map = new Map(entries.map(([path, bytes]) => [path, new Uint8Array(bytes)]));
+    return window.AlandiLocalDirectory.restoreLocalAttachments([item], map, new Set([item.chatId]));
+  }, { item: pdfIndex, entries: archiveEntries });
+  expect(restoredAgain).toBe(0);
+  const preservedLocalCopy = await page.evaluate(async key => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').get(key);
+      request.onsuccess = () => resolve(request.result?.file?.text() || '');
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = () => db.close();
+    }).then(value => value);
+  }, pdfIndex.chatId + ':' + pdfIndex.id);
+  expect(preservedLocalCopy).toBe('local newer copy');
 });
 
 

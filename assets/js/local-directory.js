@@ -374,13 +374,23 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
   const db = await openLocalAttachmentDb();
   try {
     const tx = db.transaction(ATTACHMENT_STORE, 'readwrite');
-    for (const item of restored) tx.objectStore(ATTACHMENT_STORE).put(item);
+    const store = tx.objectStore(ATTACHMENT_STORE);
+    let added = 0;
+    for (const item of restored) {
+      const request = store.get(item.key);
+      request.onsuccess = () => {
+        if (!request.result) {
+          store.add(item);
+          added += 1;
+        }
+      };
+    }
     await new Promise((resolve, reject) => {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error || new Error('Attachment restore transaction failed.'));
       tx.onabort = () => reject(tx.error || new Error('Attachment restore transaction aborted.'));
     });
-    return restored.length;
+    return added;
   } finally { db.close(); }
 }
 
@@ -450,7 +460,7 @@ async function renderLocalLibrary() {
         .replace('{kind}', String(record.kind))
         .replace('{size}', formatLibrarySize(record.size))
         .replace('{date}', date)
-        .replace('{chat}', titles.get(record.chatId) || record.chatId);
+        .replace('{chat}', titles.get(record.chatId) || record.chatTitle || record.chatId);
       details.append(name, meta);
       const button = document.createElement('button');
       button.type = 'button';
