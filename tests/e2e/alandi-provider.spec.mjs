@@ -1900,3 +1900,59 @@ for (const language of ['ru', 'en']) {
   });
 }
 
+
+
+for (const language of ['ru', 'en']) {
+  test('managed provider disconnect is tab-scoped and preserves Gateway credentials (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'managed_groq');
+      localStorage.setItem('ai_api_key_alandi', 'gateway-session-token-not-a-provider-key');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
+    const disconnect = page.locator('#disconnectSelectedProvider');
+    await expect(disconnect).toBeVisible();
+    await expect(page.locator('#providerDisconnectHint')).toContainText(
+      language === 'en' ? 'server-side key remains' : 'Серверный ключ останется'
+    );
+    let confirmation = '';
+    page.once('dialog', async dialog => { confirmation = dialog.message(); await dialog.accept(); });
+    await disconnect.click();
+    await expect(page.locator('#providerPreset')).toHaveValue('');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
+    const credentials = await page.evaluate(() => ({
+      gateway: sessionStorage.getItem('ai_api_key_alandi'),
+      providerMarker: localStorage.getItem('ai_provider_connection_managed_groq')
+    }));
+    expect(credentials.gateway).toBe('gateway-session-token-not-a-provider-key');
+    expect(credentials.providerMarker).toBe('');
+    expect(confirmation).toContain(language === 'en' ? 'server-side key will remain' : 'Серверный ключ останется');
+  });
+
+  test('Hugging Face disconnect removes only its tab-scoped BYOK key (' + language + ')', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ai_api_provider', 'huggingface');
+      localStorage.setItem('ai_api_key_huggingface', 'hf-tab-key-not-real');
+    });
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#uiLanguage').selectOption(language);
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
+    const disconnect = page.locator('#disconnectSelectedProvider');
+    await expect(disconnect).toBeVisible();
+    await expect(page.locator('#providerDisconnectHint')).toContainText(
+      language === 'en' ? 'Remove the Hugging Face key' : 'Удалить ключ Hugging Face'
+    );
+    page.once('dialog', dialog => dialog.accept());
+    await disconnect.click();
+    await expect(page.locator('#providerPreset')).toHaveValue('');
+    const credentials = await page.evaluate(() => ({
+      huggingFace: sessionStorage.getItem('ai_api_key_huggingface'),
+      gateway: sessionStorage.getItem('ai_api_key_alandi'),
+      provider: localStorage.getItem('ai_api_provider')
+    }));
+    expect(credentials.huggingFace).toBeNull();
+    expect(credentials.gateway).toBeNull();
+    expect(credentials.provider).toBe('alandi');
+  });
+}
