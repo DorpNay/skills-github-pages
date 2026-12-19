@@ -1981,3 +1981,38 @@ for (const language of ['ru', 'en']) {
     expect(after).toEqual(before);
   });
 }
+
+
+test('opening Provider Hub reuses a fresh managed model catalog within its TTL', async ({ page }) => {
+  const modelCatalogRequests = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_api_provider', 'managed_groq');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.test/v1');
+    localStorage.setItem('ai_api_key_alandi', 'gateway-session-token-not-a-provider-key');
+    localStorage.setItem('ai_provider_model_catalog_fingerprint_v1_managed_groq', '');
+    localStorage.setItem('ai_provider_model_catalog_stale_v1_managed_groq', 'false');
+    localStorage.setItem('ai_provider_model_catalog_v1_managed_groq', JSON.stringify({
+      provider: 'managed_groq',
+      baseUrl: 'https://gateway.test/v1/providers/groq',
+      keyFingerprint: '',
+      fetchedAt: Date.now(),
+      models: [{ id: 'llama-3.3-70b-versatile', label: 'Cached Groq model' }]
+    }));
+  });
+  await page.route('https://gateway.test/v1/providers', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'groq', configured: true }] })
+  }));
+  await page.route('https://gateway.test/v1/providers/groq/models', route => {
+    modelCatalogRequests.push(route.request().url());
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'fresh-groq-model' }] })
+    });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('[data-provider-status="groq"]')).toContainText('ключ задан');
+  await expect.poll(() => modelCatalogRequests.length).toBe(0);
+  await expect(page.locator('#modelPreset')).toContainText('Cached Groq model');
+});
