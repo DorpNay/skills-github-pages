@@ -129,7 +129,8 @@ async function buildWorkspaceFiles() {
       attachmentBytes += blob.size;
     }
     attachmentIndex.push({
-      id: item.id, chatId: item.chatId, kind: item.kind, name: item.name,
+      id: item.id, chatId: item.chatId, chatTitle: String(item.chatTitle || '').slice(0, 120),
+      isLibraryItem: item.isLibraryItem === true, kind: item.kind, name: item.name,
       mime: item.mime || '', size: Number(item.size) || 0, archiveSize: blob ? blob.size : null,
       framesIncluded, savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
     });
@@ -343,7 +344,7 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
   const restored = [];
   for (const item of index) {
     if (!item || typeof item.id !== 'string' || !item.id || typeof item.chatId !== 'string'
-        || !validChatIds.has(item.chatId) || typeof item.name !== 'string'
+        || (item.isLibraryItem !== true && !validChatIds.has(item.chatId)) || typeof item.name !== 'string'
         || !['image', 'video', 'audio', 'document', 'unsupported'].includes(item.kind)
         || !Number.isSafeInteger(item.size) || item.size < 0 || item.size > 32 * 1024 * 1024
         || item.bytesIncluded !== true || typeof item.archivePath !== 'string') continue;
@@ -366,7 +367,7 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
     restored.push({
       key: item.chatId + ':' + item.id, id: item.id, chatId: item.chatId,
       kind: item.kind, name: item.name.slice(0, 240), mime: String(item.mime || '').slice(0, 160),
-      size: item.size, savedAt: Number(item.savedAt) || Date.now(), isLibraryItem: true,
+      chatTitle: String(item.chatTitle || '').slice(0, 120), size: item.size, savedAt: Number(item.savedAt) || Date.now(), isLibraryItem: true,
       ...restoredPayload
     });
   }

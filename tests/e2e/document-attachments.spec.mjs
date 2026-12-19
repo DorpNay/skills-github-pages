@@ -156,6 +156,7 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   const attachmentIndex = JSON.parse(new TextDecoder().decode(attachmentIndexBytes));
   const pdfIndex = attachmentIndex.attachments.find(item => item.name === 'brief.pdf');
   expect(pdfIndex).toBeTruthy();
+  expect(pdfIndex.isLibraryItem).toBe(true);
   const archiveEntries = [...archive.entries()].map(([path, bytes]) => [path, Array.from(bytes)]);
   await page.evaluate(async ({ key, entries }) => {
     const db = await new Promise((resolve, reject) => {
@@ -176,9 +177,31 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
       tx.onerror = () => reject(tx.error);
     });
   }, { key: pdfIndex.chatId + ':' + pdfIndex.id, entries: archiveEntries });
+  const dbForOrphan = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('attachments', 'readwrite');
+      tx.objectStore('attachments').delete(key);
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onerror = () => reject(tx.error);
+    });
+  }, { key: pdfIndex.chatId + ':' + pdfIndex.id });
+  expect(dbForOrphan).toBe(true);
+  const orphanRestored = await page.evaluate(async ({ item, entries }) => {
+    const map = new Map(entries.map(([path, bytes]) => [path, new Uint8Array(bytes)]));
+    return window.AlandiLocalDirectory.restoreLocalAttachments([item], map, new Set());
+  }, { item: pdfIndex, entries: archiveEntries });
+  expect(orphanRestored).toBe(1);
+  await page.locator('#alandiLocalLibraryRefresh').click();
+  await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
+
   const restoredAgain = await page.evaluate(async ({ item, entries }) => {
     const map = new Map(entries.map(([path, bytes]) => [path, new Uint8Array(bytes)]));
-    return window.AlandiLocalDirectory.restoreLocalAttachments([item], map, new Set([item.chatId]));
+    return window.AlandiLocalDirectory.restoreLocalAttachments([item], map, new Set());
   }, { item: pdfIndex, entries: archiveEntries });
   expect(restoredAgain).toBe(0);
   const preservedLocalCopy = await page.evaluate(async key => {
