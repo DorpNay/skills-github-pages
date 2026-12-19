@@ -1,3 +1,11 @@
+## Latest implementation slice — interaction polish
+
+- Added shared CSS motion tokens and consistent press/hover/focus behavior, restrained spring transitions, toast entrance and success pulse.
+- Added 44px minimum close-control targets and explicit system `prefers-reduced-motion` suppression.
+- Added Playwright coverage for motion tokens, reduced-motion behavior and close-target sizing.
+- **Commit:** `ed49891b8cd2cba42761a4bba70926644f11531f` (includes UI commit `b6f75182c86295f8879e001667d81bce85d18271`).
+- **Status:** IMPLEMENTED; exact-SHA CI/E2E NOT VERIFIED. Runs were queued/pending when recorded; no green result is claimed.
+
 # aLandi — NOW / live checkpoint
 
 **Last reconciled:** 2026-12-19  
