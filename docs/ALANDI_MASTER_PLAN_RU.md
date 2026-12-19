@@ -58,7 +58,7 @@
 
 ### 1.5 Файлы, локальная директория и экспорт
 
-- [ ] **E1.21 — Базовая File Library.** *PARTIAL:* локальные вложения чатов отображаются по имени/типу/размеру/дате/чату и скачиваются; доступные байты включены в ZIP backup. Осталось объединить в одном интерфейсе локальные вложения, Project Sources с сервера и созданные/обработанные артефакты с указанием владельца, источника и статуса доступности.
+- [ ] **E1.21 — Базовая File Library.** *IMPLEMENTED / exact-SHA acceptance pending:* единая поверхность показывает локальные вложения чатов и удалённые Project Sources выбранного проекта, включая оригинальные/производные артефакты; удалённые файлы можно скачать или удалить после подтверждения. Удалённые байты не входят в локальный ZIP. Chromium acceptance ожидает точный прогон.
 - [ ] **E1.22 — Создание aLandi directory.** *IMPLEMENTED; acceptance pending:* File System Access API creates the selected folder tree after explicit permission; unsupported browsers fall back to ZIP download/import. Chromium E2E covers both the directory writer and ZIP fallback. iOS Safari acceptance remains open. Пользователь создаёт локальную структуру из приложения:
   ~~~text
   aLandi/
@@ -118,7 +118,7 @@
 | E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |
 | E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |
 | E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный chronological recovery round-trip открыты |
-| E1.21 | PARTIAL | Local attachment library есть; remote Project Sources и processed artifacts пока не объединены в одном интерфейсе |
+| E1.21 | IMPLEMENTED / PENDING | Local attachments and project-scoped remote Project Sources/original-derived artifacts share the File Library view; exact-SHA Chromium acceptance pending |
 | E1.22 | IMPLEMENTED / UNVERIFIED | Directory tree и ZIP fallback реализованы; тест отсутствующего folder picker проверяет фактический ZIP download; iOS/device acceptance открыта |
 | E1.23 | PARTIAL | IndexedDB Blob bytes проходят тест ZIP export → clean-profile restore → idempotent re-import; полный chronological workspace round-trip и remote-source bytes открыты |
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
@@ -338,13 +338,14 @@
 
 ## 4. Текущая отправная точка
 
-- Latest app-code SHA: `3d6828cc71cdf0bf7e53e6450cc734937eb41406`; documentation/evidence checkpoint is tracked in `ACCEPTANCE.md` and `NOW.md`.
-- Pages build/deploy run `50428842887`: SUCCESS on the app-code SHA.
-- Graphify run `50428844202`: SUCCESS on the app-code SHA.
-- Independent Quality run `50428844235`: PENDING at last read; its queue was behind an older long-running Chromium job. The old run `50427503185` recorded a stale provider assertion and four sidebar/menu failures; later commits corrected those contracts, but the rerun is not yet VERIFIED.
-- Server Release Pack run `50429307022`: IN_PROGRESS on documentation checkpoint SHA `ba76a74c1b32822190749f9051bcba896c14ead2`; artifact/checksum evidence must be read after completion.
-- Pages build/deploy run `50429305959`: IN_PROGRESS on the same documentation checkpoint.
-- No authenticated completion on owner Gateway, live attributed search, real iOS voice loop, full clean-profile file round-trip or Stage 1 E1.30 acceptance has been verified.
+- Latest app-code SHA: `f79a7f1c569ca69a0541159008a1176d698dd0ba`; documentation/evidence checkpoint is tracked in `ACCEPTANCE.md` and `NOW.md`.
+- Pages build/deploy `50547256659`: SUCCESS on the app-code SHA.
+- Graphify `50547257812`: SUCCESS on the app-code SHA.
+- Server Release Pack `50547257823`: SUCCESS on the app-code SHA.
+- Lite Gateway Tests `50546999304`: SUCCESS on ancestor backend SHA `dc265227e`, Python 3.12/3.13/3.14.
+- Search Browser Regression `50546999362` and ARM64 model/Gateway smoke `50546999289`: SUCCESS on ancestor SHA `dc265227e`.
+- Independent Quality Sentinels `50547257895`: PENDING on exact app-code SHA; queued behind an older Chromium run. A superseded pre-fix run caught the duplicate legacy Library renderer's illegal top-level return; removed in `293277849`. Exact-SHA Chromium remains the acceptance gate.
+- No authenticated owner Gateway completion, live attributed search, real iOS voice loop, full clean-profile file round-trip or Stage 1 E1.30 acceptance has been verified.
 - No owner host install, DNS, secrets, paid inference or production configuration was performed.
 
 ## 5. Единственные активные ориентиры
@@ -434,6 +435,18 @@
 - [x] Images, documents and audio retain their local bytes; video preview frames download and export as a JSON frame bundle, not as the original video. Unsupported file types without bytes are not falsely listed.
 - [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior, ZIP backup/import round-trip, orphaned library-item restore and non-overwriting restore in Chromium.
 - [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
+
+## 1.15 Unified File Library — local and project-scoped remote sources — 2026-12-20
+
+**IMPLEMENTED / exact-SHA Chromium acceptance pending.**
+
+- [x] Reuses the existing local IndexedDB attachment store; no schema migration or extra storage dependency.
+- [x] One File Library surface presents local chat attachments and remote aServi sources for a selected local project.
+- [x] Remote rows expose original/derived artifact metadata, SHA-256, parser/chunk information, bounded authenticated downloads and confirmed project-scoped deletion.
+- [x] Gateway CORS explicitly exposes Content-Disposition so the browser can read the RFC 6266 filename; UTF-8 filename*, quoted filename and safe metadata fallback are handled.
+- [x] UI makes remote/local storage boundaries explicit: remote source bytes stay on aServi and are excluded from local ZIP/directory export.
+- [x] Chromium E2E added for project-scoped listing, artifact download and delete. The pre-fix duplicate-renderer syntax issue was removed in commit 293277849; exact-SHA Quality run 50547257895 is pending.
+- [ ] Verify exact-SHA Chromium acceptance, then confirm iOS Safari storage/ZIP fallback and full clean-profile workspace round-trip.
 
 
 

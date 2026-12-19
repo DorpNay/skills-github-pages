@@ -43,7 +43,7 @@ The Gateway and ARM64 runs are on `7051da9` because the subsequent `6d2a0ca` cha
 | E1.18 | PARTIAL | Project instructions/memory scopes tested; live cross-project isolation remains. |
 | E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains. |
 | E1.20 | PARTIAL | Project/chat create/move/detach flows exist; integrated chronological export/import round-trip remains. |
-| E1.21 | PARTIAL | Local attachment library works; one unified surface for local attachments, remote Project Sources and processed artifacts remains. |
+| E1.21 | IMPLEMENTED / PENDING | Unified File Library shows browser-local attachments plus project-scoped aServi sources and original/derived artifacts; supports remote artifact download and confirmed source deletion. Exact-SHA Chromium acceptance pending. |
 | E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback implemented; unsupported folder-picker → actual ZIP download E2E added; exact-SHA and iOS acceptance remain. |
 | E1.23 | PARTIAL | IndexedDB Blob bytes are now tested through ZIP export, clean-profile restore and idempotent re-import; chronological workspace round-trip and remote-source bytes remain. |
 | E1.24 | PARTIAL | Desktop folder permission and ZIP fallback exist; real iOS Safari/file-picker/storage acceptance remains. |
