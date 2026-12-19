@@ -431,6 +431,7 @@ def _copy_release_inputs(stage: Path, site_dir: Path) -> None:
     for name in SCRIPT_FILES:
         _copy_file(REPO_ROOT / "scripts" / name, stage / "scripts" / name)
     _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.example", stage / "infra/deploy/Caddyfile.example")
+    _copy_file(REPO_ROOT / "infra/deploy/Caddyfile.ip.example", stage / "infra/deploy/Caddyfile.ip.example")
     _copy_tree(REPO_ROOT / "infra/search", stage / "infra/search", allowed_suffixes={".yml", ".md"})
     _copy_file(REPO_ROOT / OWNER_RUNBOOK_SOURCE, stage / OWNER_RUNBOOK_NAME)
     _copy_file(REPO_ROOT / "pyproject.toml", stage / "pyproject.toml")
@@ -447,8 +448,8 @@ def _write_readme(path: Path, source_sha: str) -> None:
 Source commit: {source_sha}
 
 Этот пакет содержит собранный статический интерфейс aLandi, исходный код Gateway,
-проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, примеры Caddy и
-приватного SearXNG/Valkey, runtime manifests и установочные скрипты. Распаковка
+проверенный manifest и все восемь фиксированных Coder Skills, systemd unit, обычный и direct-IP Caddy templates,
+приватный SearXNG/Valkey, runtime manifests и установочные скрипты. Распаковка
 и проверка пакета не изменяют сервер.
 
 ## Что не включено
