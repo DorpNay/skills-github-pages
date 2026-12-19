@@ -84,16 +84,18 @@ def test_tavily_keyless_search_supports_advanced_depth_and_can_be_disabled():
     assert disabled.status_code == 503
 
 
-def test_tavily_keyless_rate_limit_returns_a_controlled_unavailable_status():
+def test_tavily_keyless_rate_limit_returns_retryable_status_and_retry_after():
     def handler(request):
         if request.url.path == "/api/tags":
             return httpx.Response(200, json={"models": []})
-        return httpx.Response(429, json={"detail": "rate limit"})
+        return httpx.Response(429, headers={"Retry-After": "17"}, json={"detail": "rate limit"})
 
     with app_client(config(), handler) as client:
         response = client.get("/v1/search/web", params={"q": "rate limited"},
                               headers={"Authorization": f"Bearer {API_KEY}"})
-    assert response.status_code == 503
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "17"
+    assert response.json()["detail"] == "Tavily keyless search limit reached"
 
 
 def test_searxng_normalizes_deduplicates_and_rejects_non_https_results():

@@ -52,7 +52,7 @@ jobs:
             tests/e2e/app.spec.mjs \
             tests/e2e/research-evidence.spec.mjs \
             tests/e2e/alandi-provider.spec.mjs \
-            --grep "Expanded search completed in quick mode|Standard search completed in thorough mode|web_search falls back to public sources when Tavily is not configured|ordinary chat appends verified links for sources returned by web_search|aServi keyless Tavily fallback is proxied by Gateway and attributed in chat|aServi web_search tool uses the private SearXNG gateway before external search"
+            --grep "Expanded search completed in quick mode|Standard search completed in thorough mode|web_search falls back to public sources when Tavily is not configured|ordinary chat appends verified links for sources returned by web_search|aServi keyless Tavily fallback is proxied by Gateway and attributed in chat|aServi keyless search rate limit does not trigger client-side public fallback|aServi web_search tool uses the private SearXNG gateway before external search"
       - name: Upload focused browser diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

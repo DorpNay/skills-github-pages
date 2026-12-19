@@ -3260,7 +3260,9 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             async with request_context as response:
                 if response.status_code == 429 and provider == "tavily-keyless":
                     logger.info("Tavily keyless search rate limit reached")
-                    raise HTTPException(503, "Tavily keyless search limit reached")
+                    retry_after = response.headers.get("Retry-After", "").strip()
+                    headers = {"Retry-After": retry_after} if retry_after.isdigit() and len(retry_after) <= 5 else None
+                    raise HTTPException(429, "Tavily keyless search limit reached", headers=headers)
                 if response.status_code != 200:
                     logger.warning("%s search returned HTTP %s", provider, response.status_code)
                     raise HTTPException(502, f"{provider} search returned an unsuccessful response")

@@ -654,6 +654,75 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
 });
 
 
+test('aServi keyless search rate limit does not trigger client-side public fallback', async ({ page }) => {
+  const chatPayloads = [];
+  const searchRequests = [];
+  const fallbackRequests = [];
+  await page.route('https://alandi.example.test/**', async route => {
+    const request = route.request();
+    const cors = {
+      'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-expose-headers': 'Retry-After',
+      'access-control-max-age': '600'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    if (request.url().endsWith('/healthz')) return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}' });
+    if (request.url().includes('/v1/models')) return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '{"data":[{"id":"qwen3.5:4b"}]}' });
+    if (request.url().includes('/v1/search/web')) {
+      searchRequests.push(request.url());
+      return route.fulfill({
+        status: 429, headers: { ...cors, 'retry-after': '37' },
+        contentType: 'application/json', body: '{"detail":"Tavily keyless search limit reached"}'
+      });
+    }
+    if (request.url().includes('/v1/chat/completions')) {
+      const payload = request.postDataJSON();
+      chatPayloads.push(payload);
+      const hasToolResult = payload.messages?.some(message => message.role === 'tool');
+      const message = hasToolResult
+        ? { role: 'assistant', content: 'The Gateway rate limit was respected without another search provider.' }
+        : { role: 'assistant', tool_calls: [{
+            id: 'call-keyless-rate-limit', type: 'function',
+            function: { name: 'web_search', arguments: JSON.stringify({ query: 'rate limit behavior' }) }
+          }] };
+      return route.fulfill({
+        status: 200, headers: cors, contentType: 'application/json',
+        body: JSON.stringify({ model: 'qwen3.5:4b', choices: [{ message, finish_reason: hasToolResult ? 'stop' : 'tool_calls' }] })
+      });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+  for (const pattern of [
+    'https://api.tavily.com/**',
+    'https://*.wikipedia.org/**',
+    'https://api.github.com/search/repositories**',
+    'https://hn.algolia.com/api/v1/search**'
+  ]) {
+    await page.route(pattern, route => {
+      fallbackRequests.push(route.request().url());
+      return route.abort();
+    });
+  }
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#cloudModel').fill('qwen3.5:4b');
+  await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+  await page.locator('[data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'more');
+  await page.locator('#userInput').fill('Проверь поведение лимита поиска.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('The Gateway rate limit was respected without another search provider.', { timeout: 15000 });
+  expect(searchRequests).toHaveLength(1);
+  expect(chatPayloads.some(payload => payload.messages?.some(message => message.role === 'tool' && /лимит Tavily keyless/.test(String(message.content)) && /37 с/.test(String(message.content))))).toBe(true);
+  expect(fallbackRequests).toEqual([]);
+});
+
+
 for (const language of ['ru', 'en']) {
   test('settings profile without explicit web permission keeps Direct Chat tool-free (' + language + ')', async ({ page }) => {
     const turnRequests = [];

@@ -9687,9 +9687,14 @@ let agentRuntimeRefreshPromise = null;
             if (error?.name === 'AbortError') throw error;
             return 'Поиск через aServi сейчас недоступен. Повтори запрос позже или явно выбери другого поискового провайдера.';
           }
-          // 503 means the operator has not enabled the optional local search service.
-          // Only this configuration state may continue through the user's existing
-          // Tavily key or public-source fallback; runtime/auth failures fail closed.
+          // A 503 is the explicit operator-disabled state; only this state may use
+          // the existing open-source fallback. Rate limits and runtime/auth errors fail closed.
+          if (response.status === 429) {
+            const retryAfter = response.headers.get('Retry-After');
+            return 'Поиск через aServi достиг лимита Tavily keyless. ' +
+              (retryAfter && /^\d{1,5}$/.test(retryAfter) ? 'Повтори через ' + retryAfter + ' с. ' : 'Повтори позже. ') +
+              'Резервный внешний поиск не запускался.';
+          }
           if (response.status !== 503) {
             if (!response.ok) return 'Поиск через aServi завершился ошибкой (HTTP ' + response.status + '). Внешний поиск автоматически не запускался.';
             let data;
