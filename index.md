@@ -2956,7 +2956,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           ? 'You are switching to ' + label + ' through your aLandi Gateway. Your prompt and selected context will be sent to the configured external provider. Its API key stays on the Gateway server and is never entered in this browser. Provider retention and usage terms still apply.\n\nContinue?'
           : 'Ты переключаешься на ' + label + ' через свой aLandi Gateway. Запрос и выбранный контекст будут переданы выбранному внешнему провайдеру. Его API-ключ остаётся на сервере Gateway и не вводится в браузере. Правила хранения и использования провайдера продолжают действовать.\n\nПродолжить?')
         : (language === 'en'
-          ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated to this tab's session.\n\nContinue?'
+          ? 'You are switching to a separate API endpoint: ' + label + '.\n\nSwitching itself sends nothing. When you send a message, its text and selected context will be sent to that endpoint and handled under its retention and use terms. Provider keys remain isolated to this browser tab session.\n\nContinue?'
           : 'Вы переключаетесь на отдельный API endpoint: ' + label + '.\n\nСамо переключение ничего не отправляет. При отправке сообщения его текст и выбранный контекст будут переданы этому endpoint и обработаны по его правилам хранения и использования. Ключи провайдеров остаются раздельными и действуют только в сессии этой вкладки.\n\nПродолжить?');
       return window.confirm(message);
     }
