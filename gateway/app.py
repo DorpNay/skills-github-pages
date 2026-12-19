@@ -1757,6 +1757,23 @@ def normalize_helper_candidates(content: object) -> list[str]:
     return candidates
 
 
+def apply_model_reasoning_defaults(payload: dict[str, Any]) -> dict[str, Any]:
+    """Avoid spending the entire output budget on hidden thinking for Qwen3.5.
+
+    The browser explicitly supplies reasoning_effort=high for Thorough mode and
+    reasoning_effort=none for Fast mode. Direct API clients that omit the field
+    get a predictable non-thinking default for the selected abliterated family.
+    """
+    normalized = dict(payload)
+    model = normalized.get("model")
+    if isinstance(model, str) and model.startswith("huihui_ai/qwen3.5-abliterated:"):
+        reasoning = normalized.get("reasoning")
+        nested_effort = isinstance(reasoning, dict) and "effort" in reasoning
+        if "reasoning_effort" not in normalized and not nested_effort:
+            normalized["reasoning_effort"] = "none"
+    return normalized
+
+
 def validate_payload(payload: object, allowed: tuple[str, ...]) -> tuple[dict, bool]:
     if not isinstance(payload, dict):
         raise HTTPException(400, "JSON body must be an object")
@@ -2055,6 +2072,7 @@ async def _execute_direct_chat_turn(app: FastAPI, run_id: str) -> None:
             # Backward compatibility for turns persisted before the v1 manifest envelope.
             raw_payload = stored_input
         payload, _ = validate_payload(raw_payload, config.allowed_models)
+        payload = apply_model_reasoning_defaults(payload)
         payload["stream"] = True
 
         try:
@@ -4211,6 +4229,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         body = await read_limited_body(request, config.max_body_bytes)
         try:
             payload, stream = validate_payload(json.loads(body), config.allowed_models)
+            payload = apply_model_reasoning_defaults(payload)
         except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
 
