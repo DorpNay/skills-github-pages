@@ -84,56 +84,47 @@
 
 ### Статус по точному SHA
 
-**Последний полностью прочитанный CI baseline:** `main` SHA `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5` (2026-12-18/19). Corrective batch below updates stale UI acceptance expectations; resulting SHA must be checked independently.
+**Последний app-code SHA:** `3d6828cc71cdf0bf7e53e6450cc734937eb41406` (2026-12-19). Это SHA кода; последующая документационная сверка не меняет клиентскую реализацию.
 
-| Проверка | Факт на SHA `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5` | Вывод |
+| Проверка | Факт на SHA `3d6828c` | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50395364040](https://github.com/DorpNay/skills-github-pages/actions/runs/50395364040) | SUCCESS | Опубликованная сборка завершила build/deploy |
-| Lite Gateway Tests, run [50395366592](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366592) | SUCCESS — Python 3.12/3.13/3.14 | Backend contract/tests прошли без реального model/API key |
-| Server Release Pack, run [50395366548](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366548) | SUCCESS; artifact `17270022420` | SHA-bound pack собран; не установлен |
-| Graphify, run [50395366648](https://github.com/DorpNay/skills-github-pages/actions/runs/50395366648) | SUCCESS | Code graph/report построен |
-| Context / Integrity / Security / Jekyll sentinels | SUCCESS | Независимые checks прошли |
-| Root app smoke | 23 PASS / 1 FAIL | Единственный отказ — устаревшее требование горизонтальной шапки; vertical stack — прямое новое указание владельца |
-| Full Chromium | IN PROGRESS at last read | Не считать pass |
-| Published Pages contract | PENDING at last read | Live revision acceptance не подтверждена |
-| Lighthouse | Advisory only | Performance budget не закрыт |
+| Pages build/deploy, run [50428842887](https://github.com/DorpNay/skills-github-pages/actions/runs/50428842887) | SUCCESS | Pipeline завершился; live client smoke остаётся отдельной проверкой |
+| Graphify, run [50428844202](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844202) | SUCCESS | Code graph/report построен |
+| Independent Quality Sentinels, run [50428844235](https://github.com/DorpNay/skills-github-pages/actions/runs/50428844235) | PENDING at last read | Ожидает завершения более старого long-running Chromium job |
+| Server Release Pack | NOT RUN on this SHA | Требуется SHA-bound artifact на финальном checkpoint SHA |
+| Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Не выполнялись host install, live provider inference или authenticated completion |
+| iOS Safari / physical voice | NOT_RUN | Нужна проверка владельца на целевых устройствах |
 
-**Root smoke diagnosis:** приложение не потеряло функциональность и не вышло за ширину viewport. Тест `root application has no horizontal overflow across the responsive acceptance matrix` падал на assertion, что header preferences должны оставаться одной строкой высотой ≤36 px. Фактическая высота после согласованного vertical language/theme stack — 67 px. Исправление ниже меняет E2E expectation на column stack и ограниченный диапазон высоты, сохраняя проверки ширины, доступных имён и touch geometry.
+**Предыдущий Quality run:** [50427503185](https://github.com/DorpNay/skills-github-pages/actions/runs/50427503185) на SHA `1f0e4ed` зафиксировал устаревшую статическую проверку provider route и четыре Chromium-сбоя навигации/меню. Позднее исправлены provider contract assertion, память в Additional Settings, layering меню над dismiss scrim и двухтактное закрытие/открытие меню. Эти исправления ещё не считаются VERIFIED до завершения текущего Quality run.
 
 ### Краткая матрица готовности всех E1 пунктов
 
-| ID | Статус | Что это означает на сегодня |
+| ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Pages build/deploy passed on `7f606f0`; root smoke 23/24 due stale header layout assertion; Chromium/live Pages checks pending |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Two-column Functions tiles and vertical header preferences are implemented; final desktop/mobile acceptance pending |
-| E1.3 | PARTIAL | RU/EN text broadly exists; mode accessible labels corrected in this batch; complete aria/title/placeholder/error sweep remains |
-| E1.4 | PARTIAL | Planned/disabled capability states exist; inventory and verify every affordance |
-| E1.5 | PARTIAL | Pages build works; final performance/Lighthouse/browser gate not passed |
-| E1.6 | PARTIAL | Direct Chat implemented; actual owner Gateway/model completion not verified |
-| E1.7 | PARTIAL / IMPLEMENTED BASE | Four server-managed Gateway routes, explicit Managed Connect probe, Hugging Face + xAI tab-scoped BYOK, shared Disconnect and settings-open catalogue sync are implemented; exact-SHA Quality/Chromium and owner live provider smoke remain |
-| E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, Stop, partial output, Retry, branches, drafts and recovery have code/tests; exact-SHA browser run remains |
-| E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request-level behavior and regression tests exist; live route acceptance remains |
-| E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet preference and tool gating exist; live network-off/on smoke remains |
-| E1.11 | PARTIAL | Search routes/fallback and URL-oriented tests exist; live source attribution smoke remains |
-| E1.12 | PARTIAL | Skills/tools framework exists; final user-facing minimum tool set needs a live chat walk-through |
-| E1.13 | PARTIAL | Bounded chat-native worker exists; remove independent composer launch affordances (implemented in current UI batch); live owner-Gateway task remains unverified |
-| E1.14 | PARTIAL | Bounded worker lifecycle/reconnect/cancel implemented; one real delegated task remains to verify |
-| E1.15 | DEFERRED / RESOLVED | Full coding sandbox moved to E2.1; not a Stage 1 blocker |
-| E1.16 | PARTIAL | Context selection/manifest tests exist; verify actual model payload and project switching on live route |
-| E1.17 | PARTIAL | Personal/shared memory CRUD and portable bundles exist; desktop/iOS persistence and quota acceptance remain |
-| E1.18 | PARTIAL | Project-specific instructions/memory scopes tested; live cross-project isolation acceptance remains |
-| E1.19 | PARTIAL | Per-chat settings/drafts/history continuity implemented; full reload/recovery acceptance remains |
-| E1.20 | PARTIAL | Chat-row `…` menu already supports add/move/detach; duplicate Project Settings controls are hidden in this UI batch; integrated round-trip remains |
-| E1.21 | PARTIAL | Local attachment library and downloadable bytes implemented; remote sources/processed artifacts are not unified |
-| E1.22 | IMPLEMENTED / UNVERIFIED | User-selected directory tree and ZIP fallback are implemented and E2E-covered; exact-SHA/device acceptance remains |
-| E1.23 | PARTIAL | ZIP imports/exports files and restores local attachment bytes; chronological structure and remote-source transfer remain |
-| E1.24 | PARTIAL | Browser capability fallback exists; real iOS Safari and supported desktop permission lifecycle remain |
-| E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway recording/transcription path exist; browser/device acceptance and permission/error checks remain |
-| E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; stop/error/language/device acceptance remains |
-| E1.27 | PARTIAL / RUNTIME-DEPENDENT | Half-duplex client flow exists; local Gateway ASR/TTS are disabled by default and live cycle is unverified |
-| E1.28 | VERIFIED — PACK ONLY | Server Release Pack run `49967395971` succeeded on `c1d5a3f`; artifact `17075958873` (2,223,345 bytes); no VPS deployment implied |
-| E1.29 | PARTIAL | Owner runbook is packaged; target OS/host commands not validated on owner machine |
-| E1.30 | OPEN | Quality root smoke has one stale assertion; Chromium/live contract and owner host/model smoke are not all verified green |
+| E1.1 | PARTIAL | Pages pipeline SUCCESS; Quality/root smoke и live published-client smoke pending |
+| E1.2 | IMPLEMENTED / UNVERIFIED | Дизайн-система и reduced-motion polish в коде; полный desktop/mobile/Lighthouse gate открыт |
+| E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
+| E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
+| E1.5 | PARTIAL | Pages build проходит; performance budget и browser gate не закрыты |
+| E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat есть; реальная модель через owner Gateway не проверена |
+| E1.7 | PARTIAL | 4 Managed + 2 BYOK реализованы; точная браузерная приёмка и live provider smoke открыты |
+| E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
+| E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
+| E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт |
+| E1.11 | PARTIAL | Search routes/fallback есть; live source attribution не проверена |
+| E1.12 | PARTIAL | Tools/Skills framework есть; real user-facing walk-through открыт |
+| E1.13–E1.14 | PARTIAL | Bounded chat-native worker есть; реальная делегированная задача не проверена |
+| E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |
+| E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный recovery round-trip открыты |
+| E1.21 | PARTIAL | Local attachment library есть; remote Project Sources и processed artifacts не объединены |
+| E1.22 | IMPLEMENTED / UNVERIFIED | Directory tree и ZIP fallback реализованы; iOS/device acceptance открыта |
+| E1.23 | PARTIAL | ZIP attachment restore, dedup и non-overwrite покрыты; clean-profile chronological round-trip и remote sources открыты |
+| E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
+| E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
+| E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
+| E1.28 | PACK VERIFIED ON PRIOR SHA ONLY | Pack run 50428178379 SUCCESS на `62d8d2a`; финальный SHA pack нужен отдельно |
+| E1.29 | PARTIAL / OWNER-GATED | Runbook готовится; owner host/OS команды не проверялись |
+| E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
 
