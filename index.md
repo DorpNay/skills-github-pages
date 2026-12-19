@@ -9674,7 +9674,7 @@ let agentRuntimeRefreshPromise = null;
           showLocalizedStatus('liveStatusWebSearch',{query:query.slice(0,120)});
           let response;
           try {
-            const limit = mode === 'deep' ? 5 : 3;
+            const limit = mode === 'deep' ? 6 : 3;
             const depth = mode === 'deep' ? 'advanced' : 'basic';
             const endpoint = gateway.baseUrl + '/search/web?q=' + encodeURIComponent(query.slice(0,300)) + '&limit=' + limit + '&depth=' + depth;
             response = await fetch(endpoint, {
@@ -9696,7 +9696,7 @@ let agentRuntimeRefreshPromise = null;
             try { data = await response.json(); }
             catch (_) { return 'Поиск через aServi вернул некорректный ответ. Внешний поиск автоматически не запускался.'; }
             if (!Array.isArray(data.results)) return 'Поиск через aServi вернул неизвестный формат результата.';
-            const resultLimit = mode === 'deep' ? 5 : 3;
+            const resultLimit = mode === 'deep' ? 6 : 3;
             const contentLimit = mode === 'deep' ? 1200 : 700;
             const results = data.results.slice(0, resultLimit).map((result, index) => {
               const title = String(result?.title || 'Источник').slice(0,180);

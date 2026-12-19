@@ -3080,12 +3080,24 @@ test('web_search falls back to public sources when Tavily is not configured', as
       body: JSON.stringify({ hits: [{ title: 'Fallback source result', url: 'https://news.example.test/fallback', points: 3, created_at: '2026-10-01T00:00:00Z', story_text: 'A fallback fixture result.' }] }) });
   });
   await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const request = route.request();
+    const corsHeaders = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders, body: '' });
+    const body = request.postDataJSON();
+    if (body.messages?.some(message => message.role === 'user' && message.content === 'Reply with exactly OK. No other words.')) {
+      return route.fulfill({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({
+        model: 'open-search-model', choices: [{ message: { role: 'assistant', content: 'OK' } }]
+      }) });
+    }
     modelCalls++;
-    const body = route.request().postDataJSON();
     if (Array.isArray(body.tools) && body.tools.length) {
       const webSearchTool = body.tools.find(tool => tool.function?.name === 'web_search');
       expect(webSearchTool).toBeTruthy();
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      return route.fulfill({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({
         model: 'open-search-model',
         choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
           id: 'open-search-fallback-call', type: 'function',
@@ -3094,7 +3106,7 @@ test('web_search falls back to public sources when Tavily is not configured', as
       }) });
     }
     expect(body.messages.some(message => message.role === 'tool' && String(message.content).includes('Open Search Evidence'))).toBe(true);
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    return route.fulfill({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({
       model: 'open-search-model', choices: [{ message: { role: 'assistant', content: 'Open-source fallback completed.' } }]
     }) });
   });

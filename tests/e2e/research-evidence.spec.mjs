@@ -64,7 +64,7 @@ test('research trace captures a source returned by the webpage tool', async ({ p
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -104,10 +104,20 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   let modelCalls = 0;
   let searchCalls = 0;
   await page.route('https://api.example.test/v1/chat/completions', async route => {
-    const payload = route.request().postDataJSON();
+    const request = route.request();
+    const cors = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    const payload = request.postDataJSON();
+    const lastUserMessage = payload.messages?.filter(item => item.role === 'user').at(-1)?.content;
     const hasToolResult = payload.messages.some(item => item.role === 'tool');
     let message;
-    if (!hasToolResult) {
+    if (lastUserMessage === 'Reply with exactly OK. No other words.') {
+      message = { role: 'assistant', content: 'OK' };
+    } else if (!hasToolResult) {
       expect(payload.tools?.some(tool => tool.function?.name === 'web_search')).toBe(true);
       message = { role: 'assistant', content: null, tool_calls: [{
         id: 'ordinary-search-1', type: 'function',
@@ -120,7 +130,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
       message = { role: 'assistant', content: 'Answer grounded in a retrieved source.' };
     }
     await route.fulfill({
-      status: 200, contentType: 'application/json',
+      status: 200, headers: cors, contentType: 'application/json',
       body: JSON.stringify({ model: 'e2e-search-model', choices: [{ message }] })
     });
   });
@@ -146,7 +156,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   }));
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -241,7 +251,7 @@ test('research trace explicitly persists source quotes, claims and contradiction
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.evaluate(() => {
     document.getElementById('cloudBaseUrl').value = 'https://gateway.example.test/v1';
     document.getElementById('cloudApiKey').value = 'gateway-test-key';
