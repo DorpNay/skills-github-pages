@@ -117,6 +117,24 @@ test('desktop folder creation writes all six aLandi directories and excludes cre
   expect(saved.backup).not.toContain('PORTABLE_SECRET_SENTINEL');
 });
 
+test('unsupported folder picker falls back to a downloadable aLandi ZIP', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'showDirectoryPicker', { configurable: true, value: undefined });
+  });
+  await seedPortableData(page);
+  await page.goto('/');
+  await openTransferPanel(page);
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiDirectoryButton').click();
+  const download = await downloadPromise;
+  const archive = readZip(new Uint8Array(await readFile(await download.path())));
+  expect(archive.has('aLandi/Backups/backup.json')).toBe(true);
+  expect(archive.has('aLandi/Offline-Core/README.txt')).toBe(true);
+  expect(new TextDecoder().decode(archive.get('aLandi/Backups/backup.json'))).toContain('Portable chat');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Выбор папки недоступен');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('ZIP-архив aLandi скачан');
+});
+
 test('ZIP fallback round-trips chat and project data idempotently without credentials', async ({ browser }) => {
   const sourceContext = await browser.newContext({ acceptDownloads: true });
   const sourcePage = await sourceContext.newPage();
