@@ -9657,8 +9657,9 @@ let agentRuntimeRefreshPromise = null;
       const header = reason
         ? 'Tavily недоступен (' + reason + '). Использованы доступные открытые источники без отдельного ключа.'
         : 'Ключ Tavily не настроен. Использованы доступные открытые источники без отдельного ключа.';
-      if (!usable.length) return header + '\nОткрытые источники сейчас тоже недоступны. Проверь сеть или повтори поиск позже.';
-      return header + '\n\n' + usable.map((item, index) => '[Открытый источник ' + (index + 1) + ': ' + item.source + ']\n' + item.result).join('\n\n');
+      const sourceHeader = 'Источник: открытые публичные API без отдельного ключа.';
+      if (!usable.length) return header + '\n' + sourceHeader + '\nОткрытые источники сейчас тоже недоступны. Проверь сеть или повтори поиск позже.';
+      return header + '\n' + sourceHeader + '\n\n' + usable.map((item, index) => '[Открытый источник ' + (index + 1) + ': ' + item.source + ']\n' + item.result).join('\n\n');
     }
     async function performTavilySearch(query, signal, mode = 'fast') {
       // First-party aServi searches stay on the configured private gateway when its
@@ -9726,7 +9727,7 @@ let agentRuntimeRefreshPromise = null;
       if (!Array.isArray(data.results) || !data.results.length) return performOpenWebFallback(query, signal, mode, 'нет результатов');
       const resultLimit = mode === 'deep' ? 6 : 3;
       const contentLimit = mode === 'deep' ? 1600 : 800;
-      return data.results.slice(0, resultLimit).map((result, index) => {
+      return 'Источник: Tavily\n' + data.results.slice(0, resultLimit).map((result, index) => {
         const title = String(result.title || 'Источник').slice(0, 180);
         const url = String(result.url || '').slice(0, 1000);
         const content = String(result.content || '').slice(0, contentLimit);
@@ -10176,6 +10177,34 @@ let agentRuntimeRefreshPromise = null;
       return sources;
     }
 
+    function collectChatSearchEvidence(messages) {
+      const searchNames = new Set(['web_search', 'public_knowledge_search', 'read_webpage']);
+      const searchIds = new Set();
+      const filtered = [];
+      for (const message of (Array.isArray(messages) ? messages : [])) {
+        if (message?.role === 'assistant' && Array.isArray(message.tool_calls)) {
+          const calls = message.tool_calls.filter(call => searchNames.has(call?.function?.name));
+          for (const call of calls) if (typeof call.id === 'string' && call.id) searchIds.add(call.id);
+          if (calls.length) filtered.push({ ...message, tool_calls: calls });
+        } else if (message?.role === 'tool' && searchIds.has(message.tool_call_id)) {
+          filtered.push(message);
+        }
+      }
+      return collectResearchEvidence(filtered);
+    }
+
+    function formatChatSearchSources(messages) {
+      const sources = collectChatSearchEvidence(messages).slice(0, 5);
+      if (!sources.length) return '';
+      const english = getUiLanguage() === 'en';
+      const items = sources.map((source, index) => {
+        const title = String(source.title || 'Source').replace(/[\r\n]+/g, ' ').replace(/\[/g, ' ').replace(/\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+        const provider = String(source.source || '').replace(/[\r\n]+/g, ' ').slice(0, 80);
+        return (index + 1) + '. [' + title + '](' + source.url + ')' + (provider ? ' — ' + provider : '');
+      });
+      return (english ? 'Sources used' : 'Источники поиска') + '\n' + items.join('\n');
+    }
+
     async function runMultiAgentResearch(chat, signal, useSearch, mode, systemPrompt) {
       const history = buildHistory(chat.messages, String(systemPrompt || '').length);
       const plan = await requestTextStage(systemPrompt + '\nРоль: планировщик исследования. Сформируй краткий рабочий план максимум из 3–5 шагов только для сложной задачи. Укажи, какие проверяемые утверждения требуют свежих источников, какие инструменты помогут и что будет считаться достаточным результатом. Не отвечай на исходный вопрос, не добавляй шаблонные оговорки и не придумывай этапы, не нужные задаче. Не утверждай, что источники проверены, пока исследователь не выполнил поиск.', history, signal, '🤖 Исследование 1/4: планировщик…');
@@ -10399,7 +10428,7 @@ let agentRuntimeRefreshPromise = null;
       const toolDefinitions = useSearch ? [
         { type: 'function', function: {
           name: 'web_search',
-          description: 'Поиск в интернете через Tavily, если ключ настроен. Используй для общего веб-поиска и свежих страниц.',
+          description: 'Поиск в интернете через настроенный aServi/SearXNG, Tavily или открытые источники без отдельного ключа. Возвращай проверяемые ссылки и не выдумывай результаты.',
           parameters: { type: 'object', properties: { query: { type: 'string', description: 'Запрос для поиска' } }, required: ['query'], additionalProperties: false }
         }},
         { type: 'function', function: {
@@ -10568,6 +10597,14 @@ let agentRuntimeRefreshPromise = null;
           ...(!toolCalls.length&&data?.choices?.[0]?.finish_reason==='length'?{truncated:true}:{}),
           ...(toolCalls.length ? { tool_calls: toolCalls } : {})
         };
+        if (!toolCalls.length && useSearch) {
+          let turnStart = -1;
+          for (let index = chat.messages.length - 1; index >= 0; index--) {
+            if (chat.messages[index]?.role === 'user') { turnStart = index; break; }
+          }
+          const sourceFooter = formatChatSearchSources(chat.messages.slice(Math.max(0, turnStart)));
+          if (sourceFooter) assistantMessage.content = [assistantMessage.content.trim(), sourceFooter].filter(Boolean).join('\n\n');
+        }
         if(!toolCalls.length&&lastSuccessfulRoute)assistantMessage.providerInfo=buildProviderInfoSnapshot();
         chat.messages.push(assistantMessage);
             clearStoredDirectTurn(chat.id);

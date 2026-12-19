@@ -99,6 +99,78 @@ test('research trace captures a source returned by the webpage tool', async ({ p
 });
 
 
+
+test('ordinary chat appends verified links for sources returned by web_search', async ({ page }) => {
+  let modelCalls = 0;
+  let searchCalls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const payload = route.request().postDataJSON();
+    const hasToolResult = payload.messages.some(item => item.role === 'tool');
+    let message;
+    if (!hasToolResult) {
+      expect(payload.tools?.some(tool => tool.function?.name === 'web_search')).toBe(true);
+      message = { role: 'assistant', content: null, tool_calls: [{
+        id: 'ordinary-search-1', type: 'function',
+        function: { name: 'web_search', arguments: JSON.stringify({ query: 'aLandi search attribution test' }) }
+      }] };
+    } else {
+      modelCalls++;
+      const result = payload.messages.find(item => item.role === 'tool')?.content || '';
+      expect(result).toContain('Search API evidence');
+      message = { role: 'assistant', content: 'Answer grounded in a retrieved source.' };
+    }
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'e2e-search-model', choices: [{ message }] })
+    });
+  });
+  await page.route('https://en.wikipedia.org/w/api.php**', async route => {
+    searchCalls++;
+    await route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/json',
+      body: JSON.stringify({ query: { search: [{
+        title: 'Search API evidence',
+        snippet: 'A unique search attribution excerpt for the ordinary chat regression test.'
+      }] } })
+    });
+  });
+  await page.route('https://api.github.com/search/repositories**', route => route.fulfill({
+    status: 200, headers: { 'access-control-allow-origin': '*' },
+    contentType: 'application/json', body: JSON.stringify({ items: [] })
+  }));
+  await page.route('https://hn.algolia.com/api/v1/search**', route => route.fulfill({
+    status: 200, headers: { 'access-control-allow-origin': '*' },
+    contentType: 'application/json', body: JSON.stringify({ hits: [] })
+  }));
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('#legacyProviderSettings > summary').click();
+  await page.locator('#providerPreset').selectOption('custom');
+  await page.locator('#baseUrl').fill('https://api.example.test/v1');
+  await page.locator('#modelName').fill('e2e-search-model');
+  await page.locator('#apiKey').fill('test-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'normal');
+  await page.locator('#userInput').fill('Find a public source and answer from it.');
+  await page.locator('#sendBtn').click();
+
+  await expect(page.locator('#chatBox')).toContainText('Answer grounded in a retrieved source.', { timeout: 20000 });
+  await expect(page.locator('#chatBox')).toContainText('Источники поиска');
+  const sourceLink = page.locator('#chatBox a[href^="https://en.wikipedia.org/wiki/Search_API_evidence"]');
+  await expect(sourceLink).toBeVisible();
+  await expect(sourceLink).toHaveText('Search API evidence');
+  expect(searchCalls).toBe(1);
+  expect(modelCalls).toBe(1);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox a[href^="https://en.wikipedia.org/wiki/Search_API_evidence"]')).toBeVisible();
+});
+
+
 test('research trace explicitly persists source quotes, claims and contradictions to the scoped Gateway ledger', async ({ page }) => {
   const evidencePosts = [];
   const claimPosts = [];
