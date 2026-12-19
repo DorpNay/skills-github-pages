@@ -3286,6 +3286,37 @@ test('voice mode menu opens with one tap and keeps gateway setup explicit', asyn
 });
 
 
+test('browser dictation appends editable text and stops without sending', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { window.__dictation = this; }
+      start() {
+        this.onstart?.();
+        const alternative = { transcript: 'editable dictated words' };
+        const result = Object.assign([alternative], { isFinal: true });
+        this.onresult?.({ resultIndex: 0, results: [result] });
+      }
+      stop() { this.onend?.(); }
+    }
+    window.SpeechRecognition = FakeSpeechRecognition;
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#uiLanguage').selectOption('en');
+  await page.locator('#userInput').fill('Keep this draft');
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\\n\\neditable dictated words');
+  const recognition = await page.evaluate(() => ({ language: window.__dictation?.lang, continuous: window.__dictation?.continuous }));
+  expect(recognition).toEqual({ language: 'en-US', continuous: true });
+  await page.locator('#stopBrowserDictationButton').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+  await expect(page.locator('#userInput')).toHaveValue('Keep this draft\\n\\neditable dictated words');
+  await expect(page.locator('#toast')).toContainText('Dictation finished');
+  expect(await page.evaluate(() => localStorage.getItem('ai_chats_v87'))).toBeTruthy();
+  await expect(page.locator('#sendBtn')).toBeVisible();
+});
+
 test('active voice recording status localizes without stopping capture', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.example.test/v1');
@@ -4449,6 +4480,19 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
       configurable: true,
       value: { writeText: async () => { throw new DOMException('permission denied', 'NotAllowedError'); } }
     });
+    window.__spokenMessages = [];
+    window.__speechCancelCount = 0;
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; this.lang = ''; }
+    };
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => [{ lang: 'ru-RU' }],
+        speak: utterance => window.__spokenMessages.push({ text: utterance.text, lang: utterance.lang }),
+        cancel: () => { window.__speechCancelCount += 1; }
+      }
+    });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
@@ -4509,8 +4553,18 @@ test('mobile messages expose full text and retain a jump-to-latest control', asy
   await expect(page.locator('#messageViewerActions [data-action="speak-viewer-message"]')).toHaveAccessibleName('Озвучить сообщение');
   await page.locator('#messageViewerActions [data-action="copy-viewer-message"]').click();
   await expect(page.locator('#toast')).toContainText('Сообщение скопировано');
+  await page.locator('#messageViewerActions [data-action="speak-viewer-message"]').click();
+  await expect(page.locator('#ttsMiniPlayer')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__spokenMessages.length)).toBe(1);
+  const spoken = await page.evaluate(() => ({ ...window.__spokenMessages[0], engine: document.querySelector('#ttsMiniPlayer').dataset.speechEngine }));
+  expect(spoken.text).toContain('MESSAGE_VIEWER_LINE_69');
+  expect(spoken.lang).toBe('ru-RU');
+  expect(spoken.engine).toBe('browser');
   await page.locator('#messageViewerModal [data-action="close-message-viewer"]').click();
   await expect(page.locator('#messageViewerModal')).toBeHidden();
+  await page.locator('#ttsMiniPlayer [data-action="stop-speech"]').click();
+  await expect(page.locator('#ttsMiniPlayer')).toBeHidden();
+  expect(await page.evaluate(() => window.__speechCancelCount)).toBeGreaterThan(0);
 
   await page.locator('#chatBox [data-action="view-message"]').first().click();
   await expect(page.locator('#messageViewerContent')).toContainText('Show a full message.');
