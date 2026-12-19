@@ -9722,7 +9722,7 @@ let agentRuntimeRefreshPromise = null;
         response = await fetch('https://api.tavily.com/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
-          body: JSON.stringify({ query, search_depth: 'basic', max_results: mode === 'deep' ? 6 : 3, include_answer: false }),
+          body: JSON.stringify({ query, search_depth: mode === 'deep' ? 'advanced' : 'basic', max_results: mode === 'deep' ? 6 : 3, include_answer: false }),
           signal
         });
       } catch (error) {

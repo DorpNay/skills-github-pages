@@ -2920,6 +2920,7 @@ test('expanded web search does not expand the quick execution budget', async ({ 
   let modelCalls = 0;
   const toolAvailability = [];
   let tavilyMaxResults = 0;
+  let tavilySearchDepth = '';
   await page.route('https://api.example.test/v1/chat/completions', async route => {
     const body = route.request().postDataJSON();
     // configureCustomProvider() fills the key field, which intentionally schedules a
@@ -2947,7 +2948,9 @@ test('expanded web search does not expand the quick execution budget', async ({ 
     }) });
   });
   await page.route('https://api.tavily.com/search', async route => {
-    tavilyMaxResults = route.request().postDataJSON().max_results;
+    const payload = route.request().postDataJSON();
+    tavilyMaxResults = payload.max_results;
+    tavilySearchDepth = payload.search_depth;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       results: Array.from({ length: 6 }, (_, index) => ({
         title: 'Expanded result ' + index,
@@ -2965,6 +2968,7 @@ test('expanded web search does not expand the quick execution budget', async ({ 
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Expanded search completed in quick mode.', { timeout: 20000 });
   expect(tavilyMaxResults).toBe(6);
+  expect(tavilySearchDepth).toBe('basic');
   expect(toolAvailability).toEqual([true, false]);
   expect(modelCalls).toBe(2);
 });
@@ -2973,6 +2977,7 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   let modelCalls = 0;
   const toolAvailability = [];
   let tavilyMaxResults = 0;
+  let tavilySearchDepth = '';
   await page.route('https://api.example.test/v1/chat/completions', async route => {
     const body = route.request().postDataJSON();
     modelCalls++;
@@ -2992,7 +2997,9 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
     }) });
   });
   await page.route('https://api.tavily.com/search', async route => {
-    tavilyMaxResults = route.request().postDataJSON().max_results;
+    const payload = route.request().postDataJSON();
+    tavilyMaxResults = payload.max_results;
+    tavilySearchDepth = payload.search_depth;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       results: Array.from({ length: 3 }, (_, index) => ({
         title: 'Standard result ' + index,
@@ -3012,6 +3019,7 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Standard search completed in thorough mode.', { timeout: 20000 });
   expect(tavilyMaxResults).toBe(3);
+  expect(tavilySearchDepth).toBe('advanced');
   expect(toolAvailability).toEqual([true, true]);
   expect(modelCalls).toBe(2);
 });
