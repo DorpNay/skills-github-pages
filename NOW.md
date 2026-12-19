@@ -1,19 +1,19 @@
-## Latest implementation slice — Provider Hub lifecycle
+## Latest implementation slices — Provider Hub and local files
 
-- Added an explicit Disconnect action for the selected Managed provider or Hugging Face BYOK, with a native confirmation step.
-- Managed disconnect deselects the route in this browser tab; the Gateway server-side provider key is not changed. Hugging Face disconnect removes only its tab-scoped BYOK key.
-- Provider Hub now honors the six-hour model-catalog TTL when settings open instead of forcing a network refresh every time. Manual refresh remains explicit.
-- Added RU/EN Playwright coverage for managed/BYOK disconnect, cancellation without mutation, Gateway-key isolation and fresh-catalog cache reuse.
-- **Implementation commits:** `439a64d`, `b4a85e3`, `8ec8c97`, `4a232fd`, `a389c95`.
-- **Status:** IMPLEMENTED; exact-SHA browser/Quality acceptance pending. Static parse of all 12 inline script blocks passed; this is not a substitute for Chromium E2E.
+- Provider Hub: explicit tab-scoped Disconnect for Managed/Hugging Face, six-hour catalogue TTL, RU/EN tests for disconnect/cancel/key isolation/cache reuse.
+- Local files: sent attachments are promoted in the existing IndexedDB v1 store; they are excluded from composer draft restoration and retained after chat send.
+- Existing `assets/js/local-directory.js` now offers local download/delete with 44px action targets; ZIP export/import carries available attachment bytes and restores without overwriting existing local copies.
+- Video preview frames are exported/restored as a JSON frame bundle, not as the original video.
+- **Implementation commits:** Provider Hub `439a64d`–`a389c95`; local-file workflow `0f96a49`, `3d7601b`, `7332feb`, `c654d87`, `aee8a8b`, `62c9322`.
+- **Status:** IMPLEMENTED; exact-SHA browser acceptance pending. Static parse of all 12 inline scripts, local-directory module and affected E2E spec passed; no Chromium E2E pass is claimed.
 
 # aLandi — NOW / live checkpoint
 
 **Last reconciled:** 2026-12-19  
 **Repository:** `DorpNay/skills-github-pages`  
 **Branch:** `main`  
-**Latest implementation SHA:** `2dcba4dbb940a64349da389c713bd9cc266c09b0`  
-**Latest checkpoint/docs SHA:** `5511864c965f8966199d9468a0216f2aa39c598b` (previous checkpoint; this update follows)  
+**Latest implementation SHA:** `62c93223f59a535679015ce5b97ec856b84def3f`  
+**Latest checkpoint/docs SHA:** updated in this checkpoint commit  
 **Active design system:** `docs/ALANDI_DESIGN_SYSTEM_RU.md`  
 **Active acceptance register:** `docs/ALANDI_MASTER_PLAN_RU.md`
 
@@ -26,17 +26,18 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 **IMPLEMENTED on main:**
 - Chat-first navigation and toolbar refinements remain integrated: Projects/Chats outrank Workspace; Workspace has its own bounded scroll area; global memory lives in aLandi Settings and project memory stays in Project Settings; project title disclosure is keyboard/pointer operable.
 - Provider Hub backend/UI integration is now present (details below).
-- The local attachment library now retains sent files in the existing IndexedDB v1 attachment store, with download/delete actions; portable ZIP export/import reuses the same store.
+- The local attachment library retains sent files in the existing IndexedDB v1 attachment store, excludes promoted items from composer restoration, and reuses the same store for portable ZIP export/import.
 - Motion polish adds restrained tactile press/glide, click-origin toolbar menus, one-shot connected-state pulse, 44 × 44 px close hit areas, and progressive theme wipe.
 - New Playwright coverage was added for motion/reduced-motion behavior, click-origin menus, managed provider routing, provider-card status and session-only credential behavior.
 
 ## Exact-SHA workflow evidence
 
-For latest implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760`:
-- Pages build/deploy [50424480511](https://github.com/DorpNay/skills-github-pages/actions/runs/50424480511): **PENDING** at last read.
-- Independent Quality Sentinels [50424480787](https://github.com/DorpNay/skills-github-pages/actions/runs/50424480787): **PENDING** at last read.
-- The immediately preceding `2578bc4` Pages build and Server Release Pack succeeded, but its Quality run was cancelled by a newer push. Do not transfer those results to `a389c95`.
-- A successful Pages workflow confirms the published Pages build/deploy job, not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
+For latest implementation SHA `62c93223f59a535679015ce5b97ec856b84def3f`:
+- Pages build/deploy [50426119610](https://github.com/DorpNay/skills-github-pages/actions/runs/50426119610): **IN PROGRESS** at last read.
+- Server Release Pack [50426120893](https://github.com/DorpNay/skills-github-pages/actions/runs/50426120893): **IN PROGRESS** at last read.
+- Independent Quality Sentinels [50426120798](https://github.com/DorpNay/skills-github-pages/actions/runs/50426120798): **PENDING** at last read.
+- Immediately preceding `aee8a8b` Pages build and Server Release Pack succeeded; its Quality run was cancelled by a newer push. Do not transfer those results to `62c9322`.
+- Pages build is not full Stage 1 acceptance. Real-device iOS Safari, VoiceOver and owner-host live provider/voice acceptance remain unverified.
 
 ## Provider Hub — partial implementation
 
@@ -73,7 +74,7 @@ For latest implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760`:
 
 1. Continue independent Stage 1 implementation while exact-SHA Quality/Chromium and Server Release Pack checks run; fix any failures before acceptance.
 2. Complete Provider Hub acceptance and the remaining real connection lifecycle without weakening provider isolation.
-3. Verify the local attachment library, IndexedDB v1 compatibility and ZIP backup/import round-trip.
+3. Verify the local attachment library, IndexedDB v1 compatibility, non-overwriting ZIP restore and round-trip.
 4. Continue Stage 1 chat, online search, context/memory, file round-trip and voice owner-host acceptance.
 5. Run one bounded desktop/mobile visual pass and real iOS Safari/VoiceOver acceptance before declaring E1.2 complete.
 

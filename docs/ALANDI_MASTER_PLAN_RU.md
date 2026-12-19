@@ -430,9 +430,9 @@
 
 - [x] Reuses the existing IndexedDB v1 `attachments` store; sent items are promoted with `isLibraryItem=true`, avoiding a second store or a breaking schema bump.
 - [x] On successful Direct chat completion, supported attachment bytes are copied into the local library before draft records are cleared. AgentRun accepted tasks also persist their supported file attachments.
-- [x] Existing `assets/js/local-directory.js` lists local files, supports download/delete, and includes available bytes in the existing ZIP/directory export and ZIP import flow.
+- [x] Existing `assets/js/local-directory.js` lists local files, supports download/delete with 44px touch targets, and includes available bytes in ZIP/directory export and ZIP import. ZIP restore skips existing attachment keys instead of overwriting local copies.
 - [x] Added a 128 MiB cap when promoting sent files; existing draft restoration excludes promoted library items so they are not re-added to the composer.
 - [x] Images, documents and audio retain their local bytes; video preview frames download and export as a JSON frame bundle, not as the original video. Unsupported file types without bytes are not falsely listed.
-- [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior and ZIP backup/import round-trip in Chromium.
+- [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior, ZIP backup/import round-trip and non-overwriting restore in Chromium.
 - [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
 
