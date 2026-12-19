@@ -11,6 +11,9 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
     localStorage.setItem('ai_api_provider', 'alandi');
     localStorage.setItem('ai_model_name', 'qwen3.5:4b');
+    localStorage.setItem('ai_web_search_preset_v1', 'offline');
+    localStorage.setItem('ai_web_search', 'false');
+    localStorage.setItem('ai_offline_mode', 'true');
   });
 
   let mainCalls = 0;
@@ -77,6 +80,8 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
   });
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#searchModeSummary').click();
+  await page.locator('[data-action="select-search-mode"][data-search-mode="offline"]').click();
   await page.locator('#modeDeep').click();
   await page.locator('#userInput').fill('Please delegate a focused review to an agent, then summarize the result.');
   await page.locator('#sendBtn').click();
