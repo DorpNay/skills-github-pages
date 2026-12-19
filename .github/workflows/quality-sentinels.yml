@@ -22,10 +22,6 @@ on:
       - 'scripts/check-action-pinning.mjs'
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
-      - 'NOW.md'
-      - 'ACCEPTANCE.md'
-      - 'OWNER.md'
-      - 'docs/ALANDI_MASTER_PLAN_RU.md'
       - 'lighthouserc.cjs'
       - '.github/workflows/quality-sentinels.yml'
   pull_request:
@@ -49,10 +45,6 @@ on:
       - 'scripts/check-action-pinning.mjs'
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
-      - 'NOW.md'
-      - 'ACCEPTANCE.md'
-      - 'OWNER.md'
-      - 'docs/ALANDI_MASTER_PLAN_RU.md'
       - 'lighthouserc.cjs'
       - '.github/workflows/quality-sentinels.yml'
   workflow_dispatch:

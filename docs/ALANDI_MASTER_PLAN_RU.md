@@ -334,14 +334,14 @@
 
 ## 4. Текущая отправная точка
 
-- Verified baseline before the current E2E-contract correction: `7f606f079f4d8864abe48fcfc9a1fca9b9b189a5`.
-- Pages build/deploy run `50395364040`: SUCCESS.
-- Lite Gateway tests run `50395366592`: SUCCESS on Python 3.12/3.13/3.14.
-- Server Release Pack run `50395366548`: SUCCESS; artifact `17270022420`, 2,223,725 bytes, SHA-256 `8c1cd91a96f30fef7421fbab4fee2833647d12b63bf489af016807ef9e9e86de`.
-- Graphify run `50395366648`: SUCCESS.
-- Quality root smoke: 23 PASS / 1 FAIL due obsolete assertion that the owner-requested language/theme controls remain horizontally aligned. Full Chromium and published Pages acceptance were still running/pending when recorded.
-- No authenticated completion on owner Gateway, live attributed search, real iOS voice loop, full file round-trip or Stage 1 E1.30 release acceptance has been verified.
-- No owner host install, DNS, secrets or production deployment action has been performed.
+- Latest app-code SHA: `3d6828cc71cdf0bf7e53e6450cc734937eb41406`; documentation/evidence checkpoint is tracked in `ACCEPTANCE.md` and `NOW.md`.
+- Pages build/deploy run `50428842887`: SUCCESS on the app-code SHA.
+- Graphify run `50428844202`: SUCCESS on the app-code SHA.
+- Independent Quality run `50428844235`: PENDING at last read; its queue was behind an older long-running Chromium job. The old run `50427503185` recorded a stale provider assertion and four sidebar/menu failures; later commits corrected those contracts, but the rerun is not yet VERIFIED.
+- Server Release Pack run `50429204495`: IN_PROGRESS on documentation checkpoint SHA `88fa5e621e5d73007408244322270954572bf8a9`; artifact/checksum evidence must be read after completion.
+- Pages build/deploy on documentation checkpoint SHA `88fa5e621e5d73007408244322270954572bf8a9`: IN_PROGRESS at last read.
+- No authenticated completion on owner Gateway, live attributed search, real iOS voice loop, full clean-profile file round-trip or Stage 1 E1.30 acceptance has been verified.
+- No owner host install, DNS, secrets, paid inference or production configuration was performed.
 
 ## 5. Единственные активные ориентиры
 
@@ -349,6 +349,8 @@
 - [NOW.md](../NOW.md) — операционная точка.
 - [Инструкция ChatGPT Project](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md).
 - [Engineering Playbook](ENGINEERING_PLAYBOOK.md).
+- [ACCEPTANCE.md](../ACCEPTANCE.md) — evidence ledger only; requirements remain here.
+- [OWNER.md](../OWNER.md) — owner-only first-run and runtime checks.
 - [INTEL.md](../INTEL.md) — внешние компоненты, источники, лицензии и reuse verdicts.
 - [Архив](archive/) — история, не активный backlog.
 
