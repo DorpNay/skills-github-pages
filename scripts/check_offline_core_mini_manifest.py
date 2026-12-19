@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "models" / "offline-core-mini.manifest.json"
 RUNTIME_LOCK_PATH = ROOT / "models" / "runtime-stack.lock.json"
 ARTIFACTS_PATH = ROOT / "models" / "artifacts.manifest.json"
+REGISTRY_PATH = ROOT / "models" / "manifest-ollama-registry.json"
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -18,8 +19,10 @@ def load_json(path: Path) -> dict[str, Any]:
         return json.load(handle)
 
 
-def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], artifacts_manifest: dict[str, Any]) -> list[str]:
+def validate_manifest(manifest: dict[str, Any], runtime_lock: dict[str, Any], artifacts_manifest: dict[str, Any], registry_manifest: dict[str, Any] | None = None) -> list[str]:
     errors: list[str] = []
+    if registry_manifest is None:
+        registry_manifest = load_json(REGISTRY_PATH)
     if manifest.get("schema_version") != 1:
         errors.append("schema_version must be 1")
     if manifest.get("manifest_id") != "alandi-offline-core-mini-candidate":
