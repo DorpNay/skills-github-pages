@@ -14,6 +14,9 @@ const COPY = {
     libraryEmpty: 'Локальных вложений пока нет.',
     libraryError: 'Не удалось прочитать локальную библиотеку: ',
     libraryDownload: 'Скачать',
+    libraryDelete: 'Удалить',
+    libraryDeleteConfirm: 'Удалить локальную копию этого вложения? Сообщения чата останутся без изменений.',
+    libraryDeleteDone: 'Локальная копия вложения удалена.',
     libraryUnavailable: 'Байты файла недоступны; выбери исходник повторно.',
     libraryMeta: '{kind} · {size} · {date} · {chat}',
     heading: 'Папка aLandi',
@@ -40,6 +43,9 @@ const COPY = {
     libraryEmpty: 'No local attachments yet.',
     libraryError: 'Could not read the local library: ',
     libraryDownload: 'Download',
+    libraryDelete: 'Delete',
+    libraryDeleteConfirm: 'Delete this local attachment copy? Chat messages will remain unchanged.',
+    libraryDeleteDone: 'Local attachment copy deleted.',
     libraryUnavailable: 'File bytes are unavailable; select the original again.',
     libraryMeta: '{kind} · {size} · {date} · {chat}',
     heading: 'aLandi folder',
@@ -343,7 +349,7 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
     restored.push({
       key: item.chatId + ':' + item.id, id: item.id, chatId: item.chatId,
       kind: item.kind, name: item.name.slice(0, 240), mime: String(item.mime || '').slice(0, 160),
-      size: item.size, savedAt: Number(item.savedAt) || Date.now(),
+      size: item.size, savedAt: Number(item.savedAt) || Date.now(), isLibraryItem: true,
       file: new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) })
     });
   }
@@ -381,11 +387,16 @@ async function downloadLocalAttachment(record) {
     const response = await fetch(record.dataUrl);
     if (response.ok) blob = await response.blob();
   }
+  let filename = safeSegment(record.name, 'attachment');
+  if (!blob && Array.isArray(record.frames) && record.frames.length) {
+    blob = new Blob([JSON.stringify({ source: record.name, frames: record.frames }, null, 2)], { type: 'application/json' });
+    filename += '.frames.json';
+  }
   if (!blob) {
     setStatus(copy('libraryUnavailable'), 'warning');
     return;
   }
-  downloadBlob(blob, safeSegment(record.name, 'attachment'));
+  downloadBlob(blob, filename);
 }
 
 async function renderLocalLibrary() {
@@ -430,8 +441,17 @@ async function renderLocalLibrary() {
       button.dataset.libraryKey = record.key;
       button.className = 'shrink-0 rounded-lg border border-gray-700 px-2 py-1.5 text-[10px] text-gray-200';
       button.textContent = labels.libraryDownload;
-      button.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:'));
-      item.append(details, button);
+      button.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:')) && !(Array.isArray(record.frames) && record.frames.length);
+      const actions = document.createElement('div');
+      actions.className = 'flex shrink-0 gap-1';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.dataset.libraryAction = 'delete';
+      remove.dataset.libraryKey = record.key;
+      remove.className = 'rounded-lg border border-rose-900/70 px-2 py-1.5 text-[10px] text-rose-300';
+      remove.textContent = labels.libraryDelete;
+      actions.append(button, remove);
+      item.append(details, actions);
       fragment.appendChild(item);
     }
     list.appendChild(fragment);
@@ -464,10 +484,31 @@ function init() {
   $('alandiLocalLibraryRefresh')?.addEventListener('click', () => void renderLocalLibrary());
   $('alandiLocalLibrary')?.addEventListener('toggle', event => { if (event.currentTarget.open) void renderLocalLibrary(); });
   $('alandiLocalLibraryList')?.addEventListener('click', event => {
-    const button = event.target.closest('[data-library-action="download"]');
+    const button = event.target.closest('[data-library-action]');
     if (!button) return;
     const record = localLibraryRecords.get(button.dataset.libraryKey);
-    if (record) void downloadLocalAttachment(record).catch(error => setStatus(copy('libraryError') + String(error?.message || error), 'error'));
+    if (!record) return;
+    if (button.dataset.libraryAction === 'download') {
+      void downloadLocalAttachment(record).catch(error => setStatus(copy('libraryError') + String(error?.message || error), 'error'));
+      return;
+    }
+    if (button.dataset.libraryAction === 'delete') {
+      if (!window.confirm(copy('libraryDeleteConfirm'))) return;
+      void (async () => {
+        const db = await openLocalAttachmentDb();
+        try {
+          const tx = db.transaction(ATTACHMENT_STORE, 'readwrite');
+          tx.objectStore(ATTACHMENT_STORE).delete(record.key);
+          await new Promise((resolve, reject) => {
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('Attachment delete transaction failed.'));
+            tx.onabort = () => reject(tx.error || new Error('Attachment delete transaction aborted.'));
+          });
+        } finally { db.close(); }
+        setStatus(copy('libraryDeleteDone'), 'success');
+        await renderLocalLibrary();
+      })().catch(error => setStatus(copy('libraryError') + String(error?.message || error), 'error'));
+    }
   });
   importButton.addEventListener('click', () => importInput.click());
   importInput.addEventListener('change', () => {

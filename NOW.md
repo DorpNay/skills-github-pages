@@ -26,7 +26,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core is the only domina
 **IMPLEMENTED on main:**
 - Chat-first navigation and toolbar refinements remain integrated: Projects/Chats outrank Workspace; Workspace has its own bounded scroll area; global memory lives in aLandi Settings and project memory stays in Project Settings; project title disclosure is keyboard/pointer operable.
 - Provider Hub backend/UI integration is now present (details below).
-- The local attachment library now stores successful chat attachments in a separate IndexedDB store with download/delete actions and a 128 MiB cap.
+- The local attachment library now retains sent files in the existing IndexedDB v1 attachment store, with download/delete actions; portable ZIP export/import reuses the same store.
 - Motion polish adds restrained tactile press/glide, click-origin toolbar menus, one-shot connected-state pulse, 44 × 44 px close hit areas, and progressive theme wipe.
 - New Playwright coverage was added for motion/reduced-motion behavior, click-origin menus, managed provider routing, provider-card status and session-only credential behavior.
 
@@ -73,9 +73,9 @@ For latest implementation SHA `a389c95d22a295de99d4bb965896e2ace8711760`:
 
 1. Continue independent Stage 1 implementation while exact-SHA Quality/Chromium and Server Release Pack checks run; fix any failures before acceptance.
 2. Complete Provider Hub acceptance and the remaining real connection lifecycle without weakening provider isolation.
-5. Verify the new IndexedDB attachment library and integrate its records into ZIP backup/import.
-3. Continue Stage 1 chat, online search, context/memory, file round-trip and voice owner-host acceptance.
-4. Run one bounded desktop/mobile visual pass and real iOS Safari/VoiceOver acceptance before declaring E1.2 complete.
+3. Verify the local attachment library, IndexedDB v1 compatibility and ZIP backup/import round-trip.
+4. Continue Stage 1 chat, online search, context/memory, file round-trip and voice owner-host acceptance.
+5. Run one bounded desktop/mobile visual pass and real iOS Safari/VoiceOver acceptance before declaring E1.2 complete.
 
 ## Release safety
 

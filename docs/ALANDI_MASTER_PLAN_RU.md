@@ -428,11 +428,11 @@
 
 **IMPLEMENTED / exact-SHA browser acceptance pending.**
 
-- [x] Added a separate IndexedDB `library` object store (database schema v2); existing draft attachment records remain in their original store.
+- [x] Reuses the existing IndexedDB v1 `attachments` store; sent items are promoted with `isLibraryItem=true`, avoiding a second store or a breaking schema bump.
 - [x] On successful Direct chat completion, supported attachment bytes are copied into the local library before draft records are cleared. AgentRun accepted tasks also persist their supported file attachments.
-- [x] Library lists saved files with chat title, size and saved date; supports local download and deletion of the local copy without changing chat history.
-- [x] Added a 128 MiB library storage cap with an explicit warning when files are skipped.
+- [x] Existing `assets/js/local-directory.js` lists local files, supports download/delete, and includes available bytes in the existing ZIP/directory export and ZIP import flow.
+- [x] Added a 128 MiB cap when promoting sent files; existing draft restoration excludes promoted library items so they are not re-added to the composer.
 - [x] Images, documents and audio retain their local bytes; video entries retain extracted preview frames and download as a JSON frame bundle, not as the original video. Unsupported file types without bytes are not falsely listed.
-- [ ] Verify IndexedDB v1-to-v2 upgrade, successful send retention, download/delete and storage-limit behavior in Chromium; include library files in portable ZIP backup/import in a follow-up slice.
+- [ ] Verify IndexedDB v1 compatibility, successful send retention, download/delete, storage-limit behavior and ZIP backup/import round-trip in Chromium.
 - [ ] Confirm iOS Safari IndexedDB quota/eviction behavior and keep the ZIP/file-picker fallback as the durable portability path.
 

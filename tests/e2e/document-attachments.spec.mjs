@@ -96,11 +96,11 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   await page.locator('#alandiLocalLibrary > summary').click();
   await expect(page.locator('#alandiLocalLibraryList')).toContainText('brief.pdf');
   const downloadPromise = page.waitForEvent('download');
-  await page.locator('#alandiLocalLibraryList [data-action="download-local-library-item"]').click();
+  await page.locator('#alandiLocalLibraryList [data-library-action="download"]').click();
   const download = await downloadPromise;
   expect((await readFile(await download.path())).toString()).toBe('%PDF-test fixture');
   page.once('dialog', dialog => dialog.accept());
-  await page.locator('#alandiLocalLibraryList [data-action="delete-local-library-item"]').click();
+  await page.locator('#alandiLocalLibraryList [data-library-action="delete"]').click();
   await expect(page.locator('#alandiLocalLibraryList')).not.toContainText('brief.pdf');
 });
 
