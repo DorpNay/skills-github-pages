@@ -3067,17 +3067,23 @@ test('web_search falls back to public sources when Tavily is not configured', as
   });
   await page.route('https://en.wikipedia.org/**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
       body: JSON.stringify({ query: { search: [{ title: 'Open Search Evidence', snippet: 'A public source confirms the fallback works.' }] } }) });
   });
   await page.route('https://api.github.com/search/repositories**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
       body: JSON.stringify({ items: [{ full_name: 'example/open-search', html_url: 'https://github.com/example/open-search', stargazers_count: 7, updated_at: '2026-10-01T00:00:00Z', description: 'Public search fallback fixture' }] }) });
   });
   await page.route('https://hn.algolia.com/**', async route => {
     publicSourceCalls++;
-    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return route.fulfill({ status: 200, headers: cors, contentType: 'application/json',
       body: JSON.stringify({ hits: [{ title: 'Fallback source result', url: 'https://news.example.test/fallback', points: 3, created_at: '2026-10-01T00:00:00Z', story_text: 'A fallback fixture result.' }] }) });
   });
   await page.route('https://api.example.test/v1/chat/completions', async route => {
@@ -3106,7 +3112,8 @@ test('web_search falls back to public sources when Tavily is not configured', as
         }] }, finish_reason: 'tool_calls' }]
       }) });
     }
-    expect(body.messages.some(message => message.role === 'tool' && String(message.content).includes('Open Search Evidence'))).toBe(true);
+    const toolResult = String(body.messages.find(message => message.role === 'tool')?.content || '');
+    expect(toolResult, `publicSourceCalls=${publicSourceCalls}; toolResult=${toolResult}`).toContain('Open Search Evidence');
     return route.fulfill({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({
       model: 'open-search-model', choices: [{ message: { role: 'assistant', content: 'Open-source fallback completed.' } }]
     }) });

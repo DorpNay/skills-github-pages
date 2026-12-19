@@ -126,7 +126,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
     } else {
       modelCalls++;
       const result = payload.messages.find(item => item.role === 'tool')?.content || '';
-      expect(result).toContain('Search API evidence');
+      expect(result, `searchCalls=${searchCalls}; toolResult=${result}`).toContain('Search API evidence');
       message = { role: 'assistant', content: 'Answer grounded in a retrieved source.' };
     }
     await route.fulfill({
@@ -136,9 +136,11 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   });
   await page.route('https://en.wikipedia.org/w/api.php**', async route => {
     searchCalls++;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     await route.fulfill({
       status: 200,
-      headers: { 'access-control-allow-origin': '*' },
+      headers: cors,
       contentType: 'application/json',
       body: JSON.stringify({ query: { search: [{
         title: 'Search API evidence',
@@ -146,12 +148,18 @@ test('ordinary chat appends verified links for sources returned by web_search', 
       }] } })
     });
   });
-  await page.route('https://api.github.com/search/repositories**', route => route.fulfill({
-    status: 200, headers: { 'access-control-allow-origin': '*' },
+  await page.route('https://api.github.com/search/repositories**', async route => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return route.fulfill({
+    status: 200, headers: cors,
     contentType: 'application/json', body: JSON.stringify({ items: [] })
   }));
-  await page.route('https://hn.algolia.com/api/v1/search**', route => route.fulfill({
-    status: 200, headers: { 'access-control-allow-origin': '*' },
+  await page.route('https://hn.algolia.com/api/v1/search**', async route => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'accept' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    return route.fulfill({
+    status: 200, headers: cors,
     contentType: 'application/json', body: JSON.stringify({ hits: [] })
   }));
 
