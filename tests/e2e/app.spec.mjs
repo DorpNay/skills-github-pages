@@ -10287,3 +10287,20 @@ test('toolbar menus receive a click-relative transform origin', async ({ page })
   expect(origin).not.toBe('');
   expect(Number.parseFloat(origin)).toBeGreaterThan(0);
 });
+
+
+test('interaction polish preserves reduced-motion and accessible control sizing', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const motion = await page.evaluate(() => ({
+    spring: getComputedStyle(document.documentElement).getPropertyValue('--alandi-motion-spring').trim(),
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').media,
+    closeSize: getComputedStyle(document.querySelector('#settingsModal .settings-header-actions [data-action="close-settings"]')).minWidth
+  }));
+  expect(motion.spring).toContain('cubic-bezier');
+  expect(motion.reduced).toBe('(prefers-reduced-motion: reduce)');
+  expect(motion.closeSize).toBe('44px');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reducedDuration = await page.locator('button').first().evaluate(el => getComputedStyle(el).transitionDuration);
+  expect(reducedDuration.split(',').every(value => Number.parseFloat(value) <= 0.001)).toBe(true);
+});
