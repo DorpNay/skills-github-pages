@@ -2331,7 +2331,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                        allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
-                       expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID", "X-aLandi-Stream-Contract"], max_age=600)
+                       expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID", "X-aLandi-Stream-Contract", "Retry-After"], max_age=600)
 
     @app.get("/v1/contracts/openapi.json")
     async def gateway_openapi_v1(authorization: str | None = Header(default=None)) -> JSONResponse:
