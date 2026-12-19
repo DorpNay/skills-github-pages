@@ -45,15 +45,30 @@ def make_pack(root: Path, sha: str) -> Path:
             "}\n"
         ),
         "infra/search/settings.example.yml": (
-            'use_default_settings: true\\nsearch:\\n  formats:\\n    - html\\n    - json\\n'
-            'server:\\n  secret_key: "CHANGE_ME"\\nvalkey:\\n  url: valkey://valkey:6379/0\\n'
+            """use_default_settings: true
+search:
+  formats:
+    - html
+    - json
+server:
+  secret_key: "CHANGE_ME"
+valkey:
+  url: valkey://valkey:6379/0
+"""
         ),
         "infra/search/docker-compose.yml": (
-            'services:\\n  searxng:\\n    image: searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99\\n'
-            '    ports:\\n      - "127.0.0.1:8888:8080"\\n  valkey:\\n    image: valkey/valkey:9.2.2-alpine\\n'
-            'volumes:\\n  searxng-cache:\\n'
+            """services:
+  searxng:
+    image: searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
+    ports:
+      - "127.0.0.1:8888:8080"
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+volumes:
+  searxng-cache:
+"""
         ),
-        "infra/search/README_RU.md": "# Private SearXNG test fixture\\n",
+        "infra/search/README_RU.md": "# Private SearXNG test fixture\n",
         "PACK_README_RU.md": "Основная модель скачивается владельцем отдельно.\n",
         "OWNER_DEPLOYMENT_RUNBOOK_RU.md": "# Инструкция владельцу\\n",
         "MANIFEST.txt": "web/index.html\n",
