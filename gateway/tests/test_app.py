@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from gateway.app import Settings, canonical_cache_key, create_app, validate_origin
 
 API_KEY = "a" * 64
-MODEL = "qwen3.5:4b"
+MODEL = "huihui_ai/qwen3.5-abliterated:4B"
 
 
 def settings(**overrides):
