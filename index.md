@@ -14334,9 +14334,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           const blob = await response.blob();
           if (!blob.size || blob.size > 32 * 1024 * 1024) throw new Error('project_artifact_size_invalid');
           const disposition = response.headers.get('content-disposition') || '';
-          const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+          const utf8Match = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+          const asciiMatch = disposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i);
           let filename = source.name;
-          if (match) { try { filename = decodeURIComponent(match[1]); } catch (_) {} }
+          if (utf8Match) { try { filename = decodeURIComponent(utf8Match[1].trim().replace(/^"|"$/g, '')); } catch (_) {} }
+          else if (asciiMatch) filename = String(asciiMatch[1] || asciiMatch[2] || filename).trim();
           else if (source.derivedName && source.artifacts.find(item => item.artifactId === artifactId)?.role === 'derived') filename = source.derivedName;
           filename = String(filename).replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 255) || 'project-source.bin';
           return { blob, filename };
