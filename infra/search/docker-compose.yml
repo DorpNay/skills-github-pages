@@ -22,7 +22,7 @@ services:
     mem_limit: 128m
 
   searxng:
-    image: searxng/searxng:2026.12.18-f1f69fe65
+    image: searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
     restart: unless-stopped
     depends_on:
       valkey:
@@ -37,10 +37,6 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 1g
-
-networks:
-  search:
-    internal: true
 
 volumes:
   searxng-cache:
