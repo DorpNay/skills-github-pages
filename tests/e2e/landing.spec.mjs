@@ -307,11 +307,17 @@ test('root application has no horizontal overflow across the responsive acceptan
           width: Math.round(rect.width * 100) / 100
         };
       }).filter(item => item.width > 0 && (item.left < -0.5 || item.right > viewport + 0.5)).slice(0, 12);
-      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, headerPreferencesHeight: headerPreferences?.getBoundingClientRect().height ?? null, headerPreferenceStackDirection: getComputedStyle(document.querySelector('.header-preference-stack')).flexDirection, headerPreferenceControls, offenders };
+      const menuPanel = document.querySelector('.chat-row-menu-panel');
+      const menuDiagnostics = menuPanel ? {
+        inlineLeft: menuPanel.style.left, inlineTop: menuPanel.style.top,
+        offsetParent: menuPanel.offsetParent?.id || menuPanel.offsetParent?.className || null,
+        ancestors: (() => { const values = []; for (let node = menuPanel.parentElement; node && values.length < 8; node = node.parentElement) { const style = getComputedStyle(node), rect = node.getBoundingClientRect(); values.push({ id: node.id || null, className: typeof node.className === 'string' ? node.className.slice(0, 70) : null, left: Math.round(rect.left * 100) / 100, transform: style.transform, translate: style.translate, willChange: style.willChange, contain: style.contain }); } return values; })()
+      } : null;
+      return { viewport, document: document.documentElement.scrollWidth, headerPreferencesRight, headerPreferencesHeight: headerPreferences?.getBoundingClientRect().height ?? null, headerPreferenceStackDirection: getComputedStyle(document.querySelector('.header-preference-stack')).flexDirection, headerPreferenceControls, offenders, menuDiagnostics };
     });
     expect(
       dimensions.document,
-      'horizontal overflow at ' + width + 'x' + height + 'px; offending elements: ' + JSON.stringify(dimensions.offenders)
+      'horizontal overflow at ' + width + 'x' + height + 'px; offending elements: ' + JSON.stringify(dimensions.offenders) + '; menu: ' + JSON.stringify(dimensions.menuDiagnostics)
     ).toBeLessThanOrEqual(dimensions.viewport);
     expect(dimensions.headerPreferencesRight, 'header preferences must exist at ' + width + 'px').not.toBeNull();
     expect(

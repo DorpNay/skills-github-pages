@@ -6266,9 +6266,15 @@ test('project filter preserves active chat context and header shows personal/pro
   await expect(contextLabel).toHaveAttribute('aria-label', /Область памяти: только проект/i);
   await expect(contextLabel).toHaveAttribute('title', /Alpha project with a deliberately long name/);
   const headerGeometry = await page.locator('.app-header').evaluate(element => ({
-    width: element.clientWidth, scrollWidth: element.scrollWidth
+    width: element.clientWidth, scrollWidth: element.scrollWidth,
+    children: [...element.children].map(child => {
+      const rect = child.getBoundingClientRect(), style = getComputedStyle(child);
+      return { id: child.id || null, className: typeof child.className === 'string' ? child.className.slice(0, 80) : null,
+        left: Math.round(rect.left * 100) / 100, right: Math.round(rect.right * 100) / 100,
+        width: Math.round(rect.width * 100) / 100, minWidth: style.minWidth, flex: style.flex, overflow: style.overflow };
+    })
   }));
-  expect(headerGeometry.scrollWidth).toBeLessThanOrEqual(headerGeometry.width + 1);
+  expect(headerGeometry.scrollWidth, JSON.stringify(headerGeometry)).toBeLessThanOrEqual(headerGeometry.width + 1);
 
   await ensureSidebarOpen(page);
   const projectList = page.locator('#projectNavigationList');
