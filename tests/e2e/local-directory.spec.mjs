@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readZip } from '../../assets/js/portable-archive.mjs';
 
@@ -25,6 +26,17 @@ async function seedPortableData(page) {
     localStorage.setItem('ai_current_chat_v87', chat.id);
     localStorage.setItem('PORTABLE_TEST_SECRET', 'PORTABLE_SECRET_SENTINEL');
   });
+}
+
+async function configureAServi(page, model, key) {
+  const group = page.locator('#aserviSettingsGroup');
+  if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
+  await page.locator('#cloudBaseUrl').fill('https://api.example.test/v1');
+  await page.locator('#cloudModel').fill(model);
+  await page.locator('#cloudApiKey').fill(key);
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
 }
 
 async function openTransferPanel(page) {
@@ -77,6 +89,146 @@ async function seedLocalAttachment(page) {
     }
   });
 }
+
+test('portable ZIP includes remote Project Source bytes and restores them to the local File Library', async ({ browser }) => {
+  const remoteBytes = Buffer.from('remote Project Source artifact bytes');
+  const artifactSha = createHash('sha256').update(remoteBytes).digest('hex');
+  const artifactId = 'sha256:' + artifactSha;
+  const apiKey = 'e'.repeat(64);
+  const sourceContext = await browser.newContext({ acceptDownloads: true });
+  const sourcePage = await sourceContext.newPage();
+  await sourcePage.route('https://api.example.test/healthz', route => route.fulfill({
+    status: 200, headers: { 'access-control-allow-origin': route.request().headers().origin || 'http://127.0.0.1:4173' },
+    contentType: 'application/json', body: JSON.stringify({ status: 'ok' })
+  }));
+  await sourcePage.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'portable-model' }] })
+  }));
+  await sourcePage.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ model: 'portable-model', choices: [{ message: { role: 'assistant', content: 'OK' } }] })
+  }));
+  await sourcePage.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ documents: { extraction: true }, rag: { enabled: true } })
+  }));
+  let catalogRequests = 0, artifactRequests = 0;
+  await sourcePage.route('https://api.example.test/v1/rag/documents**', async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.pathname.includes('/artifacts/')) {
+      artifactRequests += 1;
+      expect(url.pathname).toContain(encodeURIComponent(artifactId));
+      expect(request.headers().authorization).toBe('Bearer ' + apiKey);
+      await route.fulfill({
+        status: 200, contentType: 'text/plain',
+        headers: { 'Cache-Control': 'no-store', 'Content-Disposition': "attachment; filename*=UTF-8''remote-source.txt" },
+        body: remoteBytes
+      });
+      return;
+    }
+    catalogRequests += 1;
+    expect(request.headers().authorization).toBe('Bearer ' + apiKey);
+    expect(url.searchParams.get('scope')).toBe('project');
+    expect(url.searchParams.get('scope_id')).toBe('project-portable');
+    await route.fulfill({
+      status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({
+        count: 1,
+        documents: [{
+          document_id: 'doc-portable', chunk_count: 2,
+          metadata: {
+            original_name: 'remote-source.txt', size_bytes: remoteBytes.length,
+            parser: 'plain-text', sha256: artifactSha, imported_at: '2026-12-11T00:00:00.000Z'
+          },
+          artifacts: [{ artifact_id: artifactId, role: 'original', size_bytes: remoteBytes.length }]
+        }]
+      })
+    });
+  });
+
+  await seedPortableData(sourcePage);
+  await sourcePage.goto('/');
+  await openTransferPanel(sourcePage);
+  await configureAServi(sourcePage, 'portable-model', apiKey);
+  const downloadPromise = sourcePage.waitForEvent('download');
+  await sourcePage.locator('#alandiZipExportButton').click();
+  const download = await downloadPromise;
+  const archiveBuffer = await readFile(await download.path());
+  const archive = readZip(new Uint8Array(archiveBuffer));
+  const index = JSON.parse(new TextDecoder().decode(archive.get('aLandi/Library/project-sources-index.json')));
+  expect(index).toMatchObject({ format: 'alandi-project-source-artifact-index', version: 1 });
+  expect(index.artifacts).toHaveLength(1);
+  const entry = index.artifacts[0];
+  expect(entry).toMatchObject({
+    projectId: 'project-portable', projectName: 'Portable project',
+    documentId: 'doc-portable', artifactId, artifactSha256: artifactSha,
+    role: 'original', bytesIncluded: true, filename: 'remote-source.txt',
+    chronology: '2026/12'
+  });
+  expect(entry.archivePath).toMatch(/^aLandi\/Library\/2026\/12\/project-sources\//);
+  expect(Buffer.from(archive.get(entry.archivePath))).toEqual(remoteBytes);
+  const manifest = JSON.parse(new TextDecoder().decode(archive.get('aLandi/Exports/manifest.json')));
+  expect(manifest.counts.remoteProjectSourceArtifacts).toBe(1);
+  expect(manifest.included).toContain('remote-project-source-artifact-bytes');
+  expect(artifactRequests).toBe(1);
+  expect(catalogRequests).toBe(1);
+
+  const targetContext = await browser.newContext();
+  const targetPage = await targetContext.newPage();
+  await targetPage.goto('/');
+  await openTransferPanel(targetPage);
+  targetPage.on('dialog', dialog => dialog.accept());
+  await targetPage.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi-project-sources.zip', mimeType: 'application/zip', buffer: archiveBuffer
+  });
+  await expect(targetPage.locator('#alandiPortableStatus')).toContainText('Восстановлено файлов Project Sources: 1');
+  await targetPage.locator('#alandiLocalLibrary summary').click();
+  await expect(targetPage.locator('#alandiLocalLibraryList')).toContainText('remote-source.txt');
+  await expect(targetPage.locator('#alandiLocalLibraryList')).toContainText('Portable project');
+  const restored = await targetPage.evaluate(async key => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').get(key);
+      const record = await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      return record ? { name: record.name, projectId: record.projectId, role: record.artifactRole, text: await record.file.text() } : null;
+    } finally { db.close(); }
+  }, 'project-source:project-portable:doc-portable:' + artifactId);
+  expect(restored).toEqual({
+    name: 'remote-source.txt', projectId: 'project-portable', role: 'original',
+    text: 'remote Project Source artifact bytes'
+  });
+
+  await targetPage.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi-project-sources.zip', mimeType: 'application/zip', buffer: archiveBuffer
+  });
+  await expect(targetPage.locator('#alandiPortableStatus')).toContainText('Импорт завершён');
+  const count = await targetPage.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readonly');
+      const request = tx.objectStore('attachments').count();
+      return await new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    } finally { db.close(); }
+  });
+  expect(count).toBe(1);
+  await sourceContext.close();
+  await targetContext.close();
+});
 
 test('desktop folder creation writes all six aLandi directories and excludes credentials', async ({ page }) => {
   await page.addInitScript(() => {
