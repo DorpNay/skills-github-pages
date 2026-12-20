@@ -1,50 +1,35 @@
 # aLandi — NOW
 
-**Reconciled:** 2026-12-20  
-**Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`  
-**Latest app-code SHA:** `f79a7f1c569ca69a0541159008a1176d698dd0ba`  
-**Active requirement register:** `docs/ALANDI_MASTER_PLAN_RU.md`  
-**Evidence ledger:** `ACCEPTANCE.md` · **Owner gates:** `OWNER.md`
+**Reconciled:** 2026-12-20 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
+**Main HEAD:** `7c02ba920db9a7f20e742e6fa0a35195f92b8c16`
+**Latest runtime/app-code SHA:** `13899b2148c5f32e3ea4f5578c3382fcaea74106`
+**Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Owner gates:** `OWNER.md`
 
-## Mission
-RADICAL LANDING DELIVERY remains active. Stage 1 Landing Core on GitHub Pages is the only dominant priority. Stage 2 coding sandbox is E2.1 and must not delay Landing.
+## Mission and order
+RADICAL LANDING DELIVERY remains active. Finish Stage 1 Landing Core only. Main path: published root app → main chat/models/search → memory/projects → portable files → voice → exact-SHA acceptance and owner quickstart. Stage 2 coding sandbox is E2.1 first after Stage 1; Offline Core, deep RAG, multi-agent and full-duplex audio do not delay launch.
 
-## Latest implementation slices
-- Composer focus paths use `preventScroll` with a guarded fallback; source-contract Playwright coverage is present.
-- Direct Chat can expose internal `delegate_agent_task` in Thorough mode or on explicit delegation request, only when aLandi is the selected provider and the Gateway reports the safe single-worker capability. No cross-provider fallback; worker has no tools, web, shell, filesystem or network. Its result is appended to the same chat. Mocked E2E coverage is present; live owner Gateway task remains unverified.
-- Sidebar menu dismissal now uses a true first-tap dismissal (the underlying action requires a second tap); the sidebar scrim no longer intercepts project-menu triggers. An open project menu raises its panel above the chat-scope controls.
-- ZIP transfer tests now include actual IndexedDB attachment Blob bytes, clean-profile restore and idempotent re-import.
-- Unsupported `showDirectoryPicker` now has an E2E test requiring a real downloadable aLandi ZIP fallback.
-- Voice browser tests cover editable dictation and browser SpeechSynthesis fallback/stop. These are mocked API tests, not physical-device or owner-Gateway verification.
-- Online search now runs through the authenticated Gateway: configured private SearXNG first, then Tavily keyless Search when SearXNG is not configured. Fast/Thorough pass basic/advanced depth; ordinary chat appends up to five normalized source links and provider attribution. The UI discloses the external Tavily fallback and shared rate limits. No API key or SDK dependency added.
-- Server release pack now includes the Direct-IP Caddy template that its verifier requires; the fixture asserts the Ollama loopback URL. ARM64 model smoke uses Ollama /api/chat with think=false and has passed a real Qwen3.5 inference.
-- Unified File Library now combines local IndexedDB chat attachments with project-scoped aServi source catalogs and original/derived artifacts. Authenticated download, confirmed remote deletion, filename handling and the local-ZIP exclusion boundary are implemented; exact-SHA Chromium acceptance remains pending.
+## Latest implementation
+- Horizontal compact mode rail for aLandi/aCodingi/aNoteBooki; Web control is alongside Fast/Thorough; mode choice collapses and active state is highlighted.
+- Responsive chat-row menu clamping and 44px voice action target.
+- Local directory v2: chronological YYYY/MM folders and stable-ID indexes for Chats, Projects, Library, Exports and Backups; stable root aliases retained.
+- ZIP importer accepts v1 and v2 manifests/indexes and restores both legacy and chronological attachment paths.
+- Chat timestamps now survive load, workspace export, direct chat import and project-bundle import. New chats receive creation/update timestamps; message activity updates chat chronology without rewriting imported dates.
+- Local File Library renderer restored; local attachments and project-scoped remote Project Sources remain in one view. Remote source bytes remain Gateway-owned and are not silently bulk-copied into local ZIP.
+- Owner quickstart added at `docs/OWNER_QUICKSTART_RU.md`; detailed runbook retained at `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md`.
 
-## Exact-SHA evidence — app-code SHA `f79a7f1c569ca69a0541159008a1176d698dd0ba`
-- [Pages build/deploy 50547256659](https://github.com/DorpNay/skills-github-pages/actions/runs/50547256659): **SUCCESS** on this SHA.
-- [Graphify 50547257812](https://github.com/DorpNay/skills-github-pages/actions/runs/50547257812): **SUCCESS** on this SHA.
-- [Server Release Pack 50547257823](https://github.com/DorpNay/skills-github-pages/actions/runs/50547257823): **SUCCESS** on this SHA.
-- [Lite Gateway Tests 50546999304](https://github.com/DorpNay/skills-github-pages/actions/runs/50546999304): **SUCCESS** on ancestor backend SHA `dc265227e` (Python 3.12/3.13/3.14).
-- [Search Browser Regression 50546999362](https://github.com/DorpNay/skills-github-pages/actions/runs/50546999362): **SUCCESS** on ancestor SHA `dc265227e`.
-- [ARM64 model and Gateway smoke 50546999289](https://github.com/DorpNay/skills-github-pages/actions/runs/50546999289): **SUCCESS** on ancestor SHA `dc265227e`; real Qwen3.5 4B inference and Gateway smoke passed.
-- [Independent Quality Sentinels 50547257895](https://github.com/DorpNay/skills-github-pages/actions/runs/50547257895): **PENDING** on this exact app-code SHA. The queue is behind an older Chromium run. A superseded pre-fix run on `fbcb7253f` caught a JavaScript module syntax error in the new Library module; the orphaned legacy renderer was removed in `293277849`, and exact-SHA Chromium must pass before acceptance is VERIFIED.
-- Owner Gateway authenticated completion / live attributed search: **NOT_RUN / OWNER-GATED**.
-- iOS Safari / physical microphone and TTS: **NOT_RUN**.
-- Consolidated E1.30 acceptance: **OPEN**.
+## Current exact-SHA workflow ladder
+- [Independent Quality Sentinels 50582615837](https://github.com/DorpNay/skills-github-pages/actions/runs/50582615837): **QUEUED** on test HEAD `7c02ba9`; root smoke includes ZIP restore and local File Library.
+- [Search Browser Regression 50582589646](https://github.com/DorpNay/skills-github-pages/actions/runs/50582589646): **IN_PROGRESS** on app SHA `13899b2`.
+- [Pages build/deploy 50582588578](https://github.com/DorpNay/skills-github-pages/actions/runs/50582588578): **IN_PROGRESS** on app SHA `13899b2`.
+- [Server Release Pack 50582589691](https://github.com/DorpNay/skills-github-pages/actions/runs/50582589691): **IN_PROGRESS** on app SHA `13899b2`.
+- [Lite Gateway Tests 50581746831](https://github.com/DorpNay/skills-github-pages/actions/runs/50581746831): **SUCCESS** on `3f848af`; Gateway runtime code unchanged since.
+- Previous root-smoke run [50582059620](https://github.com/DorpNay/skills-github-pages/actions/runs/50582059620) failed one ZIP chronology assertion: chat loader/import sanitizer stripped timestamps. The implementation now preserves them; the next exact-SHA run is pending. The earlier transfer-panel fixture issue is isolated from product behavior and fixed in the test setup.
 
 ## Product status
-- **IMPLEMENTED / acceptance pending:** Direct Chat, streaming/stop/retry, Fast/Thorough, per-chat Internet gate, project/chat navigation, memory scopes, Provider Hub, local attachment library, directory writer, ZIP import/export, browser dictation/read-aloud, and bounded internal AgentRun delegation.
-- **IMPLEMENTED / VERIFICATION PENDING:** online search tool, private SearXNG priority, keyless Tavily Gateway fallback, Fast/Thorough search depth, ordinary-chat source attribution. Mocked browser/Gateway contracts are implemented; exact-SHA browser run and live owner Gateway request remain.
-- **IMPLEMENTED / exact-SHA acceptance pending:** unified File Library view for local chat attachments plus project-scoped aServi Project Sources and original/derived artifacts; downloads and confirmed deletion; explicit remote-vs-local ZIP boundary. New Chromium scenario covers listing, scoped download and delete. Exact-SHA Quality run remains pending.
-- **PARTIAL:** minimum real tool/skill walk-through, live delegated worker task, clean-profile chronological workspace round-trip, iOS Safari storage/ZIP/voice acceptance.
-- **OWNER-GATED:** real Gateway/model completion, external provider smoke, local ASR/TTS enablement, host first-run and published-client-to-owner-Gateway smoke.
-- **DEFERRED:** full coding agent with genuine isolated sandbox (E2.1), Offline Core and advanced multi-agent/research.
+- **IMPLEMENTED / exact-SHA acceptance pending:** Direct Chat streaming/stop/retry/recovery, Fast/Thorough, independent Internet gate, authenticated web-search tool, Provider Hub, chat-native bounded delegation, scoped memory/projects, local/remote File Library, chronological v2 directory/ZIP import/export, browser dictation and read-aloud.
+- **OWNER-GATED:** authenticated live Gateway/model completion, live search, one real bounded worker task, external provider smoke, host installation and model route, local ASR/TTS activation, physical microphone/TTS and iOS Safari acceptance.
+- **OPEN:** current Quality/root smoke, full Chromium/mobile/Lighthouse acceptance, live owner Gateway, consolidated E1.30.
+- **DEFERRED:** arbitrary code execution/coding sandbox without a real isolated runtime; Offline Core and advanced research remain Stage 2.
 
-## Current order
-1. Let exact-SHA Quality/Chromium run finish and verify the new Gateway keyless-search browser scenario; then perform one authenticated live search when the owner Gateway is available.
-2. Finish clean-profile workspace/file round-trip and owner-visible portability boundary; the unified local/remote File Library implementation is in place, awaiting exact-SHA Chromium acceptance.
-3. Complete one consolidated desktop/mobile RU/EN/Lighthouse pass and iOS fallback review.
-4. Hand the owner the concise host checklist; do not deploy or configure DNS/secrets/paid services.
-
-## Release boundaries
-No real secrets, paid inference, owner-host installation, DNS/Tunnel, destructive data operation or manual production deployment was performed. A successful Pages build or pack build alone is not Stage 1 completion. Never mark VERIFIED without exact-SHA evidence and the relevant environment check.
+## Release and owner boundaries
+No DNS/Tunnel, host, paid resources, credentials/secrets, destructive data operations or production deployment performed. Previous SHA-bound pack for `f46112c` is superseded by the current app-code SHA; wait for run 50582589691 and refresh the quickstart artifact reference before owner handoff. A green Pages build or pack alone is not Stage 1 completion.

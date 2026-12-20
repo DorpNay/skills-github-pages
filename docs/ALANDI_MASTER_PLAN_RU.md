@@ -25,8 +25,8 @@
 
 ### 1.1 Интерфейс и Pages
 
-- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* Pages build/deploy успешны на `4f53ebdf78cbcad6c812746e3103cb861eb4e138`; root app smoke падает на двух локализованных UI проверках, а live release-contract check был skipped. Нужны зелёный root smoke, полный Chromium и проверка опубликованной версии.
-- [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* общая система карточек, типографики, spacing, двух тем, keyboard focus и touch targets; добавлены restrained tactile press/glide, click-origin toolbar menus, one-shot connected pulse и progressive theme wipe. Close actions сохраняют hit area не менее 44×44 px. Новые эффекты отключаются при reduced motion и Motion = Off. Отложены pointer-only hold-to-confirm, JS rubber-band/magnetic/swipe, анимация потокового контента и content-visibility без performance evidence. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
+- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* актуальный runtime SHA `13899b2`; Pages deployment и Search Browser Regression запущены, а Quality/root smoke ожидает run `50582615837`. Published release contract прошёл на предшествующем тестовом SHA; нужны зелёный exact-SHA root smoke, полный Chromium и responsive/Lighthouse gate.
+- [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; режимная панель сворачивается после выбора, Web control стоит рядом с Fast/Thorough, активный режим выделен. Мобильный voice action имеет 44px target; chat-row menus ограничены viewport. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
 - [ ] **E1.3 — Микрокопирайтинг.** Короткие, естественные, точные RU/EN подписи. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
 - [ ] **E1.5 — Быстродействие Pages.** Быстрая загрузка, компактные ресурсы, корректный cache/update, отсутствие ошибок корневого приложения и нормальная работа на узких экранах.
@@ -69,7 +69,7 @@
     Backups/
     Offline-Core/   # reserved for Stage 2
   ~~~
-- [ ] **E1.23 — Хронологический export/import.** *PARTIAL:* stable IDs и project/chat links сохранены; идентичные записи пропускаются, конфликты ID/content останавливают импорт до изменения данных. ZIP переносит доступные локальные вложения (до 32 MiB на файл и 64 MiB суммарно) и восстанавливает их в IndexedDB; повторяющиеся записи `chatId:id` в attachment index теперь дедуплицируются до записи. E2E проверяет orphan restore, повторный import без overwrite существующей локальной копии и ZIP round-trip одного PDF. Осталось: хронологическая структура файлов/папок, объединение с Project Sources и обработанными артефактами, миграции формата и приёмка полного round-trip на чистом браузерном профиле.
+- [ ] **E1.23 — Хронологический export/import.** *IMPLEMENTED / exact-SHA acceptance pending:* directory/ZIP format v2 создаёт YYYY/MM folders и stable-ID paths для Chats, Projects, Library, Exports и Backups; root aliases сохранены. Import принимает v1/v2 manifests/indexes и восстанавливает legacy и chronological attachment paths. Chat/project/message timestamps сохраняются через load/export/import; активность сообщения обновляет updatedAt, не затирая импортированную хронологию. Лимиты ZIP: 32 MiB/file, 64 MiB total. Остаётся exact-SHA clean-profile round-trip, проверка quota/failure и iOS.
 - [ ] **E1.24 — Desktop/iOS fallback.** Desktop folder permission — только после выбора владельца. iOS/unsupported browsers — ZIP/download + file-picker import; не обещать постоянный доступ к папкам.
 
 ### 1.6 Голос и подготовка сервера
@@ -77,26 +77,27 @@
 - [ ] **E1.25 — Диктовка.** Распознавание в composer с редактированием до отправки; показывать реальную доступность ASR.
 - [ ] **E1.26 — Произношение текста.** Read-aloud для ответа или выбранного текста, очередь/остановка там, где поддерживается.
 - [ ] **E1.27 — Голосовое общение.** *PARTIAL:* в клиенте есть half-duplex диалог «запись реплики → локальная ASR → ответ → локальная TTS», который включается только при подтверждённых ASR/TTS capabilities собственного Gateway. Осталось включить и проверить реальные локальные ASR/TTS на owner host, пройти end-to-end цикл и сценарии cancel/error/reconnect. Full duplex/AEC/barge-in не входит в Stage 1.
-- [x] **E1.28 — Готовность сервера.** *VERIFIED: package build gate passed* на SHA `4f53ebdf78cbcad6c812746e3103cb861eb4e138`; Server Release Pack run `49848416893` SUCCESS, artifact `alandi-server-release-4f53ebdf78cbcad6c812746e3103cb861eb4e138` существует (2,223,241 bytes, SHA-256 digest опубликован GitHub). В пакет входят Gateway, locked dependencies, config template, service, health checks, installer, backup/rollback и checksums. Это подготовленный пакет, не работающий VPS.
-- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* добавлена короткая инструкция `docs/OWNER_QUICKSTART_RU.md` с пятью owner actions и точным SHA-bound pack; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
+- [ ] **E1.28 — Готовность сервера.** *PACK VERIFIED on previous app SHA; latest pack pending:* Server Release Pack run `50582589691` собирает пакет для runtime SHA `13899b2`. Артефакт должен быть привязан к точному source SHA и иметь checksum; pack build не означает установленный VPS.
+- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions; подробный runbook сохранён отдельно. Ссылку на актуальный артефакт обновить после завершения run `50582589691`. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
-## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-19
+## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-20
 
 ### Статус по точному SHA
 
-**Последний app-code SHA:** `78ab8434b5d21642a77e5a579b9201da926cf9ce` (2026-12-19). Документационные изменения после этого SHA не меняют клиентскую реализацию.
+**Последний runtime/app-code SHA:** `13899b2148c5f32e3ea4f5578c3382fcaea74106`; **main HEAD** на момент среза: `7c02ba920db9a7f20e742e6fa0a35195f92b8c16` (последнее изменение — E2E assertions для timestamp round-trip).
 
-| Проверка | Факт на SHA `78ab843` | Вывод |
+| Проверка | Факт | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50432184375](https://github.com/DorpNay/skills-github-pages/actions/runs/50432184375) | SUCCESS | Pipeline завершился; опубликованный клиент ещё должен пройти Quality/live Chromium ladder |
-| Graphify, run [50432185710](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185710) | SUCCESS | Code graph/report построен |
-| Server Release Pack, run [50432185723](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185723) | SUCCESS | Artifact `17287250359`, 2,245,771 bytes, SHA-256 `9587e913879286bf9db759a6f270324b9bf17ea30e9f9ddffd4ee88dd6059f36` |
-| Independent Quality Sentinels, run [50432185714](https://github.com/DorpNay/skills-github-pages/actions/runs/50432185714) | PENDING | Точный SHA `78ab843`; ждёт освобождения предыдущего long-running Chromium job |
-| Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Не выполнялись host install, live provider inference или authenticated completion |
-| iOS Safari / physical voice | NOT_RUN | Нужна проверка владельца на целевых устройствах |
+| Pages build/deploy, run [50582588578](https://github.com/DorpNay/skills-github-pages/actions/runs/50582588578) | IN_PROGRESS | Новый runtime SHA ещё не принят как опубликованный |
+| Search Browser Regression, run [50582589646](https://github.com/DorpNay/skills-github-pages/actions/runs/50582589646) | IN_PROGRESS | Exact runtime SHA `13899b2` |
+| Server Release Pack, run [50582589691](https://github.com/DorpNay/skills-github-pages/actions/runs/50582589691) | IN_PROGRESS | SHA-bound artifact строится для runtime SHA `13899b2` |
+| Independent Quality Sentinels, run [50582615837](https://github.com/DorpNay/skills-github-pages/actions/runs/50582615837) | QUEUED | Проверяет текущий main HEAD и ZIP/File Library root smoke |
+| Lite Gateway Tests, run [50581746831](https://github.com/DorpNay/skills-github-pages/actions/runs/50581746831) | SUCCESS | Gateway code unchanged since tested SHA `3f848af` |
+| Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Нет host install, live provider inference или authenticated completion |
+| iOS Safari / physical voice | NOT_RUN / OWNER-GATED | Нужны реальные устройства и микрофон |
 
-**Предыдущий Quality run:** [50431349944](https://github.com/DorpNay/skills-github-pages/actions/runs/50431349944) на SHA `a243ab4` выявил три сбоя root-smoke в меню проекта/чата из-за перехвата клика sidebar scrim и z-index project panel, а также устаревшее integrity assertion для xAI без BYOK marker. Исправления включены в `78ab843`: sidebar scrim больше не перехватывает hit-test, первый outside tap только закрывает меню, открытая project panel поднимается над chat section, xAI contract проверяет BYOK. Полный Chromium job предыдущего run был ещё in progress на последнем чтении; текущий exact-SHA Quality run остаётся pending.
+Предыдущие root-smoke прогоны локализовали проблемы в test setup transfer accordion и в потере chat timestamps нормализатором. Test fixture теперь раскрывает нужные disclosure без hit-testing; runtime сохраняет chat/project/message dates через load/export/import. Следующий exact-SHA run должен подтвердить исправление; никаких PASS заранее не ставить.
 
 ### Краткая матрица готовности всех E1 пунктов
 
@@ -120,7 +121,7 @@
 | E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный chronological recovery round-trip открыты |
 | E1.21 | IMPLEMENTED / PENDING | Local attachments and project-scoped remote Project Sources/original-derived artifacts share the File Library view; exact-SHA Chromium acceptance pending |
 | E1.22 | IMPLEMENTED / UNVERIFIED | Directory tree и ZIP fallback реализованы; тест отсутствующего folder picker проверяет фактический ZIP download; iOS/device acceptance открыта |
-| E1.23 | PARTIAL | IndexedDB Blob bytes проходят тест ZIP export → clean-profile restore → idempotent re-import; полный chronological workspace round-trip и remote-source bytes открыты |
+| E1.23 | IMPLEMENTED / ACCEPTANCE PENDING | v2 chronological directory/ZIP, backward-compatible v1/v2 import and chat/project/message timestamp preservation; exact-SHA clean-profile round-trip pending |
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
@@ -181,16 +182,16 @@
 ### E. File Library, вложения, aLandi directory и переносимость — E1.21–E1.24
 
 **Осталось сделать:**
-- [ ] Объединить local chat attachments, удалённые Project Sources и processed/generated artifacts в одной библиотеке; показывать владелец (chat/project), source, file type/size/date, preview/download/delete и реальную доступность bytes.
+- [x] **IMPLEMENTED:** local chat attachments and remote Project Sources/original-derived artifacts share one File Library surface; local bytes are exportable, remote Gateway-owned bytes are individually downloadable and remain excluded from local ZIP unless explicitly exported. Exact-SHA Chromium acceptance remains.
 - [ ] Подключить удалённые Project Sources и результаты обработки к понятному экспорту. Сейчас ZIP включает local attachment bytes, но remote source bytes не скачивает из Gateway автоматически.
-- [ ] Завершить хронологическую организацию: папки/имена/индексы с датами и устойчивыми IDs, понятная навигация по периодам, отсутствие коллизий имён.
+- [x] **IMPLEMENTED:** YYYY/MM folders and stable-ID paths/indexes cover Chats, Projects, Library, Exports and Backups; stable root aliases preserve older consumers. ZIP importer validates and accepts v1/v2 layouts.
 - [ ] Завершить round-trip на чистом профиле: export JSON/ZIP/directory → удалить/очистить локальную копию в тестовом профиле → import → восстановить проекты, чаты, memory, drafts и attachment bytes без потерь и конфликтного overwrite.
 - [ ] Проверить лимиты: до 32 MiB на вложение и 64 MiB суммарно в текущем ZIP; отсутствующие/слишком большие байты должны быть явно отмечены в index и не выдаваться за сохранённые.
 - [ ] Проверить Desktop File System Access на поддерживаемом Chromium: permission request/re-check/revoke, частичный write failure, повторный export и поведение при уже существующей папке.
 - [ ] Проверить iOS Safari на реальном устройстве: ZIP download, Files app save/share, file-picker import и предупреждения о best-effort browser storage. Не обещать внешнюю папку через `showDirectoryPicker`.
 - [ ] Пройти backup после persistent-storage grant/deny и storage quota warning; объяснить пользователю, что persist не заменяет резервную копию.
 
-**Что уже есть:** local attachment list/download; ZIP содержит available local Blob/data-URL bytes в `Library/attachments/<chat>/<id>/<name>`; index хранит `bytesIncluded` и archivePath; import проверяет chat scope/path/size и восстанавливает Blob в IndexedDB; duplicate ID conflicts abort before workspace mutation. Добавлены E2E-проверки attachment bytes через clean-profile import и idempotent re-import, а также фактического ZIP download при отсутствии `showDirectoryPicker`.
+**Что уже есть:** local attachment list/download; v2 ZIP содержит available local Blob/data-URL bytes в `Library/YYYY/MM/attachments/<chat>/<id>/<name>`; indexes store `bytesIncluded` and archivePath; import accepts v1 legacy and v2 chronological paths, validates chat scope/path/size, and restores Blob to IndexedDB. Workspace export includes chronological chat/project indexes, backup snapshots, Library and Export manifests. Chat/project/message timestamps survive normalisation and import. Remote Project Sources remain individually downloadable from Gateway and are explicitly excluded from bulk local ZIP. Exact-SHA clean-profile round-trip and iOS acceptance remain.
 
 ### F. Диктовка, озвучивание и голосовой диалог — E1.25–E1.27
 
@@ -208,18 +209,18 @@
 
 **Осталось сделать:**
 - [x] SHA-bound Server Release Pack собран и проверен CI на audit SHA; artifact не истёк. Секреты и веса моделей в него не включены.
-- [ ] Упростить owner runbook до короткого и точного списка owner действий для выбранного Linux/Python/Gateway/model route; оставить подробные команды в раскрываемом/дополнительном разделе.
+- [x] **IMPLEMENTED:** `docs/OWNER_QUICKSTART_RU.md` is the five-action short guide; `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` retains detailed commands, checks and rollback.
 - [ ] Подтвердить runbook на target OS/architecture и зафиксировать требуемые Python, disk/RAM, модельный тег, env variables, service start, liveness/readiness и authenticated model smoke. Это пока не сделано на сервере владельца.
 - [ ] После отдельного разрешения владельца выполнить его host actions: скачать exact artifact, проверить checksums/SHA, dry-run, настроить секреты локально, установить, проверить service/health и одну модель. DNS/host/TLS/paid resources не входят в текущую работу без отдельного прямого разрешения.
 - [ ] Выполнить consolidated release acceptance: Pages current revision + Quality + Chromium + Lighthouse + real Gateway/model/search + memory/projects/files/voice + first-run guide. Только этот gate закрывает E1.30.
 
 ### Приоритет выполнения (порядок, а не новый backlog)
 
-1. Проверить fixes menu/provider-contract на точном SHA и добиться зелёного Quality + полного Chromium.
-2. Провести main chat + real search + Fast/Thorough + Internet on/off на живом owner Gateway/model.
-3. Пройти memory/project scope и полный portable export/import round-trip.
-4. Пройти dictation/TTS/half-duplex после подтверждения доступных ASR/TTS capabilities.
-5. Свести owner runbook и провести единый Stage 1 release acceptance.
+1. Завершить current exact-SHA Quality/root smoke + Search Browser Regression + Pages deployment; исправлять только подтверждённые продуктовые регрессии.
+2. Пройти полный Chromium/responsive/Lighthouse gate и clean-profile chronological ZIP/File Library round-trip.
+3. Проверить main chat, model route, live search, Fast/Thorough, Internet On/Off и один bounded worker на owner Gateway.
+4. Проверить memory/project scopes и RU/EN; затем browser dictation/TTS и half-duplex на реальном устройстве; iOS ZIP/file-picker fallback.
+5. Обновить SHA-bound release pack/quickstart и провести consolidated E1.30. Host/DNS/secrets/paid resources остаются owner actions.
 
 **Не блокируют Stage 1:** full coding sandbox (E2.1), Offline Core, advanced RAG/Source Vault, Notebook Studio, full-duplex audio, model training и широкая система провайдеров.
 
