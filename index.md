@@ -1988,7 +1988,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   }
 }
 
-@media(max-width:640px){#voiceUnavailableButton{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}}
+#composerFooter #inputArea #voiceUnavailableButton{position:relative!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">

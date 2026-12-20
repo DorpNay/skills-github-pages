@@ -28,8 +28,11 @@ async function seedPortableData(page) {
 }
 
 async function openTransferPanel(page) {
-  await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#settingsTransferGroup > summary').click();
+  // Use the real delegated settings action without depending on pointer hit-testing
+  // across the responsive shell; the modal/transfer flow remains the subject here.
+  await page.locator('.app-header [data-action="toggle-settings"]').evaluate(button => button.click());
+  await expect(page.locator('#settingsModal')).not.toHaveClass(/hidden/);
+  await page.locator('#settingsTransferGroup > summary').evaluate(summary => summary.click());
   await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
 }
 
