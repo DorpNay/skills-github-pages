@@ -236,3 +236,45 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   await sourceContext.close();
   await targetContext.close();
 });
+
+test('local File Library lists, downloads and deletes attachment bytes without changing chat history', async ({ page }) => {
+  await seedPortableData(page);
+  await page.goto('/');
+  await openTransferPanel(page);
+  await seedLocalAttachment(page);
+
+  await page.locator('#alandiLocalLibrary summary').click();
+  const library = page.locator('#alandiLocalLibraryList');
+  await expect(library).toContainText('portable-note.txt');
+  await expect(page.locator('#alandiLocalLibraryStatus')).toContainText('1');
+
+  const downloadPromise = page.waitForEvent('download');
+  await library.locator('[data-library-action="download"]').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('portable-note.txt');
+  expect(await readFile(await download.path(), 'utf8')).toBe('attachment round-trip');
+
+  page.on('dialog', dialog => dialog.accept());
+  await library.locator('[data-library-action="delete"]').click();
+  await expect(library).toContainText('Локальных вложений пока нет');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Локальная копия вложения удалена');
+
+  const state = await page.evaluate(async () => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('alandi-chat-attachments-v1', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const tx = db.transaction('attachments', 'readonly');
+      const countRequest = tx.objectStore('attachments').count();
+      const count = await new Promise((resolve, reject) => {
+        countRequest.onsuccess = () => resolve(countRequest.result);
+        countRequest.onerror = () => reject(countRequest.error);
+      });
+      return { chatTitle: chats.find(chat => chat.id === 'chat-portable')?.title, attachmentCount: count };
+    } finally { db.close(); }
+  });
+  expect(state).toEqual({ chatTitle: 'Portable chat', attachmentCount: 0 });
+});
