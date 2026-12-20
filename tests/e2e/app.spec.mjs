@@ -3307,6 +3307,10 @@ test('voice mode menu opens with one tap and keeps gateway setup explicit', asyn
   await expect(page.locator('#voiceMenu')).toHaveAttribute('aria-label','Voice modes');
   await expect(page.locator('#voiceMenu')).toContainText('VOICE CONVERSATION');
   await expect(page.locator('#voiceMenu')).toContainText('VOICE MESSAGE');
+  await expect(page.locator('#voiceUnavailableButton')).toHaveText('🎙');
+  await expect(page.locator('#voiceMenu [data-voice-icon="microphone"]')).toHaveText('🎙');
+  await expect(page.locator('#voiceMenu [data-voice-icon="waveform"]')).toHaveText('〰');
+  await expect(page.locator('#voiceMenu [data-voice-icon="play"]')).toHaveText('▶');
   await setUiLanguageInPlace(page,'ru');
   await expect(page.locator('#voiceMenu')).toContainText('ГОЛОСОВОЙ ДИАЛОГ');
   await page.keyboard.press('Escape');
