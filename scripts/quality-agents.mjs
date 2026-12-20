@@ -148,7 +148,9 @@ const suites = {
       includes("safeSet(STORAGE.globalMemoryEnabled,String(event.target.checked))", 'Global memory opt-in toggle must persist explicitly.');
       includes('function importProjectBundle(event)', 'Project bundle import must validate its version and size.');
       includes("const suffix=en?' (imported)':' (импорт)'", 'Importing a bundle must assign a distinct imported-project name.');
-      includes('const target={id:projectIdNew(),name:importedName', 'Project import must create a new project record with a fresh ID.');
+      includes("const targetId=bundle.portableImport===true&&typeof bundle.project.id==='string'", 'Portable workspace restore must preserve a valid non-conflicting project ID.');
+      includes('const target={id:targetId,name:importedName', 'Imported project must use the validated target ID.');
+      includes(':projectIdNew()', 'Manual project imports must allocate a fresh ID when not restoring a portable workspace.');
       includes('projects=[target,...projects]', 'Imported project must be prepended as a distinct project.');
       includes('chat.projectId=target.id', 'Every imported chat must be associated with the new imported project.');
       includes("if(projects.length>=200)reject('projectLimit')", 'Project import must respect the local project-count bound.');
