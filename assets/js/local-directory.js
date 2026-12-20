@@ -50,7 +50,8 @@ const COPY = {
     confirmOverwrite: 'Папка aLandi уже существует. Перезаписать файлы экспорта внутри неё? Остальные файлы останутся без изменений.',
     confirmImport: 'Импортировать {chats} чатов, {projects} проектов и {memory} фактов памяти? Существующие данные не будут перезаписаны.',
     invalidArchive: 'Это не ZIP-архив aLandi или в нём нет Backups/backup.json.',
-    sizeLimit: 'Архив превышает допустимый размер 64 МиБ.'
+    sizeLimit: 'Архив превышает допустимый размер 64 МиБ.',
+    entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.'
   },
   en: {
     libraryHeading: 'Local attachment library',
@@ -95,7 +96,8 @@ const COPY = {
     confirmOverwrite: 'The aLandi folder already exists. Replace the export files inside it? Other files will remain untouched.',
     confirmImport: 'Import {chats} chats, {projects} projects and {memory} memory facts? Existing data will not be overwritten.',
     invalidArchive: 'This is not an aLandi ZIP archive or it does not contain Backups/backup.json.',
-    sizeLimit: 'The archive exceeds the 64 MiB limit.'
+    sizeLimit: 'The archive exceeds the 64 MiB limit.',
+    entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.'
   }
 };
 
@@ -181,6 +183,19 @@ async function sha256Hex(value) {
 
 function fileByteLength(value) {
   return typeof value === 'string' ? encoder.encode(value).byteLength : Number(value?.byteLength) || 0;
+}
+
+function reserveArchivePath(entrySet, path) {
+  const parts = String(path).split('/');
+  const additions = [];
+  for (let index = 1; index < parts.length; index += 1) {
+    const directory = parts.slice(0, index).join('/') + '/';
+    if (!entrySet.has(directory)) additions.push(directory);
+  }
+  if (!entrySet.has(path)) additions.push(path);
+  if (entrySet.size + additions.length > portableArchiveLimits.maxEntries) return false;
+  for (const entry of additions) entrySet.add(entry);
+  return true;
 }
 
 async function buildWorkspaceFiles() {
@@ -357,8 +372,13 @@ async function buildWorkspaceFiles() {
 
   const metadataBytes = [...files.values()].reduce((total, value) => total + fileByteLength(value), 0);
   let remainingBytes = Math.max(0, portableArchiveLimits.maxTotalBytes - metadataBytes - 2 * 1024 * 1024);
+  const archiveEntrySet = new Set();
+  for (const path of files.keys()) {
+    if (!reserveArchivePath(archiveEntrySet, path)) throw new Error('archive_entry_limit');
+  }
   for (const candidate of localCandidates) {
     if (candidate.blob.size > remainingBytes) { candidate.entry.reason = 'archive_limit'; continue; }
+    if (!reserveArchivePath(archiveEntrySet, candidate.archivePath)) { candidate.entry.reason = 'entry_limit'; continue; }
     files.set(candidate.archivePath, new Uint8Array(await candidate.blob.arrayBuffer()));
     candidate.entry.bytesIncluded = true;
     candidate.entry.archivePath = candidate.archivePath;
@@ -391,6 +411,7 @@ async function buildWorkspaceFiles() {
         + safeSegment(project.id, 'project') + '/' + safeSegment(source.documentId, 'document') + '/'
         + safeSegment(artifact.artifactId, 'artifact') + '/' + filename;
       if (files.has(archivePath)) { record.reason = 'path_collision'; remoteSummary.skipped += 1; continue; }
+      if (!reserveArchivePath(archiveEntrySet, archivePath)) { record.reason = 'entry_limit'; remoteSummary.skipped += 1; continue; }
       files.set(archivePath, new Uint8Array(await downloaded.blob.arrayBuffer()));
       record.filename = filename;
       record.mime = String(downloaded.blob.type || 'application/octet-stream').slice(0, 160);
@@ -938,7 +959,7 @@ async function renderLocalLibrary() {
           ? (language() === 'en' ? 'Project · ' : 'Проект · ') + (record.projectName || record.projectId)
           : (titles.get(record.chatId) || record.chatTitle || record.chatId);
         meta.textContent = labels.libraryMeta
-          .replace('{kind}', String(record.isProjectSourceArtifact ? 'project source' : record.kind))
+          .replace('{kind}', String(record.isProjectSourceArtifact ? (language() === 'en' ? 'Project Source' : 'Файл проекта') : record.kind))
           .replace('{size}', formatLibrarySize(record.size))
           .replace('{date}', date)
           .replace('{chat}', ownerLabel);

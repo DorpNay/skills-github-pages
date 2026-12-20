@@ -162,6 +162,7 @@ test('portable ZIP includes remote Project Source bytes and restores them to the
   await sourcePage.goto('/');
   await openTransferPanel(sourcePage);
   await configureAServi(sourcePage, 'portable-model', apiKey);
+  await openTransferPanel(sourcePage);
   const downloadPromise = sourcePage.waitForEvent('download');
   await sourcePage.locator('#alandiZipExportButton').click();
   const download = await downloadPromise;
