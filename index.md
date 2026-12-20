@@ -1575,9 +1575,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #sidebar .shared-mode-nav-shortcut,#sidebar [data-shared-mode="notebook"],#sidebar [data-action="open-notebook-mode"],#sidebar [data-i18n-aria-label="notebookOpenAria"],#sidebar [data-i18n="notebookLinkDescriptor"],#sidebar a[href*="/notebook/"],#sidebar a[href*="#mode=notebook"]{display:none!important}
 /* Keep the mode control compact despite legacy ID-specific strip rules. */
 #sharedModeSwitcher{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;height:auto!important;min-height:36px;align-items:center;justify-content:center;overflow:visible}
-#sharedModeSwitcher .shared-mode-select{display:block;width:auto;min-width:104px;max-width:132px;min-height:36px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));border-radius:10px;background:var(--ui-surface);color:var(--ui-tiffany-bright);font-size:11px;font-weight:800}
-@media(max-width:420px){#sharedModeSwitcher .shared-mode-select{min-width:94px;max-width:112px}}
-@media(pointer:coarse){#sharedModeSwitcher .shared-mode-select{min-height:44px}}
 /* Touch-sized navigation controls on narrow viewports, independent of pointer emulation. */
 @media(max-width:640px){
   #sidebar .sidebar-section-toggle,
@@ -1636,10 +1633,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #brandMarkSymbol{object-fit:contain}
 .header-icon,.header-language-select{border-radius:10px!important;border-color:color-mix(in srgb,var(--ui-tiffany) 22%,var(--ui-border))!important;transition:box-shadow .2s,border-color .2s,background .2s}
 .header-icon:hover,.header-language-select:hover{border-color:var(--ui-tiffany)!important;box-shadow:0 0 15px var(--al-glow)}
-:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create,.shared-mode-select){position:relative}
-:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create,.shared-mode-select):not(:disabled):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 30%,transparent),0 0 16px color-mix(in srgb,var(--ui-tiffany) 14%,transparent)}
-#sharedModeSwitcher .shared-mode-select{border-color:color-mix(in srgb,var(--ui-tiffany) 40%,var(--ui-border));background:var(--ui-surface-raised);color:var(--ui-text);border-radius:10px}
-#sharedModeSwitcher .shared-mode-select:focus-visible{outline:2px solid var(--ui-tiffany);outline-offset:2px;box-shadow:0 0 18px var(--al-glow)}
+:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create){position:relative}
+:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create):not(:disabled):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 30%,transparent),0 0 16px color-mix(in srgb,var(--ui-tiffany) 14%,transparent)}
 @keyframes alandi-tiffany-orbit{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 #projectCreateModal [data-action="create-project"]:hover,#projectSettingsModal [data-action="save-project"]:hover{background-image:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--ui-tiffany) 22%,transparent) 35%,transparent 65%);background-size:200% 100%;animation:alandi-tiffany-orbit 1.9s linear infinite}
 #projectCreateModal button:focus-visible,#projectSettingsModal button:focus-visible{outline:2px solid var(--ui-tiffany);outline-offset:3px}
@@ -2413,7 +2408,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </details></div>
 
   <div id="modeToolbar" class="bg-gray-950 px-3 py-2 border-b border-gray-800 shrink-0 space-y-1.5">
-    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Режим обработки и ширина веб-поиска управляются независимо.">Быстро · Веб: выкл. · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
+    <div class="mode-hint-row"><p id="modeHint" class="mode-hint text-[10px] text-gray-500 leading-tight" aria-live="polite" title="Режим обработки и ширина веб-поиска управляются независимо.">Быстро · Прямой · Авто</p><span id="pyStatus" class="hidden sm:inline-flex shrink-0 text-[9px] text-gray-500" title="Python загрузится только после запуска блока кода">Py: по запросу</span>
 
     </div>
     <div class="flex items-center gap-2 text-xs">
