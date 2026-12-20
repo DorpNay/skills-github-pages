@@ -2422,17 +2422,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <button type="button" id="modeFast" data-i18n="modeFast" aria-pressed="true" class="flex-1 min-w-0 rounded-md px-2 py-1 bg-blue-600 font-semibold">⚡ Быстро</button>
         <button type="button" id="modeDeep" data-i18n="modeDeep" aria-pressed="false" class="flex-1 min-w-0 rounded-md px-2 py-1 text-gray-300">🔬 Тщательно</button>
       </div>
-    </div>
-    <div class="flex items-center gap-2 text-xs">
-      <label id="quickModelPickerWrap" class="toolbar-model-picker flex-1 min-w-0"><span class="sr-only" data-i18n="quickModelLabel">Модель чата</span><select id="quickModelSelect" aria-label="Модель чата" data-i18n-aria-label="quickModelLabel"></select></label>
-      <details id="searchModeMenu" class="toolbar-menu flex-1 min-w-0">
-        <summary id="searchModeSummary" class="toolbar-menu-summary">🌐 Веб: выкл. ▾</summary>
+      <details id="searchModeMenu" class="toolbar-menu shrink-0">
+        <summary id="searchModeSummary" class="toolbar-menu-summary whitespace-nowrap text-[11px]">🌐 Веб: выкл. ▾</summary>
         <div class="toolbar-menu-panel">
           <button type="button" data-action="select-search-mode" data-search-mode="normal" class="toolbar-menu-option"><strong data-i18n="searchModeNormal">Обычный</strong><small data-i18n="searchModeNormalHelp">Стандартный охват результатов и источников.</small></button>
           <button type="button" data-action="select-search-mode" data-search-mode="more" class="toolbar-menu-option"><strong data-i18n="searchModeMore">Расширенный</strong><small data-i18n="searchModeMoreHelp">Больше результатов и источников на каждый поиск; не увеличивает число раундов.</small></button>
           <button type="button" data-action="select-search-mode" data-search-mode="offline" class="toolbar-menu-option"><strong data-i18n="searchModeOffline">Выкл.</strong><small data-i18n="searchModeOfflineHelp">Веб-инструменты выключены; облачному API всё ещё может требоваться интернет.</small></button>
         </div>
       </details>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <label id="quickModelPickerWrap" class="toolbar-model-picker flex-1 min-w-0"><span class="sr-only" data-i18n="quickModelLabel">Модель чата</span><select id="quickModelSelect" aria-label="Модель чата" data-i18n-aria-label="quickModelLabel"></select></label>
+      
       <details id="functionsMenu" class="toolbar-menu flex-1 min-w-0">
         <summary id="functionsMenuSummary" class="toolbar-menu-summary" data-i18n="functionsMenuLabel">Функции ▾</summary>
         <div class="toolbar-menu-panel toolbar-menu-panel-right">
@@ -7387,11 +7388,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         'code-review': 'skillCodeReviewShort', 'data-analysis': 'skillDataAnalysisShort',
         'agent-systems': 'skillAgentSystemsShort', multimodal: 'skillMultimodalShort'
       };
-      const searchMode = chat.searchMode;
-      const searchKey = searchMode === 'offline' ? 'searchModeOfflineShort' : searchMode === 'more' ? 'searchModeMoreShort' : 'searchModeNormalShort';
       const summary = [
         fast ? text.modeFastShort : text.modeDeepShort,
-        text[searchKey],
         chat.deepResearchMethod !== 'none' ? text.workflowStructuredShort : text.workflowDirectShort,
         text[profileKeys[chat.skillPreset] || 'skillAutoShort']
       ].join(' · ');

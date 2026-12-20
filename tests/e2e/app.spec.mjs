@@ -1192,27 +1192,45 @@ test('chat and AgentRun status accessible names follow the active RU/EN locale',
   }
 });
 
-test('aNoteBooki is reachable from the compact mode selector, not a sidebar button', async ({ page }) => {
+test('three-way app mode rail expands horizontally and collapses after selection', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
   await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
-  const selector = page.locator('#sharedModeSelect');
-  await expect(selector).toBeVisible();
-  await expect(selector).toHaveAttribute('aria-label', /.+/);
-  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
+  const rail = page.locator('#sharedModeSwitcher');
+  const strip = page.locator('#sharedModeStrip');
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText('aLandi');
+  await expect(rail.locator('[data-shared-mode]')).toHaveCount(3);
+  await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed', 'true');
+  await strip.click();
+  await expect(rail).toHaveClass(/is-expanded/);
+  await expect(rail.locator('#sharedModeChoices')).toBeVisible();
+  await expect(rail.locator('[data-shared-mode="coding"]')).toContainText('aCodingi');
+  await expect(rail.locator('[data-shared-mode="notebook"]')).toContainText('aNoteBooki');
   await page.locator('#uiLanguage').selectOption('en');
-  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(strip).toContainText('aLandi');
   await page.locator('#uiLanguage').selectOption('ru');
-  await expect(selector.locator('option[value="notebook"]')).toHaveText('aNoteBooki');
-  await selector.selectOption('notebook');
+  await rail.locator('[data-shared-mode="notebook"]').click();
   await expect(page).toHaveURL(/#mode=notebook$/);
+  await expect(rail).not.toHaveClass(/is-expanded/);
+  await expect(rail.locator('[data-shared-mode="notebook"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#notebookModePanel')).toBeVisible();
-  await selector.selectOption('coding');
+  await strip.click();
+  await rail.locator('[data-shared-mode="coding"]').click();
   await expect(page).toHaveURL(/#mode=coding$/);
+  await expect(rail).not.toHaveClass(/is-expanded/);
+  await expect(rail.locator('[data-shared-mode="coding"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#codingModePanel')).toBeVisible();
 });
 
+test('Fast/Thorough and Web controls share the top toolbar row while model remains separate', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const sameRow = await page.locator('#searchModeMenu').evaluate(element => element.parentElement.contains(document.querySelector('#modeFast')));
+  expect(sameRow).toBe(true);
+  const modelRow = await page.locator('#quickModelPickerWrap').evaluate(element => element.parentElement.contains(document.querySelector('#searchModeMenu')));
+  expect(modelRow).toBe(false);
+  await expect(page.locator('#modeHint')).not.toContainText('Веб:');
+});
 test('published app boots with aServi selected and concise navigation', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
