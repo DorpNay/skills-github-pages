@@ -251,9 +251,9 @@
 3. **Groq**.
 4. **Google AI Studio / Gemini**.
 5. **Hugging Face Inference** — BYOK.
-6. **Anthropic Claude API** — BYOK; добавлен как шестой first-party provider.
+6. **xAI API** — BYOK; выбран как шестой first-party provider. Anthropic остаётся вне primary hub до native Messages adapter.
 
-Предполагаемое разделение: OpenRouter/Kilo/Groq/Google — server-managed credentials; Hugging Face/Anthropic — пользовательские BYOK. Это `SPECIFIED`, не готовые подключения. Managed keys выдаются только через owner-configured Gateway/server environment и никогда не встраиваются в публичный Pages bundle. Никакие ключи не извлекать из публичных репозиториев. Секреты не включать в Git, export или браузерный каталог.
+Разделение по фактическому Provider Hub: OpenRouter/Kilo/Groq/Google — server-managed credentials; Hugging Face/xAI — пользовательские BYOK. Anthropic не входит в primary hub до native Messages adapter. Это `SPECIFIED`, не готовые подключения. Managed keys выдаются только через owner-configured Gateway/server environment и никогда не встраиваются в публичный Pages bundle. Никакие ключи не извлекать из публичных репозиториев. Секреты не включать в Git, export или браузерный каталог.
 
 - [x] **PARTIAL:** Provider Hub displays six large cards in two columns; four Managed cards and two visually distinct BYOK cards. Hugging Face is selectable and opens its BYOK key controls; Anthropic is deliberately disabled until its native adapter exists. The legacy selector remains in advanced settings.
 - [ ] **PARTIAL:** selecting a Managed card initiates a bounded connection probe; the card surfaces server-configured/connected/error state. Explicit Disconnect control and removal of legacy manual controls remain.
@@ -461,3 +461,31 @@
 - [x] UI makes remote/local storage boundaries explicit: remote source bytes stay on aServi and are excluded from local ZIP/directory export.
 - [x] Chromium E2E added for project-scoped listing, artifact download and delete. The pre-fix duplicate-renderer syntax issue was removed in commit 293277849; exact-SHA Quality run 50547257895 is pending.
 - [ ] Verify exact-SHA Chromium acceptance, then confirm iOS Safari storage/ZIP fallback and full clean-profile workspace round-trip.
+
+
+## 1.16 Сверка хронологии owner decisions и текущая очередь — 2026-12-20
+
+Этот раздел фиксирует более поздние прямые решения владельца и исправляет расхождения, появившиеся в отдельных runbook/старых model notes. Он не расширяет Stage 1 и не возвращает архивный P0–P8 backlog.
+
+### Зафиксированные решения
+
+- **Hosting target:** Google Cloud Compute Engine e2-standard-4 как первый Gateway host, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM. Начальная оценка — примерно 30 дней в рамках Google Cloud Free Trial ($300 / 90 дней по текущим официальным условиям). Trial ещё не активирован, VM не создана. Регион остаётся owner choice после проверки цены и доступности. Начальный диск 100 GB pd-balanced — подготовленная конфигурация runbook, не отдельная покупка/действие.
+- **Superseded host proposal:** Hostinger KVM4 больше не является целевым вариантом. Не покупать его и не переносить туда Gateway без нового прямого решения владельца.
+- **Primary model:** huihui_ai/qwen3.5-abliterated:4B (Q4_K_M, Apache-2.0), закреплённый в models/manifest-ollama-registry.json. Это выбранная abliterated Qwen3.5, не базовая qwen3.5:4b. Стартовый context — 4096 tokens, одна модель/один inference request одновременно. 2B из того же семейства — только optional sequential fallback. Ни одна модель не установлена на owner host.
+- **Model caveat:** upstream model card предупреждает о значительно сниженном safety filtering и отсутствии стандартных safety guarantees. Использовать за authenticated private Gateway, не публиковать анонимный inference.
+- **Provider roster:** OpenRouter, Kilo, Groq и Google AI Studio/Gemini — server-managed; Hugging Face и xAI — BYOK в tab-scoped session. Anthropic не является активной картой Provider Hub до native Messages adapter. Для optional cloud route владелец выбрал один OpenRouter key; он хранится только в Gateway environment, лимит $10 без auto top-up. Другие provider accounts не требуются для первого запуска.
+- **Search:** private SearXNG + Valkey — предпочтительный owner-host search; если он не настроен, Gateway может использовать keyless Tavily fallback только при Internet On. Отдельный Tavily account/key не нужен.
+- **Portability and voice:** IndexedDB + export/import, aLandi directory on supported browsers, ZIP/file-picker fallback on iOS; browser dictation/read-aloud are best-effort and are not guaranteed on-device/offline.
+- **Agent boundary:** Stage 1 worker is bounded and returns to the originating chat, without shell/filesystem/network/Git. Full coding agent with genuine isolated sandbox is E2.1, first task of Stage 2.
+
+### Правильный порядок завершения Stage 1
+
+1. Завершить exact-SHA Quality Sentinels и full Chromium, включая local File Library, а затем проверить published Pages revision.
+2. Закрыть memory/project/chat continuity и clean-profile ZIP round-trip: metadata, drafts, memory scopes, attachments bytes, duplicate/conflict handling.
+3. Закрыть Provider Hub + Internet On/Off + Fast/Thorough + search browser acceptance; отдельно сохранить owner-Gateway live smoke как owner-gated до активации/настройки VM.
+4. Выполнить consolidated RU/EN desktop/mobile responsive and Lighthouse pass; подтвердить браузерную диктовку/TTS и честные iOS fallback boundaries.
+5. Подготовить финальный SHA-bound release artifact и короткий GCP first-run handoff. E1.30 остаётся OPEN до фактического owner-host authenticated completion и доступных device checks.
+
+### Owner-only gates
+
+Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DNS/nameserver changes, Cloudflare Tunnel token, API keys/secrets, production deployment и destructive actions остаются только за владельцем. На дату этой сверки ни одно из этих действий не выполнено.

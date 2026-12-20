@@ -3494,3 +3494,29 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - **Architecture decision:** one File Library view now presents browser-local chat attachments separately from project-scoped aServi sources and their original/derived artifacts. Remote rows are scoped to a project, require the existing authenticated Gateway bridge, support download/delete, and clearly state that remote bytes are not part of the local ZIP. Existing Project Settings remains the ingestion/processing workflow. No arbitrary URL fetch, credential exposure, new dependency, Cloudflare resource or paid service was introduced.
 - **Implementation:** commits fbcb7253feb02170c49c87bae79ad7545d3e548b, 228b310118483c5b7e1fe8e645b752597d323aee, d97b09c8853c6edad7f907f6a9d2348bd7a5107d, dc265227ed6c89e4a7e9d55e88013bc7d53b5086, 293277849f135d3459d4b2dc9624e6d37385d17b, f79a7f1c569ca69a0541159008a1176d698dd0ba.
 - **Verification boundary:** Gateway tests, Search Browser Regression, ARM64 model/Gateway smoke, Graphify, Pages and Server Release Pack passed on dc265227e; the latest f79a7f1 exact-SHA Quality/Chromium acceptance is pending. No iOS Safari, owner-host Gateway, or physical-device acceptance is claimed.
+
+
+## Stage 1 primary-source refresh — 2026-12-20
+
+Focused source refresh for the active Landing Core implementation. These are primary references checked for the exact choices below; no third-party application code or runtime was copied by this documentation update.
+
+### GCP first Gateway host (E1.28–E1.30)
+
+- **Google Cloud Free Trial** — https://docs.cloud.google.com/free/docs/free-cloud-features and https://cloud.google.com/signup-faqs. PRIMARY-VERIFIED 2026-12-20. Current terms describe a $300 Welcome credit for 90 days for eligible new customers; no usage billing during the Free Trial, with eligibility/payment-method checks. If the credit is exhausted or the trial ends without upgrade, associated resources stop. This is not a 30-day-only plan and not a permanent free VM. aLandi's 30-day initial evaluation is an owner usage plan inside that 90-day window.
+- **Compute Engine E2 machine family** — https://docs.cloud.google.com/compute/docs/general-purpose-machines. PRIMARY-VERIFIED 2026-12-20. e2-standard-4 is 4 vCPU / 16 GB RAM; disk and network are separate cost dimensions. **ADAPT:** use as the selected first Gateway host, CPU-only; measure actual model latency/RAM on the VM before claiming capacity.
+- **Create Linux VM** — https://docs.cloud.google.com/compute/docs/create-linux-vm-instance and https://docs.cloud.google.com/compute/docs/connect/standard-ssh. PRIMARY-VERIFIED 2026-12-20. Official flow supports Ubuntu 24.04 LTS and IAP-based SSH. **ADAPT:** keep public ingress closed except IAP SSH; Cloudflare Tunnel is outbound-only to loopback Caddy; do not expose Gateway/Ollama/search ports.
+- **No deployment evidence:** the Free Trial is not activated and no VM/project/billing resource was created by this work. Region and domain remain owner choices.
+
+### Selected local model and Ollama runtime (E1.6–E1.9)
+
+- **Ollama model tag** — https://ollama.com/huihui_ai/qwen3.5-abliterated:4B. PRIMARY-VERIFIED 2026-12-20. Exact tag resolves to Qwen3.5 abliterated, 4.54B parameters, Q4_K_M, about 3.3 GB, Apache-2.0; registry page provides the exact pull and API tag.
+- **Hugging Face model card** — https://huggingface.co/huihui-ai/Huihui-Qwen3.5-4B-abliterated. PRIMARY-VERIFIED 2026-12-20. The card describes the fine-tune/abliteration and explicitly warns that safety filtering is substantially reduced and outputs may be sensitive; it does not offer default safety guarantees. Preserve the owner-selected model but run it only behind the authenticated private Gateway, not as anonymous public inference.
+- **Ollama context/runtime** — https://docs.ollama.com/faq, https://docs.ollama.com/context-length, https://docs.ollama.com/api/chat. PRIMARY-VERIFIED 2026-12-20. Context length consumes additional memory; systemd environment supports OLLAMA_CONTEXT_LENGTH, OLLAMA_NUM_PARALLEL and OLLAMA_MAX_LOADED_MODELS. **ADAPT:** initial 4096 context, one parallel request and one loaded model on the 16-GB CPU VM; benchmark before increasing. The 2B model is sequential fallback only.
+
+### Browser persistence, directory and voice boundaries (E1.21–E1.27)
+
+- **IndexedDB transactions** — https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB and https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/abort_event. PRIMARY-VERIFIED 2026-12-20. Transaction abort/rollback can occur on I/O and quota failures; treat transaction completion/abort as the persistence outcome, not merely request success.
+- **File System Access API** — https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker and https://developer.mozilla.org/en-US/docs/Web/API/File_System_API. PRIMARY-VERIFIED 2026-12-20. Directory picker is limited-availability and secure-context-only. **ADAPT:** explicit permission path on supported Chromium; ZIP download/import remains the fallback, particularly on iOS.
+- **Web Speech API** — https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API, https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition and https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis. PRIMARY-VERIFIED 2026-12-20. SpeechRecognition is limited availability and some browsers use remote recognition by default; SpeechSynthesis is broadly available but depends on device voices. Do not claim offline/on-device dictation unless the exact browser supports and is configured for it.
+
+**Evidence discipline:** PRIMARY-VERIFIED means the official upstream page was inspected. It does not mean the selected runtime is installed or the aLandi integration passed target-host acceptance. Current implementation and exact-SHA status remain in NOW.md / ACCEPTANCE.md.

@@ -2,6 +2,14 @@
 
 Этот список содержит только действия, которые требуют выбора или доступа владельца. Разработка готовит пакет и инструкции, но не выполняет эти действия без отдельного прямого разрешения.
 
+## Current Stage 1 target (owner decisions, 2026-12-20)
+
+- **Gateway host:** Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM. Initial 30-day evaluation inside the official $300 / 90-day Free Trial. The trial has **not** been activated and no VM has been created. Region remains owner choice after price/availability review. Hostinger KVM4 is superseded.
+- **Primary model:** huihui_ai/qwen3.5-abliterated:4B (Q4_K_M, Apache-2.0); begin at 4096 context and one inference at a time. The 2B model is an optional sequential fallback, not a concurrent helper. No model is installed on the owner host.
+- **Optional cloud route:** one OpenRouter key, stored only in Gateway environment as ALANDI_PROVIDER_OPENROUTER_API_KEY, with a $10 usage limit and no auto top-up. No other provider account is required for the first launch.
+- **Domain/Cloudflare:** no domain purchase, DNS change, Tunnel token or public deployment has been performed. A stable named Tunnel requires an owner-controlled domain.
+- **Safety/availability boundary:** abliterated model has reduced safety filtering; use only behind the authenticated private Gateway. CPU performance and device voice acceptance are still unverified.
+
 ## Before first server run
 
 - [ ] Выбрать целевую ОС, архитектуру и хост; проверить CPU/RAM/disk и наличие GPU, если нужен локальный inference.
