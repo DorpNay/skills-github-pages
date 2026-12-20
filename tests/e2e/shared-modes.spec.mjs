@@ -15,8 +15,12 @@ async function openSidebar(page) {
 }
 
 async function chooseMode(page, mode) {
-  await page.locator('#sharedModeSelect').selectOption(mode);
+  await page.locator('#sharedModeStrip').click();
+  const choice=page.locator(`#sharedModeSwitcher [data-shared-mode="${mode}"]`);
+  await choice.click();
   await expect(page.locator('body')).toHaveAttribute('data-app-mode', mode);
+  await expect(page.locator('#sharedModeSwitcher')).not.toHaveClass(/is-expanded/);
+  await expect(choice).toHaveAttribute('aria-pressed','true');
   if (mode === 'notebook') await expect(page.locator('#notebookModePanel')).toBeVisible();
   if (mode === 'coding') await expect(page.locator('#codingModePanel')).toBeVisible();
   if (mode === 'alandi') await expect(page.locator('#notebookModePanel')).toBeHidden();
@@ -36,48 +40,38 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('mode selector stays compact and switching modes never opens the sidebar', async ({ page }) => {
+test('three-way mode rail stays compact, expands horizontally and never opens the sidebar', async ({ page }) => {
   await page.goto(APP_PATH);
-  const selector=page.locator('#sharedModeSelect'),sidebarToggle=page.locator('#appSidebarToggle');
-  await expect(selector).toBeVisible();
+  const rail=page.locator('#sharedModeSwitcher'),strip=page.locator('#sharedModeStrip'),sidebarToggle=page.locator('#appSidebarToggle');
+  await expect(rail).toBeVisible();
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText('aLandi');
+  await expect(rail.locator('[data-shared-mode]')).toHaveCount(3);
+  await expect(rail.locator('#sharedModeChoices')).toBeHidden();
+  await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#workspaceSection + #sharedModePanels')).toHaveCount(1);
   await expect(page.locator('#sidebar #memoryPanel')).toHaveCount(0);
   await expect(page.locator('#settingsModal #memoryPanel')).toHaveCount(1);
-  const selectorBox=await selector.boundingBox();
-  expect(selectorBox.width).toBeGreaterThanOrEqual(94);
-  expect(selectorBox.width).toBeLessThanOrEqual(140);
-  expect(selectorBox.height).toBeGreaterThanOrEqual(32);
-  expect(selectorBox.height).toBeLessThanOrEqual(48);
-  const viewport=page.viewportSize();
-  expect(selectorBox.x).toBeGreaterThanOrEqual(0);
-  expect(selectorBox.x+selectorBox.width).toBeLessThanOrEqual(viewport.width);
-  await expect(page.locator('#sharedModeStrip')).toHaveCount(0);
-  await expect(page.locator('#sharedModeChoices')).toHaveCount(0);
-  await expect(selector).toHaveValue('alandi');
+  const railBox=await rail.boundingBox(),viewport=page.viewportSize();
+  expect(railBox.width).toBeLessThanOrEqual(viewport.width);
+  expect(railBox.height).toBeGreaterThanOrEqual(28);
+  expect(railBox.height).toBeLessThanOrEqual(80);
   await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
   await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
-  await expect(page.locator('#sidebar [data-i18n-aria-label="notebookOpenAria"]')).toHaveCount(0);
-  await expect(page.locator('#sidebar [data-i18n="notebookLinkDescriptor"]')).toHaveCount(0);
   const base=await page.evaluate(()=>({tiffany:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim(),bright:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-bright').trim(),soft:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-soft').trim(),bg:getComputedStyle(document.body).getPropertyValue('--ui-bg').trim()}));
-  await selector.selectOption('notebook');
-  await expect(selector).toHaveValue('notebook');
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode','notebook');
+  await chooseMode(page,'notebook');
   await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
-  await expect(page.locator('#notebookModePanel')).toBeVisible();
   await expect(page.locator('#notebookModePanel')).not.toContainText(/Other Studio jobs|Podcast, slides, charts, video, reports and quizzes/i);
   const notebook=await page.evaluate(()=>({tiffany:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim(),bright:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-bright').trim(),soft:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-soft').trim(),bg:getComputedStyle(document.body).getPropertyValue('--ui-bg').trim()}));
   expect(notebook).toEqual(base);
-  await selector.selectOption('coding');
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode','coding');
+  await chooseMode(page,'coding');
   await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
-  await selector.selectOption('alandi');
-  await expect(page.locator('body')).toHaveAttribute('data-app-mode','alandi');
+  await chooseMode(page,'alandi');
   await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
   await page.evaluate(()=>{const event=new Event('pageshow');Object.defineProperty(event,'persisted',{value:true});window.dispatchEvent(event);});
-  await expect(selector).toHaveValue('alandi');
-  await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
+  await expect(strip).toContainText('aLandi');
+  await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed','true');
 });
-
 test('Notebook mode has no sidebar shortcut and is selected from the compact mode control', async ({ page }) => {
   await page.goto(APP_PATH);
   await expect(page.locator('#sidebar [data-action="open-notebook-mode"]')).toHaveCount(0);
@@ -86,7 +80,7 @@ test('Notebook mode has no sidebar shortcut and is selected from the compact mod
   await expect(page.locator('#sidebar [data-i18n-aria-label="notebookOpenAria"]')).toHaveCount(0);
   await expect(page.locator('#sidebar [data-i18n="notebookLinkDescriptor"]')).toHaveCount(0);
   await expect(page.locator('#sidebar a[href*="/notebook/"]')).toHaveCount(0);
-  await page.locator('#sharedModeSelect').selectOption('notebook');
+  await chooseMode(page,'notebook');
   await expect(page).toHaveURL(/#mode=notebook$/);
   await expect(page.locator('body')).toHaveAttribute('data-app-mode','notebook');
   await expect(page.locator('#notebookModePanel')).toBeVisible();

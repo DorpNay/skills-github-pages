@@ -28,7 +28,7 @@ async function seedPortableData(page) {
 }
 
 async function openTransferPanel(page) {
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#settingsTransferGroup > summary').click();
   await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
 }

@@ -1574,7 +1574,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 /* Keep legacy Notebook shortcuts out of the sidebar even during cached-script transitions. */
 #sidebar .shared-mode-nav-shortcut,#sidebar [data-shared-mode="notebook"],#sidebar [data-action="open-notebook-mode"],#sidebar [data-i18n-aria-label="notebookOpenAria"],#sidebar [data-i18n="notebookLinkDescriptor"],#sidebar a[href*="/notebook/"],#sidebar a[href*="#mode=notebook"]{display:none!important}
 /* Keep the mode control compact despite legacy ID-specific strip rules. */
-#sharedModeSwitcher{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;height:auto!important;min-height:36px;align-items:center;justify-content:center;overflow:visible}
 /* Touch-sized navigation controls on narrow viewports, independent of pointer emulation. */
 @media(max-width:640px){
   #sidebar .sidebar-section-toggle,
@@ -1988,6 +1987,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     transition-delay: 0ms !important;
   }
 }
+
+@media(max-width:640px){#voiceUnavailableButton{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -6456,8 +6457,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const positionMenu=()=>{
         if(!menu.open)return;
         const anchor=trigger.getBoundingClientRect(),viewport=window.visualViewport;
-        const viewportLeft=viewport?.offsetLeft||0,viewportTop=viewport?.offsetTop||0;
-        const viewportWidth=viewport?.width||window.innerWidth,viewportHeight=viewport?.height||window.innerHeight;
+        const documentWidth=document.documentElement.clientWidth||window.innerWidth;
+        const viewportWidth=Math.min(viewport?.width||documentWidth,documentWidth);
+        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,documentWidth-viewportWidth)),viewportTop=viewport?.offsetTop||0;
+        const viewportHeight=viewport?.height||window.innerHeight;
         const margin=8,gap=5;
         const availableBelow=Math.max(0,viewportTop+viewportHeight-margin-(anchor.bottom+gap));
         const availableAbove=Math.max(0,anchor.top-gap-(viewportTop+margin));
