@@ -6404,8 +6404,21 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       showToast(getUiLanguage()==='en'?'Project bundle exported.':'Пакет проекта экспортирован.');
     }
     function sanitizeImportedProjectChat(chat,projectId,english=false){
-      return {id:String(chat.id||projectIdNew()).slice(0,128),title:typeof chat.title==='string'?chat.title.slice(0,160):(english?'Imported chat':'Импортированный чат'),projectId,projectMemoryEnabled:false,
-        messages:Array.isArray(chat.messages)?chat.messages.filter(m=>m&&['user','assistant','tool'].includes(m.role)).slice(0,10000).map(m=>({role:m.role,content:typeof m.content==='string'?m.content.slice(0,30000):'',...(typeof m.tool_call_id==='string'?{tool_call_id:m.tool_call_id.slice(0,200)}:{}),...(Array.isArray(m.tool_calls)?{tool_calls:m.tool_calls.slice(0,100)}:{}),...(m.error?{error:true}:{})})):[]};
+      return {
+        id:String(chat.id||projectIdNew()).slice(0,128),
+        title:typeof chat.title==='string'?chat.title.slice(0,160):(english?'Imported chat':'Импортированный чат'),
+        createdAt:typeof chat.createdAt==='string'?chat.createdAt.slice(0,40):Number.isFinite(chat.createdAt)?chat.createdAt:'',
+        updatedAt:typeof chat.updatedAt==='string'?chat.updatedAt.slice(0,40):Number.isFinite(chat.updatedAt)?chat.updatedAt:'',
+        lastMessageAt:typeof chat.lastMessageAt==='string'?chat.lastMessageAt.slice(0,40):Number.isFinite(chat.lastMessageAt)?chat.lastMessageAt:undefined,
+        projectId,projectMemoryEnabled:false,
+        messages:Array.isArray(chat.messages)?chat.messages.filter(m=>m&&['user','assistant','tool'].includes(m.role)).slice(0,10000).map(m=>({
+          role:m.role,content:typeof m.content==='string'?m.content.slice(0,30000):'',
+          ...(typeof m.createdAt==='string'?{createdAt:m.createdAt.slice(0,40)}:Number.isFinite(m.createdAt)?{createdAt:m.createdAt}:{}),
+          ...(typeof m.timestamp==='string'?{timestamp:m.timestamp.slice(0,40)}:Number.isFinite(m.timestamp)?{timestamp:m.timestamp}:{}),
+          ...(typeof m.tool_call_id==='string'?{tool_call_id:m.tool_call_id.slice(0,200)}:{}),
+          ...(Array.isArray(m.tool_calls)?{tool_calls:m.tool_calls.slice(0,100)}:{}),...(m.error?{error:true}:{})
+        })):[]
+      };
     }
     async function importProjectBundle(event){
       const file=event.target.files?.[0];event.target.value='';if(!file)return;
@@ -12111,6 +12124,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const seen=new Set(chats.map(chat=>chat.id));
         const clean=imported.map(chat=>({
           id:chat.id.slice(0,128),title:typeof chat.title==='string'?chat.title.slice(0,160):(en?'Imported chat':'Импортированный чат'),
+          createdAt:typeof chat.createdAt==='string'?chat.createdAt.slice(0,40):Number.isFinite(chat.createdAt)?chat.createdAt:'',
+          updatedAt:typeof chat.updatedAt==='string'?chat.updatedAt.slice(0,40):Number.isFinite(chat.updatedAt)?chat.updatedAt:'',
+          lastMessageAt:typeof chat.lastMessageAt==='string'?chat.lastMessageAt.slice(0,40):Number.isFinite(chat.lastMessageAt)?chat.lastMessageAt:undefined,
           draft:typeof chat.draft==='string'?chat.draft.slice(0,MAX_CHAT_DRAFT_CHARS):'',
           projectId:typeof chat.projectId==='string'&&projects.some(project=>project.id===chat.projectId)?chat.projectId:null,
           projectMemoryEnabled:chat.projectMemoryEnabled===true,
@@ -12134,6 +12150,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           agentCustomRoles:typeof chat.agentCustomRoles==='string'?chat.agentCustomRoles.slice(0,1500):'',
           messages:chat.messages.filter(m=>m&&['user','assistant','tool'].includes(m.role)).slice(0,10000).map(m=>({
             role:m.role,content:typeof m.content==='string'?m.content.slice(0,30000):'',
+            ...(typeof m.createdAt==='string'?{createdAt:m.createdAt.slice(0,40)}:Number.isFinite(m.createdAt)?{createdAt:m.createdAt}:{}),
+            ...(typeof m.timestamp==='string'?{timestamp:m.timestamp.slice(0,40)}:Number.isFinite(m.timestamp)?{timestamp:m.timestamp}:{}),
             ...(typeof m.tool_call_id==='string'?{tool_call_id:m.tool_call_id.slice(0,200)}:{}),
             ...(Array.isArray(m.tool_calls)?{tool_calls:m.tool_calls.slice(0,100)}:{}),...(m.error?{error:true}:{})
           }))
