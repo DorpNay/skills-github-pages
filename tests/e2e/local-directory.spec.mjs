@@ -184,9 +184,11 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   });
   expect(new TextDecoder().decode(entries.get(attachmentIndex.attachments[0].archivePath))).toBe('attachment round-trip');
   expect(attachmentIndex).toMatchObject({ version: 2, ordering: 'activity-ascending-utc' });
+  const libraryRootIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Library/index.json')));
+  expect(libraryRootIndex.attachments[0].archivePath).toBe(attachmentIndex.attachments[0].archivePath);
   expect(attachmentIndex.attachments[0].chronology).toBe('2026/12');
   const exportManifest = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Exports/manifest.json')));
-  expect(exportManifest.chronologicalBackupPath).toMatch(/^aLandi\\/Backups\\/\\d{4}\\/\\d{2}\\//);
+  expect(exportManifest.chronologicalBackupPath).toMatch(/^aLandi\/Backups\/\d{4}\/\d{2}\//);
   expect(entries.has(exportManifest.chronologicalBackupPath)).toBe(true);
   expect(entries.has(exportManifest.chronologicalManifestPath)).toBe(true);
   const backupIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Backups/index.json')));
