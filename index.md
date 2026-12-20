@@ -201,7 +201,7 @@ permalink: /
     .app-header { background:var(--ui-surface)!important;border-color:var(--ui-border)!important; }
     .brand-wordmark { display:inline-block;background:linear-gradient(120deg,var(--ui-text),var(--ui-tiffany-bright));color:transparent;background-clip:text;-webkit-background-clip:text;white-space:nowrap;user-select:none; }
     #brandIdentity { display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;flex:0 0 auto; }
-    #brandLogoVisual { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;min-height:34px;cursor:default;touch-action:manipulation; }
+    #brandLogoVisual { display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:34px;min-height:34px;cursor:default;touch-action:manipulation; }
     .brand-word-label { display:none;color:var(--ui-text);font-size:14px;font-weight:850;letter-spacing:-.055em;line-height:1;white-space:nowrap; }
     #brandIdentity[data-logo-variant="combined"] #brandWordLabel { display:inline-block; }
     @media(max-width:480px){.brand-word-label{font-size:12px;letter-spacing:-.045em}}
@@ -6540,10 +6540,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const positionMenu=()=>{
         if(!menu.open)return;
         const anchor=trigger.getBoundingClientRect(),viewport=window.visualViewport;
-        const documentWidth=document.documentElement.clientWidth||window.innerWidth;
-        const viewportWidth=Math.min(viewport?.width||documentWidth,documentWidth);
-        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,documentWidth-viewportWidth)),viewportTop=viewport?.offsetTop||0;
-        const viewportHeight=viewport?.height||window.innerHeight;
+        const windowWidth=window.innerWidth||document.documentElement.clientWidth||320;
+        const documentWidth=document.documentElement.clientWidth||windowWidth;
+        const viewportWidth=Math.max(0,Math.min(windowWidth,documentWidth,viewport?.width||windowWidth));
+        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,windowWidth-viewportWidth)),viewportTop=Math.max(0,viewport?.offsetTop||0);
+        const viewportHeight=Math.max(0,Math.min(window.innerHeight||viewport?.height||0,viewport?.height||window.innerHeight||0));
         const margin=8,gap=5;
         const availableBelow=Math.max(0,viewportTop+viewportHeight-margin-(anchor.bottom+gap));
         const availableAbove=Math.max(0,anchor.top-gap-(viewportTop+margin));
