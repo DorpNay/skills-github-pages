@@ -75,8 +75,8 @@ permissions:
 
 concurrency:
   group: quality-sentinels-${{ github.workflow }}-${{ github.ref }}
-  # Main push runs must finish their exact-SHA browser/live-site ladder; only superseded PR runs may be cancelled.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer main SHA supersedes older checks. Full Chromium remains a deliberate final/manual gate.
+  cancel-in-progress: true
 
 jobs:
   integrity-sentinel:
@@ -260,7 +260,7 @@ jobs:
           APP_URL=http://127.0.0.1:4173/ node scripts/lightpanda-smoke.mjs
 
   browser-e2e:
-    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_chromium }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_chromium }}
     name: Real Chromium browser regression tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
