@@ -368,14 +368,14 @@ async function importFile(file) {
     const manifestBytes = archiveEntries.get(ROOT + '/Exports/manifest.json') || archiveEntries.get('Exports/manifest.json');
     if (manifestBytes) {
       const manifest = decodeJson(manifestBytes);
-      if (manifest.format !== 'alandi-directory-manifest' || manifest.version !== 1 || manifest.backupSha256 !== snapshot.sha256) {
+      if (manifest.format !== 'alandi-directory-manifest' || ![1, 2].includes(manifest.version) || manifest.backupSha256 !== snapshot.sha256) {
         throw new Error('The ZIP manifest does not match its backup.');
       }
     }
     const indexBytes = archiveEntries.get(ROOT + '/Library/attachments-index.json');
     if (indexBytes) {
       const index = decodeJson(indexBytes);
-      if (index.format !== 'alandi-local-attachment-index' || index.version !== 1 || !Array.isArray(index.attachments) || index.attachments.length > 10000) {
+      if (index.format !== 'alandi-local-attachment-index' || ![1, 2].includes(index.version) || !Array.isArray(index.attachments) || index.attachments.length > 10000) {
         throw new Error('The ZIP attachment index is invalid.');
       }
       attachmentIndex = index.attachments;
@@ -451,8 +451,14 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
         || !['image', 'video', 'audio', 'document', 'unsupported'].includes(item.kind)
         || !Number.isSafeInteger(item.size) || item.size < 0 || item.size > 32 * 1024 * 1024
         || item.bytesIncluded !== true || typeof item.archivePath !== 'string') continue;
-    const prefix = ROOT + '/Library/attachments/';
-    if (!item.archivePath.startsWith(prefix) || item.archivePath.includes('..') || item.archivePath.includes('\\')) continue;
+    const prefix = ROOT + '/Library/';
+    if (!item.archivePath.startsWith(prefix) || item.archivePath.includes('\\')) continue;
+    const relativePath = item.archivePath.slice(prefix.length);
+    const pathParts = relativePath.split('/');
+    const legacyPath = pathParts.length === 4 && pathParts[0] === 'attachments';
+    const chronologicalPath = pathParts.length === 6 && /^\\d{4}$/.test(pathParts[0])
+      && /^\\d{2}$/.test(pathParts[1]) && pathParts[2] === 'attachments';
+    if ((!legacyPath && !chronologicalPath) || pathParts.some(part => !part || part === '.' || part === '..')) continue;
     const bytes = entries.get(item.archivePath);
     const archiveSize = Number.isSafeInteger(item.archiveSize) ? item.archiveSize : item.size;
     if (!(bytes instanceof Uint8Array) || archiveSize < 0 || archiveSize > 32 * 1024 * 1024 || bytes.byteLength !== archiveSize) continue;

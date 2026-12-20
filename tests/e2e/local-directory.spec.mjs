@@ -239,6 +239,7 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   expect(restoredAttachment).toEqual({
     name: 'portable-note.txt', mime: 'text/plain', text: 'attachment round-trip'
   });
+  expect(attachmentIndex.attachments[0].archivePath).toMatch(/^aLandi\\/Library\\/2026\\/12\\/attachments\\//);
 
   await targetPage.locator('#alandiPortableImportFile').setInputFiles({
     name: 'aLandi.zip', mimeType: 'application/zip', buffer: archiveBuffer
