@@ -426,11 +426,19 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 20_000);
 }
 
+function remoteSummaryText(summary) {
+  if (!summary || (!summary.projectsChecked && !summary.unavailableProjects)) return '';
+  return language() === 'en'
+    ? ' Project Source files: ' + summary.included + ' included, ' + summary.skipped + ' skipped; unavailable projects: ' + summary.unavailableProjects + '.'
+    : ' Файлы Project Sources: включено ' + summary.included + ', пропущено ' + summary.skipped + '; недоступных проектов: ' + summary.unavailableProjects + '.';
+}
+
 async function exportZip() {
-  const { files } = await buildWorkspaceFiles();
+  const { files, remoteSummary } = await buildWorkspaceFiles();
   const archive = createZip(files);
   downloadBlob(new Blob([archive], { type: 'application/zip' }), 'aLandi-' + new Date().toISOString().slice(0, 10) + '.zip');
-  setStatus(copy('zipDone'), 'success');
+  setStatus(copy('zipDone') + remoteSummaryText(remoteSummary),
+    remoteSummary?.skipped || remoteSummary?.unavailableProjects ? 'warning' : 'success');
 }
 
 async function writeDirectory(parent, files) {
@@ -473,9 +481,10 @@ async function createDirectory() {
   let permission = await parent.queryPermission?.({ mode: 'readwrite' });
   if (permission !== 'granted') permission = await parent.requestPermission?.({ mode: 'readwrite' });
   if (permission !== 'granted') throw new Error('Folder write permission was not granted.');
-  const { files } = await buildWorkspaceFiles();
+  const { files, remoteSummary } = await buildWorkspaceFiles();
   await writeDirectory(parent, files);
-  setStatus(copy('directoryDone'), 'success');
+  setStatus(copy('directoryDone') + remoteSummaryText(remoteSummary),
+    remoteSummary?.skipped || remoteSummary?.unavailableProjects ? 'warning' : 'success');
 }
 
 function decodeJson(bytes) {
@@ -488,6 +497,7 @@ async function importFile(file) {
   let snapshot;
   let archiveEntries = null;
   let attachmentIndex = null;
+  let projectSourceIndex = null;
   if (file.name.toLowerCase().endsWith('.json')) {
     snapshot = JSON.parse(await file.text());
   } else {
@@ -510,6 +520,15 @@ async function importFile(file) {
       }
       attachmentIndex = index.attachments;
     }
+    const projectSourcesBytes = archiveEntries.get(ROOT + '/Library/project-sources-index.json');
+    if (projectSourcesBytes) {
+      const index = decodeJson(projectSourcesBytes);
+      if (index.format !== 'alandi-project-source-artifact-index' || index.version !== 1
+          || !Array.isArray(index.artifacts) || index.artifacts.length > 10000) {
+        throw new Error('The ZIP Project Sources index is invalid.');
+      }
+      projectSourceIndex = index.artifacts;
+    }
   }
   if (!snapshot || !Array.isArray(snapshot.chats) || !Array.isArray(snapshot.projects) || !snapshot.memory) throw new Error(copy('invalidArchive'));
   const memoryCount = Array.isArray(snapshot.memory.records) ? snapshot.memory.records.length : 0;
@@ -519,8 +538,12 @@ async function importFile(file) {
   const attachmentsRestored = archiveEntries && attachmentIndex
     ? await restoreLocalAttachments(attachmentIndex, archiveEntries, new Set(snapshot.chats.map(chat => chat.id)))
     : 0;
+  const projectSourcesRestored = archiveEntries && projectSourceIndex
+    ? await restoreProjectSourceArtifacts(projectSourceIndex, archiveEntries, new Set(snapshot.projects.map(project => project.id)))
+    : 0;
   setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 })
-    + (attachmentsRestored ? ' · ' + (language() === 'en' ? attachmentsRestored + ' attachment(s) restored' : 'Восстановлено вложений: ' + attachmentsRestored) : ''), 'success');
+    + (attachmentsRestored ? ' · ' + (language() === 'en' ? attachmentsRestored + ' attachment(s) restored' : 'Восстановлено вложений: ' + attachmentsRestored) : '')
+    + (projectSourcesRestored ? ' · ' + (language() === 'en' ? projectSourcesRestored + ' Project Source file(s) restored to local Library' : 'Восстановлено файлов Project Sources: ' + projectSourcesRestored) : ''), 'success');
 }
 
 async function withBusy(operation) {
@@ -632,6 +655,63 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error || new Error('Attachment restore transaction failed.'));
       tx.onabort = () => reject(tx.error || new Error('Attachment restore transaction aborted.'));
+    });
+    return added;
+  } finally { db.close(); }
+}
+
+async function restoreProjectSourceArtifacts(index, entries, validProjectIds) {
+  if (!Array.isArray(index) || index.length > 10000 || !(entries instanceof Map) || !(validProjectIds instanceof Set)) {
+    throw new Error('The Project Sources archive index is invalid.');
+  }
+  const restored = [];
+  for (const item of index) {
+    if (!item || item.bytesIncluded !== true || typeof item.projectId !== 'string'
+        || !validProjectIds.has(item.projectId) || typeof item.documentId !== 'string'
+        || !/^[A-Za-z0-9_-]{1,200}$/.test(item.documentId)
+        || typeof item.artifactId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(item.artifactId)
+        || !['original', 'derived'].includes(item.role)
+        || !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 1
+        || item.sizeBytes > portableArchiveLimits.maxFileBytes
+        || typeof item.filename !== 'string' || !item.filename
+        || typeof item.archivePath !== 'string' || !/^\d{4}\/\d{2}$/.test(item.chronology || '')) continue;
+    const expectedPath = ROOT + '/Library/' + item.chronology + '/project-sources/'
+      + safeSegment(item.projectId, 'project') + '/' + safeSegment(item.documentId, 'document') + '/'
+      + safeSegment(item.artifactId, 'artifact') + '/' + safeSegment(item.filename, 'project-source.bin');
+    if (item.archivePath !== expectedPath) continue;
+    const bytes = entries.get(item.archivePath);
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength !== item.sizeBytes) continue;
+    if (await sha256Hex(bytes) !== item.artifactId.slice(7)) continue;
+    restored.push({
+      key: 'project-source:' + item.projectId + ':' + item.documentId + ':' + item.artifactId,
+      id: item.artifactId, chatId: 'project:' + item.projectId,
+      projectId: item.projectId, projectName: String(item.projectName || '').slice(0, 120),
+      documentId: item.documentId, sourceName: String(item.sourceName || '').slice(0, 255),
+      artifactId: item.artifactId, artifactRole: item.role, sourceSha256: String(item.sourceSha256 || '').slice(0, 64),
+      kind: 'document', name: item.filename.slice(0, 240),
+      mime: String(item.mime || 'application/octet-stream').slice(0, 160),
+      size: item.sizeBytes, savedAt: Date.parse(String(item.importedAt || '')) || Date.now(),
+      chatTitle: String(item.projectName || item.projectId).slice(0, 120),
+      isLibraryItem: true, isProjectSourceArtifact: true,
+      file: new Blob([bytes], { type: String(item.mime || 'application/octet-stream').slice(0, 160) })
+    });
+  }
+  if (!restored.length) return 0;
+  const db = await openLocalAttachmentDb();
+  try {
+    const tx = db.transaction(ATTACHMENT_STORE, 'readwrite');
+    const store = tx.objectStore(ATTACHMENT_STORE);
+    let added = 0;
+    for (const item of restored) {
+      const request = store.get(item.key);
+      request.onsuccess = () => {
+        if (!request.result) { store.add(item); added += 1; }
+      };
+    }
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Project Source restore transaction failed.'));
+      tx.onabort = () => reject(tx.error || new Error('Project Source restore transaction aborted.'));
     });
     return added;
   } finally { db.close(); }
@@ -850,11 +930,14 @@ async function renderLocalLibrary() {
         const meta = document.createElement('span');
         meta.className = 'block truncate text-[9px] text-gray-500';
         const date = Number.isFinite(Number(record.savedAt)) ? new Date(Number(record.savedAt)).toLocaleString(language() === 'en' ? 'en' : 'ru') : '—';
+        const ownerLabel = record.isProjectSourceArtifact
+          ? (language() === 'en' ? 'Project · ' : 'Проект · ') + (record.projectName || record.projectId)
+          : (titles.get(record.chatId) || record.chatTitle || record.chatId);
         meta.textContent = labels.libraryMeta
-          .replace('{kind}', String(record.kind))
+          .replace('{kind}', String(record.isProjectSourceArtifact ? 'project source' : record.kind))
           .replace('{size}', formatLibrarySize(record.size))
           .replace('{date}', date)
-          .replace('{chat}', titles.get(record.chatId) || record.chatTitle || record.chatId);
+          .replace('{chat}', ownerLabel);
         details.append(name, meta);
         const actions = document.createElement('div');
         actions.className = 'flex shrink-0 gap-1';
@@ -957,7 +1040,7 @@ function init() {
       return;
     }
     if (button.dataset.libraryAction === 'delete') {
-      if (!window.confirm(copy('libraryDeleteConfirm'))) return;
+      if (!window.confirm(record.isProjectSourceArtifact ? copy('libraryDeleteProjectSourceConfirm') : copy('libraryDeleteConfirm'))) return;
       void (async () => {
         const db = await openLocalAttachmentDb();
         try {
@@ -969,7 +1052,7 @@ function init() {
             tx.onabort = () => reject(tx.error || new Error('Attachment delete transaction aborted.'));
           });
         } finally { db.close(); }
-        setStatus(copy('libraryDeleteDone'), 'success');
+        setStatus(copy(record.isProjectSourceArtifact ? 'libraryDeleteProjectSourceDone' : 'libraryDeleteDone'), 'success');
         await renderLocalLibrary();
       })().catch(error => setStatus(copy('libraryError') + String(error?.message || error), 'error'));
     }
@@ -988,4 +1071,4 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
-window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary, restoreLocalAttachments });
+window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary, restoreLocalAttachments, restoreProjectSourceArtifacts });
