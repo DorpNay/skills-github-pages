@@ -131,6 +131,12 @@ function safeSegment(value, fallback) {
   return cleaned || fallback;
 }
 
+function archiveSegment(value, fallback, maxLength = 40) {
+  const safe = safeSegment(value, fallback);
+  if (safe.length <= maxLength) return safe;
+  return safe.slice(0, maxLength - 9) + '-' + safe.slice(-8);
+}
+
 function recordTimestamp(record) {
   const messages = Array.isArray(record?.messages) ? record.messages : [];
   const lastMessage = messages.length ? messages[messages.length - 1] : null;
@@ -278,7 +284,7 @@ async function buildWorkspaceFiles() {
   }));
   files.set(ROOT + '/Backups/README.txt', textFile('Backups\\n\\nChronological snapshots are stored in Backups/YYYY/MM/. Stable backup.json and memory.json aliases remain for compatibility.\\n'));
 
-  const remoteSummary = { projectsChecked: 0, unavailableProjects: 0, sourcesFound: 0, artifactsFound: 0, included: 0, skipped: 0, bytes: 0 };
+  const remoteSummary = { projectsChecked: 0, unavailableProjects: 0, sourcesFound: 0, artifactsFound: 0, included: 0, skipped: 0, bytes: 0, capped: false };
   const remoteIndex = [];
   const remoteCandidates = [];
   const bridge = window.AlandiProjectSources;
@@ -309,6 +315,7 @@ async function buildWorkspaceFiles() {
           continue;
         }
         for (const artifact of artifacts) {
+          if (remoteIndex.length >= 10000) { remoteSummary.capped = true; remoteSummary.skipped += 1; continue; }
           remoteSummary.artifactsFound += 1;
           const artifactId = typeof artifact?.artifactId === 'string' ? artifact.artifactId : '';
           const artifactSha256 = /^sha256:[a-f0-9]{64}$/.test(artifactId) ? artifactId.slice(7) : '';
@@ -374,9 +381,10 @@ async function buildWorkspaceFiles() {
   let remainingBytes = Math.max(0, portableArchiveLimits.maxTotalBytes - metadataBytes - 2 * 1024 * 1024);
   const archiveEntrySet = new Set();
   for (const path of files.keys()) {
-    if (!reserveArchivePath(archiveEntrySet, path)) throw new Error('archive_entry_limit');
+    if (!reserveArchivePath(archiveEntrySet, path)) throw new Error(copy('entryLimit'));
   }
   for (const candidate of localCandidates) {
+    if (files.has(candidate.archivePath)) { candidate.entry.reason = 'path_collision'; continue; }
     if (candidate.blob.size > remainingBytes) { candidate.entry.reason = 'archive_limit'; continue; }
     if (!reserveArchivePath(archiveEntrySet, candidate.archivePath)) { candidate.entry.reason = 'entry_limit'; continue; }
     files.set(candidate.archivePath, new Uint8Array(await candidate.blob.arrayBuffer()));
@@ -408,8 +416,8 @@ async function buildWorkspaceFiles() {
       }
       const filename = safeSegment(downloaded.filename || source.name, 'project-source.bin');
       const archivePath = ROOT + '/Library/' + record.chronology + '/project-sources/'
-        + safeSegment(project.id, 'project') + '/' + safeSegment(source.documentId, 'document') + '/'
-        + safeSegment(artifact.artifactId, 'artifact') + '/' + filename;
+        + archiveSegment(project.id, 'project') + '/' + archiveSegment(source.documentId, 'document') + '/'
+        + archiveSegment(artifact.artifactId, 'artifact') + '/' + filename;
       if (files.has(archivePath)) { record.reason = 'path_collision'; remoteSummary.skipped += 1; continue; }
       if (!reserveArchivePath(archiveEntrySet, archivePath)) { record.reason = 'entry_limit'; remoteSummary.skipped += 1; continue; }
       files.set(archivePath, new Uint8Array(await downloaded.blob.arrayBuffer()));
@@ -701,8 +709,8 @@ async function restoreProjectSourceArtifacts(index, entries, validProjectIds) {
         || typeof item.filename !== 'string' || !item.filename
         || typeof item.archivePath !== 'string' || !/^\d{4}\/\d{2}$/.test(item.chronology || '')) continue;
     const expectedPath = ROOT + '/Library/' + item.chronology + '/project-sources/'
-      + safeSegment(item.projectId, 'project') + '/' + safeSegment(item.documentId, 'document') + '/'
-      + safeSegment(item.artifactId, 'artifact') + '/' + safeSegment(item.filename, 'project-source.bin');
+      + archiveSegment(item.projectId, 'project') + '/' + archiveSegment(item.documentId, 'document') + '/'
+      + archiveSegment(item.artifactId, 'artifact') + '/' + safeSegment(item.filename, 'project-source.bin');
     if (item.archivePath !== expectedPath) continue;
     const bytes = entries.get(item.archivePath);
     if (!(bytes instanceof Uint8Array) || bytes.byteLength !== item.sizeBytes) continue;
