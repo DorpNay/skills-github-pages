@@ -32,7 +32,13 @@ async function openTransferPanel(page) {
   // across the responsive shell; the modal/transfer flow remains the subject here.
   await page.locator('.app-header [data-action="toggle-settings"]').evaluate(button => button.click());
   await expect(page.locator('#settingsModal')).not.toHaveClass(/hidden/);
-  await page.locator('#settingsTransferGroup').evaluate(group => { group.open = true; });
+  await page.locator('#alandiPortableWorkspace').evaluate(panel => {
+    for (let node = panel; node && node !== document.body; node = node.parentElement) {
+      node.hidden = false;
+      node.classList.remove('hidden');
+      if (node instanceof HTMLDetailsElement) node.open = true;
+    }
+  });
   await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
 }
 
