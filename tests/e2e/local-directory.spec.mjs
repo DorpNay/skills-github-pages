@@ -9,6 +9,11 @@ async function seedPortableData(page) {
       description: 'Transfer test', instructions: '', memoryScope: 'project-only',
       memory: [], createdAt: '2026-12-11T00:00:00.000Z', updatedAt: '2026-12-11T00:00:00.000Z'
     };
+    const olderChat = {
+      id: 'chat-older', title: 'Older chat', projectId: project.id,
+      createdAt: '2026-12-08T00:00:00.000Z', updatedAt: '2026-12-09T00:00:00.000Z',
+      messages: [{ role: 'user', content: 'Older hello', createdAt: '2026-12-08T00:00:00.000Z' }]
+    };
     const chat = {
       id: 'chat-portable', title: 'Portable chat', projectId: project.id,
       createdAt: '2026-12-10T00:00:00.000Z', updatedAt: '2026-12-12T00:00:00.000Z',
@@ -16,7 +21,7 @@ async function seedPortableData(page) {
     };
     localStorage.setItem('ai_ui_language_v1', 'ru');
     localStorage.setItem('ai_projects_v1', JSON.stringify([project]));
-    localStorage.setItem('ai_chats_v87', JSON.stringify([chat]));
+    localStorage.setItem('ai_chats_v87', JSON.stringify([chat, olderChat]));
     localStorage.setItem('ai_current_chat_v87', chat.id);
     localStorage.setItem('PORTABLE_TEST_SECRET', 'PORTABLE_SECRET_SENTINEL');
   });
@@ -155,8 +160,9 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   const backupText = new TextDecoder().decode(backupBytes);
   const chatIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Chats/index.json')));
   const projectIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Projects/index.json')));
-  expect(chatIndex).toMatchObject({ version: 2, ordering: 'created-ascending-utc' });
-  expect(chatIndex.chats[0]).toMatchObject({
+  expect(chatIndex).toMatchObject({ version: 2, ordering: 'activity-ascending-utc' });
+  expect(chatIndex.chats.map(chat => chat.id)).toEqual(['chat-older', 'chat-portable']);
+  expect(chatIndex.chats[1]).toMatchObject({
     id: 'chat-portable', chronology: '2026/12',
     path: 'aLandi/Chats/2026/12/Portable-chat-chat-portable.json'
   });

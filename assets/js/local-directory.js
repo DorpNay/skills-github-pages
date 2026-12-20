@@ -218,13 +218,13 @@ async function buildWorkspaceFiles() {
     path: ROOT + '/Projects/' + chronologyFolder(project) + '/' + safeSegment(project.name, 'project') + '-' + safeSegment(project.id, 'id') + '.json'
   }));
 
-  files.set(ROOT + '/Chats/index.json', textFile({ format: 'alandi-chat-index', version: 2, ordering: 'created-ascending-utc', chats: chatIndex }));
+  files.set(ROOT + '/Chats/index.json', textFile({ format: 'alandi-chat-index', version: 2, ordering: 'activity-ascending-utc', chats: chatIndex }));
   for (const chat of chats) {
     const name = safeSegment(chat.title, 'chat') + '-' + safeSegment(chat.id, 'id') + '.json';
     files.set(ROOT + '/Chats/' + chronologyFolder(chat) + '/' + name, textFile(chat));
   }
 
-  files.set(ROOT + '/Projects/index.json', textFile({ format: 'alandi-project-index', version: 2, ordering: 'created-ascending-utc', projects: projectIndex }));
+  files.set(ROOT + '/Projects/index.json', textFile({ format: 'alandi-project-index', version: 2, ordering: 'activity-ascending-utc', projects: projectIndex }));
   for (const project of projects) {
     const bundle = {
       format: 'alandi-project-bundle', version: 1, exportedAt: snapshot.exportedAt,
