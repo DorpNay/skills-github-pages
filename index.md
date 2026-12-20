@@ -376,6 +376,7 @@ permalink: /
     .chat-row-menu summary::-webkit-details-marker { display:none; }
     .settings-actions { position:sticky;bottom:-1rem;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;padding:.8rem 0 .25rem;background:linear-gradient(to bottom,transparent 0,var(--ui-surface) 14px,var(--ui-surface) 100%); }
     .settings-actions [data-action="download-recovery-backup"] { grid-column:1 / -1; }
+    @media (max-width:420px) { .app-header { gap:.35rem!important;padding-inline:.5rem!important; } .header-chat-title { max-width:none; } }
     @media (max-width:360px) { .app-header { gap:.3rem!important;padding-inline:.45rem!important; } .clock-face { width:42px;height:42px; } .brand-wordmark { font-size:1rem!important; } .header-chat-title { max-width:none; } }
     .chat-row-menu[open] summary,.chat-row-menu summary:hover { background:var(--ui-tiffany-soft);border-color:var(--ui-border);color:var(--ui-tiffany); }
     .chat-row-menu-panel { position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:121;width:min(190px,calc(100vw - 16px));max-height:min(70dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid var(--ui-border);border-radius:14px;background:color-mix(in srgb,var(--ui-surface) 94%,transparent);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:0 18px 50px rgb(0 0 0 / 38%); }
@@ -6557,7 +6558,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         const top=placeBelow
           ?Math.min(anchor.bottom+gap,viewportTop+viewportHeight-margin-height)
           :Math.max(viewportTop+margin,anchor.top-height-gap);
-        panel.style.left=left+'px';panel.style.top=top+'px';menu.dataset.placement=placeBelow?'below':'above';
+        // A transformed sidebar becomes the containing block for fixed descendants.
+        // Convert viewport coordinates into that containing block's padding-box space.
+        const containingBlock=panel.offsetParent,blockRect=containingBlock?.getBoundingClientRect();
+        const originLeft=blockRect?blockRect.left+containingBlock.clientLeft-containingBlock.scrollLeft:0;
+        const originTop=blockRect?blockRect.top+containingBlock.clientTop-containingBlock.scrollTop:0;
+        panel.style.left=(left-originLeft)+'px';panel.style.top=(top-originTop)+'px';menu.dataset.placement=placeBelow?'below':'above';
       };
       const stopTrackingMenu=()=>{
         window.removeEventListener('resize',positionMenu);
