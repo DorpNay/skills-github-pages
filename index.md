@@ -2804,6 +2804,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     let db = null;
     let chats = loadChats();
     let projects = loadProjects();
+    const chatActivitySnapshots = new Map(chats.map(chat => [chat.id, chatActivitySignature(chat)]));
     let currentChatId = safeGet(STORAGE.current) || chats[0].id;
     if (!chats.some((chat) => chat.id === currentChatId)) currentChatId = chats[0].id;
     let composerDraftChatId = null;
@@ -3254,7 +3255,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         estimateMethod:'characters/1.25; provider tokenizer unavailable',sources};
     }
     function createChat(title = 'Новый чат', messages = [], projectId = null) {
-      return { id: (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`), title, messages, draft:'', projectId: typeof projectId === 'string' ? projectId : null, projectMemoryEnabled: false, executionMode: 'direct', privateMemoryUsed: false, processingMode: 'fast', searchMode: 'offline', deepResearchMethod: 'none', multiAgentEnabled: false, agentRuntimeStrategy: 'single', skillPreset: 'auto', customSkillName:'', customSkillInstructions:'', customSkillOutput:'', skillGoal:'planning', skillOutputMode:'summary', agentTeamSize:4, agentTeamScenario:'general', agentTeamCustomScenario:'', agentRolePreset:'balanced', agentCustomRoles:'', lastContextManifest:null };
+      const now = new Date().toISOString();
+      return { id: (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`), title, messages, createdAt: now, updatedAt: now, draft:'', projectId: typeof projectId === 'string' ? projectId : null, projectMemoryEnabled: false, executionMode: 'direct', privateMemoryUsed: false, processingMode: 'fast', searchMode: 'offline', deepResearchMethod: 'none', multiAgentEnabled: false, agentRuntimeStrategy: 'single', skillPreset: 'auto', customSkillName:'', customSkillInstructions:'', customSkillOutput:'', skillGoal:'planning', skillOutputMode:'summary', agentTeamSize:4, agentTeamScenario:'general', agentTeamCustomScenario:'', agentRolePreset:'balanced', agentCustomRoles:'', lastContextManifest:null };
+    }
+    function chatActivitySignature(chat) {
+      const messages = Array.isArray(chat?.messages) ? chat.messages : [];
+      const last = messages[messages.length - 1];
+      const content = typeof last?.content === 'string' ? last.content : '';
+      return messages.length + ':' + String(last?.role || '') + ':' + content.length + ':' + content.slice(-80);
     }
     function preserveUnreadableChats(rawText) {
       if (rawText === null) return;
@@ -3375,6 +3383,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           .map((item) => ({
             id: item.id.slice(0, 128),
             title: typeof item.title === 'string' ? item.title.slice(0, 160) : 'Новый чат',
+            createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, 40) : Number.isFinite(item.createdAt) ? item.createdAt : '',
+            updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 40) : Number.isFinite(item.updatedAt) ? item.updatedAt : '',
+            lastMessageAt: typeof item.lastMessageAt === 'string' ? item.lastMessageAt.slice(0, 40) : Number.isFinite(item.lastMessageAt) ? item.lastMessageAt : undefined,
             draft: typeof item.draft === 'string' ? item.draft.slice(0, MAX_CHAT_DRAFT_CHARS) : '',
             projectId: typeof item.projectId === 'string' ? item.projectId.slice(0, 128) : null,
             projectMemoryEnabled: item.projectMemoryEnabled === true,
@@ -3418,6 +3429,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             messages: item.messages.filter((m) => m && ['user', 'assistant', 'tool'].includes(m.role)).map((m) => ({
               role: m.role,
               content: typeof m.content === 'string' ? m.content : '',
+              ...(typeof m.createdAt === 'string' ? { createdAt: m.createdAt.slice(0, 40) } : Number.isFinite(m.createdAt) ? { createdAt: m.createdAt } : {}),
+              ...(typeof m.timestamp === 'string' ? { timestamp: m.timestamp.slice(0, 40) } : Number.isFinite(m.timestamp) ? { timestamp: m.timestamp } : {}),
               ...(typeof m.tool_call_id === 'string' ? { tool_call_id: m.tool_call_id } : {}),
               ...(Array.isArray(m.tool_calls) ? { tool_calls: m.tool_calls } : {}),
               ...(m.providerInfo && typeof m.providerInfo==='object' ? { providerInfo:sanitizeProviderInfo(m.providerInfo) } : {}),
@@ -6749,11 +6762,32 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         setProjectChatScope(null,{expand:false});
       }
       if ($('modeFast')) syncCurrentChatFunctionSettings();
+      const activeChat = chats.find(chat => chat.id === currentChatId);
+      let touchedChat = null, previousUpdatedAt = '', previousCreatedAt = '';
+      if (activeChat) {
+        const signature = chatActivitySignature(activeChat);
+        const previousSignature = chatActivitySnapshots.get(activeChat.id);
+        if (previousSignature === undefined || previousSignature !== signature) {
+          touchedChat = activeChat;
+          previousUpdatedAt = activeChat.updatedAt || '';
+          previousCreatedAt = activeChat.createdAt || '';
+          const now = new Date().toISOString();
+          if (!activeChat.createdAt) activeChat.createdAt = now;
+          activeChat.updatedAt = now;
+        }
+      }
       const persisted = persistChats();
       if (!persisted) {
+        if (touchedChat) {
+          touchedChat.updatedAt = previousUpdatedAt;
+          if (!previousCreatedAt) delete touchedChat.createdAt;
+        }
         chats = previousChats;
         currentChatId = previousCurrentId;
         setProjectChatScope(previousProjectScope,{expand:false});
+      } else {
+        chatActivitySnapshots.clear();
+        for (const chat of chats) chatActivitySnapshots.set(chat.id, chatActivitySignature(chat));
       }
       renderProjectNavigation(); renderChatList(); renderActiveChat(); renderProjectUI({preserveDraft:true});
       return persisted;
