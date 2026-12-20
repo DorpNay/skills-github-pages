@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readZip } from '../../assets/js/portable-archive.mjs';
 
