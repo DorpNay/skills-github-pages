@@ -1993,7 +1993,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 }
 
 #composerFooter #inputArea #voiceUnavailableButton{position:relative!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
-</style>
+
+    @media (max-width:420px) { header.app-header { gap:.35rem!important;padding-inline:.5rem!important; } }
+  </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -6541,10 +6543,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const positionMenu=()=>{
         if(!menu.open)return;
         const anchor=trigger.getBoundingClientRect(),viewport=window.visualViewport;
-        const windowWidth=window.innerWidth||document.documentElement.clientWidth||320;
-        const documentWidth=document.documentElement.clientWidth||windowWidth;
-        const viewportWidth=Math.max(0,Math.min(windowWidth,documentWidth,viewport?.width||windowWidth));
-        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,windowWidth-viewportWidth)),viewportTop=Math.max(0,viewport?.offsetTop||0);
+        const documentWidth=document.documentElement.clientWidth||window.innerWidth||320;
+        const viewportWidth=Math.max(0,Math.min(viewport?.width||documentWidth,documentWidth));
+        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,documentWidth-viewportWidth)),viewportTop=Math.max(0,viewport?.offsetTop||0);
         const viewportHeight=Math.max(0,Math.min(window.innerHeight||viewport?.height||0,viewport?.height||window.innerHeight||0));
         const margin=8,gap=5;
         const availableBelow=Math.max(0,viewportTop+viewportHeight-margin-(anchor.bottom+gap));
