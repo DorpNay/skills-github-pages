@@ -4727,13 +4727,13 @@ test('search presets fit one line, localize, and persist per chat', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await chooseSearchMode(page, 'more');
-  await expect(page.locator('#searchModeSummary')).toContainText('Расширенный');
+  await expect(page.locator('#searchModeSummary')).toContainText('расширенный');
   await expect(page.locator('#searchModeSummary')).toContainText('Расширенный');
   await expect(page.locator('#modeHint')).not.toContainText('Веб:');
   await expect(page.locator('#modeFast')).toHaveAttribute('aria-pressed', 'true');
   await chooseSearchMode(page, 'offline');
   await expect(page.locator('#toggleSearch')).not.toBeChecked();
-  await expect(page.locator('#searchModeSummary')).toContainText('Выкл.');
+  await expect(page.locator('#searchModeSummary')).toContainText('выкл.');
   await expect(page.locator('#modeHint')).not.toContainText('Веб:');
   await chooseSearchMode(page, 'normal');
 

@@ -7383,6 +7383,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         'code-review': 'skillCodeReviewShort', 'data-analysis': 'skillDataAnalysisShort',
         'agent-systems': 'skillAgentSystemsShort', multimodal: 'skillMultimodalShort'
       };
+      const searchMode = chat.searchMode;
       const summary = [
         fast ? text.modeFastShort : text.modeDeepShort,
         chat.deepResearchMethod !== 'none' ? text.workflowStructuredShort : text.workflowDirectShort,
