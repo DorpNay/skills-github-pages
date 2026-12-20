@@ -2,81 +2,99 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-19:** runbook и source-release pack подготовлены. Команды ещё не выполнялись на вашем VPS. Успешный CI-пакет не доказывает реальный owner-host запуск.
+**Статус на 2026-12-20:** runbook и source-release pack подготовлены. Команды ещё не выполнялись на вашем VPS. Успешный CI-пакет не доказывает реальный owner-host запуск.
 
 **Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
 **Репозиторий:** https://github.com/DorpNay/skills-github-pages
 
+
 ## 1. Зафиксированная архитектура и выборы
 
-Для первого запуска используется одна схема, без альтернативных стеков:
+Для первого запуска используется одна схема:
 
 ```text
 Browser
   └─ GitHub Pages frontend
-       ├─ aLandi local route → Cloudflare Tunnel → Caddy → Gateway → Ollama → Qwen3.5 4B
+       ├─ aLandi local route → Cloudflare Tunnel → Caddy → Gateway → Ollama
+       │                                               └─ huihui_ai/qwen3.5-abliterated:4B
        ├─ Internet On → Gateway → private SearXNG + Valkey → public search engines
-       └─ optional cloud route → OpenRouter Auto (BYOK, direct from browser)
+       └─ optional cloud route → Gateway → OpenRouter Auto
 ```
 
 - **Frontend:** текущий GitHub Pages, без миграции на Cloudflare Pages.
-- **VPS:** Hostinger KVM4, Ubuntu 24.04 LTS x86_64, Malaysia datacenter (если его нет — Indonesia, затем India). Выберите обычный Ubuntu без панели управления.
-- **Основная модель:** официальный Ollama tag `qwen3.5:4b`. На KVM4 модель работает на CPU и может отвечать медленнее GPU. Для быстрых/сложных облачных задач есть OpenRouter Auto.
-- **Внешняя модель:** один OpenRouter API key, модель `openrouter/auto`. Не создавайте сейчас ключи Groq, Gemini, Kilo, Hugging Face или xAI.
-- **Поиск:** private SearXNG + Valkey на том же VPS. Отдельная поисковая регистрация/API key не нужны.
-- **Внешний доступ к Gateway:** Cloudflare Tunnel → Caddy на `127.0.0.1:8080`. Caddy проксирует только Gateway API на `127.0.0.1:8000`. Ollama остаётся только на `127.0.0.1:11434`.
+- **Первый Gateway host:** Google Cloud Compute Engine **e2-standard-4**, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, начальный диск 100 GB pd-balanced, без GPU. Это CPU-first стартовый профиль; реальную скорость модели измерить после запуска.
+- **Trial window:** план владельца — примерно 30 дней начальной эксплуатации внутри Google Cloud Free Trial. Официальная программа даёт новым eligible customers $300 на 90 дней; это не бесплатный постоянный тариф и не обещание, что любой набор ресурсов уложится в кредит. Не включать Paid billing и не продолжать платное использование без отдельного решения владельца.
+- **Основная модель:** huihui_ai/qwen3.5-abliterated:4B, Q4_K_M, Apache-2.0, около 3.3 GB по Ollama registry. Это выбранная abliterated Qwen3.5, а не базовая huihui_ai/qwen3.5-abliterated:4B. Контекст начать с 4096 токенов, один параллельный запрос, одна загруженная модель. 2B — необязательный последовательный fallback, не загружать одновременно с 4B.
+- **Ограничение модели:** upstream model card прямо предупреждает о существенно сниженном safety filtering и отсутствии стандартных гарантий безопасности. Использовать только за аутентифицированным личным Gateway, не открывать анонимный inference endpoint; результат модели остаётся на ответственности владельца.
+- **Внешняя модель:** OpenRouter Auto — optional managed route через Gateway. Один OpenRouter API key хранится только на сервере в ALANDI_PROVIDER_OPENROUTER_API_KEY; не вводить его в публичный frontend и не хранить в Git. Другие provider accounts для первого запуска не нужны.
+- **Поиск:** private SearXNG + Valkey на том же VPS; при выключенном SearXNG Gateway может использовать keyless Tavily fallback, только если Internet включён для чата. Отдельная регистрация Tavily не нужна.
+- **Внешний доступ к Gateway:** Cloudflare Tunnel → Caddy на 127.0.0.1:8080. Caddy проксирует только Gateway API на 127.0.0.1:8000. Ollama остаётся только на 127.0.0.1:11434; порты 8000/8080/8888/11434 не публиковать в GCP firewall.
+- **Домен:** стабильный Cloudflare Public Hostname требует домен/zone, который выбирает и контролирует владелец. Покупку домена и DNS изменения не выполнять автоматически. Quick Tunnel допустим только для временного smoke: его URL не является постоянным endpoint.
 - **Внутренний chat-native agent:** bounded AgentRun на том же Gateway, один run и без shell/filesystem/network/Git tools. Это не coding sandbox.
-- **Voice:** браузерная диктовка и озвучка; сторонняя voice-регистрация и платные ASR/TTS не нужны.
-- **Файлы:** browser IndexedDB, ZIP export/import и поддерживаемый браузером directory picker. Для iOS — ZIP/file picker fallback.
+- **Voice:** браузерная диктовка и озвучка; поддержка зависит от браузера/ОС. Browser SpeechRecognition не гарантирует on-device обработку; локальный Gateway ASR/TTS остаётся выключенным до отдельной установки и проверки.
+- **Файлы:** browser IndexedDB, ZIP export/import и поддерживаемый браузером directory picker. Для iOS — ZIP/file-picker fallback.
+
 
 ## 2. Что нужно зарегистрировать
 
 | Сервис | Действие | Что выбрать |
 |---|---|---|
-| GitHub | Ничего нового | Достаточно текущего доступа к репозиторию и GitHub Pages |
-| Hostinger | Купить VPS | KVM4, Ubuntu 24.04 LTS, Malaysia; по возможности забрать бесплатный домен на 1 год |
-| Cloudflare | Бесплатный аккаунт и DNS zone | Добавить ваш домен; позже создать один Cloudflare Tunnel |
-| OpenRouter | Аккаунт и один API key | Создать key с лимитом расходов $10; без auto top-up |
-| Ollama | Установить на VPS | Только `qwen3.5:4b` |
+| Google Cloud | Владелец активирует Free Trial, если аккаунт eligible | Начальная оценка до 30 дней; $300 / 90 дней по действующим условиям Google |
+| Compute Engine | Создать VM после проверки цены/кредита | e2-standard-4, Ubuntu 24.04 LTS x86_64, 100 GB pd-balanced |
+| Cloudflare | Бесплатный аккаунт/zone при наличии своего домена | Один named Tunnel и API hostname; DNS меняет только владелец |
+| OpenRouter | Optional аккаунт и один API key | Server-managed key, расходный лимит $10, без auto top-up |
+| Ollama | Установить на VM | Только выбранная abliterated Qwen3.5 4B; 2B helper — optional |
 | SearXNG + Valkey | Запустить из server pack через Docker | Без аккаунта и API key |
 
-Не создавайте Cloudflare Workers, Cloudflare Pages, D1, KV, R2, GitHub PAT/GitHub App, Google Drive OAuth, Tavily account и отдельные аккаунты других LLM-провайдеров. На этом этапе они не нужны.
+Не создавайте Cloudflare Workers, Cloudflare Pages, D1, KV, R2, GitHub PAT/GitHub App, Google Drive OAuth, Tavily account и отдельные аккаунты Groq/Gemini/Kilo/Hugging Face/xAI. Они не нужны для первого owner smoke. Не активируйте Paid billing автоматически после Free Trial.
 
-## 3. Купить VPS и домен в Hostinger
 
-1. Откройте https://www.hostinger.com/th/vps-hosting и зарегистрируйтесь/войдите.
-2. Выберите **KVM 4**. Для этой конфигурации нужно 4 vCPU, 16 GB RAM и 200 GB NVMe; GPU не требуется.
-3. В выборе ОС укажите **Ubuntu 24.04 LTS 64-bit**, без control panel.
-4. В выборе location укажите **Malaysia**. Если Malaysia отсутствует — Indonesia, затем India. Регион фиксируется после создания VPS; не выбирайте случайно.
-5. При покупке проверьте срок и полную сумму списания. Текущая акция отображалась как около ฿9,336 за 24 месяца с последующим продлением по более высокой цене; ориентируйтесь на финальный checkout, а не на цену «в месяц» на рекламном баннере.
-6. Если при выбранном сроке Hostinger предлагает бесплатный домен на 1 год, попробуйте домен вида `alandi-<короткий-суффикс>.tech`. Если `.tech` недоступен, используйте `.cloud`. Доступность имени и бесплатного TLD подтвердите в checkout; не покупайте дополнительные домены.
-7. Дождитесь создания VPS. Сохраните IP, root-доступ и ссылку на панель Hostinger в своём менеджере паролей. Не отправляйте мне пароль или приватный SSH key.
+## 3. Создать Google Cloud trial VM
 
-## 4. Зарегистрировать Cloudflare и подключить домен
+1. Откройте https://console.cloud.google.com/ и войдите в Google Account.
+2. Если аккаунт подходит под условия, активируйте **Google Cloud Free Trial**. По официальной документации это $300 Welcome credit на 90 дней; во время Free Trial Google не выставляет счёт за usage. Для регистрации потребуется действительный payment method и проверка eligibility. Не переходите на Paid billing.
+3. Создайте project alandi-stage1 и включите Compute Engine API. До создания VM откройте Google Cloud Pricing Calculator и проверьте оценку выбранных VM, диска и сетевого трафика. e2-standard-4 не является бесплатным e2-micro Free Tier instance; стоимость списывается из trial credit.
+4. Создайте VM:
+   - Name: alandi-gateway
+   - Machine type: **e2-standard-4** (4 vCPU, 16 GB memory)
+   - Region/zone: выберите доступную зону с e2-standard-4 после сравнения цены и задержки; регион здесь намеренно не зафиксирован.
+   - Boot disk: **Ubuntu 24.04 LTS, amd64**, 100 GB, pd-balanced
+   - GPU: none
+   - Network: временный external IPv4 для исходящего доступа; не разрешать HTTP/HTTPS ingress.
+   - Network tag: alandi-gateway
+5. Для SSH используйте Identity-Aware Proxy (IAP). Включите IAP API и создайте firewall ingress rule только для TCP 22 из диапазона 35.235.240.0/20, target tag alandi-gateway. Убедитесь, что более широкое правило SSH от 0.0.0.0/0 не открывает эту VM. Не создавайте ingress rules для 8000, 8080, 8888 или 11434.
+6. Подключение через Google Cloud Shell/локальный gcloud:
+   ```bash
+   gcloud compute ssh alandi-gateway --project=<PROJECT_ID> --zone=<ZONE> --tunnel-through-iap
+   ```
+7. Используй VM как 30-дневную стартовую площадку и следи за остатком $300 в Billing. Перед концом trial выгрузи backups и останови/удали ресурсы, если не принято отдельное решение о платном продолжении. Google сообщает, что по завершении Free Trial ресурсы останавливаются; не рассчитывай на бессрочное хранение VM после trial.
 
-1. Откройте https://dash.cloudflare.com/sign-up (если аккаунт уже есть — войдите).
-2. Выберите **Add a domain / Onboard a domain**, введите домен, который приобрели/выбрали в Hostinger.
-3. Выберите бесплатный план **Free**.
-4. Дайте Cloudflare импортировать существующие DNS records. До смены nameservers убедитесь, что на домене нет нужных вам активных почтовых/сайтовых записей, которые нельзя потерять.
-5. Cloudflare покажет два nameservers. В Hostinger откройте управление доменом и замените nameservers на ровно эти два значения. Не меняйте MX/TXT и другие записи наугад.
-6. Вернитесь в Cloudflare и дождитесь статуса **Active**.
+Не добавляй домен и не меняй DNS на этом шаге. Для постоянного публичного API hostname позже понадобится owner-controlled domain/Cloudflare zone.
 
-Корневой домен не нужно переносить с GitHub Pages. Публичный aLandi-интерфейс остаётся на текущем GitHub Pages URL; домен используется для API hostname `api.<ваш-домен>`.
 
-## 5. Создать OpenRouter key
+## 4. Подготовить Cloudflare Tunnel (после выбора домена владельцем)
 
-1. Откройте https://openrouter.ai/ и создайте аккаунт.
-2. В разделе Credits добавьте небольшой баланс, только если хотите использовать платные маршруты через Auto.
-3. Перейдите в https://openrouter.ai/settings/keys и создайте ключ с названием `aLandi Stage 1`.
-4. Выставьте лимит ключа **$10**, без периодического пополнения и без auto top-up. Не создавайте несколько ключей.
-5. Скопируйте key в менеджер паролей: он может быть показан только один раз. Никогда не вставляйте его в GitHub, этот чат или файл проекта.
-6. В клиенте aLandi этот ключ будет вводиться непосредственно в поле API key для провайдера **OpenRouter**, а не в Gateway env. В клиенте выберите модель `openrouter/auto`.
+1. Если у владельца уже есть домен, откройте https://dash.cloudflare.com/ и добавьте его в Cloudflare на плане **Free**.
+2. До смены nameservers проверьте все существующие DNS records, особенно MX/TXT и записи работающих сайтов/почты. Не удаляйте и не заменяйте их автоматически.
+3. После явного решения владельца замените nameservers у текущего registrar на значения, которые выдал Cloudflare; дождитесь статуса **Active**.
+4. Корневой домен не переносить с GitHub Pages. Frontend остаётся на https://dorpnay.github.io/skills-github-pages/; API hostname будет api.<ваш-домен>.
+5. Если домена пока нет, не покупайте его в рамках автоматической работы. Для временного теста возможен Cloudflare Quick Tunnel, но его URL временный и не подходит как постоянная конфигурация CORS/клиента.
 
-Лимит OpenRouter — это расходный ограничитель, а не обещание абсолютно жёсткого стопа на границе суммы: уже выполняющийся запрос может увеличить расход. Проверяйте расходы в OpenRouter. При использовании этого маршрута текст запроса передаётся OpenRouter. Для приватной памяти и внутреннего AgentRun переключайтесь обратно на провайдер aLandi.
 
-## 6. Подключиться к VPS и установить базовые runtime
+## 5. Подготовить optional OpenRouter route
 
-Используйте Hostinger Browser Terminal либо SSH из своего компьютера. Ни root-пароль, ни приватный SSH key не присылайте в чат.
+1. Если нужен облачный маршрут, откройте https://openrouter.ai/ и создайте аккаунт.
+2. Создайте один API key с расходным лимитом **$10**, без auto top-up. Не добавляйте баланс и не активируйте платное использование без отдельного решения владельца.
+3. Сохраните key в менеджере паролей. Никогда не вставляйте его в GitHub, этот чат, issue или frontend.
+4. При настройке Gateway поместите key локально в /etc/alandi-gateway.env как ALANDI_PROVIDER_OPENROUTER_API_KEY. Это server-managed credential; в Settings он должен отображаться только как configured/connected state.
+5. В Provider Hub выберите OpenRouter и после успешного Connect-probe используйте openrouter/auto, если модель присутствует в live catalogue.
+
+Запросы через OpenRouter передаются выбранному upstream provider. Не используйте этот маршрут для private/project memory, если не согласны передавать этот контекст внешнему провайдеру. Внутренний AgentRun доступен только на провайдере aLandi. Лимит $10 — ограничитель, а не абсолютная гарантия остановки уже выполняющегося запроса.
+
+
+## 6. Подключиться к GCP VM и установить базовые runtime
+
+Используйте Google Cloud Shell с IAP SSH или локальный gcloud compute ssh --tunnel-through-iap. Не отправляйте root credentials, SSH private keys или Cloudflare Tunnel token в чат.
 
 Сначала обновите Ubuntu и поставьте системные зависимости:
 
@@ -86,16 +104,33 @@ sudo apt upgrade -y
 sudo apt install -y ca-certificates curl git openssl python3.12 python3.12-venv
 ```
 
-### Установить Ollama и модель
+### Установить Ollama и выбранную модель
 
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
-sudo systemctl enable --now ollama
-ollama pull qwen3.5:4b
-ollama show qwen3.5:4b
+sudo systemctl edit ollama
 ```
 
-Не скачивайте одновременно 2B helper и несколько крупных моделей. Первым шагом проверяем только одну основную модель.
+В открывшийся override добавьте:
+
+```ini
+[Service]
+Environment="OLLAMA_CONTEXT_LENGTH=4096"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+```
+
+Затем:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now ollama
+ollama pull huihui_ai/qwen3.5-abliterated:4B
+ollama show huihui_ai/qwen3.5-abliterated:4B
+ollama ps
+```
+
+Проверьте точный model tag и доступное место на диске. На e2-standard-4 inference будет CPU-only; реальная скорость и пиковая память пока не измерены. Не увеличивайте контекст с 4096 без замеров. Не загружайте 2B параллельно с 4B. Если владелец отдельно решит добавить 2B fallback, сначала скачайте его и используйте только последовательно.
 
 ### Установить Docker Engine и Compose plugin
 
@@ -108,7 +143,7 @@ sudo chmod a+r /etc/apt/keyrings/docker.asc
 sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Suites: noble
 Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
@@ -118,14 +153,19 @@ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
 sudo docker run --rm hello-world
 ```
 
+
 ## 7. Скачать и проверить SHA-bound Server Release Pack
 
 1. Откройте страницу workflow: https://github.com/DorpNay/skills-github-pages/actions/workflows/server-release-pack.yml
-2. Скачивайте только artifact `alandi-server-release-<SHA>` из успешного **aLandi Server Release Pack**. SHA в имени artifact, `SOURCE.json` и ожидаемом commit должны совпадать.
-3. Перенесите ZIP на VPS через Hostinger file manager/SFTP или скачайте artifact там. Не добавляйте ZIP в Git.
-4. В каталоге ZIP выполните:
+2. Скачивайте только artifact alandi-server-release-<SHA> из успешного **aLandi Server Release Pack**. SHA в имени artifact, SOURCE.json и ожидаемом commit должны совпадать.
+3. Скачайте ZIP на свой компьютер/Cloud Shell и передайте на VM через IAP:
+   ```bash
+   gcloud compute scp ./alandi-server-release-<SHA>.zip alandi-gateway:/tmp/ --project=<PROJECT_ID> --zone=<ZONE> --tunnel-through-iap
+   ```
+4. На VM перейдите в /tmp и выполните:
 
 ```bash
+cd /tmp
 sha256sum -c SHA256SUMS
 ARTIFACT_ZIP="alandi-server-release-<SHA>.zip"  # впишите фактическое имя скачанного ZIP
 mkdir -p ./alandi-staging
@@ -133,7 +173,7 @@ unzip -q "$ARTIFACT_ZIP" -d ./alandi-staging
 cd ./alandi-staging
 ```
 
-Если artifact ZIP содержит каталоги/файлы не на верхнем уровне, откройте его и перейдите в каталог с `alandi-server-release.tar.gz`. Затем:
+Если artifact ZIP содержит каталоги/файлы не на верхнем уровне, откройте его и перейдите в каталог с alandi-server-release.tar.gz. Затем:
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -146,7 +186,7 @@ python3 scripts/server_pack.py install --pack-root . --expected-sha "$SOURCE_SHA
 python3 scripts/check_deploy_preflight.py
 ```
 
-Последний вызов install без `--apply` — dry-run, ничего не устанавливает и не запускает. Перед применением на чистом VPS убедитесь, что OS — Ubuntu 24.04 x86_64 и что у вас есть доступ к резервной копии. Не выполняйте команды `--apply`, пока exact-SHA Quality/Chromium gate для этой поставки не завершился успешно.
+Последний вызов install без --apply — dry-run, ничего не устанавливает и не запускает. Перед применением убедитесь, что OS — Ubuntu 24.04 x86_64 и что у вас есть доступ к резервной копии. Не выполняйте команды --apply, пока exact-SHA Quality/Chromium gate для этой поставки не завершился успешно.
 
 ## 8. Применить release и установить Python dependencies
 
@@ -187,9 +227,10 @@ SearXNG опубликован только на loopback. Valkey не имее�
 
 Если JSON smoke не проходит — не включайте поиск в Gateway, сначала исправьте SearXNG.
 
+
 ## 10. Настроить Gateway secrets и включить сервис
 
-Сгенерируйте два независимых секрета на самом VPS. Первый — Gateway Bearer key; второй — Fernet key для зашифрованных AgentRun payloads:
+Сгенерируйте два независимых секрета на самой VM. Первый — Gateway Bearer key; второй — Fernet key для зашифрованных AgentRun payloads:
 
 ```bash
 openssl rand -hex 32
@@ -197,16 +238,19 @@ openssl rand -hex 32
 sudoedit /etc/alandi-gateway.env
 ```
 
-В `/etc/alandi-gateway.env` используйте значения ниже; подставьте созданные секреты локально, без отправки их в чат:
+В /etc/alandi-gateway.env используйте значения ниже; подставьте созданные секреты локально, без отправки их в чат:
 
 ```dotenv
 ALANDI_API_KEY=<случайный 64-символьный hex>
 OLLAMA_BASE_URL=http://127.0.0.1:11434
-ALANDI_ALLOWED_MODELS=qwen3.5:4b
+ALANDI_ALLOWED_MODELS=huihui_ai/qwen3.5-abliterated:4B
 ALANDI_CORS_ORIGINS=https://dorpnay.github.io
 ALANDI_MAX_INFLIGHT_REQUESTS=1
 ALANDI_MODEL_CONTEXT_LENGTH_TOKENS=4096
 ALANDI_CHAT_TURNS_ENABLED=true
+
+# Optional server-managed OpenRouter route; leave blank if not configured.
+ALANDI_PROVIDER_OPENROUTER_API_KEY=<optional OpenRouter key>
 
 ALANDI_SEARXNG_ENABLED=true
 ALANDI_SEARXNG_BASE_URL=http://127.0.0.1:8888
@@ -217,7 +261,12 @@ ALANDI_AGENT_RUNS_PATH=/var/lib/alandi-gateway/agent-runs.sqlite3
 ALANDI_AGENT_RUNS_ENCRYPTION_KEY=<Fernet key>
 ```
 
-Остальные необязательные флаги оставьте как в `.env.example`: false/blank. В частности, не включайте RAG, Google OAuth, GitHub App, Kiwix, ASR, TTS или document conversion. Ключи внешних моделей сюда не помещайте.
+Остальные необязательные флаги оставьте как в .env.example: false/blank. В частности, не включайте RAG, Google OAuth, GitHub App, Kiwix, ASR, TTS или document conversion. Provider keys не копируйте в Git, browser storage или exports. Установите права:
+
+```bash
+sudo chown root:root /etc/alandi-gateway.env
+sudo chmod 600 /etc/alandi-gateway.env
+```
 
 Запустите Gateway и проверьте его до создания публичного Tunnel:
 
@@ -229,18 +278,18 @@ curl -fsS http://127.0.0.1:8000/livez
 curl -fsS http://127.0.0.1:8000/readyz
 ```
 
-### Проверить один реальный запрос к модели
+### Проверить один реальный запрос к выбранной модели
 
 ```bash
 read -rsp 'Gateway key: ' ALANDI_API_KEY; echo
-curl -fsS http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer $ALANDI_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"qwen3.5:4b","messages":[{"role":"user","content":"Reply exactly: aLandi is online."}]}'
+curl -fsS http://127.0.0.1:8000/v1/chat/completions \\
+  -H "Authorization: Bearer $ALANDI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"huihui_ai/qwen3.5-abliterated:4B","messages":[{"role":"user","content":"Reply exactly: aLandi is online."}]}'
 unset ALANDI_API_KEY
 ```
 
-Если локальная модель не отвечает, не переходите к Cloudflare. Сначала исправьте `/readyz`, доступ Ollama и authenticated completion.
+Если локальная модель не отвечает, не переходите к Cloudflare. Сначала исправьте /readyz, доступ Ollama и authenticated completion. Это первый реальный inference gate на выбранной модели, не заменяемый CI-smoke другой моделью.
 
 ## 11. Установить Caddy и настроить внутренний front door
 
@@ -278,25 +327,25 @@ Caddy слушает только `127.0.0.1:8080`, принимает hostname 
 
 Cloudflare Tunnel должен вести только на Caddy. Не направляйте его на Ollama, Gateway port 8000 или SearXNG port 8888. Cloudflare Access не включайте на API hostname в этой поставке: клиент пока не интегрирован с Access login.
 
+
 ## 13. Подключить опубликованный aLandi UI
 
 Откройте https://dorpnay.github.io/skills-github-pages/.
 
 В Settings → Server задайте:
-- Gateway URL: `https://api.<ваш-домен>/v1`
-- API key: значение `ALANDI_API_KEY`, созданное на сервере.
+- Gateway URL: https://api.<ваш-домен>/v1
+- API key: значение ALANDI_API_KEY, созданное на сервере.
 - Provider: **aLandi**
-- Model: `qwen3.5:4b`
+- Model: huihui_ai/qwen3.5-abliterated:4B
 
 Сохраните и проверьте соединение. Gateway URL — публичная конфигурация, API key — секрет. Ключ остаётся в сессии текущей вкладки; при новой вкладке/сессии может понадобиться повторный ввод.
 
-Для OpenRouter:
-- переключите Provider на **OpenRouter**;
-- вставьте OpenRouter key;
-- Model: `openrouter/auto`;
-- сохраните и проверьте ответ.
+Для optional OpenRouter managed route:
+- В /etc/alandi-gateway.env должен быть задан ALANDI_PROVIDER_OPENROUTER_API_KEY.
+- В Settings → Provider Hub выберите **OpenRouter**, нажмите отдельный **Connect** и дождитесь успешного probe.
+- Model: openrouter/auto, если присутствует в live catalogue.
 
-OpenRouter route внешний: запрос отправляется выбранной модели/маршруту OpenRouter. Не используйте его для приватного контекста/памяти, если не согласны передавать этот текст внешнему провайдеру. Внутренний chat-native AgentRun доступен только на провайдере aLandi.
+Не вводите managed OpenRouter key в браузер. OpenRouter route внешний: запрос передаётся выбранному upstream provider. Для приватного контекста/памяти оставайтесь на aLandi, если не согласны передавать данные внешнему провайдеру. Внутренний chat-native AgentRun работает только на провайдере aLandi.
 
 ## 14. Финальная проверка Stage 1
 
