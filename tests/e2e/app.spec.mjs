@@ -2531,6 +2531,15 @@ test('aServi status only turns green after a real model response, and core UX co
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#clockDigital')).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'combined');
+  await expect(page.locator('#brandWordLabel')).toHaveText('landi');
+  await expect(page.locator('#brandWordLabel')).toBeVisible();
+  await page.locator('#brandLogoSwitch').click();
+  await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'mark');
+  await expect(page.locator('#brandWordLabel')).toBeHidden();
+  await page.locator('#brandLogoSwitch').click();
+  await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'combined');
+  await expect(page.locator('#brandWordLabel')).toBeVisible();
   await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'disconnected');
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#legacyProviderSettings')).not.toHaveAttribute('open');

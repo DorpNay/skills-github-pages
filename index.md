@@ -201,7 +201,10 @@ permalink: /
     .app-header { background:var(--ui-surface)!important;border-color:var(--ui-border)!important; }
     .brand-wordmark { display:inline-block;background:linear-gradient(120deg,var(--ui-text),var(--ui-tiffany-bright));color:transparent;background-clip:text;-webkit-background-clip:text;white-space:nowrap;user-select:none; }
     #brandIdentity { display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;flex:0 0 auto; }
-    #brandLogoVisual { display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;cursor:default;touch-action:manipulation; }
+    #brandLogoVisual { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;min-height:34px;cursor:default;touch-action:manipulation; }
+    .brand-word-label { display:none;color:var(--ui-text);font-size:14px;font-weight:850;letter-spacing:-.055em;line-height:1;white-space:nowrap; }
+    #brandIdentity[data-logo-variant="combined"] #brandWordLabel { display:inline-block; }
+    @media(max-width:480px){.brand-word-label{font-size:12px;letter-spacing:-.045em}}
     #brandMarkSymbol { display:block;width:34px;height:34px;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ui-tiffany) 22%,transparent)); }
     #brandWordmarkSymbol { display:none;width:88px;height:30px;overflow:visible; }
     #brandIdentity[data-logo-variant="wordmark"] #brandMarkSymbol { display:none; }
@@ -2362,9 +2365,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <div class="clock-face" aria-hidden="true"><span class="clock-digital" id="clockDigital">00:00</span><span class="clock-hand clock-hour" id="clockHour"></span><span class="clock-hand clock-minute" id="clockMinute"></span><span class="clock-hand clock-second" id="clockSecond"></span><span class="clock-pin"></span></div>
       <span id="clockAccessible" class="sr-only" aria-live="off">Местное время</span>
     </div>
-    <span id="brandIdentity" data-logo-variant="mark" class="shrink-0" aria-label="aLandi">
+    <span id="brandIdentity" data-logo-variant="combined" class="shrink-0" aria-label="aLandi">
       <span id="brandLogoVisual" aria-hidden="true" title="aLandi">
-        <img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async" fetchpriority="high"><svg id="brandMarkSymbolFallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
+        <img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async" fetchpriority="high"><span id="brandWordLabel" class="brand-word-label" aria-hidden="true">landi</span><svg id="brandMarkSymbolFallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
         <svg id="brandWordmarkSymbol" viewBox="0 0 420 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-wordmark"></use></svg>
       </span>
     </span>
@@ -4544,22 +4547,24 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }else apply();
     }
     function updateBrandLogoControl(){
-      const variant=$('brandIdentity')?.dataset.logoVariant==='wordmark'?'wordmark':'mark';
+      const variant=['combined','mark','wordmark'].includes($('brandIdentity')?.dataset.logoVariant)
+        ? $('brandIdentity').dataset.logoVariant : 'combined';
       const label=getUiLanguage()==='en'
-        ? (variant==='mark'?'Switch to the aLandi wordmark':'Switch to the aLandi emblem')
-        : (variant==='mark'?'Переключить на текстовый логотип aLandi':'Переключить на эмблему aLandi');
+        ? (variant==='mark'?'Show the aLandi emblem with “landi”':'Show the emblem only')
+        : (variant==='mark'?'Показать знак со словом «landi»':'Показать только знак');
       const control=$('brandLogoSwitch');
-      if(control){control.setAttribute('aria-label',label);control.title=label;control.setAttribute('aria-pressed',String(variant==='wordmark'));}
+      if(control){control.setAttribute('aria-label',label);control.title=label;control.setAttribute('aria-pressed',String(variant==='combined'));}
     }
     function setBrandLogoVariant(variant){
-      const next=variant==='wordmark'?'wordmark':'mark';
+      const next=['combined','mark','wordmark'].includes(variant)?variant:'combined';
       const identity=$('brandIdentity');if(!identity)return;
       identity.dataset.logoVariant=next;
       safeSet('ai_brand_logo_variant_v1',next);
       updateBrandLogoControl();
     }
     function toggleBrandLogoVariant(){
-      setBrandLogoVariant($('brandIdentity')?.dataset.logoVariant==='wordmark'?'mark':'wordmark');
+      const current=$('brandIdentity')?.dataset.logoVariant||'combined';
+      setBrandLogoVariant(current==='combined'?'mark':'combined');
     }
     function initializeBrandLogoFallbacks(){
       const pairs=[['brandMarkSymbol','brandMarkSymbolFallback'],['sidebarBrandEmblem','sidebarBrandEmblemFallback']];
@@ -13786,7 +13791,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeMessageViewer();return;}
         if(event.key==='Tab')trapProjectModalTab($('messageViewerModal'),event);
       });
-      setBrandLogoVariant(safeGet('ai_brand_logo_variant_v1')==='wordmark'?'wordmark':'mark');
+      setBrandLogoVariant(['combined','mark','wordmark'].includes(safeGet('ai_brand_logo_variant_v1'))?safeGet('ai_brand_logo_variant_v1'):'combined');
       const brandVisual=$('brandLogoVisual');
       brandVisual?.addEventListener('dblclick',toggleBrandLogoVariant);
       let lastBrandTouch=0;
