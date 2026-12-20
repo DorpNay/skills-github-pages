@@ -4,7 +4,7 @@
 
 **Статус на 2026-12-20:** runbook и source-release pack подготовлены. Команды ещё не выполнялись на вашем VPS. Успешный CI-пакет не доказывает реальный owner-host запуск.
 
-**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
+**Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.\n\n**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
 **Репозиторий:** https://github.com/DorpNay/skills-github-pages
 
 
@@ -67,7 +67,7 @@ Browser
    ```bash
    gcloud compute ssh alandi-gateway --project=<PROJECT_ID> --zone=<ZONE> --tunnel-through-iap
    ```
-7. Используй VM как 30-дневную стартовую площадку и следи за остатком $300 в Billing. Перед концом trial выгрузи backups и останови/удали ресурсы, если не принято отдельное решение о платном продолжении. Google сообщает, что по завершении Free Trial ресурсы останавливаются; не рассчитывай на бессрочное хранение VM после trial.
+6. Используйте VM как 30-дневную стартовую площадку и следите за остатком $300 в Billing. Перед концом trial выгрузите backups и остановите/удалите ресурсы, если не принято отдельное решение о платном продолжении. По завершении Free Trial ресурсы останавливаются; не рассчитывайте на бессрочное хранение VM после trial.
 
 Не добавляй домен и не меняй DNS на этом шаге. Для постоянного публичного API hostname позже понадобится owner-controlled domain/Cloudflare zone.
 
