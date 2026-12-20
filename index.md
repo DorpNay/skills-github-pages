@@ -6767,13 +6767,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if (activeChat) {
         const signature = chatActivitySignature(activeChat);
         const previousSignature = chatActivitySnapshots.get(activeChat.id);
-        if (previousSignature === undefined || previousSignature !== signature) {
+        if (previousSignature === undefined && (!activeChat.createdAt || !activeChat.updatedAt)) {
           touchedChat = activeChat;
           previousUpdatedAt = activeChat.updatedAt || '';
           previousCreatedAt = activeChat.createdAt || '';
           const now = new Date().toISOString();
           if (!activeChat.createdAt) activeChat.createdAt = now;
-          activeChat.updatedAt = now;
+          if (!activeChat.updatedAt) activeChat.updatedAt = now;
+        } else if (previousSignature !== undefined && previousSignature !== signature) {
+          touchedChat = activeChat;
+          previousUpdatedAt = activeChat.updatedAt || '';
+          activeChat.updatedAt = new Date().toISOString();
         }
       }
       const persisted = persistChats();
