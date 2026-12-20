@@ -4550,8 +4550,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const variant=['combined','mark','wordmark'].includes($('brandIdentity')?.dataset.logoVariant)
         ? $('brandIdentity').dataset.logoVariant : 'combined';
       const label=getUiLanguage()==='en'
-        ? (variant==='mark'?'Show the aLandi emblem with “landi”':'Show the emblem only')
-        : (variant==='mark'?'Показать знак со словом «landi»':'Показать только знак');
+        ? (variant==='combined'?'Show the emblem only':'Show the aLandi emblem with “landi”')
+        : (variant==='combined'?'Показать только знак':'Показать знак со словом «landi»');
       const control=$('brandLogoSwitch');
       if(control){control.setAttribute('aria-label',label);control.title=label;control.setAttribute('aria-pressed',String(variant==='combined'));}
     }

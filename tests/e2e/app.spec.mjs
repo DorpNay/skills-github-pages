@@ -2534,6 +2534,7 @@ test('aServi status only turns green after a real model response, and core UX co
   await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'combined');
   await expect(page.locator('#brandWordLabel')).toHaveText('landi');
   await expect(page.locator('#brandWordLabel')).toBeVisible();
+  await expect(page.locator('#brandLogoSwitch')).toHaveAttribute('aria-label', 'Показать только знак');
   await page.locator('#brandLogoSwitch').click();
   await expect(page.locator('#brandIdentity')).toHaveAttribute('data-logo-variant', 'mark');
   await expect(page.locator('#brandWordLabel')).toBeHidden();
