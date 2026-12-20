@@ -6403,20 +6403,71 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       anchor.href=url;anchor.download='alandi-project-'+project.name.toLowerCase().replace(/[^a-z0-9а-яё_-]+/gi,'-').slice(0,48)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
       showToast(getUiLanguage()==='en'?'Project bundle exported.':'Пакет проекта экспортирован.');
     }
-    function sanitizeImportedProjectChat(chat,projectId,english=false){
+    function sanitizeImportedProjectChat(chat,projectId,english=false,preservePortable=false){
+      const preserve=preservePortable===true;
+      const validModes=['normal','more','offline'];
+      const validSkills=['auto','planning','research','code-review','data-analysis','agent-systems','multimodal','custom'];
+      const validDeep=['none','multi_step_evidence_report'];
+      const validStrategies=['single','team_review','coder_review'];
+      const validGoals=['planning','research','code-review','data-analysis','agent-systems','multimodal','custom'];
+      const validOutputs=['summary','checklist','steps','table','report','custom'];
+      const validScenarios=['general','research','software','product','due-diligence','custom'];
+      const validRoles=['balanced','research','software','product','custom'];
       return {
         id:String(chat.id||projectIdNew()).slice(0,128),
         title:typeof chat.title==='string'?chat.title.slice(0,160):(english?'Imported chat':'Импортированный чат'),
         createdAt:typeof chat.createdAt==='string'?chat.createdAt.slice(0,40):Number.isFinite(chat.createdAt)?chat.createdAt:'',
         updatedAt:typeof chat.updatedAt==='string'?chat.updatedAt.slice(0,40):Number.isFinite(chat.updatedAt)?chat.updatedAt:'',
         lastMessageAt:typeof chat.lastMessageAt==='string'?chat.lastMessageAt.slice(0,40):Number.isFinite(chat.lastMessageAt)?chat.lastMessageAt:undefined,
-        projectId,projectMemoryEnabled:false,
+        draft:typeof chat.draft==='string'?chat.draft.slice(0,MAX_CHAT_DRAFT_CHARS):'',
+        projectId,
+        projectMemoryEnabled:preserve&&chat.projectMemoryEnabled===true,
+        privateMemoryUsed:preserve&&chat.privateMemoryUsed===true,
+        executionMode:preserve&&['direct','agent'].includes(chat.executionMode)?chat.executionMode:'direct',
+        agentRuntimeStrategy:preserve&&validStrategies.includes(chat.agentRuntimeStrategy)?chat.agentRuntimeStrategy:'single',
+        processingMode:preserve&&['fast','deep'].includes(chat.processingMode)?chat.processingMode:'fast',
+        searchMode:preserve&&validModes.includes(chat.searchMode)?chat.searchMode:undefined,
+        deepResearchMethod:preserve&&validDeep.includes(chat.deepResearchMethod)?chat.deepResearchMethod:(preserve&&chat.multiAgentEnabled===true?'multi_step_evidence_report':'none'),
+        multiAgentEnabled:preserve&&validDeep.includes(chat.deepResearchMethod)?chat.deepResearchMethod==='multi_step_evidence_report':preserve&&chat.multiAgentEnabled===true,
+        skillPreset:preserve&&validSkills.includes(chat.skillPreset)?chat.skillPreset:'auto',
+        customSkillName:preserve&&typeof chat.customSkillName==='string'?chat.customSkillName.slice(0,80):'',
+        customSkillInstructions:preserve&&typeof chat.customSkillInstructions==='string'?chat.customSkillInstructions.slice(0,3000):'',
+        customSkillOutput:preserve&&typeof chat.customSkillOutput==='string'?chat.customSkillOutput.slice(0,500):'',
+        skillGoal:preserve&&validGoals.includes(chat.skillGoal)?chat.skillGoal:'planning',
+        skillOutputMode:preserve&&validOutputs.includes(chat.skillOutputMode)?chat.skillOutputMode:'summary',
+        agentTeamSize:preserve&&Number.isInteger(chat.agentTeamSize)?Math.max(1,Math.min(50,chat.agentTeamSize)):4,
+        agentTeamScenario:preserve&&validScenarios.includes(chat.agentTeamScenario)?chat.agentTeamScenario:'general',
+        agentTeamCustomScenario:preserve&&typeof chat.agentTeamCustomScenario==='string'?chat.agentTeamCustomScenario.slice(0,1000):'',
+        agentRolePreset:preserve&&validRoles.includes(chat.agentRolePreset)?chat.agentRolePreset:'balanced',
+        agentCustomRoles:preserve&&typeof chat.agentCustomRoles==='string'?chat.agentCustomRoles.slice(0,1500):'',
+        lastContextManifest:preserve?normalizeLastContextManifest(chat.lastContextManifest):null,
+        ...(preserve&&typeof chat.activeAgentRunId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(chat.activeAgentRunId)?{
+          activeAgentRunId:chat.activeAgentRunId,
+          ...(chat.activeAgentRunMeta&&typeof chat.activeAgentRunMeta==='object'&&chat.activeAgentRunMeta.runId===chat.activeAgentRunId?{activeAgentRunMeta:sanitizeAgentRunInfo(chat.activeAgentRunMeta)}:{}),
+          activeAgentRunLastEventSeq:Number.isSafeInteger(chat.activeAgentRunLastEventSeq)?Math.max(0,Math.min(chat.activeAgentRunLastEventSeq,Number.MAX_SAFE_INTEGER)):0,
+          activeAgentRunEventTail:(Array.isArray(chat.activeAgentRunEventTail)?chat.activeAgentRunEventTail:[])
+            .filter(event=>event&&typeof event==='object'&&!Array.isArray(event)&&Number.isSafeInteger(event.event_seq)&&event.event_seq>0
+              &&Number.isSafeInteger(event.event_id)&&event.event_id>0
+              &&['run_created','task_enqueued','task_claimed','task_completed','task_failed','task_cancelled','task_lease_expired','run_started','verification_started','run_needs_human','run_succeeded','run_failed','run_cancelled'].includes(event.event_type)
+              &&Number.isFinite(event.occurred_at)&&event.occurred_at>0)
+            .slice(-20).map(event=>({event_seq:event.event_seq,event_id:event.event_id,event_type:event.event_type,occurred_at:event.occurred_at}))
+        }:{}),
+        ...(preserve&&chat.agentRunStatusSummary&&typeof chat.agentRunStatusSummary.runId==='string'
+          &&/^[A-Za-z0-9_-]{1,128}$/.test(chat.agentRunStatusSummary.runId)
+          &&['succeeded','failed','cancelled','budget_exhausted','timed_out'].includes(chat.agentRunStatusSummary.state)
+          ?{agentRunStatusSummary:{runId:chat.agentRunStatusSummary.runId,state:chat.agentRunStatusSummary.state,updatedAt:Number.isFinite(chat.agentRunStatusSummary.updatedAt)?chat.agentRunStatusSummary.updatedAt:0}}:{}),
         messages:Array.isArray(chat.messages)?chat.messages.filter(m=>m&&['user','assistant','tool'].includes(m.role)).slice(0,10000).map(m=>({
           role:m.role,content:typeof m.content==='string'?m.content.slice(0,30000):'',
           ...(typeof m.createdAt==='string'?{createdAt:m.createdAt.slice(0,40)}:Number.isFinite(m.createdAt)?{createdAt:m.createdAt}:{}),
           ...(typeof m.timestamp==='string'?{timestamp:m.timestamp.slice(0,40)}:Number.isFinite(m.timestamp)?{timestamp:m.timestamp}:{}),
           ...(typeof m.tool_call_id==='string'?{tool_call_id:m.tool_call_id.slice(0,200)}:{}),
-          ...(Array.isArray(m.tool_calls)?{tool_calls:m.tool_calls.slice(0,100)}:{}),...(m.error?{error:true}:{})
+          ...(Array.isArray(m.tool_calls)?{tool_calls:m.tool_calls.slice(0,100)}:{}),
+          ...(m.providerInfo&&typeof m.providerInfo==='object'?{providerInfo:sanitizeProviderInfo(m.providerInfo)}:{}),
+          ...(m.role==='assistant'&&m.agentRunInfo&&typeof m.agentRunInfo==='object'?{agentRunInfo:sanitizeAgentRunInfo(m.agentRunInfo)}:{}),
+          ...(m.role==='assistant'&&m.truncated===true?{truncated:true}:{}),
+          ...(m.researchTrace&&typeof m.researchTrace.id==='string'?{researchTrace:{id:m.researchTrace.id}}:{}),
+          ...(m.error?{error:true}:{}),
+          ...(m.role==='assistant'&&m.error===true&&m.interrupted===true?{interrupted:true}:{})
         })):[]
       };
     }
@@ -6449,7 +6500,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if(projects.length>=200)reject('projectLimit');
         const totalMessages=bundle.chats.reduce((total,chat)=>total+chat.messages.length,0);
         if(totalMessages>MAX_IMPORTED_MESSAGES)reject('messageLimit');
-        const importedChats=bundle.chats.map(chat=>sanitizeImportedProjectChat(chat,'',en));
+        const importedChats=bundle.chats.map(chat=>sanitizeImportedProjectChat(chat,'',en,bundle.portableImport===true));
         if(chats.length+importedChats.length>1000)reject('localChatLimit');
         const now=new Date().toISOString();
         const baseName=bundle.project.name.trim().slice(0,78);
