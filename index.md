@@ -1994,7 +1994,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 
 #composerFooter #inputArea #voiceUnavailableButton{position:relative!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 
-    @media (max-width:420px) { header.app-header { gap:.35rem!important;padding-inline:.5rem!important; } }
+    @media (max-width:420px) { header.app-header { gap:.35rem!important;padding-inline:.5rem!important; } #brandLogoSwitch { width:24px;min-width:24px;height:24px; } .brand-word-label { font-size:11px;letter-spacing:-.06em; } }
   </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -6561,7 +6561,15 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           :Math.max(viewportTop+margin,anchor.top-height-gap);
         // A transformed sidebar becomes the containing block for fixed descendants.
         // Convert viewport coordinates into that containing block's padding-box space.
-        const containingBlock=panel.offsetParent,blockRect=containingBlock?.getBoundingClientRect();
+        let containingBlock=null;
+        for(let ancestor=panel.parentElement;ancestor&&ancestor!==document.documentElement;ancestor=ancestor.parentElement){
+          const style=getComputedStyle(ancestor);
+          if(style.transform!=='none'||style.perspective!=='none'||style.filter!=='none'||style.backdropFilter!=='none'
+              ||/layout|paint|strict|content/.test(style.contain)||/transform|perspective|filter/.test(style.willChange)){
+            containingBlock=ancestor;break;
+          }
+        }
+        const blockRect=containingBlock?.getBoundingClientRect();
         const originLeft=blockRect?blockRect.left+containingBlock.clientLeft-containingBlock.scrollLeft:0;
         const originTop=blockRect?blockRect.top+containingBlock.clientTop-containingBlock.scrollTop:0;
         panel.style.left=(left-originLeft)+'px';panel.style.top=(top-originTop)+'px';menu.dataset.placement=placeBelow?'below':'above';
