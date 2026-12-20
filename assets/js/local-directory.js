@@ -168,6 +168,17 @@ function textFile(value) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
+async function sha256Hex(value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(await value.arrayBuffer());
+  if (!globalThis.crypto?.subtle) throw new Error('SHA-256 verification is unavailable in this browser context.');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function fileByteLength(value) {
+  return typeof value === 'string' ? encoder.encode(value).byteLength : Number(value?.byteLength) || 0;
+}
+
 async function buildWorkspaceFiles() {
   const transfer = window.AlandiPortableTransfer;
   if (!transfer?.exportSnapshot) throw new Error('aLandi portable data bridge is unavailable.');
@@ -175,7 +186,7 @@ async function buildWorkspaceFiles() {
   const attachments = chronological(await listLocalAttachments());
   const files = new Map();
   const attachmentIndex = [];
-  let attachmentBytes = 0;
+  const localCandidates = [];
   for (const item of attachments) {
     let blob = item.file instanceof Blob ? item.file : null;
     if (!blob && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:')) {
@@ -189,20 +200,19 @@ async function buildWorkspaceFiles() {
     const safeChatId = safeSegment(item.chatId, 'chat');
     const safeId = safeSegment(item.id, 'attachment');
     const safeName = safeSegment(item.name, 'file') + (framesIncluded ? '.frames.json' : '');
-    let archivePath = null;
-    if (blob && blob.size <= 32 * 1024 * 1024 && attachmentBytes + blob.size <= 64 * 1024 * 1024) {
-      archivePath = ROOT + '/Library/' + chronologyFolder(item) + '/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
-      files.set(archivePath, new Uint8Array(await blob.arrayBuffer()));
-      attachmentBytes += blob.size;
-    }
-    attachmentIndex.push({
+    const archivePath = ROOT + '/Library/' + chronologyFolder(item) + '/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
+    const entry = {
       id: item.id, chatId: item.chatId, chatTitle: String(item.chatTitle || '').slice(0, 120),
       isLibraryItem: item.isLibraryItem === true, kind: item.kind, name: item.name,
       mime: item.mime || '', size: Number(item.size) || 0, archiveSize: blob ? blob.size : null,
       framesIncluded, savedAt: Number(item.savedAt) || null, chronology: chronologyFolder(item),
-      bytesIncluded: Boolean(archivePath), archivePath
-    });
+      bytesIncluded: false, archivePath: null, reason: blob ? null : 'bytes_unavailable'
+    };
+    attachmentIndex.push(entry);
+    if (blob && blob.size <= portableArchiveLimits.maxFileBytes) localCandidates.push({ entry, archivePath, blob });
+    else if (blob) entry.reason = 'file_limit';
   }
+
   const chats = chronological(snapshot.chats);
   const projects = chronological(snapshot.projects);
   const chatIndex = chats.map(chat => ({
@@ -249,28 +259,87 @@ async function buildWorkspaceFiles() {
   }));
   files.set(ROOT + '/Backups/README.txt', textFile('Backups\\n\\nChronological snapshots are stored in Backups/YYYY/MM/. Stable backup.json and memory.json aliases remain for compatibility.\\n'));
 
+  const remoteSummary = { projectsChecked: 0, unavailableProjects: 0, sourcesFound: 0, artifactsFound: 0, included: 0, skipped: 0, bytes: 0 };
+  const remoteIndex = [];
+  const remoteCandidates = [];
+  const bridge = window.AlandiProjectSources;
+  if (projects.length && bridge?.list && bridge?.download) {
+    for (const project of projects) {
+      remoteSummary.projectsChecked += 1;
+      let sources;
+      try {
+        setStatus(language() === 'en' ? 'Checking remote Project Sources for ' + project.name + '…' : 'Проверяю удалённые источники проекта «' + project.name + '»…');
+        sources = await bridge.list(project.id);
+        if (!Array.isArray(sources)) throw new Error('invalid_project_source_catalog');
+      } catch (_) {
+        remoteSummary.unavailableProjects += 1;
+        continue;
+      }
+      for (const source of sources) {
+        if (!source || typeof source.documentId !== 'string') continue;
+        remoteSummary.sourcesFound += 1;
+        const artifacts = Array.isArray(source.artifacts) ? source.artifacts : [];
+        if (!artifacts.length) {
+          remoteIndex.push({
+            projectId: project.id, projectName: String(project.name || '').slice(0, 120),
+            documentId: source.documentId, sourceName: String(source.name || '').slice(0, 255),
+            sourceSha256: source.sha256 || '', importedAt: source.importedAt || null,
+            artifactId: null, role: null, sizeBytes: 0, bytesIncluded: false,
+            archivePath: null, reason: 'no_binary_artifact'
+          });
+          continue;
+        }
+        for (const artifact of artifacts) {
+          remoteSummary.artifactsFound += 1;
+          const artifactId = typeof artifact?.artifactId === 'string' ? artifact.artifactId : '';
+          const artifactSha256 = /^sha256:[a-f0-9]{64}$/.test(artifactId) ? artifactId.slice(7) : '';
+          const record = {
+            projectId: project.id, projectName: String(project.name || '').slice(0, 120),
+            documentId: source.documentId, sourceName: String(source.name || '').slice(0, 255),
+            sourceSha256: source.sha256 || '', importedAt: source.importedAt || null,
+            artifactId, artifactSha256, role: artifact?.role === 'derived' ? 'derived' : 'original',
+            sizeBytes: Number.isSafeInteger(artifact?.sizeBytes) && artifact.sizeBytes >= 0 ? artifact.sizeBytes : 0,
+            filename: String(source.name || 'project-source.bin').slice(0, 255),
+            mime: '', chronology: chronologyFolder({ createdAt: source.importedAt || project.updatedAt || exportTimestamp }),
+            bytesIncluded: false, archivePath: null, reason: null
+          };
+          remoteIndex.push(record);
+          remoteCandidates.push({ project, source, artifact, record });
+        }
+      }
+    }
+  } else if (projects.length) {
+    remoteSummary.unavailableProjects = projects.length;
+  }
+
   const libraryIndex = { format: 'alandi-local-attachment-index', version: 2, exportedAt: exportTimestamp, ordering: 'activity-ascending-utc', attachments: attachmentIndex };
+  const projectSourceIndex = { format: 'alandi-project-source-artifact-index', version: 1, exportedAt: exportTimestamp, artifacts: remoteIndex, summary: remoteSummary };
+  const libraryReadme = language() === 'en'
+    ? 'Library\\n\\nLocal attachment bytes are stored below Library/YYYY/MM/attachments/ and indexed by stable chat/attachment IDs. Available remote Project Source artifacts are copied below Library/YYYY/MM/project-sources/ during an explicit export. Provider credentials are never included.'
+    : 'Библиотека\\n\\nЛокальные вложения хранятся в Library/YYYY/MM/attachments/ и индексируются по стабильным ID. Доступные артефакты удалённых Project Sources копируются в Library/YYYY/MM/project-sources/ при явном экспорте. Ключи провайдеров не включаются.';
   files.set(ROOT + '/Library/index.json', textFile(libraryIndex));
   files.set(ROOT + '/Library/attachments-index.json', textFile(libraryIndex));
-  files.set(ROOT + '/Library/README.txt', textFile(language() === 'en'
-    ? 'Local Library\\n\\nAttachment bytes are stored below Library/YYYY/MM/attachments/ and indexed by stable chat/attachment IDs. Remote aServi Project Sources files remain excluded.'
-    : 'Локальная библиотека\\n\\nБайты вложений хранятся в Library/YYYY/MM/attachments/ и индексируются по стабильным ID чатов и вложений. Удалённые файлы Project Sources на aServi не копируются.'));
-
+  files.set(ROOT + '/Library/project-sources-index.json', textFile(projectSourceIndex));
+  files.set(ROOT + '/Library/README.txt', textFile(libraryReadme));
   files.set(ROOT + '/Offline-Core/README.txt', language() === 'en'
     ? 'Reserved for Stage 2. This folder does not contain an Offline Core runtime.'
     : 'Зарезервировано для Этапа 2. Исполняемая версия Offline Core здесь не содержится.');
+
   const exportManifest = {
     format: 'alandi-directory-manifest', version: 2, app: 'aLandi', createdAt: exportTimestamp, chronology: exportFolder,
     backupPath: ROOT + '/Backups/backup.json', chronologicalBackupPath: backupPath,
     backupSha256: snapshot.sha256, libraryIndexPath: ROOT + '/Library/index.json',
+    projectSourceIndexPath: ROOT + '/Library/project-sources-index.json',
     chronologicalManifestPath: ROOT + '/Exports/' + exportFolder + '/export-manifest-' + exportStamp + '.json',
     counts: {
       chats: chats.length, projects: projects.length, attachments: attachments.length,
+      localAttachmentBytes: 0, remoteProjectSources: remoteSummary.sourcesFound,
+      remoteProjectSourceArtifacts: 0, remoteProjectSourceArtifactsSkipped: 0,
       personalMemory: snapshot.memory.records.filter(record => record.scope_id === 'private-memory').length,
       sharedMemory: snapshot.memory.records.filter(record => record.scope_id === 'shared-memory').length
     },
     included: ['chats', 'projects', 'personal-memory', 'shared-memory', 'local-attachment-metadata', 'available-local-attachment-bytes'],
-    excluded: ['provider credentials', 'remote source file bytes', 'attachment bytes that exceed ZIP limits or are unavailable', 'server configuration']
+    excluded: ['provider credentials', 'server configuration']
   };
   files.set(ROOT + '/Exports/manifest.json', textFile(exportManifest));
   files.set(exportManifest.chronologicalManifestPath, textFile(exportManifest));
@@ -282,7 +351,68 @@ async function buildWorkspaceFiles() {
     ? 'Exports\\n\\nChronological manifests are stored in Exports/YYYY/MM/. Exports/manifest.json remains as a compatibility alias.'
     : 'Экспорты\\n\\nХронологические манифесты хранятся в Exports/YYYY/MM/. Exports/manifest.json остаётся совместимым указателем.'));
 
-  return { snapshot, files };
+  const metadataBytes = [...files.values()].reduce((total, value) => total + fileByteLength(value), 0);
+  let remainingBytes = Math.max(0, portableArchiveLimits.maxTotalBytes - metadataBytes - 2 * 1024 * 1024);
+  for (const candidate of localCandidates) {
+    if (candidate.blob.size > remainingBytes) { candidate.entry.reason = 'archive_limit'; continue; }
+    files.set(candidate.archivePath, new Uint8Array(await candidate.blob.arrayBuffer()));
+    candidate.entry.bytesIncluded = true;
+    candidate.entry.archivePath = candidate.archivePath;
+    candidate.entry.reason = null;
+    remainingBytes -= candidate.blob.size;
+    exportManifest.counts.localAttachmentBytes += candidate.blob.size;
+  }
+
+  for (const candidate of remoteCandidates) {
+    const { project, source, artifact, record } = candidate;
+    if (!record.artifactSha256 || !record.sizeBytes || record.sizeBytes > portableArchiveLimits.maxFileBytes) {
+      record.reason = 'invalid_artifact_metadata'; remoteSummary.skipped += 1; continue;
+    }
+    if (record.sizeBytes > remainingBytes) {
+      record.reason = 'archive_limit'; remoteSummary.skipped += 1; continue;
+    }
+    try {
+      setStatus(language() === 'en'
+        ? 'Downloading Project Source ' + (remoteSummary.included + 1) + '…'
+        : 'Скачиваю файл Project Source ' + (remoteSummary.included + 1) + '…');
+      const downloaded = await bridge.download(project.id, source.documentId, artifact.artifactId, source);
+      if (!(downloaded?.blob instanceof Blob) || downloaded.blob.size !== record.sizeBytes || downloaded.blob.size > portableArchiveLimits.maxFileBytes) {
+        record.reason = 'size_mismatch'; remoteSummary.skipped += 1; continue;
+      }
+      if (await sha256Hex(downloaded.blob) !== record.artifactSha256) {
+        record.reason = 'digest_mismatch'; remoteSummary.skipped += 1; continue;
+      }
+      const filename = safeSegment(downloaded.filename || source.name, 'project-source.bin');
+      const archivePath = ROOT + '/Library/' + record.chronology + '/project-sources/'
+        + safeSegment(project.id, 'project') + '/' + safeSegment(source.documentId, 'document') + '/'
+        + safeSegment(artifact.artifactId, 'artifact') + '/' + filename;
+      if (files.has(archivePath)) { record.reason = 'path_collision'; remoteSummary.skipped += 1; continue; }
+      files.set(archivePath, new Uint8Array(await downloaded.blob.arrayBuffer()));
+      record.filename = filename;
+      record.mime = String(downloaded.blob.type || 'application/octet-stream').slice(0, 160);
+      record.bytesIncluded = true;
+      record.archivePath = archivePath;
+      record.reason = null;
+      remoteSummary.included += 1;
+      remoteSummary.bytes += downloaded.blob.size;
+      remainingBytes -= downloaded.blob.size;
+    } catch (_) {
+      record.reason = 'download_failed'; remoteSummary.skipped += 1;
+    }
+  }
+
+  exportManifest.counts.remoteProjectSourceArtifacts = remoteSummary.included;
+  exportManifest.counts.remoteProjectSourceArtifactsSkipped = remoteSummary.skipped;
+  if (exportManifest.counts.localAttachmentBytes) exportManifest.included.push('available-local-attachment-bytes');
+  if (remoteSummary.included) exportManifest.included.push('remote-project-source-artifact-bytes');
+  if (attachmentIndex.some(item => !item.bytesIncluded)) exportManifest.excluded.push('unavailable or over-limit local attachment bytes');
+  if (remoteSummary.skipped || remoteSummary.unavailableProjects) exportManifest.excluded.push('unavailable or over-limit remote Project Source artifacts');
+  files.set(ROOT + '/Library/index.json', textFile(libraryIndex));
+  files.set(ROOT + '/Library/attachments-index.json', textFile(libraryIndex));
+  files.set(ROOT + '/Library/project-sources-index.json', textFile(projectSourceIndex));
+  files.set(ROOT + '/Exports/manifest.json', textFile(exportManifest));
+  files.set(exportManifest.chronologicalManifestPath, textFile(exportManifest));
+  return { snapshot, files, remoteSummary };
 }
 
 function downloadBlob(blob, filename) {
