@@ -125,6 +125,45 @@ function safeSegment(value, fallback) {
   return cleaned || fallback;
 }
 
+function recordTimestamp(record) {
+  const messages = Array.isArray(record?.messages) ? record.messages : [];
+  const lastMessage = messages.length ? messages[messages.length - 1] : null;
+  const candidates = [
+    record?.updatedAt, record?.lastMessageAt, lastMessage?.createdAt,
+    lastMessage?.timestamp, record?.createdAt, record?.created_at, record?.timestamp
+  ];
+  for (const value of candidates) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      return value < 1_000_000_000_000 ? value * 1000 : value;
+    }
+    if (typeof value === 'string' && value.trim()) {
+      const numeric = Number(value);
+      if (Number.isFinite(numeric) && numeric > 0) return numeric < 1_000_000_000_000 ? numeric * 1000 : numeric;
+      const parsed = Date.parse(value);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return null;
+}
+
+function chronologyFolder(record) {
+  const timestamp = recordTimestamp(record);
+  if (timestamp === null) return 'undated';
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) return 'undated';
+  return date.getUTCFullYear() + '/' + String(date.getUTCMonth() + 1).padStart(2, '0');
+}
+
+function chronological(records) {
+  return [...records].sort((left, right) => {
+    const a = recordTimestamp(left), b = recordTimestamp(right);
+    if (a === null && b === null) return String(left.id || '').localeCompare(String(right.id || ''));
+    if (a === null) return 1;
+    if (b === null) return -1;
+    return a - b || String(left.id || '').localeCompare(String(right.id || ''));
+  });
+}
+
 function textFile(value) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
@@ -163,23 +202,36 @@ async function buildWorkspaceFiles() {
       framesIncluded, savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
     });
   }
-  const chatIndex = snapshot.chats.map(chat => ({ id: chat.id, title: chat.title || '', projectId: chat.projectId || null, messageCount: chat.messages?.length || 0 }));
-  const projectIndex = snapshot.projects.map(project => ({ id: project.id, name: project.name, kind: project.kind || 'general', chatCount: snapshot.chats.filter(chat => chat.projectId === project.id).length }));
+  const chats = chronological(snapshot.chats);
+  const projects = chronological(snapshot.projects);
+  const chatIndex = chats.map(chat => ({
+    id: chat.id, title: chat.title || '', projectId: chat.projectId || null,
+    messageCount: chat.messages?.length || 0, createdAt: chat.createdAt || null,
+    updatedAt: chat.updatedAt || null, chronology: chronologyFolder(chat),
+    path: ROOT + '/Chats/' + chronologyFolder(chat) + '/' + safeSegment(chat.title, 'chat') + '-' + safeSegment(chat.id, 'id') + '.json'
+  }));
+  const projectIndex = projects.map(project => ({
+    id: project.id, name: project.name, kind: project.kind || 'general',
+    chatCount: chats.filter(chat => chat.projectId === project.id).length,
+    createdAt: project.createdAt || null, updatedAt: project.updatedAt || null,
+    chronology: chronologyFolder(project),
+    path: ROOT + '/Projects/' + chronologyFolder(project) + '/' + safeSegment(project.name, 'project') + '-' + safeSegment(project.id, 'id') + '.json'
+  }));
 
-  files.set(ROOT + '/Chats/index.json', textFile({ format: 'alandi-chat-index', version: 1, chats: chatIndex }));
-  for (const chat of snapshot.chats) {
+  files.set(ROOT + '/Chats/index.json', textFile({ format: 'alandi-chat-index', version: 2, ordering: 'created-ascending-utc', chats: chatIndex }));
+  for (const chat of chats) {
     const name = safeSegment(chat.title, 'chat') + '-' + safeSegment(chat.id, 'id') + '.json';
-    files.set(ROOT + '/Chats/' + name, textFile(chat));
+    files.set(ROOT + '/Chats/' + chronologyFolder(chat) + '/' + name, textFile(chat));
   }
 
-  files.set(ROOT + '/Projects/index.json', textFile({ format: 'alandi-project-index', version: 1, projects: projectIndex }));
-  for (const project of snapshot.projects) {
+  files.set(ROOT + '/Projects/index.json', textFile({ format: 'alandi-project-index', version: 2, ordering: 'created-ascending-utc', projects: projectIndex }));
+  for (const project of projects) {
     const bundle = {
       format: 'alandi-project-bundle', version: 1, exportedAt: snapshot.exportedAt,
-      project, chats: snapshot.chats.filter(chat => chat.projectId === project.id)
+      project, chats: chats.filter(chat => chat.projectId === project.id)
     };
     const name = safeSegment(project.name, 'project') + '-' + safeSegment(project.id, 'id') + '.json';
-    files.set(ROOT + '/Projects/' + name, textFile(bundle));
+    files.set(ROOT + '/Projects/' + chronologyFolder(project) + '/' + name, textFile(bundle));
   }
 
   files.set(ROOT + '/Backups/backup.json', textFile(snapshot));

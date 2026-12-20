@@ -11,7 +11,8 @@ async function seedPortableData(page) {
     };
     const chat = {
       id: 'chat-portable', title: 'Portable chat', projectId: project.id,
-      messages: [{ role: 'user', content: 'Portable hello' }]
+      createdAt: '2026-12-10T00:00:00.000Z', updatedAt: '2026-12-12T00:00:00.000Z',
+      messages: [{ role: 'user', content: 'Portable hello', createdAt: '2026-12-10T00:00:00.000Z' }]
     };
     localStorage.setItem('ai_ui_language_v1', 'ru');
     localStorage.setItem('ai_projects_v1', JSON.stringify([project]));
@@ -152,6 +153,19 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   const backupBytes = entries.get('aLandi/Backups/backup.json');
   expect(backupBytes).toBeTruthy();
   const backupText = new TextDecoder().decode(backupBytes);
+  const chatIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Chats/index.json')));
+  const projectIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Projects/index.json')));
+  expect(chatIndex).toMatchObject({ version: 2, ordering: 'created-ascending-utc' });
+  expect(chatIndex.chats[0]).toMatchObject({
+    id: 'chat-portable', chronology: '2026/12',
+    path: 'aLandi/Chats/2026/12/Portable-chat-chat-portable.json'
+  });
+  expect(projectIndex.projects[0]).toMatchObject({
+    id: 'project-portable', chronology: '2026/12',
+    path: 'aLandi/Projects/2026/12/Portable-project-project-portable.json'
+  });
+  expect(entries.has('aLandi/Chats/2026/12/Portable-chat-chat-portable.json')).toBe(true);
+  expect(entries.has('aLandi/Projects/2026/12/Portable-project-project-portable.json')).toBe(true);
   const snapshot = JSON.parse(backupText);
   expect(snapshot.chats.some(chat => chat.title === 'Portable chat')).toBe(true);
   expect(snapshot.projects.some(project => project.name === 'Portable project')).toBe(true);
