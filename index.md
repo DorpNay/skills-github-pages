@@ -2244,7 +2244,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <input type="file" id="settingsProfileFile" class="hidden" accept="application/json,.json">
       <details class="compact-explainer"><summary data-i18n="compactSecretsExcluded">Ключи и токены не включаются</summary><p class="text-[10px] leading-relaxed text-gray-500" data-i18n="settingsProfilePrivacyNote">Профиль переносит настройки, но намеренно не содержит API-ключи и токены. Импорт не меняет уже сохранённые секреты.</p></details>
       <section id="alandiPortableWorkspace" class="rounded-xl border border-gray-700/70 bg-gray-900/40 p-3 space-y-2">
-        <div class="space-y-1"><strong id="alandiPortableHeading" class="block text-xs font-semibold">Папка aLandi</strong><p id="alandiPortablePrivacy" class="text-[10px] leading-relaxed text-gray-400">Без API-ключей и токенов. Доступные локальные вложения включаются в ZIP; удалённые исходники не копируются. Архив не зашифрован.</p></div>
+        <div class="space-y-1"><strong id="alandiPortableHeading" class="block text-xs font-semibold">Папка aLandi</strong><p id="alandiPortablePrivacy" class="text-[10px] leading-relaxed text-gray-400">Без API-ключей и токенов. Локальные вложения и доступные файлы Project Sources включаются в экспорт. API-ключи не копируются; архив не зашифрован.</p></div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="alandiDirectoryButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Создать папку</button>
           <button type="button" id="alandiZipExportButton" class="rounded-lg border border-gray-600 bg-gray-800 px-2 py-2 text-xs text-gray-200">Скачать ZIP</button>
@@ -2270,7 +2270,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             </select>
             <p id="alandiProjectLibraryStatus" class="text-[10px] leading-relaxed text-gray-500" role="status" aria-live="polite">Удалённые источники загружаются только по запросу.</p>
             <ul id="alandiProjectLibraryList" class="space-y-1" aria-label="Источники и артефакты проектов"></ul>
-            <p id="alandiProjectLibraryNotice" class="text-[9px] leading-relaxed text-gray-600">Удалённые файлы остаются на aServi и не входят в локальный ZIP.</p>
+            <p id="alandiProjectLibraryNotice" class="text-[9px] leading-relaxed text-gray-600">Исходники остаются на aServi; доступные файлы включаются в ZIP при явном экспорте.</p>
           </section>
           </div>
         </details>
@@ -14441,13 +14441,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             };
           });
       },
-      async download(projectId, documentId, artifactId) {
+      async download(projectId, documentId, artifactId, knownSource = null) {
         if (typeof projectId !== 'string' || !projects.some(project => project.id === projectId)
             || typeof documentId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(documentId)
-            || typeof artifactId !== 'string' || !/^[A-Za-z0-9:_-]{1,200}$/.test(artifactId)) throw new Error('invalid_project_artifact');
-        const catalog = await this.list(projectId);
-        const source = catalog.find(item => item.documentId === documentId);
-        if (!source || !source.artifacts.some(item => item.artifactId === artifactId)) throw new Error('project_artifact_not_found');
+            || typeof artifactId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(artifactId)) throw new Error('invalid_project_artifact');
+        const source = knownSource && knownSource.documentId === documentId
+          ? knownSource
+          : (await this.list(projectId)).find(item => item.documentId === documentId);
+        if (!source || !Array.isArray(source.artifacts) || !source.artifacts.some(item => item.artifactId === artifactId)) throw new Error('project_artifact_not_found');
         const config = getAlandiGatewayConfig();
         const query = new URLSearchParams({ scope: 'project', scope_id: projectId });
         const controller = new AbortController();
