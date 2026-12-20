@@ -456,8 +456,8 @@ async function restoreLocalAttachments(index, entries, validChatIds) {
     const relativePath = item.archivePath.slice(prefix.length);
     const pathParts = relativePath.split('/');
     const legacyPath = pathParts.length === 4 && pathParts[0] === 'attachments';
-    const chronologicalPath = pathParts.length === 6 && /^\\d{4}$/.test(pathParts[0])
-      && /^\\d{2}$/.test(pathParts[1]) && pathParts[2] === 'attachments';
+    const chronologicalPath = pathParts.length === 6 && /^\d{4}$/.test(pathParts[0])
+      && /^\d{2}$/.test(pathParts[1]) && pathParts[2] === 'attachments';
     if ((!legacyPath && !chronologicalPath) || pathParts.some(part => !part || part === '.' || part === '..')) continue;
     const bytes = entries.get(item.archivePath);
     const archiveSize = Number.isSafeInteger(item.archiveSize) ? item.archiveSize : item.size;
