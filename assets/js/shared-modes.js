@@ -41,7 +41,7 @@ function switcher(){
  strip.addEventListener('click',()=>{nav.classList.toggle('is-expanded');syncSwitcher();});
  document.addEventListener('pointerdown',event=>{if(!nav.contains(event.target)&&nav.classList.contains('is-expanded')){nav.classList.remove('is-expanded');syncSwitcher();}},true);
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.classList.contains('is-expanded')){nav.classList.remove('is-expanded');syncSwitcher();}});
- nav.append(strip,choices);$('modeHint')?.after(nav);syncSwitcher();
+ nav.append(strip,choices);$('pyStatus')?.after(nav);syncSwitcher();
 }
 function status(message,error=false){const n=$('sharedNotebookStatus');if(n){n.textContent=message;n.dataset.state=error?'error':'ok';}}
 function codingStatus(message,error=false){const n=$('codingProjectStatus');if(n){n.textContent=message;n.dataset.state=error?'error':'ok';}}
