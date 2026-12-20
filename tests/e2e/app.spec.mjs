@@ -3755,7 +3755,7 @@ test('composer offers unrestricted file picking but blocks unsupported formats u
   await expect(page.locator('#textAttachmentInput')).toHaveAttribute('multiple','');
   await page.locator('#attachTextButton').click();
   await expect(page.locator('#attachmentMenu')).toBeVisible();
-  await page.locator('[data-action="choose-any-file"]').click();
+  await page.locator('#attachmentMenu [data-action="choose-any-file"]').click();
   await page.locator('#textAttachmentInput').setInputFiles({
     name:'sample.bin',mimeType:'application/octet-stream',buffer:Buffer.from('unsupported binary fixture')
   });
@@ -3765,7 +3765,7 @@ test('composer offers unrestricted file picking but blocks unsupported formats u
   await expect(page.locator('#toast')).toContainText('неподдерживаемые файлы');
   await page.locator('#draftAttachments [data-action="remove-draft-attachment"]').click();
   await page.locator('#attachTextButton').click();
-  await page.locator('[data-action="choose-any-file"]').click();
+  await page.locator('#attachmentMenu [data-action="choose-any-file"]').click();
   await page.locator('#textAttachmentInput').setInputFiles({
     name:'notes.md',mimeType:'text/markdown',buffer:Buffer.from('Readable attachment sentinel')
   });

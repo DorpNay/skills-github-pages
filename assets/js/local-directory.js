@@ -612,6 +612,69 @@ async function renderLibraryProjectsSafely() {
 }
 
 async function renderLocalLibrary() {
+  const list = $('alandiLocalLibraryList');
+  const status = $('alandiLocalLibraryStatus');
+  if (!list || !status) return;
+  const labels = COPY[language()];
+  list.replaceChildren();
+  try {
+    const records = await listLocalAttachments();
+    localLibraryRecords = new Map(records.map(record => [record.key, record]));
+    const titles = localChatTitles();
+    status.textContent = labels.libraryReady + ' ' + records.length;
+    if (!records.length) {
+      const empty = document.createElement('li');
+      empty.className = 'text-[10px] text-gray-500';
+      empty.textContent = labels.libraryEmpty;
+      list.appendChild(empty);
+    } else {
+      const fragment = document.createDocumentFragment();
+      for (const record of records) {
+        const item = document.createElement('li');
+        item.className = 'flex items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-950/30 p-2';
+        const details = document.createElement('div');
+        details.className = 'min-w-0 flex-1';
+        const name = document.createElement('strong');
+        name.className = 'block truncate text-[11px] text-gray-200';
+        name.textContent = record.name;
+        const meta = document.createElement('span');
+        meta.className = 'block truncate text-[9px] text-gray-500';
+        const date = Number.isFinite(Number(record.savedAt)) ? new Date(Number(record.savedAt)).toLocaleString(language() === 'en' ? 'en' : 'ru') : '—';
+        meta.textContent = labels.libraryMeta
+          .replace('{kind}', String(record.kind))
+          .replace('{size}', formatLibrarySize(record.size))
+          .replace('{date}', date)
+          .replace('{chat}', titles.get(record.chatId) || record.chatTitle || record.chatId);
+        details.append(name, meta);
+        const actions = document.createElement('div');
+        actions.className = 'flex shrink-0 gap-1';
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.dataset.libraryAction = 'download';
+        download.dataset.libraryKey = record.key;
+        download.className = 'min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-gray-700 px-3 py-2 text-[10px] text-gray-200';
+        download.setAttribute('aria-label', labels.libraryDownload + ': ' + record.name);
+        download.textContent = labels.libraryDownload;
+        download.disabled = !(record.file instanceof Blob) && !(typeof record.dataUrl === 'string' && record.dataUrl.startsWith('data:')) && !(Array.isArray(record.frames) && record.frames.length);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.dataset.libraryAction = 'delete';
+        remove.dataset.libraryKey = record.key;
+        remove.className = 'min-h-[44px] min-w-[44px] rounded-lg border border-rose-900/70 px-3 py-2 text-[10px] text-rose-300';
+        remove.setAttribute('aria-label', labels.libraryDelete + ': ' + record.name);
+        remove.textContent = labels.libraryDelete;
+        actions.append(download, remove);
+        item.append(details, actions);
+        fragment.appendChild(item);
+      }
+      list.appendChild(fragment);
+    }
+    await renderLibraryProjectsSafely();
+  } catch (error) {
+    status.textContent = labels.libraryError + String(error?.message || error);
+    await renderLibraryProjectsSafely();
+  }
+}
 
 function updateLabels() {
   const labels = COPY[language()];
