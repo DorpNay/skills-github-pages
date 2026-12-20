@@ -129,7 +129,7 @@ function recordTimestamp(record) {
   const messages = Array.isArray(record?.messages) ? record.messages : [];
   const lastMessage = messages.length ? messages[messages.length - 1] : null;
   const candidates = [
-    record?.updatedAt, record?.lastMessageAt, lastMessage?.createdAt,
+    record?.updatedAt, record?.lastMessageAt, record?.savedAt, record?.addedAt, lastMessage?.createdAt,
     lastMessage?.timestamp, record?.createdAt, record?.created_at, record?.timestamp
   ];
   for (const value of candidates) {
@@ -172,7 +172,7 @@ async function buildWorkspaceFiles() {
   const transfer = window.AlandiPortableTransfer;
   if (!transfer?.exportSnapshot) throw new Error('aLandi portable data bridge is unavailable.');
   const snapshot = await transfer.exportSnapshot();
-  const attachments = await listLocalAttachments();
+  const attachments = chronological(await listLocalAttachments());
   const files = new Map();
   const attachmentIndex = [];
   let attachmentBytes = 0;
@@ -191,7 +191,7 @@ async function buildWorkspaceFiles() {
     const safeName = safeSegment(item.name, 'file') + (framesIncluded ? '.frames.json' : '');
     let archivePath = null;
     if (blob && blob.size <= 32 * 1024 * 1024 && attachmentBytes + blob.size <= 64 * 1024 * 1024) {
-      archivePath = ROOT + '/Library/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
+      archivePath = ROOT + '/Library/' + chronologyFolder(item) + '/attachments/' + safeChatId + '/' + safeId + '/' + safeName;
       files.set(archivePath, new Uint8Array(await blob.arrayBuffer()));
       attachmentBytes += blob.size;
     }
@@ -199,7 +199,8 @@ async function buildWorkspaceFiles() {
       id: item.id, chatId: item.chatId, chatTitle: String(item.chatTitle || '').slice(0, 120),
       isLibraryItem: item.isLibraryItem === true, kind: item.kind, name: item.name,
       mime: item.mime || '', size: Number(item.size) || 0, archiveSize: blob ? blob.size : null,
-      framesIncluded, savedAt: Number(item.savedAt) || null, bytesIncluded: Boolean(archivePath), archivePath
+      framesIncluded, savedAt: Number(item.savedAt) || null, chronology: chronologyFolder(item),
+      bytesIncluded: Boolean(archivePath), archivePath
     });
   }
   const chats = chronological(snapshot.chats);
@@ -223,43 +224,64 @@ async function buildWorkspaceFiles() {
     const name = safeSegment(chat.title, 'chat') + '-' + safeSegment(chat.id, 'id') + '.json';
     files.set(ROOT + '/Chats/' + chronologyFolder(chat) + '/' + name, textFile(chat));
   }
-
   files.set(ROOT + '/Projects/index.json', textFile({ format: 'alandi-project-index', version: 2, ordering: 'activity-ascending-utc', projects: projectIndex }));
   for (const project of projects) {
-    const bundle = {
-      format: 'alandi-project-bundle', version: 1, exportedAt: snapshot.exportedAt,
-      project, chats: chats.filter(chat => chat.projectId === project.id)
-    };
+    const bundle = { format: 'alandi-project-bundle', version: 1, exportedAt: snapshot.exportedAt, project, chats: chats.filter(chat => chat.projectId === project.id) };
     const name = safeSegment(project.name, 'project') + '-' + safeSegment(project.id, 'id') + '.json';
     files.set(ROOT + '/Projects/' + chronologyFolder(project) + '/' + name, textFile(bundle));
   }
 
-  files.set(ROOT + '/Backups/backup.json', textFile(snapshot));
-  files.set(ROOT + '/Backups/memory.json', textFile(snapshot.memory));
-  files.set(ROOT + '/Library/README.txt', language() === 'en'
-    ? 'Reserved for local source files. The attachment index lists chat-scoped files; included attachment bytes are stored below attachments/. Remote aServi Project Sources files remain excluded.'
-    : 'Папка для локальных исходников. Индекс перечисляет вложения чатов; включённые байты файлов находятся в attachments/. Удалённые файлы Project Sources на aServi не копируются.');
-  files.set(ROOT + '/Library/attachments-index.json', textFile({
-    format: 'alandi-local-attachment-index', version: 1, exportedAt: snapshot.exportedAt,
-    attachments: attachmentIndex
+  const exportTimestamp = snapshot.exportedAt || new Date().toISOString();
+  const exportFolder = chronologyFolder({ createdAt: exportTimestamp });
+  const exportStamp = safeSegment(exportTimestamp, 'snapshot');
+  const backupPath = ROOT + '/Backups/' + exportFolder + '/workspace-' + exportStamp + '.json';
+  const memoryPath = ROOT + '/Backups/' + exportFolder + '/memory-' + exportStamp + '.json';
+  const backupText = textFile(snapshot);
+  const memoryText = textFile(snapshot.memory);
+  files.set(ROOT + '/Backups/backup.json', backupText);
+  files.set(ROOT + '/Backups/memory.json', memoryText);
+  files.set(backupPath, backupText);
+  files.set(memoryPath, memoryText);
+  files.set(ROOT + '/Backups/index.json', textFile({
+    format: 'alandi-backup-index', version: 2, ordering: 'activity-ascending-utc',
+    backups: [{ exportedAt: exportTimestamp, chronology: exportFolder, path: backupPath, memoryPath,
+      chatCount: chats.length, projectCount: projects.length, attachmentCount: attachments.length }]
   }));
+  files.set(ROOT + '/Backups/README.txt', textFile('Backups\\n\\nChronological snapshots are stored in Backups/YYYY/MM/. Stable backup.json and memory.json aliases remain for compatibility.\\n'));
+
+  const libraryIndex = { format: 'alandi-local-attachment-index', version: 2, exportedAt: exportTimestamp, ordering: 'activity-ascending-utc', attachments: attachmentIndex };
+  files.set(ROOT + '/Library/index.json', textFile(libraryIndex));
+  files.set(ROOT + '/Library/attachments-index.json', textFile(libraryIndex));
+  files.set(ROOT + '/Library/README.txt', textFile(language() === 'en'
+    ? 'Local Library\\n\\nAttachment bytes are stored below Library/YYYY/MM/attachments/ and indexed by stable chat/attachment IDs. Remote aServi Project Sources files remain excluded.'
+    : 'Локальная библиотека\\n\\nБайты вложений хранятся в Library/YYYY/MM/attachments/ и индексируются по стабильным ID чатов и вложений. Удалённые файлы Project Sources на aServi не копируются.'));
+
   files.set(ROOT + '/Offline-Core/README.txt', language() === 'en'
     ? 'Reserved for Stage 2. This folder does not contain an Offline Core runtime.'
     : 'Зарезервировано для Этапа 2. Исполняемая версия Offline Core здесь не содержится.');
-  files.set(ROOT + '/Exports/README.txt', language() === 'en'
-    ? 'Portable exports are plain files. Protect this folder as private data.'
-    : 'Переносимые экспорты хранятся обычными файлами. Защищай эту папку как личные данные.');
-  files.set(ROOT + '/Exports/manifest.json', textFile({
-    format: 'alandi-directory-manifest', version: 1, app: 'aLandi', createdAt: snapshot.exportedAt,
-    backupPath: ROOT + '/Backups/backup.json', backupSha256: snapshot.sha256,
+  const exportManifest = {
+    format: 'alandi-directory-manifest', version: 2, app: 'aLandi', createdAt: exportTimestamp, chronology: exportFolder,
+    backupPath: ROOT + '/Backups/backup.json', chronologicalBackupPath: backupPath,
+    backupSha256: snapshot.sha256, libraryIndexPath: ROOT + '/Library/index.json',
+    chronologicalManifestPath: ROOT + '/Exports/' + exportFolder + '/export-manifest-' + exportStamp + '.json',
     counts: {
-      chats: snapshot.chats.length, projects: snapshot.projects.length, attachments: attachments.length,
+      chats: chats.length, projects: projects.length, attachments: attachments.length,
       personalMemory: snapshot.memory.records.filter(record => record.scope_id === 'private-memory').length,
       sharedMemory: snapshot.memory.records.filter(record => record.scope_id === 'shared-memory').length
     },
-    included: ['chats', 'projects', 'personal-memory', 'shared-memory', 'local-attachment-metadata'],
+    included: ['chats', 'projects', 'personal-memory', 'shared-memory', 'local-attachment-metadata', 'available-local-attachment-bytes'],
     excluded: ['provider credentials', 'remote source file bytes', 'attachment bytes that exceed ZIP limits or are unavailable', 'server configuration']
+  };
+  files.set(ROOT + '/Exports/manifest.json', textFile(exportManifest));
+  files.set(exportManifest.chronologicalManifestPath, textFile(exportManifest));
+  files.set(ROOT + '/Exports/index.json', textFile({
+    format: 'alandi-export-index', version: 2, ordering: 'activity-ascending-utc',
+    exports: [{ createdAt: exportTimestamp, chronology: exportFolder, path: exportManifest.chronologicalManifestPath }]
   }));
+  files.set(ROOT + '/Exports/README.txt', textFile(language() === 'en'
+    ? 'Exports\\n\\nChronological manifests are stored in Exports/YYYY/MM/. Exports/manifest.json remains as a compatibility alias.'
+    : 'Экспорты\\n\\nХронологические манифесты хранятся в Exports/YYYY/MM/. Exports/manifest.json остаётся совместимым указателем.'));
+
   return { snapshot, files };
 }
 

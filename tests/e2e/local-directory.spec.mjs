@@ -180,9 +180,19 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   expect(attachmentIndex.attachments).toHaveLength(1);
   expect(attachmentIndex.attachments[0]).toMatchObject({
     id: 'attachment-portable', chatId: 'chat-portable', bytesIncluded: true,
-    archivePath: 'aLandi/Library/attachments/chat-portable/attachment-portable/portable-note.txt'
+    archivePath: 'aLandi/Library/2026/12/attachments/chat-portable/attachment-portable/portable-note.txt'
   });
   expect(new TextDecoder().decode(entries.get(attachmentIndex.attachments[0].archivePath))).toBe('attachment round-trip');
+  expect(attachmentIndex).toMatchObject({ version: 2, ordering: 'activity-ascending-utc' });
+  expect(attachmentIndex.attachments[0].chronology).toBe('2026/12');
+  const exportManifest = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Exports/manifest.json')));
+  expect(exportManifest.chronologicalBackupPath).toMatch(/^aLandi\\/Backups\\/\\d{4}\\/\\d{2}\\//);
+  expect(entries.has(exportManifest.chronologicalBackupPath)).toBe(true);
+  expect(entries.has(exportManifest.chronologicalManifestPath)).toBe(true);
+  const backupIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Backups/index.json')));
+  expect(entries.has(backupIndex.backups[0].path)).toBe(true);
+  const exportsIndex = JSON.parse(new TextDecoder().decode(entries.get('aLandi/Exports/index.json')));
+  expect(entries.has(exportsIndex.exports[0].path)).toBe(true);
   for (const folder of ['Chats', 'Projects', 'Library', 'Exports', 'Backups', 'Offline-Core']) {
     expect(entries.has('aLandi/' + folder + '/')).toBe(true);
   }
