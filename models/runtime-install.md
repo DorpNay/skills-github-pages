@@ -58,8 +58,7 @@ full aLandi installer:
   the Qwen3-TTS 0.6B Base evaluation snapshot. It is not installed or active.
 - Helpers/server runtime contains auxiliary helper, embedding/OCR and runtime
   packages, Python caches, and separately staged OpenShell/Bonsai candidates.
-- The primary `qwen35_uncensored_main` checkpoint and separate
-  `qwen35_4b_base_reference` comparator remain intentionally excluded.
+- The current selected primary `huihui_ai/qwen3.5-abliterated:4B` is registry-pinned but not part of this historical 2026-11-21 artifact set. The base `qwen35_4b_base_reference` package is evaluation-only; the selected 2B abliterated variant is an optional sequential fallback.
 
 Nothing in these artifacts installs or enables a service, modifies systemd,
 changes the host, exposes a port, configures a domain or starts a model. They are
@@ -101,7 +100,7 @@ The GitHub Actions artifact above is already downloaded and verified; use the `g
 
 For raw GitHub artifacts, the downloader resumes an existing `.partial` file with HTTP Range only when the server returns a matching `Content-Range`; endpoints that ignore Range restart safely. A transient transport interruption retains bounded partial bytes for the next run. The completed file is checked against its pinned size and SHA-256/Git blob SHA-1 before atomic promotion to the final package path. Hugging Face snapshots continue to use `snapshot_download` at the pinned revision. These are checksum pins, not upstream digital signatures; target-host installation/activation remains a separate owner-reviewed step.
 
-This downloads the Ollama runtime archive, Piper wheel, Qwen vision projector, Qwen reranker and ASR weights, Whisper model, VAD, Piper RU/EN voices and Tesseract RU/EN/TH data. The full HF Qwen3 embedding weights are not downloaded; the official Ollama Q8_0 model is the runtime selection. The main uncensored Qwen Q4_K_M checkpoint is deliberately excluded for owner upload. The full HF Qwen3 embedding checkpoint is provenance-only; the smaller official Ollama Q8_0 model is selected instead.
+This downloads the Ollama runtime archive, Piper wheel, Qwen vision projector, Qwen reranker and ASR weights, Whisper model, VAD, Piper RU/EN voices and Tesseract RU/EN/TH data. The full HF Qwen3 embedding weights are not downloaded; the official Ollama Q8_0 model is the runtime selection. The selected abliterated Qwen3.5-4B primary was added after this historical artifact snapshot; pull `huihui_ai/qwen3.5-abliterated:4B` directly from the official Ollama registry. Do not substitute the base Qwen3.5-4B comparator as the primary. The full HF Qwen3 embedding checkpoint is provenance-only; the smaller official Ollama Q8_0 model is selected instead.
 
 All cache files remain outside Git. SHA256SUMS.local is generated for every downloaded package; the pinned primary files are checked against SHA-256 or upstream Git blob SHA-1 plus exact size. Main-branch Actions also stage the same acquisition set as temporary downloadable artifacts (30-day retention); verify run completion and artifact SHA manifests before copying to the target host.
 
@@ -123,7 +122,7 @@ After Ollama is installed and the local service is reachable, extract the four v
 
 The installer verifies the raw registry manifest, each blob SHA-256 and exact size, refuses symlinks and conflicting existing tags, and does not restart the service. The official Qwen3.5-4B base reference, 2B helper, embedding and GLM-OCR are auxiliary evaluation packages. Keep model loading sequentially on the 8-GB reference profile.
 
-The owner supplies the uncensored Qwen3.5-4B Q4_K_M checkpoint directly to the server. Review its embedded chat template against the official Qwen3.5 template before creating an Ollama model tag. Do not import it with an unreviewed template.
+The selected abliterated Qwen3.5-4B is available by its exact official Ollama tag; no owner-supplied checkpoint or custom model tag is required for Stage 1. The optional abliterated 2B variant is not installed by default and must be used sequentially, never loaded concurrently with 4B.
 
 ## 3. Whisper.cpp ASR baseline
 

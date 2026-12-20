@@ -54,16 +54,16 @@ Browser
 1. Откройте https://console.cloud.google.com/ и войдите в Google Account.
 2. Если аккаунт подходит под условия, активируйте **Google Cloud Free Trial**. По официальной документации это $300 Welcome credit на 90 дней; во время Free Trial Google не выставляет счёт за usage. Для регистрации потребуется действительный payment method и проверка eligibility. Не переходите на Paid billing.
 3. Создайте project alandi-stage1 и включите Compute Engine API. До создания VM откройте Google Cloud Pricing Calculator и проверьте оценку выбранных VM, диска и сетевого трафика. e2-standard-4 не является бесплатным e2-micro Free Tier instance; стоимость списывается из trial credit.
-4. Создайте VM:
-   - Name: alandi-gateway
-   - Machine type: **e2-standard-4** (4 vCPU, 16 GB memory)
-   - Region/zone: выберите доступную зону с e2-standard-4 после сравнения цены и задержки; регион здесь намеренно не зафиксирован.
-   - Boot disk: **Ubuntu 24.04 LTS, amd64**, 100 GB, pd-balanced
-   - GPU: none
-   - Network: временный external IPv4 для исходящего доступа; не разрешать HTTP/HTTPS ingress.
-   - Network tag: alandi-gateway
-5. Для SSH используйте Identity-Aware Proxy (IAP). Включите IAP API и создайте firewall ingress rule только для TCP 22 из диапазона 35.235.240.0/20, target tag alandi-gateway. Убедитесь, что более широкое правило SSH от 0.0.0.0/0 не открывает эту VM. Не создавайте ingress rules для 8000, 8080, 8888 или 11434.
-6. Подключение через Google Cloud Shell/локальный gcloud:
+4. Выберите доступную зону и соответствующий ей регион после проверки цены/latency. Затем создайте отдельную VPC, чтобы не наследовать широкие ingress rules default network:
+   ```bash
+   gcloud services enable compute.googleapis.com iap.googleapis.com --project=<PROJECT_ID>
+   gcloud compute networks create alandi-vpc --project=<PROJECT_ID> --subnet-mode=custom
+   gcloud compute networks subnets create alandi-subnet --project=<PROJECT_ID> --network=alandi-vpc --region=<REGION> --range=10.20.0.0/24
+   gcloud compute firewall-rules create alandi-allow-iap-ssh --project=<PROJECT_ID> --network=alandi-vpc --direction=INGRESS --priority=1000 --action=ALLOW --rules=tcp:22 --source-ranges=35.235.240.0/20 --target-tags=alandi-gateway
+   gcloud compute instances create alandi-gateway --project=<PROJECT_ID> --zone=<ZONE> --machine-type=e2-standard-4 --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud --boot-disk-size=100GB --boot-disk-type=pd-balanced --network=alandi-vpc --subnet=alandi-subnet --tags=alandi-gateway
+   ```
+   VM получает ephemeral external IPv4 для исходящего доступа; единственный inbound rule — IAP TCP 22. Не добавляйте HTTP/HTTPS и не публикуйте 8000, 8080, 8888 или 11434.
+5. Подключение через Google Cloud Shell/локальный gcloud:
    ```bash
    gcloud compute ssh alandi-gateway --project=<PROJECT_ID> --zone=<ZONE> --tunnel-through-iap
    ```
@@ -101,7 +101,7 @@ Browser
 ```bash
 sudo apt update
 sudo apt upgrade -y
-sudo apt install -y ca-certificates curl git openssl python3.12 python3.12-venv
+sudo apt install -y ca-certificates curl git openssl unzip python3.12 python3.12-venv
 ```
 
 ### Установить Ollama и выбранную модель

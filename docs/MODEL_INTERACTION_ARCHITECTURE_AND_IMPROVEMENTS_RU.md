@@ -19,7 +19,7 @@
 | Routing | Ручной выбор, catalog/cache, attempt provenance | Критический gap: сохранённый cross-provider checkbox не заменяет согласие перед конкретной передачей |
 | Context | Client manifest, partial context packet, AgentRun budget | Не доказан единый точный provider-aware packet во всех Direct Chat путях |
 | AgentRun/tools | SQLite lifecycle primitives, bounded worker, JSON Schema validator, DAG/approval primitives | Не полноценная multi-agent платформа; arbitrary-code sandbox не принят |
-| Local models | Ollama runtime/model artifacts pinned/acquired; primary checkpoint owner-supplied | ARTIFACTS VERIFIED ≠ installed ≠ live inference |
+| Local models | Ollama runtime/model artifacts pinned/acquired; Stage 1 abliterated Qwen3.5-4B primary is registry-pinned, not installed on owner host | ARTIFACTS VERIFIED ≠ installed ≠ live inference |
 | Voice/multimodal | Local ASR/TTS endpoints/UI slices; flags conditional; mocks | Качество/устройства не VERIFIED |
 | Telemetry/evals | Provider provenance, CI, EVALS/evidence | Нужны единые GenAI traces/metrics и eval matrix |
 

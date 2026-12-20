@@ -1,6 +1,6 @@
 # aLandi model artifact cache
 
-Model binaries are not stored in this GitHub Pages source repository or Git LFS. The pinned acquisition set is 6,033,970,026 bytes of external-cache artifacts plus 7,728,793,651 bytes across four official Ollama model packages: about 13.76 GB before tokenizer/config overhead. The owner-supplied uncensored primary Qwen3.5-4B checkpoint (2,707,513,696 bytes) is deliberately excluded. The canonical inventory is models/artifacts.manifest.json; runtime versions are in models/runtime-stack.lock.json; the step-by-step install guide is models/runtime-install.md; downloads go to ~/.cache/alandi/models by default.
+No model weights are committed to Git or Git LFS. The current Stage 1 primary is **huihui_ai/qwen3.5-abliterated:4B** (Q4_K_M, Apache-2.0, approximately 3.3 GB), pinned in models/manifest-ollama-registry.json and pulled from the official Ollama registry on the owner Gateway. The optional abliterated 2B variant is a sequential fallback only. The base qwen3.5:4b package is an evaluation comparator, not the selected primary. The historical 2026-11 acquisition artifacts do not contain the selected abliterated primary. The canonical inventory is models/artifacts.manifest.json; runtime versions are in models/runtime-stack.lock.json; the step-by-step install guide is models/runtime-install.md.
 
 ## Acquire and verify
 
@@ -9,9 +9,9 @@ Model binaries are not stored in this GitHub Pages source repository or Git LFS.
     python scripts/download_model_artifacts.py --skip-ollama
     python scripts/download_model_artifacts.py --verify-only --skip-ollama
 
-The main-branch GitHub Actions workflows acquire the complete pinned auxiliary set outside Git: all enabled Hugging Face/raw-GitHub artifacts, plus four official Ollama registry packages (Qwen3.5-4B base comparator, Qwen3.5-2B helper, Qwen3 embedding and GLM-OCR). They upload checksum-verified packages as temporary Actions artifacts. The owner-supplied uncensored primary checkpoint is the only model intentionally excluded. The Ollama runtime archive and Piper wheel are downloaded, not installed. Verify target OS/architecture before installing either.
+The 2026-11-21 acquisition runs staged auxiliary Hugging Face/raw-GitHub assets plus four historical Ollama packages (base Qwen3.5-4B comparator, base Qwen3.5-2B helper, Qwen3 embedding and GLM-OCR). These are checksum-verified staging artifacts, not the selected Stage 1 primary. The current manifest is the source of truth for newer registry tags. The Ollama runtime archive and Piper wheel are downloaded, not installed.
 
-For a network-enabled host, use `python scripts/download_ollama_registry_models.py --manifest models/manifest-ollama-registry.json --output-dir ~/.cache/alandi/ollama-packages --timeout 900` to acquire the four pinned registry packages. Install each verified package only after target-host review with `python scripts/install_ollama_registry_model.py --package-dir <package-dir> --models-dir <OLLAMA_MODELS>`. The primary uncensored Qwen3.5-4B Q4_K_M checkpoint remains owner-supplied; its vision projector is acquired separately. The full HF embedding weights are pinned for provenance but not downloaded; the smaller official Ollama Q8_0 model is the runtime choice.
+For the Stage 1 owner Gateway, pull only the selected model with `ollama pull huihui_ai/qwen3.5-abliterated:4B` and verify with `ollama show`. Do not run the all-model acquisition script on the small Gateway unless the owner explicitly wants the auxiliary packages; it follows the complete current manifest and can download a much larger set. The optional abliterated 2B fallback is pulled separately and loaded sequentially only. The full HF embedding weights remain provenance-only; the smaller official Ollama Q8_0 embedding model is the runtime choice.
 
 The downloader pins immutable upstream revisions, resumes interrupted raw GitHub transfers with validated HTTP Range/Content-Range, verifies exact size plus SHA-256/Git blob SHA-1 before atomic promotion, and uses `snapshot_download` for pinned Hugging Face snapshots. It does not execute downloaded files. Keep the accompanying model cards and voice provenance metadata.
 
@@ -21,7 +21,7 @@ The downloader pins immutable upstream revisions, resumes interrupted raw GitHub
 - External cache run [#43420046411](https://github.com/DorpNay/skills-github-pages/actions/runs/43420046411): artifact `alandi-external-model-cache-43420046411`, 6,054,440,341 bytes; 10 packages acquired and verified, including Qwen vision projector/reranker/ASR, Whisper, Silero VAD, Piper RU/EN, Tesseract RU/EN/TH, Ollama Linux AMD64 archive and Piper wheel.
 - Ollama registry run [#43418126506](https://github.com/DorpNay/skills-github-pages/actions/runs/43418126506): Qwen3.5-4B base, Qwen3.5-2B helper, Qwen3 embedding Q8_0 and GLM-OCR packages verified; total 7,728,830,475 bytes plus the 2,045-byte registry lock artifact.
 - Combined Actions artifact payload: 13,783,272,852 bytes (~13.78 GB decimal). All artifacts expire **2026-12-13** (30-day retention); download them to governed storage before expiry.
-- The owner-supplied uncensored primary Qwen3.5-4B checkpoint (2,707,513,696 bytes) remains intentionally excluded from automated acquisition. No model weights are committed to Git.
+- The selected abliterated 4B primary is pinned in the current Ollama manifest but was not part of the historical 2026-11-21 artifact. Pull its exact registry tag on the owner Gateway; no model weights are committed to Git.
 - A successful acquisition is not an installed runtime. Target OS/architecture, free disk, RAM/VRAM, Ollama service, model template, API wiring and RU/EN/TH evals remain unverified.
 
 ## Storage and runtime policy

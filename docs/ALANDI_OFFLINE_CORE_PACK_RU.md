@@ -1,3 +1,5 @@
+> **Current model decision — 2026-12-20:** The shared Stage 1/Offline Core model family is pinned as `huihui_ai/qwen3.5-abliterated:4B` with optional sequential 2B fallback in `models/offline-core-mini.manifest.json`. This document describes a Stage 2 offline package and is not evidence that the offline bundle/runtime is complete.
+
 > **ЭТАП 2 — DEEP aLANDI.** Offline Core mini-edition намеренно не входит в Этап 1 и не может задерживать выпуск Landing Core. Этот документ — спецификация и технический материал второго этапа. В Этапе 1 допускается только зарезервировать папку Offline-Core/ в локальном export tree и сохранить подготовленные assets без объявления их готовым продуктом.
 
 # aLandi Offline Core — продуктовая спецификация и вспомогательные assets

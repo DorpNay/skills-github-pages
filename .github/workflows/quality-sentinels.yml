@@ -352,7 +352,7 @@ jobs:
 
   live-site-smoke:
     name: Published GitHub Pages release contract
-    if: ${{ inputs.verify_live_pages }}
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.verify_live_pages }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
