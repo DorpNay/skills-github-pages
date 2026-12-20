@@ -39,17 +39,6 @@ async function configureAServi(page, model, key) {
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
 }
 
-async function configureAServi(page, model, key) {
-  const group = page.locator('#aserviSettingsGroup');
-  if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
-  await page.locator('#cloudBaseUrl').fill('https://api.example.test/v1');
-  await page.locator('#cloudModel').fill(model);
-  await page.locator('#cloudApiKey').fill(key);
-  await page.locator('[data-action="connect-alandi-aservi"]').click();
-  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
-  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
-}
-
 async function openTransferPanel(page) {
   // Use the real delegated settings action without depending on pointer hit-testing
   // across the responsive shell; the modal/transfer flow remains the subject here.
