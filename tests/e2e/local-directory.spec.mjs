@@ -226,6 +226,7 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
     createdAt: '2026-12-10T00:00:00.000Z', updatedAt: '2026-12-12T00:00:00.000Z'
   });
   expect(restored.chats.find(chat => chat.id === 'chat-portable').messages[0].createdAt).toBe('2026-12-10T00:00:00.000Z');
+  expect(restored.chats.find(chat => chat.id === 'chat-portable').projectId).toBe('project-portable');
   expect(restored.projects.filter(project => project.id === 'project-portable' && project.name === 'Portable project')).toHaveLength(1);
   expect(restored.projects.find(project => project.id === 'project-portable')).toMatchObject({
     createdAt: '2026-12-11T00:00:00.000Z', updatedAt: '2026-12-11T00:00:00.000Z'
