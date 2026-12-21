@@ -2813,6 +2813,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       return localDirectoryPromise;
     }
+    function reportLocalDirectoryLoadError(error) {
+      const status = document.getElementById('alandiPortableStatus');
+      if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
+    }
+    // Opening Settings starts the lazy load before any file-picker/download gesture is needed.
+    document.addEventListener('click', event => {
+      const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (origin?.closest('.app-header [data-action="toggle-settings"]')) {
+        void ensureLocalDirectory().catch(reportLocalDirectoryLoadError);
+      }
+    }, true);
     document.addEventListener('click', event => {
       const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
       const trigger = origin?.closest('#alandiDirectoryButton,#alandiZipExportButton,#alandiZipImportButton,#alandiLocalLibraryHeading,#alandiLocalLibraryRefresh,#alandiProjectLibraryRefresh');
@@ -2820,11 +2831,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       event.preventDefault();
       event.stopImmediatePropagation();
       void ensureLocalDirectory().then(() => {
-        if (trigger.isConnected) trigger.click();
-      }).catch(error => {
-        const status = document.getElementById('alandiPortableStatus');
-        if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
-      });
+        if (!trigger.isConnected) return;
+        const needsUserGesture = ['alandiDirectoryButton', 'alandiZipExportButton', 'alandiZipImportButton'].includes(trigger.id);
+        if (needsUserGesture) {
+          const status = document.getElementById('alandiPortableStatus');
+          if (status) status.textContent = document.documentElement.lang === 'en'
+            ? 'File tools are ready. Activate this control again.'
+            : 'Инструменты файлов готовы. Нажмите эту кнопку ещё раз.';
+        } else {
+          trigger.click();
+        }
+      }).catch(reportLocalDirectoryLoadError);
     }, true);
     document.addEventListener('change', event => {
       const input = event.target;
@@ -2832,10 +2849,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       event.stopImmediatePropagation();
       void ensureLocalDirectory().then(() => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
-      }).catch(error => {
-        const status = document.getElementById('alandiPortableStatus');
-        if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
-      });
+      }).catch(reportLocalDirectoryLoadError);
     }, true);
 
     const MAX_IMPORTED_MESSAGES = 50000;
