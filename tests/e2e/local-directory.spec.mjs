@@ -52,6 +52,7 @@ async function openTransferPanel(page) {
     }
   });
   await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.AlandiLocalDirectory))).toBe(true);
 }
 
 async function seedLocalAttachment(page) {
