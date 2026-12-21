@@ -1,9 +1,9 @@
 # aLandi — NOW
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Current main HEAD / full-browser candidate:** `dd40d4d4534ecf58dcc64c2846353f1d0a0a7a6c` (explicit `[full-chromium]` test-only commit)
-**Latest runtime/app-code SHA:** `7c5b73ebbf1de7d60617156410abeb711d447e13`
-**Latest SHA-bound server pack:** `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13`
+**Current main HEAD / exact-SHA Quality candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (Stage 1-focused Chromium gate)
+**Latest runtime/app-code SHA:** `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`
+**Latest SHA-bound server pack:** `alandi-server-release-4971a1fabbe6fefcecb645bdb9526cfd53bce4da`
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
@@ -20,11 +20,12 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Exact-SHA workflow ladder
-- [Independent Quality Sentinels 50756729007](https://github.com/DorpNay/skills-github-pages/actions/runs/50756729007): **QUEUED** on current full-browser candidate `dd40d4d`; includes real Chromium and voice fallback tests.
-- [Pages deployment 50756727264](https://github.com/DorpNay/skills-github-pages/actions/runs/50756727264): **QUEUED** on `dd40d4d`; app/runtime `7c5b73e` already passed deployment on [50756293627](https://github.com/DorpNay/skills-github-pages/actions/runs/50756293627).
-- [Server Release Pack 50756295570](https://github.com/DorpNay/skills-github-pages/actions/runs/50756295570): **SUCCESS**. Artifact `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13`, ID `17418487159`, 2,520,450 bytes, SHA-256 `9f51cb831778a31d370ae75968633670433244e34f22adab30d8bca59bf5842d`.
-- [Search Browser Regression 50755111296](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111296): **SUCCESS** on previous runtime `bdd9b41`; current voice changes are checked by Quality.
-- Optional Graphify architecture pilot is advisory; its code-graph extraction currently fails on `setCloudFieldError`, not a release gate.
+- [Independent Quality Sentinels 50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023): **QUEUED** on exact main HEAD `e160037`; the gate now excludes Stage 2 Browser Local/Coding Workspace and Offline Core suites, while retaining Stage 1 chat, search, memory, project, file portability, voice and responsive UI coverage.
+- [Independent Quality Sentinels 50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215): **CANCELLED / SUPERSEDED** after the Stage 1-only gate correction; root boot, integrity, context, security, Jekyll and published-release sentinels had passed before cancellation.
+- [Search Browser Regression 50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954): **SUCCESS** on app-code SHA `4971a1f`.
+- [Server Release Pack 50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887): **SUCCESS** on app-code SHA `4971a1f`. Artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4`.
+- [Graphify Code-Only Architecture Pilot 50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122): **ADVISORY FAILURE**; not a Stage 1 release gate.
+- The full Chromium run exposed test selector ambiguity and a stale delegation fixture. Nine Settings locators now target the header control; the AgentRun fixture now exercises explicit delegation. The final Stage 1-focused exact-SHA Quality run is still pending.
 
 ## Product status
 - **IMPLEMENTED / exact-SHA acceptance pending:** Direct Chat streaming/stop/retry/recovery, model/provider selection, Fast/Thorough, independent Internet gate, Gateway web search, bounded chat-native delegation, scoped memory/projects, unified File Library, v2 directory/ZIP with local and explicitly exported remote artifact bytes, browser dictation/read-aloud, SW cache/update/repair, RU/EN voice capture failure states.
