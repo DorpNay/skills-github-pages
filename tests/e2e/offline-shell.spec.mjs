@@ -61,11 +61,6 @@ test('service worker update waits for explicit user confirmation', async ({ page
 
 
 test('Offline Core displays browser storage state and requests persistence only after an explicit click', async ({ page }) => {
-
-});
-
-
-test('Offline Core displays browser storage state and requests persistence only after an explicit click', async ({ page }) => {
   await page.addInitScript(() => {
     const storage = navigator.storage;
     if (!storage) return;
