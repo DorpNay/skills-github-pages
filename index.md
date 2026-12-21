@@ -5,6 +5,7 @@ permalink: /
 ---
 
 <html lang="ru">
+<!-- Stage 1 browser acceptance excludes deferred Stage 2 research, Notebook Studio and coding-workspace suites. -->
 <head>
   <meta charset="utf-8">
   <meta name="alandi-build-revision" content="{{ site.github.build_revision }}">
