@@ -75,6 +75,10 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
+  if (event.data?.type === 'ALANDI_APPLY_UPDATE') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   const messageType = event.data?.type;
   const repairing = messageType === 'ALANDI_OFFLINE_SHELL_REPAIR';
   if (messageType !== 'ALANDI_OFFLINE_SHELL_STATUS' && !repairing) return;

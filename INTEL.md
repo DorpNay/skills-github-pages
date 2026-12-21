@@ -3386,6 +3386,14 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - **Reference assets:** `temp/IMG_6353.png` is the existing emblem source; `temp/IMG_6354.png`, `temp/E9826B35-4FF2-4FA8-B94D-AF0044F0672D.png` and `temp/!doctype html` were reviewed as visual references only. Their layout hierarchy/spacing may inform polish; unrelated mock features are not imported.
 
 
+
+### Explicit service-worker update lifecycle — Stage 1 E1.5
+
+- **Primary source:** [MDN — Using Service Workers](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers), [ServiceWorkerRegistration.updatefound](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/updatefound_event), [ServiceWorker.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorker/postMessage) and [ServiceWorkerGlobalScope.skipWaiting()](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/skipWaiting). Reviewed 2026-12-21.
+- **Decision / ADAPT:** do not call `skipWaiting()` during install or registration. Detect an installed waiting worker only when an existing page is controlled; show a compact RU/EN prompt; send `ALANDI_APPLY_UPDATE` only after an explicit user click; reload once on `controllerchange`. Keep current and previous shell caches for recovery.
+- **Implementation:** `assets/js/offline-shell.js` and `sw.js`; one explicit update action, no forced reload during active work. Regression in `tests/e2e/offline-shell.spec.mjs` asserts waiting state remains active until the owner clicks Update.
+- **Acceptance boundary:** browser automation verifies the lifecycle in Chromium. This is not iOS Safari acceptance and does not claim offline availability before the shell cache is complete.
+
 ## Browser portability / ZIP research — 2026-12-16
 
 - Evaluated `fflate` (MIT, dependency-free) through Exa, Firecrawl Developer Search and Context7. It offers worker-backed async ZIP/unzip APIs that avoid blocking the main thread for larger archives; the upstream README recommends async APIs for browser payloads above roughly 100 kB. Sources: https://github.com/101arrowz/fflate and https://e18e.dev/docs/replacements/jszip/.

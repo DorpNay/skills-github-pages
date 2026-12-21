@@ -9,8 +9,44 @@
   }
   const workerUrl = new URL(url, location.href);
   workerUrl.searchParams.set('v', revision);
-  navigator.serviceWorker.register(workerUrl.href).then(() => {
+  function offerUpdate(registration) {
+    const waiting = registration?.waiting;
+    if (!waiting || !navigator.serviceWorker.controller || document.getElementById('alandiUpdatePrompt')) return;
+    const prompt = document.createElement('aside');
+    prompt.id = 'alandiUpdatePrompt';
+    prompt.className = 'alandi-update-prompt';
+    prompt.setAttribute('role', 'status');
+    prompt.setAttribute('aria-live', 'polite');
+    const english = document.documentElement.lang?.toLowerCase().startsWith('en');
+    const message = document.createElement('p');
+    message.textContent = english ? 'A new aLandi version is ready.' : 'Доступна новая версия aLandi.';
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.dataset.action = 'apply-shell-update';
+    apply.textContent = english ? 'Update now' : 'Обновить';
+    apply.addEventListener('click', () => {
+      apply.disabled = true;
+      apply.textContent = english ? 'Updating…' : 'Обновляю…';
+      const onControllerChange = () => {
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+        location.reload();
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+      waiting.postMessage({ type: 'ALANDI_APPLY_UPDATE' });
+    }, { once: true });
+    prompt.append(message, apply);
+    document.body.append(prompt);
+  }
+
+  navigator.serviceWorker.register(workerUrl.href, { updateViaCache: 'none' }).then(registration => {
     document.documentElement.dataset.offlineShell = 'registered';
+    offerUpdate(registration);
+    registration.addEventListener('updatefound', () => {
+      const installing = registration.installing;
+      installing?.addEventListener('statechange', () => {
+        if (installing.state === 'installed') offerUpdate(registration);
+      });
+    });
   }).catch(() => {
     document.documentElement.dataset.offlineShell = 'unavailable';
   });

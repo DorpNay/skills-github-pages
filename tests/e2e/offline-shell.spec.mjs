@@ -54,6 +54,12 @@ test('app shell is available offline after its first successful visit', async ({
   });
   const activeRevision = await page.evaluate(() => new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'));
   expect(activeRevision).toBe(rootRevision);
+  await expect(page.locator('#alandiUpdatePrompt')).toBeVisible();
+  await expect(page.locator('#alandiUpdatePrompt [data-action="apply-shell-update"]')).toHaveText('Обновить');
+  await page.locator('#alandiUpdatePrompt [data-action="apply-shell-update"]').click();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller
+    ? new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v') : null)).toBe('offline-upgrade-test');
+  await expect(page.locator('#alandiUpdatePrompt')).toBeHidden();
   const cacheNames = await page.evaluate(() => caches.keys());
   expect(cacheNames).toContain(cacheUpgrade.oldCache);
   expect(cacheNames).toContain(cacheUpgrade.nextCache);

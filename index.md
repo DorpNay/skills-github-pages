@@ -2006,6 +2006,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     width:45px!important;min-width:45px!important;min-height:45px!important
   }
 }
+
+/* Service-worker updates wait for an explicit owner action; keep the prompt reachable above safe areas. */
+.alandi-update-prompt{position:fixed;z-index:220;inset-inline:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(480px,calc(100vw - 24px));margin-inline:auto;padding:12px 14px;border:1px solid var(--ui-tiffany);border-radius:14px;background:var(--ui-surface-raised);color:var(--ui-text);box-shadow:0 12px 38px #0008}
+.alandi-update-prompt p{margin:0;font-size:12px;line-height:1.4}
+.alandi-update-prompt button{flex:0 0 auto;min-width:84px;min-height:44px;padding:8px 12px;border:1px solid var(--ui-tiffany);border-radius:10px;background:var(--ui-tiffany-soft);color:var(--ui-text);font-size:12px;font-weight:700}
+.alandi-update-prompt button:disabled{opacity:.65;cursor:wait}
+@media(max-width:420px){.alandi-update-prompt{align-items:stretch;flex-direction:column}.alandi-update-prompt button{width:100%}}
+@media(prefers-reduced-motion:reduce){.alandi-update-prompt *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
