@@ -11,8 +11,8 @@ async function prepareGeminiGroqFallback(page, language) {
   const groqRequests = [];
   await page.addInitScript(() => {
     localStorage.setItem('ai_api_provider', 'gemini');
-    localStorage.setItem('ai_api_key_gemini', 'e2e-gemini-primary-secret');
-    localStorage.setItem('ai_api_key_groq', 'e2e-groq-alternate-secret');
+    sessionStorage.setItem('ai_api_key_gemini', 'e2e-gemini-primary-secret');
+    sessionStorage.setItem('ai_api_key_groq', 'e2e-groq-alternate-secret');
     localStorage.setItem('ai_cross_provider_fallback', 'true');
   });
   await page.route('https://generativelanguage.googleapis.com/**', async route => {
@@ -26,7 +26,7 @@ async function prepareGeminiGroqFallback(page, language) {
     }
     const payload = request.postDataJSON?.() || {};
     const isOwnerTurn = payload.messages?.some(message =>
-      message.role === 'user' && String(message.content || '').includes('OWNER_FALLBACK_SENTINEL')
+      message.role === 'user' && JSON.stringify(message.content ?? '').includes('OWNER_FALLBACK_SENTINEL')
     );
     if (isOwnerTurn) {
       geminiRequests.push({ url: request.url(), payload });
@@ -81,7 +81,7 @@ async function prepareAlandiProviderRoute(page, language) {
     localStorage.clear();
     sessionStorage.clear();
     localStorage.setItem('ai_api_provider', 'alandi');
-    localStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
+    sessionStorage.setItem('ai_api_key_alandi', 'e2e-aservi-private-key');
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#uiLanguage').selectOption(language);
@@ -224,7 +224,9 @@ for (const language of ['ru', 'en']) {
     await expect(page.locator('#providerPreset')).toHaveValue('gemini');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('gemini');
     await expect(page.locator('#apiKey')).toHaveValue('');
-    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBe('e2e-aservi-private-key');
+    expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_alandi'))).toBe('e2e-aservi-private-key');
+    expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_gemini'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('ai_api_key_gemini'))).toBeNull();
     expect(dialogs).toHaveLength(1);
     expect(dialogs[0]).toContain('Gemini');
