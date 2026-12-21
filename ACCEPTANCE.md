@@ -4,24 +4,22 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 ## Current exact-SHA checkpoint — 2026-12-21
 
-**Main branch checkpoint:** documentation/evidence-only commits follow browser-test candidate `e160037`; app/test tree is unchanged.  
-**Runtime/app-code SHA:** `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.  
-**Stage 1 browser-test candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (app and test tree unchanged by later documentation-only commits).
+**Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
+**Live Pages revision:** `94d11a9b198d387fe82faf6a37c362b174626743`; fresh live fetch returned HTTP 200 and the published HTML reports that exact revision. The revision includes the runtime candidate above; later source commits are test/docs updates.  
+**Latest SHA-bound server pack source:** `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; this source contains the same runtime candidate `c0368358`.
 
 | Gate | Exact-SHA result |
 |---|---|
-| Independent Quality + Stage 1 Chromium, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **QUEUED** on browser-test candidate `e160037`; final Chromium and published-site steps not yet verified |
-| Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after the Stage 1 scope correction; completed Jekyll, root boot, integrity, context, security and published-release sentinels were SUCCESS |
-| Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on runtime SHA `4971a1f` |
-| Server Release Pack, [50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887) | **SUCCESS** on runtime SHA `4971a1f`; artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4` |
-| Documentation-checkpoint Server Release Pack, [50800080792](https://github.com/DorpNay/skills-github-pages/actions/runs/50800080792) | **SUCCESS** on checkpoint SHA `7a8bea1`; artifact ID `17437321444`, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee` |
-| Graphify advisory, [50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122) | **FAILURE / ADVISORY ONLY**, not a Landing Core release gate |
-| Published Pages exact-revision check | **NOT_VERIFIED** for current main; previous runtime deployment evidence is not promoted to current-SHA proof |
+| Independent Quality + Stage 1 Chromium, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **CANCELLED** on earlier candidate `e160037`; no exact-current-runtime full Chromium PASS |
+| Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after Stage 1 scope correction; completed sentinels were SUCCESS but do not prove the final browser suite |
+| Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on older runtime SHA `4971a1f`; not current full acceptance |
+| Server Release Pack, [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) | **SUCCESS** on source SHA `6c0c0cfa`; artifact ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39` |
+| Live GitHub Pages | **VERIFIED HTTP 200**; deployed revision `94d11a9` confirmed from published HTML metadata |
 | Owner Gateway/model completion | **NOT_RUN / OWNER-GATED** — no host install or authenticated live model/search completion |
 | iOS Safari / physical microphone and TTS | **NOT_RUN / OWNER-GATED** |
 | Consolidated E1.30 | **OPEN** |
 
-The Stage 1 Chromium gate excludes Browser Local/Coding Workspace and Offline Core suites so Stage 2 work cannot delay Landing Core. It retains Stage 1 chat/provider/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. Nine Settings selectors were corrected to target the header control; the AgentRun fixture now explicitly asks for delegation. The exact-SHA browser result remains pending.
+The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core and the shared Notebook/Coding mode suite so Stage 2 work cannot delay Landing Core. It retains Stage 1 chat/provider/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. Recent test maintenance fixed the Settings selector, bounded AgentRun fixture expectation and root-scope theme token measurement. A production click-delegation defect that discarded the welcome New chat action inside `#chatBox` is fixed in the runtime candidate. These changes are implemented and deployed, but the exact-current-runtime full Chromium result remains unverified.
 
 ---
 
@@ -29,7 +27,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace and Offline Co
 
 | ID | Status | Evidence / remaining gate |
 |---|---|---|
-| E1.1 | PARTIAL | Runtime SHA `4971a1f`; Search Browser Regression SUCCESS; Stage 1 Quality/Chromium queued on test candidate `e160037`; current Pages exact-revision, responsive/Lighthouse and device acceptance remain unverified. |
+| E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `94d11a9` verified HTTP 200; exact-SHA Quality/Chromium remains open after earlier candidate cancellation; responsive/Lighthouse and device acceptance remain unverified. |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes; Stage 1 browser acceptance, responsive desktop/mobile and Lighthouse gate remain. |
 | E1.3 | PARTIAL | RU/EN dictionaries and localization tests exist; complete aria/title/placeholder/error sweep remains. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
@@ -56,7 +54,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace and Offline Co
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on checkpoint SHA `7a8bea1` (runtime SHA `4971a1f`); artifact ID 17437321444, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee`. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact ID 17437397569, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`. No VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
