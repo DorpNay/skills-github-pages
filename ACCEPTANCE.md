@@ -14,7 +14,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 | Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after the Stage 1 scope correction; completed Jekyll, root boot, integrity, context, security and published-release sentinels were SUCCESS |
 | Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on runtime SHA `4971a1f` |
 | Server Release Pack, [50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887) | **SUCCESS** on runtime SHA `4971a1f`; artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4` |
-| New documentation-checkpoint Server Release Pack, [50800080792](https://github.com/DorpNay/skills-github-pages/actions/runs/50800080792) | **PENDING** on main HEAD `7a8bea1`; do not count as a pass until artifact verification |
+| Documentation-checkpoint Server Release Pack, [50800080792](https://github.com/DorpNay/skills-github-pages/actions/runs/50800080792) | **SUCCESS** on checkpoint SHA `7a8bea1`; artifact ID `17437321444`, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee` |
 | Graphify advisory, [50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122) | **FAILURE / ADVISORY ONLY**, not a Landing Core release gate |
 | Published Pages exact-revision check | **NOT_VERIFIED** for current main; previous runtime deployment evidence is not promoted to current-SHA proof |
 | Owner Gateway/model completion | **NOT_RUN / OWNER-GATED** — no host install or authenticated live model/search completion |
@@ -56,7 +56,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace and Offline Co
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED / REFRESH PENDING | Server Release Pack SUCCESS on runtime SHA `4971a1f`; artifact ID 17420879424, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4`. New docs-checkpoint pack on `7a8bea1` is pending. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on checkpoint SHA `7a8bea1` (runtime SHA `4971a1f`); artifact ID 17437321444, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee`. No VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
