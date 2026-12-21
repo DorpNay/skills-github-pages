@@ -25,7 +25,7 @@
 
 ### 1.1 Интерфейс и Pages
 
-- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* Pages deployment SUCCESS on app SHA `7c5b73e`; exact full-Chromium/Quality run [50756729007](https://github.com/DorpNay/skills-github-pages/actions/runs/50756729007) is queued on test-only HEAD `dd40d4d`. Responsive/Lighthouse and published mobile acceptance remain open.
+- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* latest app-code SHA `4971a1f`; Search Browser Regression [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) SUCCESS; Stage 1-focused exact-SHA Quality/Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) queued on `e160037`. Published revision, responsive/Lighthouse and device acceptance remain open.
 - [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
 - [ ] **E1.3 — Микрокопирайтинг.** Короткие, естественные, точные RU/EN подписи. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
@@ -339,14 +339,14 @@
 
 ## 4. Текущая отправная точка
 
-- Latest app-code SHA: `f79a7f1c569ca69a0541159008a1176d698dd0ba`; documentation/evidence checkpoint is tracked in `ACCEPTANCE.md` and `NOW.md`.
-- Pages build/deploy `50547256659`: SUCCESS on the app-code SHA.
-- Graphify `50547257812`: SUCCESS on the app-code SHA.
-- Server Release Pack `50547257823`: SUCCESS on the app-code SHA.
-- Lite Gateway Tests `50546999304`: SUCCESS on ancestor backend SHA `dc265227e`, Python 3.12/3.13/3.14.
-- Search Browser Regression `50546999362` and ARM64 model/Gateway smoke `50546999289`: SUCCESS on ancestor SHA `dc265227e`.
-- Independent Quality Sentinels `50547257895`: PENDING on exact app-code SHA; queued behind an older Chromium run. A superseded pre-fix run caught the duplicate legacy Library renderer's illegal top-level return; removed in `293277849`. Exact-SHA Chromium remains the acceptance gate.
-- No authenticated owner Gateway completion, live attributed search, real iOS voice loop, full clean-profile file round-trip or Stage 1 E1.30 acceptance has been verified.
+- Current main HEAD: `4e3473fc295e8fa3c3679e1d3ade5efc0d1a3f6f` (documentation reconciliation over the exact Stage 1 Quality candidate).
+- Latest runtime/app-code SHA: `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.
+- Exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a`; run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) is queued. Its Chromium gate excludes deferred Stage 2 Browser Local/Coding Workspace and Offline Core suites, while retaining Stage 1 scenarios.
+- Superseded Quality run [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) was cancelled after the Stage 1-only scope correction; all completed non-Chromium sentinels passed.
+- Search Browser Regression [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954): SUCCESS on app-code SHA `4971a1f`.
+- Server Release Pack [50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887): SUCCESS on app-code SHA `4971a1f`; artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4`.
+- Graphify [50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122): advisory failure, not a release gate.
+- No authenticated owner Gateway completion, live attributed search, physical/iOS voice loop, clean-profile device round-trip or consolidated E1.30 acceptance has been verified.
 - No owner host install, DNS, secrets, paid inference or production configuration was performed.
 
 ## 5. Единственные активные ориентиры
@@ -490,3 +490,16 @@
 ### Owner-only gates
 
 Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DNS/nameserver changes, Cloudflare Tunnel token, API keys/secrets, production deployment и destructive actions остаются только за владельцем. На дату этой сверки ни одно из этих действий не выполнено.
+
+## 1.17 Chromium acceptance corrections and Stage 1 gate — 2026-12-21
+
+**IMPLEMENTED / exact-SHA Quality pending.**
+
+- [x] Corrected nine Provider/Direct Chat test locators to select the header Settings control explicitly; the welcome-state Settings action no longer creates a Playwright strict-mode ambiguity.
+- [x] Updated the chat-native AgentRun fixture to use an explicit delegation request, matching the product contract that delegation is available in Thorough mode or on direct owner request.
+- [x] Narrowed the final Chromium acceptance command to Stage 1 user journeys. Browser Local/Coding Workspace and Offline Core suites are excluded from Landing Core acceptance; the shared-mode Coding Project handoff case is excluded as a Stage 2 coding-workspace concern.
+- [x] Preserved Stage 1 coverage for landing geometry, Direct Chat/provider routing, online search, chat-native AgentRun, context/memory, Projects, File Library, chronological ZIP/directory portability, attachments, voice, localization, themes and brand assets.
+- [ ] Exact-SHA Quality run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) must complete Chromium and published-site checks successfully before any Stage 1 browser acceptance is marked VERIFIED.
+- [ ] Revisit any remaining failing Stage 1 tests from the exact-SHA diagnostics; do not weaken product assertions or mark cancelled/skipped tests as passing.
+
+**Priority boundary reaffirmed:** full coding agent and genuine isolated sandbox remain E2.1; Offline Core, deep RAG, full multi-agent and full-duplex voice remain deferred. None may delay E1.30.
