@@ -22,10 +22,8 @@ permalink: /
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
   <script src="assets/js/offline-core-ui.js" defer></script>
-  <script src="assets/js/anotebooki-store.js" defer></script>
   <script src="assets/js/coding-workspace-store.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
-  <script type="module" src="assets/js/local-directory.js"></script>
   <script id="markedRuntime" async src="assets/js/vendor/marked-18.0.14.min.js"></script>
   <script async src="assets/js/vendor/purify-3.4.16.min.js"></script>
   <style>
@@ -2797,6 +2795,38 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   <script>
   (() => {
     'use strict';
+
+    // Heavy secondary workspace code is loaded only when the owner opens that feature.
+    let localDirectoryPromise = null;
+    function ensureLocalDirectory() {
+      if (window.AlandiLocalDirectory) return Promise.resolve(window.AlandiLocalDirectory);
+      if (!localDirectoryPromise) {
+        localDirectoryPromise = import('./assets/js/local-directory.js').then(async () => {
+          if (document.readyState === 'loading') {
+            await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+          }
+          if (!window.AlandiLocalDirectory) throw new Error('Local directory module did not initialize');
+          return window.AlandiLocalDirectory;
+        }).catch(error => {
+          localDirectoryPromise = null;
+          throw error;
+        });
+      }
+      return localDirectoryPromise;
+    }
+    document.addEventListener('click', event => {
+      const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const trigger = origin?.closest('#alandiDirectoryButton,#alandiZipExportButton,#alandiZipImportButton,#alandiLocalLibraryHeading,#alandiLocalLibraryRefresh,#alandiProjectLibraryRefresh');
+      if (!trigger || window.AlandiLocalDirectory) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void ensureLocalDirectory().then(() => {
+        if (trigger.isConnected) trigger.click();
+      }).catch(error => {
+        const status = document.getElementById('alandiPortableStatus');
+        if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
+      });
+    }, true);
 
     const MAX_IMPORTED_MESSAGES = 50000;
     const STORAGE = {
@@ -6457,7 +6487,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         setProjectChatScope(selectedChat?.projectId||'',{expand:true});
       }
       if(!persistProjectsAndChats()){projects=previousProjects;chats=previousChats;currentChatId=previousCurrentId;setProjectChatScope(previousScope,{expand:false});renderProjectUI();renderChatList();renderActiveChat();return;}
-      if(project.kind==='coding'&&window.AlandiCodingWorkspaceStore){void window.AlandiCodingWorkspaceStore.forgetWorkspace(project.id).catch(error=>console.warn('Coding Workspace metadata cleanup failed:',error));}
+      if(project.kind==='coding'){
+        const cleanup = window.AlandiCodingWorkspaceStore
+          ? Promise.resolve(window.AlandiCodingWorkspaceStore)
+          : import('./assets/js/coding-workspace-store.js').then(() => window.AlandiCodingWorkspaceStore);
+        void cleanup.then(store => store?.forgetWorkspace(project.id)).catch(error => console.warn('Coding Workspace metadata cleanup failed:',error));
+      }
       renderProjectUI();renderProjectNavigation();renderChatList();renderActiveChat();
       showToast(getUiLanguage()==='en'?'Project and its chats deleted.':'Проект и его чаты удалены.');
     }
