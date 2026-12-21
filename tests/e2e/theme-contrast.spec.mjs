@@ -24,10 +24,10 @@ test('Graphite/Tiffany and Pearl/Teal theme roles meet readable contrast', async
       return {
         bg: rootStyle.getPropertyValue('--ui-bg').trim(),
         surface: rootStyle.getPropertyValue('--ui-surface').trim(),
-        text: style.getPropertyValue('--ui-text').trim(),
-        muted: style.getPropertyValue('--ui-text-muted').trim(),
-        primary: style.getPropertyValue('--ui-primary').trim(),
-        tiffany: style.getPropertyValue('--ui-tiffany').trim()
+        text: rootStyle.getPropertyValue('--ui-text').trim(),
+        muted: rootStyle.getPropertyValue('--ui-text-muted').trim(),
+        primary: rootStyle.getPropertyValue('--ui-primary').trim(),
+        tiffany: rootStyle.getPropertyValue('--ui-tiffany').trim()
       };
     };
     return {
