@@ -281,7 +281,7 @@
 
 ### 1.8 — Последующие Stage 1 корректировки, 2026-12-21
 
-- **Current main after implementation fixes:** `c0368358a21ab382129ad90f11d5f821e4e7d823`; checkpoint documentation follows in `NOW.md`.
+- **Runtime/app-code candidate after implementation fixes:** `c0368358a21ab382129ad90f11d5f821e4e7d823`; documentation-only reconciliation commits follow in `NOW.md`.
 - **Implemented:** welcome-screen New chat now passes the dedicated click-delegation guard inside `#chatBox`; previously the UI control was visible but its action was discarded by the generic chat-message action filter.
 - **Implemented:** full Chromium release gate excludes the deferred shared Notebook/Coding mode suite; those tests remain in-repository for Stage 2 and are not deleted.
 - **Implemented:** bounded AgentRun mocked E2E now asserts the actual completed worker-result tool payload rather than a stale admission-string expectation.
