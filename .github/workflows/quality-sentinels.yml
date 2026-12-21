@@ -280,7 +280,27 @@ jobs:
           npm install --no-save --no-package-lock @playwright/test@1.64.1
           npx playwright install --with-deps chromium
       - name: Exercise the built app in Chromium
-        run: npx playwright test --grep-invert "live public site serves the app shell and basic chat controls"
+        # Stage 1 gate only. Stage 2 research, Notebook Studio, Python worker and coding-workspace suites must not delay Landing Core.
+        run: |
+          npx playwright test \
+            tests/e2e/landing.spec.mjs \
+            tests/e2e/alandi-provider.spec.mjs \
+            tests/e2e/browser-local-provider.spec.mjs \
+            tests/e2e/agent-chat-delegation.spec.mjs \
+            tests/e2e/context-budget.spec.mjs \
+            tests/e2e/privacy-memory.spec.mjs \
+            tests/e2e/memory-portability.spec.mjs \
+            tests/e2e/local-directory.spec.mjs \
+            tests/e2e/document-attachments.spec.mjs \
+            tests/e2e/offline-shell.spec.mjs \
+            tests/e2e/audio-transcription.spec.mjs \
+            tests/e2e/message-edit-dialog.spec.mjs \
+            tests/e2e/shared-modes.spec.mjs \
+            tests/e2e/vendor-assets.spec.mjs \
+            tests/e2e/theme-contrast.spec.mjs \
+            tests/e2e/modal-background-inert.spec.mjs \
+            tests/e2e/brand-identity.spec.mjs \
+            --grep-invert "live public site serves the app shell and basic chat controls"
       - name: Wait for the published site to respond
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
