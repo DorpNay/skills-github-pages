@@ -46,7 +46,7 @@ test('landing accessible names, heading order and deferred Offline Core controll
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.chat-welcome-prompt')).toHaveAccessibleName(/Задайте вопрос/);
   await expect(page.locator('.chat-welcome-new-chat')).toHaveAccessibleName('Новый чат');
-  await expect(page.locator('#projectlessNavButton')).toHaveAttribute('aria-label', /Без проекта/);
+  await expect(page.locator('#projectlessNavButton')).toHaveAccessibleName(/Без проекта/);
   await expect(page.locator('#projectlessChatCount')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('#requestContextCount')).toHaveAttribute('aria-hidden', 'true');
 
