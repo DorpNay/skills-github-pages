@@ -2070,8 +2070,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <div id="chatNavigationContent" class="chat-nav-content">
         <div class="chat-primary-actions">
           <button type="button" id="chatScopeBackButton" data-action="clear-project-filter" class="chat-scope-back hidden">← Все чаты</button>
-          <button type="button" id="projectlessNavButton" data-action="projectless-nav" class="project-nav-unassigned" aria-label="Показать чаты без проекта" aria-pressed="false">
-            <span aria-hidden="true">○</span><span data-i18n="noProjectNav">Без проекта</span><span id="projectlessChatCount" class="ml-auto text-[10px] text-gray-500">0</span>
+          <button type="button" id="projectlessNavButton" data-action="projectless-nav" class="project-nav-unassigned" aria-label="Без проекта — показать чаты без проекта" aria-pressed="false">
+            <span aria-hidden="true">○</span><span data-i18n="noProjectNav">Без проекта</span><span id="projectlessChatCount" class="ml-auto text-[10px] text-gray-500" aria-hidden="true">0</span>
           </button>
         </div>
         <div id="chatList" class="overflow-y-auto px-1 py-1 text-sm flex flex-col gap-1" role="group" aria-label="Список чатов"></div>
@@ -2526,7 +2526,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     <div id="requestContextPins" class="hidden flex flex-wrap gap-1.5 pb-1" role="group" aria-label="Прикреплённый контекст"></div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
-      <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
+      <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1" aria-hidden="true">0</span></button>
       <button id="executionModeToggle" type="button" data-mode="direct" aria-label="Режим выполнения Direct. Переключить на AgentRun" title="Расширенное делегирование следующего сообщения через Gateway" class="hidden composer-tool rounded-xl border border-gray-700 px-2 py-2.5 w-[38px] min-w-[38px] text-[11px] font-semibold">D</button>
       <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Прикрепить файл, фото или видео" data-i18n-aria-label="attachUnifiedAria" title="Прикрепить файл, фото или видео" aria-expanded="false" class="composer-tool composer-attach-button rounded-xl border border-gray-700 px-2.5 py-2">📎</button>
       <input type="file" id="mediaAttachmentInput" class="hidden" accept="image/*,video/*" multiple>
