@@ -53,7 +53,7 @@ for (const language of ['ru', 'en']) {
       }, failureStage);
       await page.reload({ waitUntil: 'domcontentloaded' });
 
-      await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+      await page.locator('.app-header [data-action="toggle-settings"]').click();
       if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
         await page.locator('#legacyProviderSettings > summary').click();
       }
@@ -112,7 +112,7 @@ test('known model context window bounds retained conversation history', async ({
   }, history);
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#chatBox')).toContainText('OLD_TURN_7');
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -168,7 +168,7 @@ test('large model context retains history beyond the old global caps', async ({ 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#chatBox')).toContainText('OLD_TURN_0');
   await expect(page.locator('#chatBox')).toContainText('OLD_TURN_39');
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
@@ -225,7 +225,7 @@ for (const language of ['ru', 'en']) {
     });
 
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
       await page.locator('#legacyProviderSettings > summary').click();
     }
@@ -313,7 +313,7 @@ for (const language of ['ru', 'en']) {
     });
 
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: language === 'en' ? 'Settings' : 'Настройки', exact: true }).click();
+    await page.locator('.app-header [data-action="toggle-settings"]').click();
     if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
       await page.locator('#legacyProviderSettings > summary').click();
     }

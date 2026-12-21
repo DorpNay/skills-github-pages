@@ -18,7 +18,7 @@ test('app shell is available offline after its first successful visit', async ({
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.offlineShell)).toBe('registered');
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await page.locator('.header-icon[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await page.locator('#offlineCoreSettings > summary').click();
   await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
@@ -93,7 +93,7 @@ test('Offline Core displays browser storage state and requests persistence only 
     });
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('.header-icon[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await expect(page.locator('#offlineCoreSettings')).toBeAttached();
   await expect(page.locator('#offlineNetworkValue')).not.toHaveText('');
@@ -112,7 +112,7 @@ test('Offline Core displays browser storage state and requests persistence only 
 test('Offline Core lists missing shell resources and repairs them only after an explicit click', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
-  await page.locator('.header-icon[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await page.locator('#offlineCoreSettings > summary').click();
   await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');

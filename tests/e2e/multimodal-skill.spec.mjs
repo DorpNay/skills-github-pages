@@ -28,7 +28,7 @@ test('deep multimodal prompts load specialist skill and preserve the v10 UI', as
   await expect(page).toHaveTitle(/aLandi v10\.0/);
   await expect(page.locator('#chatBox')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
   await page.locator('#providerPreset').selectOption('custom');
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
