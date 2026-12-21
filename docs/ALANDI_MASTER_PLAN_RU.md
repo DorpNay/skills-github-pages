@@ -77,22 +77,22 @@
 - [ ] **E1.25 — Диктовка.** Распознавание в composer с редактированием до отправки; показывать реальную доступность ASR.
 - [ ] **E1.26 — Произношение текста.** Read-aloud для ответа или выбранного текста, очередь/остановка там, где поддерживается.
 - [ ] **E1.27 — Голосовое общение.** *PARTIAL:* в клиенте есть half-duplex диалог «запись реплики → локальная ASR → ответ → локальная TTS», который включается только при подтверждённых ASR/TTS capabilities собственного Gateway. Осталось включить и проверить реальные локальные ASR/TTS на owner host, пройти end-to-end цикл и сценарии cancel/error/reconnect. Full duplex/AEC/barge-in не входит в Stage 1.
-- [x] **E1.28 — Готовность сервера.** *PACK VERIFIED:* Server Release Pack run [50755111386](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111386) SUCCESS on exact app SHA `bdd9b416dd300a69b61cec9371c6dbdb5b23174e`; artifact `alandi-server-release-bdd9b416dd300a69b61cec9371c6dbdb5b23174e`, 2,278,028 bytes, SHA-256 `ac9e93062ca86d75bbf8cd960f8562d99dc9f974292c30aa4570baa4198f2902`. Это подготовленный package, не работающий VPS.
-- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions и ссылку на SHA-bound artifact `bdd9b41`; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
+- [x] **E1.28 — Готовность сервера.** *PACK VERIFIED:* Server Release Pack run [50756295570](https://github.com/DorpNay/skills-github-pages/actions/runs/50756295570) SUCCESS on exact app SHA `7c5b73ebbf1de7d60617156410abeb711d447e13`; artifact `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13`, 2,520,450 bytes, SHA-256 `9f51cb831778a31d370ae75968633670433244e34f22adab30d8bca59bf5842d`. Это подготовленный package, не работающий VPS.
+- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions и ссылку на SHA-bound artifact `7c5b73e`; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
 ## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-20
 
 ### Статус по точному SHA
 
-**Последний runtime/app-code SHA:** `bdd9b416dd300a69b61cec9371c6dbdb5b23174e`; **full-browser acceptance candidate:** `54be68649a7349acb5304ae8a99938d86026c1e5` (explicit full-Chromium trigger; test/docs-only over runtime). Latest server pack is SHA-bound to exact runtime `bdd9b41`. Runtime includes responsive/mobile geometry, stable-ID portable project restore, explicit Service Worker update, lazy root runtime and localized welcome actions.
+**Последний runtime/app-code SHA:** `7c5b73ebbf1de7d60617156410abeb711d447e13`; **full-browser acceptance candidate:** pending explicit trigger on current HEAD. Latest server pack is SHA-bound to exact runtime `7c5b73e`. Runtime includes responsive/mobile geometry, stable-ID portable project restore, explicit Service Worker update, lazy root runtime, localized welcome actions and RU/EN microphone capture errors.
 
 | Проверка | Факт | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50755488199](https://github.com/DorpNay/skills-github-pages/actions/runs/50755488199) | SUCCESS | Published full-browser candidate `54be686`; app runtime `bdd9b41` |
-| Search Browser Regression, run [50755111296](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111296) | SUCCESS | Exact runtime SHA `bdd9b41` |
-| Server Release Pack, run [50755111386](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111386) | SUCCESS | Exact runtime SHA `bdd9b41`; artifact 2,278,028 bytes, SHA-256 `ac9e93062ca86d75bbf8cd960f8562d99dc9f974292c30aa4570baa4198f2902` |
-| Independent Quality Sentinels, run [50755490367](https://github.com/DorpNay/skills-github-pages/actions/runs/50755490367) | IN_PROGRESS | Root smoke, integrity, security, context, Jekyll and published release contract PASS; full Chromium still running on exact HEAD `54be686` |
+| Pages build/deploy, run [50756293627](https://github.com/DorpNay/skills-github-pages/actions/runs/50756293627) | SUCCESS | Published runtime SHA `7c5b73e` |
+| Search Browser Regression, run [50755111296](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111296) | SUCCESS | Exact previous runtime SHA `bdd9b41`; current voice regression is in Quality run |
+| Server Release Pack, run [50756295570](https://github.com/DorpNay/skills-github-pages/actions/runs/50756295570) | SUCCESS | Exact runtime SHA `7c5b73e`; artifact 2,520,450 bytes, SHA-256 `9f51cb831778a31d370ae75968633670433244e34f22adab30d8bca59bf5842d` |
+| Independent Quality Sentinels, run [50756449737](https://github.com/DorpNay/skills-github-pages/actions/runs/50756449737) | PENDING | Exact HEAD `e681446`; voice unsupported/permission fallbacks added; explicit full Chromium run is being triggered |
 | Lite Gateway Tests | NOT_TRIGGERED on `af7362d` | Gateway runtime unchanged; previous [50751801500](https://github.com/DorpNay/skills-github-pages/actions/runs/50751801500) SUCCESS on `dd967a8` |
 | Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Нет host install, live provider inference или authenticated completion |
 | iOS Safari / physical voice | NOT_RUN / OWNER-GATED | Нужны реальные устройства и микрофон |
@@ -103,7 +103,7 @@
 
 | ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Search Browser Regression SUCCESS on `bdd9b41`; Pages deployment SUCCESS on full-browser candidate `54be686`; exact-SHA Quality full Chromium running |
+| E1.1 | PARTIAL | Pages deployment SUCCESS on runtime `7c5b73e`; current exact-SHA Quality queued; full Chromium acceptance pending explicit trigger |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Design system, reduced-motion, mobile header/menu/touch fixes and update prompt; full desktop/mobile/Lighthouse gate open |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
@@ -125,7 +125,7 @@
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
-| E1.28 | PACK VERIFIED | Release Pack SUCCESS on exact app SHA `bdd9b41`; artifact and SHA-256 recorded above |
+| E1.28 | PACK VERIFIED | Release Pack SUCCESS on exact app SHA `7c5b73e`; artifact and SHA-256 recorded above |
 | E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to exact app SHA `af7362d` and verified artifact; host/OS install remains owner-gated |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 
