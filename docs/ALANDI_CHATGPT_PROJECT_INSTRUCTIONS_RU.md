@@ -1,9 +1,21 @@
-# Инструкция ChatGPT Project — указатель на актуальную версию
+# aLandi — ChatGPT Project Instructions (legacy path)
 
-Этот файл оставлен только для обратной совместимости со старыми ссылками.
+This file is retained only as a compatibility pointer. The active ChatGPT Project instruction is maintained in English:
 
-**Действующая инструкция написана на английском языке:** [ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md).
+- [Download the current Project Instructions](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md)
 
-Диалог и отчёты владельцу ведутся на русском; код, идентификаторы, API, схемы, пути и команды — на английском; пользовательский интерфейс aLandi должен поддерживать русский, английский и тайский (RU/EN/TH). Тайский нельзя объявлять реализованным до полной проверки.
+Owner-facing dialogue and reports remain in Russian. Code, filenames, identifiers, APIs, schemas and commands remain in English.
 
-Единственные активные ориентиры: `AGENTS.md`, `NOW.md`, `docs/ALANDI_MASTER_PLAN_RU.md`, `INTEL.md`, `ACCEPTANCE.md` и `docs/ENGINEERING_PLAYBOOK.md`. Исторические P0–P8/V1/V2 документы не задают текущий приоритет.
+**Stage 1 language scope:** Russian-first, with English in key/common surfaces. Do not implement or require full three-language localization or Thai ASR/TTS for Landing Core. Any broader future language capability is separate from Stage 1 acceptance.
+
+Canonical project references:
+- `AGENTS.md` — engineering contract.
+- `NOW.md` — current operational checkpoint.
+- `docs/ALANDI_MASTER_PLAN_RU.md` — sole active two-stage requirements and acceptance register.
+- `docs/STAGE1_EXECUTION_MAP_RU.md` — Stage 1 navigation map.
+- `docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md` — active ChatGPT Project instructions.
+- `docs/ENGINEERING_PLAYBOOK.md` — execution method.
+- `INTEL.md` — upstream sources and reuse decisions.
+- `ACCEPTANCE.md` — evidence ledger only.
+
+Historical P0–P8/V1/V2 materials remain contextual sources; the latest dated owner direction and active two-stage plan govern current priorities.
