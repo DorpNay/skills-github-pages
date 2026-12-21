@@ -733,3 +733,36 @@ test('global memory is accessed from aLandi settings, not the general sidebar',a
   await expect(memory.locator('#globalMemoryDetails')).toBeVisible();
   await expect(memory.locator('#personalMemoryDetails')).toBeVisible();
 });
+
+
+test('Markdown libraries load on demand when an assistant message is rendered', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox')).toBeVisible();
+  expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
+  expect(await page.evaluate(() => typeof window.DOMPurify)).toBe('undefined');
+
+  const seeded = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const activeId = localStorage.getItem('ai_current_chat_v87');
+    const chat = chats.find(item => item.id === activeId) || chats[0];
+    if (!chat) return false;
+    const stamp = new Date().toISOString();
+    chat.messages = Array.isArray(chat.messages) ? chat.messages : [];
+    chat.messages.push({
+      id: 'markdown-lazy-e2e',
+      role: 'assistant',
+      content: '**Lazy Markdown**',
+      createdAt: stamp,
+      updatedAt: stamp
+    });
+    chat.updatedAt = stamp;
+    localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
+    return true;
+  });
+  expect(seeded).toBe(true);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => Boolean(window.marked?.parse && window.DOMPurify?.sanitize))).toBe(true);
+  await expect(page.locator('#chatBox strong')).toHaveText('Lazy Markdown');
+});
