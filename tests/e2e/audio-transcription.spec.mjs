@@ -396,3 +396,16 @@ test('voice recording gives a clear microphone permission error', async ({ page 
   await expect(page.locator('#toast')).toContainText('Нет разрешения на микрофон');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
+
+
+test('browser dictation clearly reports when SpeechRecognition is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+  await expect(page.locator('#toast')).toContainText('нет поддержки диктовки');
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
