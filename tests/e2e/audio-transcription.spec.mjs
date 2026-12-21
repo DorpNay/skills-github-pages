@@ -359,3 +359,40 @@ test('assistant speech falls back to the browser voice when Gateway TTS is unava
  await page.locator('#ttsMiniPlayer [data-action="stop-speech"]').click();
  expect(await page.evaluate(()=>window.speechSynthesis.cancelled)).toBeGreaterThan(0);
 });
+
+
+test('voice recording explains unsupported browser capture in Russian', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'MediaRecorder', { configurable: true, value: undefined });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-unsupported-model' }] })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'voice-unsupported-model', 'u'.repeat(64));
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();
+  await expect(page.locator('#toast')).toContainText('не поддерживает запись аудио');
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('voice recording gives a clear microphone permission error', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => { throw new DOMException('Permission denied', 'NotAllowedError'); } }
+    });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-denied-model' }] })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'voice-denied-model', 'd'.repeat(64));
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();
+  await expect(page.locator('#toast')).toContainText('Нет разрешения на микрофон');
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});

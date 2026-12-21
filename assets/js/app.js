@@ -9834,7 +9834,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     async function startVoiceMessageRecording({voiceConversation=false}={}) {
       if (activeVoiceRecorder) return;
       if (currentProvider() !== 'alandi') {
-        showToast('Для приватной локальной расшифровки сначала выбери собственный aLandi gateway.', 'error');
+        showToast(getUiLanguage()==='en'?'Select your own aLandi Gateway for private local transcription.':'Для приватной локальной расшифровки сначала выбери собственный aLandi gateway.', 'error');
         return;
       }
       let baseUrl = String(safeGet(STORAGE.baseUrl) || $('baseUrl').value || '').trim();
@@ -9842,14 +9842,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       if (baseUrl.endsWith('/chat/completions')) baseUrl = baseUrl.slice(0, -'/chat/completions'.length);
       const key = getConfiguredApiKey();
       if (!baseUrl || !key) {
-        showToast('Сначала укажи адрес и ключ собственного gateway в настройках.', 'error');
+        showToast(getUiLanguage()==='en'?'Configure your aLandi Gateway URL and key in Settings first.':'Сначала укажи адрес и ключ собственного gateway в настройках.', 'error');
         toggleSettings(true);
         return;
       }
       if(voiceConversation&&(!voiceConversationRouteStillSelected()))return;
       const conversationGeneration=voiceConversationGeneration;
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-        showToast('Этот браузер не поддерживает запись аудио. Попробуй актуальную версию браузера.', 'error');
+        showToast(getUiLanguage()==='en'?'This browser cannot record audio. Try a current browser with microphone support.':'Этот браузер не поддерживает запись аудио. Попробуй актуальную версию браузера.', 'error');
         return;
       }
       let stream;
@@ -9857,8 +9857,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch (error) {
         showToast(error?.name === 'NotAllowedError'
-          ? 'Нет разрешения на микрофон. Разреши доступ в настройках браузера и попробуй снова.'
-          : 'Не удалось открыть микрофон. Проверь подключение устройства и разрешения.', 'error');
+          ? (getUiLanguage()==='en'?'Microphone permission was denied. Allow microphone access in browser settings and try again.':'Нет разрешения на микрофон. Разреши доступ в настройках браузера и попробуй снова.')
+          : (getUiLanguage()==='en'?'Could not open the microphone. Check the device and browser permissions.':'Не удалось открыть микрофон. Проверь подключение устройства и разрешения.'), 'error');
         return;
       }
       if(voiceConversation&&(!voiceConversationActive||conversationGeneration!==voiceConversationGeneration||!voiceConversationRouteStillSelected())) {
@@ -9905,12 +9905,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           }
           const blob = new Blob(chunks, { type: recorder?.mimeType || chunks[0]?.type || 'audio/webm' });
           if (!blob.size) {
-            showToast('Запись пустая. Попробуй ещё раз.', 'error');
+            showToast(getUiLanguage()==='en'?'The recording is empty. Try again.':'Запись пустая. Попробуй ещё раз.', 'error');
             if(conversationStillActive)await startVoiceMessageRecording({voiceConversation:true});
             return;
           }
           if (blob.size > 15 * 1024 * 1024) {
-            showToast('Аудио превышает лимит 15 МБ. Запиши короткое сообщение.', 'error');
+            showToast(getUiLanguage()==='en'?'Audio exceeds the 15 MB limit. Record a shorter message.':'Аудио превышает лимит 15 МБ. Запиши короткое сообщение.', 'error');
             if(conversationStillActive)await startVoiceMessageRecording({voiceConversation:true});
             return;
           }
