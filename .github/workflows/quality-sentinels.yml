@@ -183,7 +183,24 @@ jobs:
               .map(ref => first.audits[ref.id])
               .filter(audit => audit && audit.score !== null && audit.score !== undefined && audit.score < 1)
               .slice(0, 8)
-              .map(audit => ({ id: audit.id, title: audit.title, score: audit.score, displayValue: audit.displayValue ?? null }));
+              .map(audit => ({
+                id: audit.id,
+                title: audit.title,
+                score: audit.score,
+                displayValue: audit.displayValue ?? null,
+                nodes: (audit.details?.items || []).slice(0, 8).map(item => ({
+                  selector: item.node?.selector ?? item.selector ?? null,
+                  snippet: item.node?.snippet ?? item.node?.nodeLabel ?? item.node?.html ?? null,
+                  summary: item.failureSummary ?? item.summary ?? null,
+                  raw: JSON.stringify(item).slice(0, 700)
+                }))
+              }));
+            const lcpElementDetails = (first.audits["largest-contentful-paint-element"]?.details?.items || [])
+              .slice(0, 4)
+              .map(item => JSON.stringify(item).slice(0, 1200));
+            const unusedJavaScriptDetails = (first.audits["unused-javascript"]?.details?.items || [])
+              .slice(0, 6)
+              .map(item => ({ url: item.url ?? null, wastedBytes: item.wastedBytes ?? null, wastedMs: item.wastedMs ?? null }));
             console.log(JSON.stringify({
               labOnly: true,
               runs: reports.length,
@@ -199,7 +216,9 @@ jobs:
                 fcpMs: median(reports.map(report => metric(report, "first-contentful-paint")))
               },
               firstRunOpportunities: opportunities,
-              firstRunAccessibilityIssues: accessibilityIssues
+              firstRunAccessibilityIssues: accessibilityIssues,
+              firstRunLcpElementDetails: lcpElementDetails,
+              firstRunUnusedJavaScriptDetails: unusedJavaScriptDetails
             }));
           '
       - name: Note Lighthouse baseline unavailable
