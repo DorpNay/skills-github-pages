@@ -9,12 +9,14 @@ test('empty-chat welcome exposes an explicit new-chat action without replacing c
   const create = page.locator('.chat-welcome-new-chat');
   await expect(prompt).toBeVisible();
   await expect(create).toBeVisible();
+  await prompt.click();
+  await expect(page.locator('#userInput')).toBeFocused();
   await expect(create).toHaveAttribute('data-action', 'new-chat');
   const before = Number(await page.locator('#chatSectionCount').textContent());
   await create.click();
   await expect.poll(async () => Number(await page.locator('#chatSectionCount').textContent())).toBe(before + 1);
   await expect(page.locator('#activeChatTitle')).toContainText(/Новый (?:личный )?чат|New chat/);
-  await expect(page.locator('.chat-welcome-new-chat')).toHaveCount(0);
+  await expect(page.locator('.chat-welcome-new-chat')).toBeVisible();
 });
 
 
