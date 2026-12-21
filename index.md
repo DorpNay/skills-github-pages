@@ -2827,6 +2827,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
       });
     }, true);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.id !== 'alandiPortableImportFile' || window.AlandiLocalDirectory) return;
+      event.stopImmediatePropagation();
+      void ensureLocalDirectory().then(() => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }).catch(error => {
+        const status = document.getElementById('alandiPortableStatus');
+        if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
+      });
+    }, true);
 
     const MAX_IMPORTED_MESSAGES = 50000;
     const STORAGE = {
