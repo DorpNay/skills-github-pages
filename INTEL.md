@@ -1,10 +1,41 @@
 # Connected assistant-side tools and external-source register
 
-**Review date:** 2026-12-05 (earlier source reviews remain historically dated in their entries). This file is the single aLandi catalog of upstream research and assistant-side plugins/tools. Repository integration status is always determined by live GitHub, not by this catalogue.
+**Catalogue index refreshed:** 2026-12-21 (individual source reviews retain their own dates). This file is the single aLandi catalogue of upstream research, components, plugins and tools. The Stage 1 fast map above is the current route into the catalogue; repository integration status is determined by live GitHub, not by this document.
 
-## Каталог внешних источников: целевой охват ~500
+## Stage 1 fast source map — reviewed 2026-12-21
 
-Решение владельца от 2026-11-30: расширять этот файл до курируемого каталога порядка 500 качественных источников для ускорения P0–P8. Это не означает 500 ссылок без оценки и не требует повторно читать весь каталог в каждом чате. Сохраняй текущие записи и добавляй источники пакетами по реальным acceptance.
+This is the current implementation index, not a replacement for the curated source catalogue below. Only the sources explicitly listed here were refreshed for this instruction update; older entries retain their own review dates and must be rechecked when selected for a consequential integration.
+
+| Stage 1 direction | Inspect in aLandi first | Upstream starting points and reuse guidance |
+|---|---|---|
+| Root UI, accessibility, responsive behavior and performance | `index.md`, `assets/css/`, shared UI tokens, `playwright.config.mjs`, relevant `tests/e2e/` | W3C/WAI and browser-platform guidance; use existing visual tokens and components before adding a UI framework. |
+| Locale and copy | `index.md`, `assets/js/offline-core-ui.js`, `workspace/workspace.js`, localization tests | [i18next introduction](https://www.i18next.com/introduction) is a framework-independent candidate for resource/key/fallback design; do not add React or a new i18n dependency merely to translate three locales. Extend the current native path if faster. Cover `ru`, `en`, `th` and explicit fallback behavior. |
+| Direct Chat, streaming, models and provider routing | `gateway/contracts/direct_chat_v1.py`, `gateway/contracts/direct_chat_events_v1.py`, `gateway/routing.py`, provider and chat E2E/contracts | Prefer existing event/request contracts and provider adapters. Use browser Streams/fetch primary documentation for transport work; do not replace working contracts without a measured gain. |
+| Online search and tools | `gateway/tests/test_searxng_search.py`, Gateway search implementation, tool allowlists and source-rendering tests | Prefer current SearXNG/Tavily integration and official API documentation; verify URL policy, attribution, timeout/cancel, Internet Off and private-context egress. |
+| Context, memory and projects | `gateway/agent_runtime/context.py`, `gateway/memory/`, project-state contracts and tests | Reuse scoped manifests and existing storage contracts; no global memory rewrite or second database without migration evidence. |
+| Attachments, File Library and portable directory | `assets/js/browser-local-provider.js`, `assets/js/local-directory.js`, portable archive tests and import/export contracts | [MDN IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB), [MDN storage quotas](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), [Dexie docs](https://dexie.org/docs/Dexie.js) are references/candidates, not an instruction to migrate the current data model. Preserve stable IDs, backups and ZIP/file-picker fallback. |
+| Dictation, read-aloud and voice chat | `gateway/voice/`, `gateway/tests/test_audio_*`, `evals/voice/language_matrix_v2.yaml`, dated voice research | [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) is marked Limited availability; [MDN SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis) is widely available. Verify each browser/device and language separately; disclose remote ASR/data egress and never infer Thai ASR/TTS from Thai UI localization. |
+| Pages, CI and release | `.github/workflows/`, `scripts/`, server-pack tests and owner quickstart | [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages); use exact-SHA evidence and preserve owner-gated deployment boundaries. |
+| Regression, debugging and delivery speed | `playwright.config.mjs`, `tests/e2e/`, Gateway tests, workflow definitions | [Playwright parallelism](https://playwright.dev/docs/test-parallel), [sharding](https://playwright.dev/docs/test-sharding), [retries](https://playwright.dev/docs/test-retries). Parallelize independent tests/jobs, isolate shared state and classify flaky results honestly; retry is not root-cause debugging. |
+
+### Mandatory source-first decision per workstream
+
+For every Stage 1 direction, check relevant existing code and entries in this catalogue, then identify the best current upstream candidate(s). Reuse is allowed at line/function, component, package, directory or whole-public-repository level when it materially shortens reliable delivery. Before copying/adapting, verify upstream owner/lineage, immutable release or commit, full relevant tree, license and NOTICE including transitive dependencies/assets, API/runtime/platform compatibility, maintenance, security advisories, network/privacy behavior, resource/bundle impact, tests and rollback.
+
+Record consequential decisions as `COPY`, `ADAPT`, `INSPIRE`, `DEFER` or `REJECT`. A source decision may be “reuse the existing aLandi implementation; no new external dependency needed”. Do not treat search snippets as verification or create dependencies to satisfy a quota. A whole repository may be adapted only after its relevant tree and license/dependency chain are reviewed.
+
+### Repository assets to prefer before replacement
+
+- Main app and locale entry: `index.md`, `assets/js/offline-core-ui.js`, `workspace/`.
+- Chat contracts and orchestration: `gateway/contracts/`, `gateway/agent_runtime/`, `gateway/routing.py`.
+- Search: existing Gateway SearXNG/Tavily integration and tests.
+- Local storage and portability: `assets/js/browser-local-provider.js`, `assets/js/local-directory.js`, portable archive/import/export tests.
+- Voice: `gateway/voice/`, `gateway/tests/test_audio_*`, voice language matrix and dated voice research.
+- Release: `.github/workflows/`, server-pack scripts/tests, `docs/OWNER_QUICKSTART_RU.md`.
+
+## Curated upstream catalogue: target ~500 quality sources
+
+The catalogue remains a curated library of approximately 500 high-quality sources for the two-stage aLandi programme; it is not an active P0–P8 backlog or a per-task reading quota. Это не означает 500 ссылок без оценки и не требует повторно читать весь каталог в каждом чате. Сохраняй текущие записи и добавляй источники пакетами по реальным acceptance.
 
 **Таксономия:** P0 UI/accessibility/security; P1 shell/productivity; P2 chat/context/memory/streaming; P3 agents/orchestration/sandbox; P4 files/knowledge/provenance; P5 offline/portability/install; P6 voice/audio; P7 models/providers/routing/privacy; P8 release/hosting/supply-chain/governance.
 
@@ -3559,4 +3590,3 @@ Focused source refresh for the active Landing Core implementation. These are pri
 - **Verdict: ADAPT / OWNER-GATED.** Keep Cloudflare Tunnel as the documented optional ingress path. No account changes, tunnel creation, DNS updates or production exposure were performed.
 
 - **File System Access user-activation recheck — 2026-12-21:** [MDN showDirectoryPicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) explicitly requires a secure context and transient user activation; [MDN User activation](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/User_activation) lists directory/open/save pickers among transient-activation APIs; [Chrome for Developers File System Access](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) demonstrates invoking the picker directly inside a click handler. **Implementation consequence:** do not await a lazy module import after the user click and then attempt the picker/download. Preload the local-directory module when Settings opens; if a file action is invoked before preload completes, report readiness and require a fresh explicit click. This is implemented in `index.md` and covered by `tests/e2e/local-directory.spec.mjs`. iOS/unsupported browsers retain the ZIP/file-picker fallback.
-- **Landing accessibility recheck — 2026-12-21:** [W3C WCAG 2.5.3 Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html) requires the accessible name to contain the visible text label; [W3C WAI heading structure](https://www.w3.org/WAI/tutorials/page-structure/headings/) recommends sequential heading ranks; [MDN generic role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/generic_role) confirms generic containers cannot be named with `aria-label`. **Implementation:** aligned welcome prompt/new-chat, branch, chat-title and agent-summary names with visible text; gave named containers explicit semantic roles; corrected the memory backup and dynamic welcome feature heading levels. Exact Lighthouse verification is still pending.

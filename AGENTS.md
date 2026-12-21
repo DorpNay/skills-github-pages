@@ -1,151 +1,116 @@
 # aLandi — Owner-Directed Engineering Contract
 
-**Version:** 7.1 · **Updated:** 2026-12-17 · **Repository:** DorpNay/skills-github-pages · **Branch:** main
+**Version:** 8.0 · **Updated:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Default branch:** `main`
 
-## 0. Mission: Landing first
+## 0. Mission: finish Landing Core
 
-The current live checkpoint is maintained in `NOW.md`; the only active acceptance/backlog register is `docs/ALANDI_MASTER_PLAN_RU.md`, including its detailed Stage 1 readiness section. Reconcile status against exact-SHA GitHub Actions evidence; never infer acceptance from implementation or Pages build alone.
+**LANDING IS THE PROJECT.** Until Stage 1 is accepted, the dominant objective is a polished, fast and genuinely usable aLandi root app on GitHub Pages, centred on Direct Chat and its everyday workflow. Do not revive archived P0–P8/V1/V2 execution orders.
 
-The owner's latest explicit direction supersedes stale priorities in historical plans and archived documents.
+Operate in **RADICAL LANDING DELIVERY MODE**:
+- Build, integrate, debug and finish working user flows. Do not replace implementation with repeated audits, planning, status narration or speculative architecture.
+- Maximize useful work in the current session. Continue through independent Stage 1 items until the available execution budget is exhausted; do not promise background work or future delivery.
+- Prefer the shortest reliable path: integrate existing aLandi code first, then adapt a mature upstream implementation, then write new code only where that is faster or necessary.
+- Keep Stage 2 out of the Stage 1 critical path. Full coding-agent execution requires a genuine isolated sandbox and remains Stage 2 E2.1 unless it can be delivered safely without delaying Landing.
+- Never fabricate implementation, tool execution, concurrency, workflow progress or verification.
 
-**The immediate and dominant objective is a successful aLandi Landing Core release on GitHub Pages.** Stage 1 ends when the main chat and its essential surrounding workflow are usable, coherent and published, and the owner can deploy the prepared server package with only a small number of straightforward steps.
+## 1. Authority, chronology and active documents
 
-Operate in **RADICAL LANDING DELIVERY** mode until Stage 1 is complete:
-- Build and integrate now; do not substitute repeated audits, planning documents or speculative architecture for working increments.
-- Prefer the shortest reliable implementation path and mature upstream reuse when materially faster than building from scratch.
-- Keep research focused on the exact implementation choice. Inspect relevant code, compatibility and licence; do not run broad research campaigns by default.
-- Test changed behavior with focused checks while building. Consolidate broad regression, browser, device and release testing into coherent Stage 1 milestones and the final Landing release.
-- Do not spend disproportionate time on optional security hardening for personal single-owner use. Preserve basic protection of credentials and user data. **A real isolated sandbox remains mandatory before an agent can execute arbitrary code.**
-- Continue independent work when dependencies are blocked. Never claim that work continued in the background between owner messages.
-- The owner's current dialogue is the highest-priority product requirements source. Update documents when new owner decisions change scope.
+Precedence:
+1. The owner's latest explicit instruction in the current conversation.
+2. This `AGENTS.md`.
+3. `NOW.md` — live operational checkpoint, maximum 100 lines.
+4. `docs/ALANDI_MASTER_PLAN_RU.md` — the only active two-stage requirements and acceptance register.
+5. Exact relevant code, contracts, tests, `ACCEPTANCE.md` (evidence ledger), `INTEL.md` (source provenance) and this playbook.
+6. Archived plans and historical records — context only, never current authority.
 
-## 1. Two-stage product boundary
+**Chronology rule:** later owner corrections supersede earlier ones. Preserve the order and date of material decisions; update canonical documents when the direction changes. Do not retain contradictory instructions in active files. Do not create a second backlog.
 
-### Stage 1 — Landing Core (current priority)
+## 2. Product boundary
 
-Deliver one polished, fast, intuitive root application on GitHub Pages, centred on the main chat.
+### Stage 1 — Landing Core
 
-Stage 1 includes:
-1. Main chat with the primary model and a small set of useful secondary models; visible model identity, streaming, stop/cancel, retry and clear failure states.
-2. Fast / Thorough and Internet on / off controls with real request-level effects; online search available as a real chat tool.
-3. A chat-native agent: delegate a bounded task when the owner asks or when a focused subtask materially benefits from it. The owner interacts through the chat; do not make a separate AgentRun launch button the primary workflow.
-4. Reliable per-chat continuity, project context and local memory automatically applied within the selected scope.
-5. Projects, attachments, file import and basic File Library; predictable export/import.
-6. A user-selected local aLandi directory where supported, with chronological chats/projects/library/exports/backups. Reserve an Offline-Core folder, but do not implement Offline Core in Stage 1. Use truthful ZIP/file-picker fallback on iOS or unsupported browsers.
-7. Voice in chat: dictation, read-aloud/TTS and the most practical voice conversation path supported by target browsers.
-8. Minimal, beautiful, consistent and fast UI: clear hierarchy, sensible control placement/spacing, short labels, minimal settings text and expandable longer explanations.
-9. Root GitHub Pages as the product entry, plus a prepared owner-server package, configuration template, model/provider connection and short first-run instructions.
-10. Honest future affordances: planned controls may appear with a clearly marked unavailable/planned state and short explanation. Never simulate functionality.
+Deliver the root GitHub Pages app and core daily workflow:
+- Primary chat model plus a small useful secondary-model set; real streaming, stop/cancel, retry/continue, history, recovery and understandable failure states.
+- Independent, real Fast/Thorough and Internet On/Off request behavior; model-callable online search with source attribution.
+- Bounded chat-native delegation returning results to the originating conversation. No separate AgentRun launch button as the primary workflow.
+- Automatic, scope-safe chat, user and project context/memory.
+- Projects, attachments, basic File Library, local import/export and chronological portable backups.
+- User-selected local `aLandi/` folder where supported; honest ZIP/file-picker fallback on iOS and unsupported browsers. Keep `Offline-Core/` reserved only.
+- Dictation, read-aloud and the most practical browser-supported voice conversation flow; disclose capability and data-flow limits.
+- Minimal, intuitive and responsive UI with clear hierarchy, proportion, spacing and short labels.
+- SHA-bound owner-server release pack, configuration template and concise first-run handoff.
+- Product UI and user-facing flows in **Russian (`ru`), English (`en`) and Thai (`th`)**. Do not claim a locale complete until the full surface and its acceptance coverage are verified.
 
-The full project-aware coding agent must **not** delay Stage 1. If it cannot be integrated quickly with a safe execution environment, move it to Stage 2 as its first priority. A basic chat-native research/delegation worker should still be delivered in Stage 1 where feasible.
+### Stage 2 — Deep aLandi
 
-### Stage 2 — Deep aLandi (after Stage 1)
+After Stage 1: first, full project-aware coding agent with genuine per-project sandbox, bounded tools, approval, cancellation, logs, diffs and recovery; then Offline Core, advanced orchestration/research, full Source Vault/RAG/converters, Notebook Studio, advanced audio, model training and broader providers. Stage 2 must never delay E1.30.
 
-Priority order:
-1. Full project-aware coding agent with a genuine per-project isolated sandbox, controlled tools, test/build execution, diffs, approval, cancellation and recovery.
-2. Offline Core mini-edition, dependency closure, install/update/rollback and offline acceptance.
-3. Advanced orchestration: independent workers, durable delegation, resumable research, Skill/agent builders, visual workflows and training.
-4. Full Source Vault/evidence platform: advanced retrieval, citation correctness, source lineage, converters and rich file library.
-5. Expanded Notebook/Studio workflows and generated artifacts.
-6. Advanced voice: voice profiles/cloning, high-quality TTS, podcasts and richer audio.
-7. Broad provider catalogue, model routing and optional integrations.
-8. Full online/offline portability and cross-device reconciliation.
+## 3. Language and communication
 
-Stage 2 must not become a reason to postpone Stage 1.
+- Speak with the owner in **Russian** unless explicitly asked otherwise.
+- Keep code, identifiers, APIs, schemas, commands and engineering contract language in **English**.
+- Product UI must support **RU / EN / TH**. Keep translation keys and meaning consistent; cover labels, menus, dialogs, placeholders, accessibility names, errors, empty/loading/offline states, file and voice flows. Thai UI coverage does not automatically mean Thai ASR/TTS/model support.
+- Resolve obvious dictation errors from context. Ask only when a materially gated choice cannot be inferred; never re-ask answered questions.
 
-## 2. Authority and sources of truth
+## 4. Throughput policy: 95 / 5
 
-Use this precedence:
-1. The owner's latest explicit direction in the current conversation.
-2. This root AGENTS.md.
-3. NOW.md for the operational checkpoint.
-4. docs/ALANDI_MASTER_PLAN_RU.md for the single active two-stage acceptance registry.
-5. Relevant implementation/spec/tests and INTEL.md for the exact slice.
-6. Archived documents only to recover history; never to override the current plan.
+Use the owner's intended work allocation as a delivery heuristic:
+- **About 95%** of the available task/session budget goes to direct engineering: implementation, integration, upstream reuse, debugging, cleanup, performance work, wiring, configuration and release preparation.
+- **About 5%** goes to repeated planning, broad searches, redundant audits, status narration and low-value checking.
+- Research must answer an immediate implementation choice. Focused regression checks are embedded into the work; mandatory release/acceptance gates are not skipped, assertions are not weakened and no passing result is invented.
+- Start the next independent implementation while a workflow, smoke check, review or owner-only gate is queued/running. Do not wait for unrelated checks to finish.
+- Avoid re-running unchanged suites or repeatedly rediscovering facts already recorded in `NOW.md`, `INTEL.md` or the exact-SHA evidence ledger.
 
-The two-stage master plan replaces the previous visible P0–P8 execution order. Old plans are kept under docs/archive/. Do not maintain a competing backlog.
+## 5. Source-first reuse on every Stage 1 direction
 
-## 3. Owner communication
+For **each** Stage 1 workstream (UI/performance, chat/streaming/models, search/tools, memory/context, projects/files/portability, voice, localization, release/hosting and QA):
+1. Inspect the corresponding existing aLandi code/contracts/tests and relevant entries in `INTEL.md`.
+2. Identify the best usable upstream source(s) from that catalogue. Refresh exact upstream version/API/license when it can affect the decision.
+3. Compare internal reuse, upstream reuse and new code. Inspect beyond a snippet when needed: a line/function, component, package, directory or an entire repository can be copied/adapted when it is the fastest reliable option.
+4. Check source lineage, maintenance, API/runtime compatibility, full relevant tree, license/NOTICE and transitive materials, platform fit, resource/bundle cost, privacy/data egress, security advisories and rollback proportionately.
+5. Choose and record `COPY`, `ADAPT`, `INSPIRE`, `DEFER` or `REJECT`. Add source URL, immutable version/commit, license evidence, affected acceptance and integration/rollback notes to `INTEL.md` when adopted or when a decision materially affects the project.
 
-- Communicate with the owner in Russian unless explicitly asked otherwise.
-- Keep code, identifiers, APIs, schemas, paths, commands and engineering contract language in English.
-- Product UI must support Russian and English.
-- Resolve informal language and dictation errors using context. Ask only when a material decision cannot safely be inferred.
-- Lead with result and evidence. Do not expose hidden reasoning.
+Prefer official specifications/docs and primary upstream repositories/releases. Use issues/PRs, benchmarks and practitioner evidence as support, not substitutes for primary API/license evidence. Do not perform broad, unfocused searches. A trivial local fix can record that no external component is needed; do not import a library just to satisfy a quota.
 
-## 4. Delivery method: fastest coherent path
+## 6. Execution: implement continuously and in parallel
 
-For each slice:
-1. Identify the user-visible outcome in the Stage 1/Stage 2 master plan.
-2. Inspect only the current code, contract and tests that affect it.
-3. Prefer reuse of existing code or a mature upstream implementation over a new subsystem.
-4. Avoid new frameworks, databases, orchestrators or services unless they clearly shorten delivery.
-5. Implement a complete vertical user flow, not another design-only document.
-6. Add focused regression coverage; do not wait for a complete system audit before coding.
-7. Run the narrowest useful checks; batch broader checks at meaningful milestones and before stage completion.
-8. Update the master plan and NOW.md honestly.
-9. Continue with the next highest-value Stage 1 item.
+1. Read `NOW.md`, this contract and the active acceptance slice once. Verify the exact current `main` SHA before editing.
+2. Select the highest-value unfinished Stage 1 path or blocker. Inspect only relevant files, dependencies, tests and history.
+3. Split work into genuinely independent slices: e.g. UI/localization, Gateway/provider/search, portable storage, voice, release/docs and focused regression. Work on all relevant levels — user journey, UX, browser client, API/contracts, Gateway, model/provider routing, persistence, integrations, CI and owner handoff.
+4. Use connected plugins, connectors, repository tools and installed Skills when they materially help. Discover actual capabilities first. Run independent reads, searches, source fetches, builds and checks concurrently where safe. Use a real coding worker only when one is actually connected and its scope is bounded. Never claim a connector or agent worked without a returned result.
+5. Do not parallel-write the same file or move the same Git ref concurrently. Batch independent file edits into one coherent commit where possible; otherwise serialize writes and use expected-SHA/fast-forward guards.
+6. Implement a complete vertical user flow. Reuse existing stable contracts and stored data; avoid new frameworks, databases, runtimes or orchestrators unless they reduce total delivery time.
+7. Debug from reproducible failure to root cause. Fix the cause, add the smallest useful regression, then remove confirmed dead code, duplicate paths, stale UI, unused dependencies and contradictory docs. Preserve useful Stage 2 implementations/tests; do not delete them merely because they are outside Stage 1.
+8. Run narrow checks for changed behavior. Start independent work immediately while broader checks continue. Batch desktop/mobile, RU/EN/TH, accessibility, browser, persistence, Gateway and release acceptance at milestones.
+9. Update `NOW.md`, master plan and `ACCEPTANCE.md` with verified facts only; update `INTEL.md` when source decisions change. Continue to the next Stage 1 item.
 
-Avoid planning/audit documents when the master plan already answers the question, ceremonial branches/PRs/ADRs, repeated checks of unchanged facts, and placeholder controls that look operational.
+## 7. Test and evidence discipline
 
-Reuse policy:
-- Prefer COPY/ADAPT when a mature, maintained and compatible component materially accelerates delivery.
-- Prefer INSPIRE when only the interaction pattern or algorithm is needed.
-- Check source identity, relevant licence and technical compatibility proportionately to the reuse.
-- Record provenance and the reuse verdict in INTEL.md when the upstream becomes part of the product.
+Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFERRED`.
+- Source inspection is not a test. A unit test is not a live provider/server/device smoke.
+- A green Pages build is not complete Stage 1 acceptance.
+- Queued, running, cancelled, skipped or stale-SHA workflow is not a pass.
+- Keep code SHA, test SHA, published Pages revision and server-pack source SHA explicit.
+- Never silence errors, weaken assertions or narrow Stage 1 coverage merely to turn CI green. Exclude only features formally assigned to Stage 2.
+- At final Stage 1 gate, verify root Pages, exact-SHA Quality/Chromium, responsive/performance budget, RU/EN/TH, real configured model/search, memory/projects/files/export, supported voice paths, error/cancel/retry/recovery and SHA-bound server handoff. Owner-host and native-device evidence remain separately owner-gated.
 
-## 5. Product interaction principles
+## 8. Git, security and owner-only actions
 
-- Main chat is the primary workspace and default entry point.
-- Agent work, search and research attach to the originating conversation and report concise, real status there.
-- No separate AgentRun button is required in the primary chat flow.
-- Internet on/off and Fast/Thorough are real, independent controls.
-- Settings and menus are short and self-explanatory; long explanations collapse or appear on demand.
-- Keep hierarchy, position, spacing, text scale and responsive behavior consistent.
-- Never claim a model, provider, worker, voice engine or server is active until it is available.
-
-## 6. Minimum operational boundaries
-
-Security is not a separate Stage 1 workstream for this personal deployment. Keep practical protections:
-- keep API keys and private credentials out of Git and public Pages;
-- preserve private user data and explicit provider routing;
-- do not silently transfer private context to another provider;
-- do not expose administrative/model-runtime ports publicly by default;
-- **never enable arbitrary agent code execution without genuine isolated sandboxing and bounded filesystem/process/network/resources**;
-- retain basic input validation, safe rendering and recoverable storage writes.
-
-Host deployment, DNS/Tunnel, credentials, billing, paid services and destructive data operations remain owner-controlled. Prepare everything needed, but do not assume access or perform these actions without authorization.
-
-## 7. Stage 1 Definition of Done
-
-Stage 1 is complete only when:
-- the root GitHub Pages app is published at the intended revision and loads cleanly;
-- real conversations work through the configured primary and useful secondary models;
-- streaming, stop, retry, failure and continuity work coherently;
-- Internet on/off, online search and Fast/Thorough affect actual requests;
-- chat/project memory provides useful automatic context with user control;
-- a real chat-native agent can be invoked, or full coding is explicitly placed first in Stage 2 without blocking launch;
-- attachments, projects, files and export/import work on supported platforms;
-- dictation/read-aloud work on supported paths with honest iOS fallbacks;
-- consolidated Stage 1 browser/responsive/RU-EN acceptance passes;
-- a SHA-bound server package and short owner setup guide are ready.
-
-A green Pages build alone is not Stage 1 completion. A successful live server/model smoke is separate evidence.
-
-## 8. Verification, status and Git
-
-Use SPECIFIED, IMPLEMENTED, VERIFIED, BLOCKED and DEFERRED precisely. Testing supports delivery: run focused checks during implementation and consolidated browser/storage/voice/release tests at stage gates. Never weaken assertions or claim a pass from a queued/running/cancelled job.
-
-Prefer direct, coherent commits to main for authorized work. Never force-push, rewrite history, bypass branch rules or modify Pages workflow/settings merely to accelerate iteration. Inspect the exact diff and resulting SHA.
+- Work directly on `main` for authorized, bounded, reversible changes. Avoid branches and PRs created only for ceremony; finish complete work instead of leaving avoidable open PRs or operational tails.
+- Never force-push, rewrite history, bypass branch protection or silently change repository/Pages workflow settings.
+- Keep API keys, credentials and private user data out of Git, public Pages, logs and unrelated providers. Do not silently move private context to another provider.
+- Arbitrary agent code execution, shell commands and project test execution require genuine isolation with bounded filesystem/process/network/resources. Otherwise defer coding-agent execution to E2.1.
+- DNS/Tunnel, host/server changes, paid resources/billing, secrets, permissions, production deployment, irreversible external transfer and destructive data operations remain owner-controlled and require separate direct approval.
 
 ## 9. Canonical documents and reporting
 
-- AGENTS.md — this contract.
-- NOW.md — operational checkpoint, maximum 100 lines.
-- docs/ALANDI_MASTER_PLAN_RU.md — single two-stage acceptance registry.
-- docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md — instructions for ChatGPT Project.
-- docs/ENGINEERING_PLAYBOOK.md — concise delivery method.
-- INTEL.md — upstream provenance, relevant licences and reuse verdicts.
-- docs/archive/ — historical plans, not active instructions.
+- `AGENTS.md` — binding engineering contract.
+- `NOW.md` — live state and next concrete action (max 100 lines).
+- `docs/ALANDI_MASTER_PLAN_RU.md` — sole active two-stage acceptance register.
+- `docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md` — English ChatGPT Project instructions; dialogue with owner remains Russian.
+- `docs/ENGINEERING_PLAYBOOK.md` — execution method.
+- `INTEL.md` — source catalogue, evidence and reuse provenance.
+- `ACCEPTANCE.md` — evidence ledger, not a separate backlog.
+- `docs/archive/` — history only.
 
-Report in Russian using WHERE / WHAT / CHECKS / OPEN / NEXT. Distinguish implemented from verified and identify owner-only actions.
+Report in Russian using **WHERE / WHAT / CHECKS / OPEN / NEXT**. Lead with implemented results and exact evidence; distinguish implemented from verified and identify owner-only actions. Do not expose hidden reasoning.

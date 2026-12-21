@@ -18,6 +18,11 @@
 8. Корневое приложение GitHub Pages — единственная публичная точка входа.
 9. Будущие функции можно показывать как Planned/Запланировано с коротким объяснением по нажатию. Нельзя изображать их работающими.
 10. Различать SPECIFIED / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED.
+11. Delivery mode: ориентир ~95% доступных усилий — реализация, интеграция, переиспользование, дебаг, очистка и подготовка релиза; ~5% — повторное планирование, широкий поиск, дублирующие проверки и статусный overhead. Обязательные acceptance gates не отменяются.
+12. Независимые направления разработки, поиска и проверок выполняются параллельно реальными подключёнными инструментами, если это безопасно. Ожидание одного прогона не останавливает независимую работу; не имитировать параллельность.
+13. Для каждого направления Stage 1 проверять существующий код и релевантные источники INTEL.md, затем лучшие upstream docs/repositories. Переиспользование допустимо от строки до целого репозитория при проверке происхождения, лицензии, совместимости и стоимости интеграции.
+14. Основная разработка — в main; не создавать PR/ветки ради церемонии и не оставлять avoidable хвосты. Не обходить branch protection и не переписывать историю.
+15. Языки продукта: русский, английский и тайский (RU/EN/TH). Тайский обязателен в Stage 1, но не считается реализованным до полной приёмки.
 
 ## 1. Этап 1 — Landing Core (текущий абсолютный приоритет)
 
@@ -25,9 +30,11 @@
 
 ### 1.1 Интерфейс и Pages
 
+**Актуальное требование владельца от 2026-12-21:** пользовательский интерфейс и основные системные состояния должны быть согласованно локализованы на RU/EN/TH. Локализация UI не означает автоматически поддержку языка распознавания/синтеза речи или любой выбранной моделью.
+
 - [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* runtime candidate `c0368358`; live Pages revision `94d11a9` returns HTTP 200 and includes the welcome New chat fix. Exact-SHA Quality/Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) was CANCELLED on earlier candidate `e160037`; current runtime full-browser acceptance, responsive/Lighthouse and device acceptance remain open.
 - [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
-- [ ] **E1.3 — Микрокопирайтинг.** Короткие, естественные, точные RU/EN подписи. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
+- [ ] **E1.3 — Микрокопирайтинг и локализация RU/EN/TH.** Короткие, естественные и полные подписи на русском, английском и тайском; включая labels, menus, dialogs, placeholders, aria/title, ошибки, пустые/loading/offline состояния, files и voice UI. Не допускать смешения языков при переключении. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
 - [ ] **E1.5 — Быстродействие Pages.** *IMPLEMENTED / acceptance pending:* versioned shell cache, bounded previous-cache recovery, explicit Apply Update prompt (no forced `skipWaiting`), offline shell repair/status. Остались Lighthouse budget, exact-SHA root smoke, full Chromium и опубликованная revision/cache acceptance.
 
@@ -349,6 +356,8 @@
 
 ## 4. Текущая отправная точка
 
+**Языковой разрыв на 2026-12-21:** просмотренные helpers в `assets/js/offline-core-ui.js` и `workspace/workspace.js` сводят выбор локали к RU/EN. Полная поддержка Thai в root-приложении не подтверждена и остаётся открытой частью E1.3/E1.30. Не маркировать TH как IMPLEMENTED/VERIFIED до добавления локали и сквозной приёмки.
+
 - Current exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits only reconcile NOW, master plan and evidence).
 - Latest runtime/app-code SHA: `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.
 - Exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a`; run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) is queued. Its Chromium gate excludes deferred Stage 2 Browser Local/Coding Workspace and Offline Core suites, while retaining Stage 1 scenarios.
@@ -363,7 +372,7 @@
 
 - [AGENTS.md](../AGENTS.md) — обязательный инженерный контракт.
 - [NOW.md](../NOW.md) — операционная точка.
-- [Инструкция ChatGPT Project](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md).
+- [ChatGPT Project Instructions (English)](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md); старый RU-файл оставлен как указатель.
 - [Engineering Playbook](ENGINEERING_PLAYBOOK.md).
 - [ACCEPTANCE.md](../ACCEPTANCE.md) — evidence ledger only; requirements remain here.
 - [OWNER.md](../OWNER.md) — owner-only first-run and runtime checks.

@@ -1,5 +1,8 @@
 # aLandi — NOW
 
+**Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · target ~95% implementation/integration/debug/cleanup/release preparation and ~5% repeated research/planning/status/redundant checks. This is a throughput heuristic; required acceptance is not skipped. Continue independent work while checks run.
+**Repository main HEAD before this documentation refresh:** `800819c5ef2459b367159d1e31c989a928429d34`.
+
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
@@ -7,7 +10,7 @@
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
-RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app + responsive UI/performance → main chat/models/real search and independent controls → bounded chat-native delegation → context/memory/projects → unified File Library and portable chronological backup → voice → SHA-bound release/owner handoff → consolidated E1.30. Full coding sandbox is E2.1 after Stage 1; Offline Core, deep RAG, multi-agent and full-duplex audio do not delay launch.
+RADICAL LANDING DELIVERY remains active. Stage 1 only, with source-first reuse per direction, real parallel execution for independent tasks, direct main commits and chronological owner decisions, in this order: root app + responsive UI/performance → main chat/models/real search and independent controls → bounded chat-native delegation → context/memory/projects → unified File Library and portable chronological backup → voice → SHA-bound release/owner handoff → consolidated E1.30. Full coding sandbox is E2.1 after Stage 1; Offline Core, deep RAG, multi-agent and full-duplex audio do not delay launch.
 
 ## Latest implementation
 - Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.
@@ -32,6 +35,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
 ## Product status
+- **New owner requirement / OPEN:** complete UI localization in RU/EN/TH. Inspected locale helpers in `assets/js/offline-core-ui.js` and `workspace/workspace.js` currently resolve only English vs Russian; Thai is not implemented/verified in these paths. Do not conflate Thai UI with Thai voice/model capability.
 - **IMPLEMENTED / exact-SHA acceptance pending:** Direct Chat streaming/stop/retry/recovery, model/provider selection, Fast/Thorough, independent Internet gate, Gateway web search, bounded chat-native delegation, scoped memory/projects, unified File Library, v2 directory/ZIP with local and explicitly exported remote artifact bytes, browser dictation/read-aloud, SW cache/update/repair, RU/EN voice capture failure states.
 - **OWNER-GATED:** authenticated live model completion, live search, one bounded worker task, host installation/model route, local ASR/TTS activation, physical microphone/TTS and iOS Safari.
 - **OPEN:** exact-SHA full Chromium, responsive/Lighthouse final gate, native iOS/physical voice, owner Gateway live smoke and consolidated E1.30.

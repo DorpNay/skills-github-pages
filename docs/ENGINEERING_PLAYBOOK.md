@@ -1,95 +1,81 @@
 # aLandi Engineering Playbook
 
-**Version:** 2.0 · **Updated:** 2026-12-11  
-**Authority:** operational companion to root AGENTS.md. The two-stage master plan is the only active acceptance registry.
+**Version:** 3.0 · **Updated:** 2026-12-21  
+**Authority:** operational companion to root `AGENTS.md`; the two-stage master plan is the only active acceptance register.
 
-## 1. Default mode: RADICAL LANDING DELIVERY
+## 1. Delivery target
 
-Ship Stage 1 — Landing Core — as a coherent, useful application on the root GitHub Pages route. Do not optimize for the number of completed checkboxes or the depth of architectural paperwork.
+Ship Stage 1 — Landing Core — as a coherent product on the root GitHub Pages route. Optimize for working user journeys and release readiness, not paperwork or checkbox count.
 
-Prioritize user-visible outcomes:
-1. Main chat works with the configured primary model.
-2. Useful small models, Fast/Thorough and Internet on/off work in real request behavior.
-3. Chat and project memory provide natural continuity.
-4. A chat-native agent handles bounded delegated tasks without a separate AgentRun launch button.
-5. Files, projects, voice and local export support normal daily use.
-6. The interface is minimal, quick, polished and intuitive.
-7. The owner receives a prepared, SHA-bound server package and short first-run procedure.
+Priority order:
+1. Root Pages → responsive UI → main chat and model response.
+2. Real Fast/Thorough, Internet On/Off, online search and provider routing.
+3. Bounded chat-native delegation and automatic scoped context/memory.
+4. Projects, attachments, File Library and reliable chronological import/export.
+5. RU/EN/TH UI localization, dictation/read-aloud and practical voice chat.
+6. SHA-bound server pack, owner setup and consolidated E1.30 acceptance.
 
-## 2. Slice selection
+Full coding sandbox is E2.1. Offline Core, deep RAG, full multi-agent and full-duplex voice do not block Stage 1.
 
-Order:
-1. Blockers in the main Pages → chat → response path.
-2. Chat controls, search and model routing.
-3. Chat/project memory and continuity.
-4. Chat-native agent delegation.
-5. File/attachment handling and export/import.
-6. Dictation, read-aloud and practical voice conversation.
-7. Visual/ergonomic improvements to the main experience.
-8. Server release packaging and first-run setup.
-9. Stage 2 features only after the Stage 1 path is healthy.
+## 2. Work budget and cadence
 
-Stage 2 may be implemented early only when it is a direct dependency of Stage 1 and clearly reduces total work.
+Use approximately **95% of available effort for implementation/integration/debugging/cleanup/release preparation** and **5% for repeated planning, broad discovery, redundant checks and status overhead**. This is a throughput heuristic; it never waives required release verification.
 
-## 3. Fast implementation and upstream reuse
+Compact loop:
+1. Read `NOW.md`, active acceptance IDs and exact current `main` SHA once.
+2. Inspect the narrowest relevant implementation/contracts/tests.
+3. Check the corresponding `INTEL.md` sources and viable upstream reuse.
+4. Implement the highest-value complete user flow.
+5. Add a focused regression for the changed contract and run the smallest useful check.
+6. Continue other independent work while broader checks run.
+7. Debug root causes; clean confirmed dead/duplicate code and stale docs.
+8. Update operational/evidence docs and continue to the next Stage 1 item.
 
-For each requirement:
-1. Inspect the smallest relevant area of the current implementation.
-2. Identify whether an in-repo component already does most of the work.
-3. Search for a mature external implementation only when reuse can shorten delivery or materially improve behavior.
-4. Prefer a small adapter or direct reuse over a new framework, service, database or orchestrator.
-5. Check upstream identity, relevant licence, compatibility, maintenance and integration cost proportionately to the reuse.
-6. Implement a complete user-visible flow, including a meaningful unavailable/error state.
-7. Record provenance and COPY / ADAPT / INSPIRE / DEFER / REJECT in INTEL.md when a source becomes part of the product.
+Do not wait for unrelated workflows. Do not repeatedly run unchanged suites. Do not create planning/audit files when canonical docs already answer the question.
 
-Do not perform broad, open-ended source sweeps by default. Research must answer a concrete implementation question.
+## 3. Source-first reuse across every direction
 
-## 4. Integration rules
+At the start of each Stage 1 workstream, inspect relevant internal code and `INTEL.md`; shortlist the best external upstream(s) for that need. Prefer official docs/specifications and primary maintained repositories. A reusable upstream may be a line, function, component, package, directory or whole repository.
 
-- Main chat stays the user's primary workspace.
-- The model may request a bounded worker when explicitly asked or when a subtask clearly benefits from delegation. The result returns to the originating chat.
-- Internet access, online search and Fast/Thorough are independent controls with real request-level effects.
-- Memory scopes remain intelligible: chat, project and user memory are not interchangeable.
-- Local export is understandable and chronological. Use a folder permission where supported; fall back to ZIP/download + file picker on constrained browsers such as iOS Safari.
-- The Offline-Core folder may be reserved in Stage 1. The Offline Core runtime/product is Stage 2.
-- Planned features may use a short tooltip or popover. They must not fake a connection, running state or output.
+Compare COPY/ADAPT/INSPIRE with native implementation. Check exact upstream identity and immutable version/commit, API/runtime and browser compatibility, maintenance, full relevant dependency tree, license/NOTICE including transitive code/assets, privacy/data egress, security advisories, resource/bundle impact, data contract, test quality and rollback. Record consequential verdicts in `INTEL.md`. Research must resolve an implementation decision, not become a general survey.
 
-## 5. UI ergonomics
+## 4. Parallel execution
 
-Prefer one obvious primary action per surface; compact labels and menus; clear heading/subheading/body hierarchy; stable placement of frequent chat controls; expandable explanations instead of long settings paragraphs; sensible whitespace/proportions; consistent keyboard, touch and responsive behavior; short, natural RU/EN copy.
+Use actual connected plugins, connectors, repository tools and installed Skills where they fit. Discover operations and scopes first. Run independent reads, source fetches, diagnostics, builds and tests concurrently when safe; split work into independent slices (client, Gateway, memory/files, voice/localization, release/docs).
 
-Do not expose internal module names or orchestration detail unless it helps the user make a decision.
+Never parallel-write the same path, make competing commits to `main`, or update one Git ref from multiple workers. Batch file changes into one coherent commit or serialize guarded writes. Use real agents only if a working agent tool is connected and reports a real result. Never fabricate concurrency or background progress.
 
-## 6. Testing without blocking delivery
+## 5. Debugging and technical debt
 
-Testing is part of implementation, but exhaustive checking must not become a reason to postpone building the main product.
+- Reproduce the defect on the smallest path; inspect exact logs, failing assertions, request/response payloads, state transitions and commit.
+- Trace to the root cause. Fix the contract/owner, not just the visible symptom. Preserve useful failure states, cancellation, retry and recovery.
+- Add narrowly scoped regression coverage.
+- Remove dead code, duplicated handlers, stale UI, unused dependencies, contradictory instructions and obsolete task lists only after checking references and active acceptance.
+- Keep Stage 2 code/tests where they preserve reusable work; do not broaden Landing scope to polish a deferred subsystem.
+- Do not weaken assertions, suppress errors or delete coverage just to obtain green CI.
 
-During implementation:
-- run the narrowest useful test for changed behavior;
-- smoke-check the affected path after meaningful integration;
-- preserve assertions and do not fabricate passes;
-- avoid rerunning unchanged, expensive suites after every minor edit.
+## 6. Product integration rules
 
-At milestones:
-- run consolidated Gateway/API and browser checks for affected features;
-- cover RU/EN, mobile/desktop, memory persistence, cancellation/retry and real request payloads where relevant;
-- run the full Stage 1 release matrix once the product path is assembled.
+- Direct Chat is the default and primary workspace. Search, bounded worker tasks and results attach to the originating chat.
+- Fast/Thorough and Internet On/Off are independent, real request-level controls.
+- Memory scopes stay distinct: user, project and chat.
+- Directory access is user-selected; ZIP/download + file-picker is the truthful constrained-browser fallback.
+- UI copy and accessibility names cover RU/EN/TH. Thai UI is not the same as Thai ASR/TTS/model availability.
+- Planned capabilities are clearly marked, never simulated.
+- Do not add a new runtime/framework/database/orchestrator unless it shortens delivery with a measurable benefit.
 
-At release, verify exact code SHA, Pages build/published route and the prepared server release package. Keep live owner-server/model and native-device evidence separate from CI evidence.
+## 7. Verification gates
 
-## 7. Security and operational boundaries
+During implementation, run focused checks for changed behavior; launch independent browser/Gateway/release checks in parallel where possible and continue coding other slices while they execute. At milestones and Stage 1 completion, run the consolidated exact-SHA matrix: Pages root/revision, Chromium user journeys, responsive/performance, RU/EN/TH, model/search and actual request gates, memory/project scoping, attachments/files/portable restore, voice capability/error states, cancellation/retry/recovery and server package.
 
-Security is not the central Stage 1 workstream for this personal deployment. Keep practical protections: do not commit secrets, expose credentials or silently move private context to a different provider. Do not expand security scope unless a concrete defect blocks delivery.
+Keep CI, published Pages, live owner-server/model and native-device evidence separate. Queued/running/cancelled/skipped or stale-SHA workflows are not PASS. A green Pages build alone does not complete E1.30.
 
-The exception is agent code execution: a real isolated sandbox is mandatory before arbitrary code, shell commands or project test execution are exposed to an agent.
+## 8. Git, safety and handoff
 
-Credentials, paid resources, host/DNS/Tunnel changes, account permissions and production operations remain owner-controlled. Prepare the package and instructions; do not assume owner access.
+Work directly in `main` for authorized, reversible changes; avoid ceremonial PRs and unnecessary branches. Never force-push, rewrite history or bypass branch protection. Keep secrets and private data out of Git/public Pages. Genuine isolated sandboxing is mandatory before arbitrary agent code execution.
 
-## 8. Reporting
+DNS/Tunnel, host/server operations, paid resources, secrets, billing, permission changes, production deployment, destructive actions and irreversible private-data transfers require separate direct owner approval.
 
-Report in Russian:
-- WHERE — repository, branch, SHA and surface.
-- WHAT — user-visible change and Stage 1/Stage 2 acceptance IDs.
-- CHECKS — exact relevant evidence.
-- OPEN — unverified behavior and owner dependencies.
-- NEXT — one concrete implementation action.
+## 9. Reporting
+
+Report in Russian with **WHERE / WHAT / CHECKS / OPEN / NEXT**. Include exact repo/branch/SHA, user-visible changes, narrow checks and exact gate evidence. Separate IMPLEMENTED from VERIFIED and identify owner-only actions.

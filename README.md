@@ -12,7 +12,7 @@
 
 ### Этап 1 — Landing Core (сейчас)
 
-Главный чат с основной и небольшими моделями; streaming/stop/retry; Fast/Thorough; Internet on/off; реальный online search; чат- и проектная память; chat-native agent; проекты и файлы; локальный экспорт/импорт; диктовка и произношение текста; минималистичный RU/EN интерфейс; готовый пакет для простого owner-server setup.
+Главный чат с основной и небольшими моделями; streaming/stop/retry; Fast/Thorough; Internet on/off; реальный online search; чат- и проектная память; chat-native agent; проекты и файлы; локальный экспорт/импорт; диктовка и произношение текста; минималистичный интерфейс с локализацией RU/EN/TH; готовый пакет для простого owner-server setup.
 
 ### Этап 2 — Deep aLandi (после Landing)
 
@@ -22,7 +22,7 @@
 
 - [NOW.md](NOW.md) — текущее состояние и следующий шаг.
 - [Единый двухэтапный мастер-план](docs/ALANDI_MASTER_PLAN_RU.md) — единственный активный список требований и приёмки.
-- [Инструкция для ChatGPT Project](docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md) — текст для Project Instructions / Sources.
+- [ChatGPT Project Instructions (English)](docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md) — текст для Project Instructions / Sources; диалог с владельцем ведётся на русском.
 - [AGENTS.md](AGENTS.md) — инженерный контракт.
 - [Engineering Playbook](docs/ENGINEERING_PLAYBOOK.md) — как быстро реализовывать требования.
 - [Инструкция владельца по запуску](docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md) — подготовка первого запуска.
