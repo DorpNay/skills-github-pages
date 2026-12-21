@@ -459,8 +459,8 @@
 - [x] One File Library surface presents local chat attachments and remote aServi sources for a selected local project.
 - [x] Remote rows expose original/derived artifact metadata, SHA-256, parser/chunk information, bounded authenticated downloads and confirmed project-scoped deletion.
 - [x] Gateway CORS explicitly exposes Content-Disposition so the browser can read the RFC 6266 filename; UTF-8 filename*, quoted filename and safe metadata fallback are handled.
-- [x] UI makes remote/local storage boundaries explicit: remote source bytes stay on aServi and are excluded from local ZIP/directory export.
-- [x] Chromium E2E added for project-scoped listing, artifact download and delete. The pre-fix duplicate-renderer syntax issue was removed in commit 293277849; exact-SHA Quality run 50547257895 is pending.
+- [x] UI makes remote/local storage boundaries explicit: remote source bytes remain Gateway-owned until the user explicitly starts a directory/ZIP export; then available original/derived artifacts are downloaded, size/SHA-256 checked and included. Nothing is silently synced or re-uploaded on import.
+- [x] Chromium E2E covers project-scoped listing, artifact download/delete and explicit portable export/restore of original/derived artifact bytes. Local File Library renderer was restored in `ddbab8d`; exact-SHA root smoke is tracked in the current E1.7 evidence table.
 - [ ] Verify exact-SHA Chromium acceptance, then confirm iOS Safari storage/ZIP fallback and full clean-profile workspace round-trip.
 
 
@@ -481,11 +481,11 @@
 
 ### Правильный порядок завершения Stage 1
 
-1. Завершить exact-SHA Quality Sentinels и full Chromium, включая local File Library, а затем проверить published Pages revision.
-2. Закрыть memory/project/chat continuity и clean-profile ZIP round-trip: metadata, drafts, memory scopes, attachments bytes, duplicate/conflict handling.
-3. Закрыть Provider Hub + Internet On/Off + Fast/Thorough + search browser acceptance; отдельно сохранить owner-Gateway live smoke как owner-gated до активации/настройки VM.
-4. Выполнить consolidated RU/EN desktop/mobile responsive and Lighthouse pass; подтвердить браузерную диктовку/TTS и честные iOS fallback boundaries.
-5. Подготовить финальный SHA-bound release artifact и короткий GCP first-run handoff. E1.30 остаётся OPEN до фактического owner-host authenticated completion и доступных device checks.
+1. Завершить exact-SHA Quality/root smoke и полный Chromium; исправить подтверждённые responsive/mobile ошибки и проверить published Pages revision.
+2. Закрыть clean-profile chronological ZIP/directory round-trip: metadata, stable IDs, drafts, memory scopes, local + explicitly exported remote artifact bytes, duplicate/conflict handling и quota/failure behavior.
+3. Закрыть Provider Hub, Fast/Thorough, Internet On/Off и live search contract; сохранить authenticated model/search + bounded worker на owner Gateway как OWNER-GATED до VM activation.
+4. Выполнить RU/EN desktop/mobile + Lighthouse, затем проверить browser dictation/TTS и iOS ZIP/file-picker boundaries.
+5. Выпустить финальный SHA-bound server pack и короткий GCP first-run handoff. E1.30 остаётся OPEN до фактического owner-host authenticated completion и доступных device checks.
 
 ### Owner-only gates
 
