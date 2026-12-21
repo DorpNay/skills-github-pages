@@ -330,3 +330,40 @@ test('Coding Workspace controls and status copy follow the selected RU/EN locale
   await expect(page.locator('#codingProjectName')).toHaveText('English project');
   await expect(page.locator('#codingProjectInstructions')).toHaveText('Use local files only.');
 });
+
+
+test('secondary storage modules are loaded only when their features are opened', async ({ page }) => {
+  await page.goto(APP_PATH);
+  await expect(page.locator('#chatBox')).toBeVisible();
+  const initial = await page.evaluate(() => ({
+    notebookStore: typeof window.AlandiNotebookStore,
+    localDirectory: typeof window.AlandiLocalDirectory,
+    notebookScriptTags: document.querySelectorAll('script[src*="anotebooki-store.js"]').length,
+    localDirectoryScriptTags: document.querySelectorAll('script[src*="local-directory.js"]').length
+  }));
+  expect(initial).toEqual({
+    notebookStore: 'undefined',
+    localDirectory: 'undefined',
+    notebookScriptTags: 0,
+    localDirectoryScriptTags: 0
+  });
+
+  await chooseMode(page, 'notebook');
+  await expect.poll(() => page.evaluate(() => Boolean(window.AlandiNotebookStore))).toBe(true);
+  await chooseMode(page, 'alandi');
+
+  await page.locator('.app-header [data-action="toggle-settings"]').evaluate(button => button.click());
+  await expect(page.locator('#settingsModal')).not.toHaveClass(/hidden/);
+  await page.locator('#alandiPortableWorkspace').evaluate(panel => {
+    for (let node = panel; node && node !== document.body; node = node.parentElement) {
+      node.hidden = false;
+      node.classList.remove('hidden');
+      if (node instanceof HTMLDetailsElement) node.open = true;
+    }
+  });
+  await expect(page.locator('#alandiPortableWorkspace')).toBeVisible();
+  await page.locator('#alandiLocalLibraryHeading').click();
+  await expect.poll(() => page.evaluate(() => Boolean(window.AlandiLocalDirectory))).toBe(true);
+  await expect(page.locator('#alandiLocalLibrary')).toHaveAttribute('open', '');
+  await expect(page.locator('#alandiLocalLibraryStatus')).not.toHaveText('');
+});
