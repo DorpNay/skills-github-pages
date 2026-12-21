@@ -4,7 +4,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 ## Current exact-SHA checkpoint — 2026-12-21
 
-**Main HEAD:** `7a8bea1079eebf87d861993bfe911a5032a204ba` (documentation/evidence reconciliation).  
+**Main HEAD:** `e295e35734ac081a78cc0f8a3dd1110a421f0eb5` (acceptance-ledger reconciliation; app/test tree unchanged).  
 **Runtime/app-code SHA:** `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.  
 **Stage 1 browser-test candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (app and test tree unchanged by later documentation-only commits).
 
