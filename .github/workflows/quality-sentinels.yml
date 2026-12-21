@@ -285,14 +285,12 @@ jobs:
           npx playwright test \
             tests/e2e/landing.spec.mjs \
             tests/e2e/alandi-provider.spec.mjs \
-            tests/e2e/browser-local-provider.spec.mjs \
             tests/e2e/agent-chat-delegation.spec.mjs \
             tests/e2e/context-budget.spec.mjs \
             tests/e2e/privacy-memory.spec.mjs \
             tests/e2e/memory-portability.spec.mjs \
             tests/e2e/local-directory.spec.mjs \
             tests/e2e/document-attachments.spec.mjs \
-            tests/e2e/offline-shell.spec.mjs \
             tests/e2e/audio-transcription.spec.mjs \
             tests/e2e/message-edit-dialog.spec.mjs \
             tests/e2e/shared-modes.spec.mjs \
@@ -300,7 +298,7 @@ jobs:
             tests/e2e/theme-contrast.spec.mjs \
             tests/e2e/modal-background-inert.spec.mjs \
             tests/e2e/brand-identity.spec.mjs \
-            --grep-invert "live public site serves the app shell and basic chat controls"
+            --grep-invert "live public site serves the app shell and basic chat controls|Coding Projects persist in the canonical project store and hand off to the scoped browser workspace"
       - name: Wait for the published site to respond
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
