@@ -2022,6 +2022,19 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 .alandi-update-prompt button:disabled{opacity:.65;cursor:wait}
 @media(max-width:420px){.alandi-update-prompt{align-items:stretch;flex-direction:column}.alandi-update-prompt button{width:100%}}
 @media(prefers-reduced-motion:reduce){.alandi-update-prompt *{transition:none!important;animation:none!important}}
+
+/* Closed native disclosure menus must not leak their absolute panels into layout/overflow. */
+.toolbar-menu:not([open])>.toolbar-menu-panel{display:none!important}
+@media(max-width:640px){
+  .app-header #brandIdentity{filter:none!important;overflow:hidden!important}
+  #modeToolbar .toolbar-menu{position:relative;min-width:0;max-width:100%}
+  #modeToolbar .toolbar-menu:not([open])>.toolbar-menu-panel{display:none!important}
+  #modeToolbar .toolbar-menu[open]>.toolbar-menu-panel{
+    left:auto!important;right:0!important;max-width:calc(100vw - 16px)!important
+  }
+  #functionsMenu .toolbar-menu-panel{width:min(94vw,440px);max-width:calc(100vw - 16px)!important}
+}
+@media(max-width:360px){.app-header #brandWordLabel{display:none!important}}
 </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
