@@ -3,7 +3,7 @@
 **Reconciled:** 2026-12-21 · **Repository:** DorpNay/skills-github-pages · **Branch:** main
 **Latest full-browser acceptance candidate:** 0482deaeed85f585a8d17e55fb6baae1d15d6e7c
 **Latest app/runtime SHA:** af7362da69ae979f487f0e85548799f0e686fa47
-**Latest SHA-bound server pack:** 7953ba0a1f9c5f99f11d6e25b2c7932e84685481
+**Latest SHA-bound server pack:** 5ec93cb23a2490094af0a34c2fe744e52016ca79
 **Active register:** docs/ALANDI_MASTER_PLAN_RU.md · **External provenance:** INTEL.md · **Owner gates:** OWNER.md
 
 ## Mission and priority chronology
@@ -24,7 +24,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - [Search Browser Regression 50753193012](https://github.com/DorpNay/skills-github-pages/actions/runs/50753193012): **SUCCESS** on af7362d.
 - [Pages deployment 50753687438](https://github.com/DorpNay/skills-github-pages/actions/runs/50753687438): **SUCCESS** on acceptance candidate 0482dea.
 - [Final Quality / full Chromium 50753690403](https://github.com/DorpNay/skills-github-pages/actions/runs/50753690403): **IN_PROGRESS** on 0482dea; root smoke, integrity, context, security and published-release contract PASS; complete Playwright + published-site Chromium is running.
-- [Server Release Pack 50753931116](https://github.com/DorpNay/skills-github-pages/actions/runs/50753931116): **SUCCESS**. Artifact alandi-server-release-7953ba0a1f9c5f99f11d6e25b2c7932e84685481, 2,276,926 bytes, SHA-256 21f5592ed3c345d7c4ae3d3972c04cc71512d9a74c99b82db053a6e55eafa7c5.
+- [Server Release Pack 50754308270](https://github.com/DorpNay/skills-github-pages/actions/runs/50754308270): **SUCCESS**. Artifact alandi-server-release-5ec93cb23a2490094af0a34c2fe744e52016ca79, 2,276,910 bytes, SHA-256 87ac4a0a4d15c515cf95907f5bca47dcb1009979da608061af18fdd53f3a4c1a.
 - [Lite Gateway Tests 50751801500](https://github.com/DorpNay/skills-github-pages/actions/runs/50751801500): **SUCCESS**; Gateway runtime unchanged since.
 
 ## Product status

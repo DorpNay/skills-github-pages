@@ -85,13 +85,13 @@
 
 ### Статус по точному SHA
 
-**Последний runtime/app-code SHA:** `af7362da69ae979f487f0e85548799f0e686fa47`; **full-browser acceptance candidate:** `0482deaeed85f585a8d17e55fb6baae1d15d6e7c` (explicit full-Chromium trigger). Latest server pack is SHA-bound to `7953ba0a1f9c5f99f11d6e25b2c7932e84685481`, a docs-only HEAD above the same runtime. Runtime includes mobile geometry, closed-toolbar disclosure, stable-ID portable project restore and explicit Service Worker update fixes.
+**Последний runtime/app-code SHA:** `af7362da69ae979f487f0e85548799f0e686fa47`; **full-browser acceptance candidate:** `0482deaeed85f585a8d17e55fb6baae1d15d6e7c` (explicit full-Chromium trigger). Latest server pack is SHA-bound to `5ec93cb23a2490094af0a34c2fe744e52016ca79`, a docs-only HEAD above the same runtime. Runtime includes mobile geometry, closed-toolbar disclosure, stable-ID portable project restore and explicit Service Worker update fixes.
 
 | Проверка | Факт | Вывод |
 |---|---|---|
 | Pages build/deploy, run [50753687438](https://github.com/DorpNay/skills-github-pages/actions/runs/50753687438) | SUCCESS | Published acceptance candidate `0482dea`; app runtime `af7362d` |
 | Search Browser Regression, run [50753193012](https://github.com/DorpNay/skills-github-pages/actions/runs/50753193012) | SUCCESS | Exact runtime SHA `af7362d` |
-| Server Release Pack, run [50753931116](https://github.com/DorpNay/skills-github-pages/actions/runs/50753931116) | SUCCESS | SHA-bound pack on docs-only HEAD `7953ba0`, same runtime SHA `af7362d`; artifact 2,276,926 bytes, SHA-256 `21f5592ed3c345d7c4ae3d3972c04cc71512d9a74c99b82db053a6e55eafa7c5` |
+| Server Release Pack, run [50754308270](https://github.com/DorpNay/skills-github-pages/actions/runs/50754308270) | SUCCESS | SHA-bound pack on docs-only HEAD `7953ba0`, same runtime SHA `af7362d`; artifact 2,276,910 bytes, SHA-256 `87ac4a0a4d15c515cf95907f5bca47dcb1009979da608061af18fdd53f3a4c1a` |
 | Independent Quality Sentinels, run [50753690403](https://github.com/DorpNay/skills-github-pages/actions/runs/50753690403) | IN_PROGRESS | Root smoke, integrity, context, security and published release contract PASS; full Chromium + published-site acceptance running on exact HEAD `0482dea` |
 | Lite Gateway Tests | NOT_TRIGGERED on `af7362d` | Gateway runtime unchanged; previous [50751801500](https://github.com/DorpNay/skills-github-pages/actions/runs/50751801500) SUCCESS on `dd967a8` |
 | Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Нет host install, live provider inference или authenticated completion |
