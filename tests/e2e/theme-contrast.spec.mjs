@@ -19,7 +19,6 @@ test('Graphite/Tiffany and Pearl/Teal theme roles meet readable contrast', async
     const snapshot = (theme, mode = 'alandi') => {
       root.dataset.theme = theme;
       body.dataset.appMode = mode;
-      const style = getComputedStyle(body);
       const rootStyle = getComputedStyle(root);
       return {
         bg: rootStyle.getPropertyValue('--ui-bg').trim(),
