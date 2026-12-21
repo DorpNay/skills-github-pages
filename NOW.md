@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Exact-SHA Stage 1 Quality candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits are documentation-only)
+**Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
 **Latest SHA-bound server pack:** `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (source SHA `6c0c0cfa`; artifact ID `17437397569`; 2,521,615 bytes; SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`)
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
@@ -25,7 +25,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder
-- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=6c0c0cfa93fda32f7269f4ab21818cb203c582a1`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix.
+- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=94d11a9b198d387fe82faf6a37c362b174626743`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
 - **Server Release Pack 50801092673:** **SUCCESS** on exact source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`.
 - **Independent Quality Sentinels 50799865023:** **CANCELLED** on earlier SHA `e160037`; no exact-current-SHA full Chromium PASS. The previous broad Chromium run reported 88 failed / 81 passed on an earlier test head; identified causes have been corrected/scoped, but must be re-run on the published candidate.
 - **Pages build/deploy:** live revision above is verified from the published document metadata; the current release gate is exact-SHA Quality/Chromium, responsive/Lighthouse and owner runtime acceptance.
