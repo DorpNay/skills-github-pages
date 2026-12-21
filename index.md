@@ -4114,6 +4114,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       return new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.id = id;
+        // These UMD bundles must take their browser-global branch even if a host exposes CommonJS globals.
+        script.type = 'module';
         script.async = true;
         script.src = new URL(path, document.baseURI).href;
         script.addEventListener('load', resolve, { once: true });
