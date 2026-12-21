@@ -37,7 +37,7 @@ Record consequential decisions as `COPY`, `ADAPT`, `INSPIRE`, `DEFER` or `REJECT
 
 The catalogue remains a curated library of approximately 500 high-quality sources for the two-stage aLandi programme; it is not an active P0–P8 backlog or a per-task reading quota. Это не означает 500 ссылок без оценки и не требует повторно читать весь каталог в каждом чате. Сохраняй текущие записи и добавляй источники пакетами по реальным acceptance.
 
-**Таксономия:** P0 UI/accessibility/security; P1 shell/productivity; P2 chat/context/memory/streaming; P3 agents/orchestration/sandbox; P4 files/knowledge/provenance; P5 offline/portability/install; P6 voice/audio; P7 models/providers/routing/privacy; P8 release/hosting/supply-chain/governance.
+**Historical P0–P8 cross-reference only (not an active task order):** P0 UI/accessibility/security; P1 shell/productivity; P2 chat/context/memory/streaming; P3 agents/orchestration/sandbox; P4 files/knowledge/provenance; P5 offline/portability/install; P6 voice/audio; P7 models/providers/routing/privacy; P8 release/hosting/supply-chain/governance. Active priorities and acceptance are defined only by the two-stage master plan.
 
 **Приоритет источников:** официальные спецификации и документация; первичные repositories/releases; security advisories/CVEs; лицензии/NOTICE; воспроизводимые benchmarks; научные публикации; модели/datasets с отдельными terms; сервисы/API; инженерные техники и готовые схемы. Предпочитай первоисточник и immutable version/hash.
 
