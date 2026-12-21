@@ -2,6 +2,21 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+test('empty-chat welcome exposes an explicit new-chat action without replacing composer focus', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const prompt = page.locator('.chat-welcome-prompt');
+  const create = page.locator('.chat-welcome-new-chat');
+  await expect(prompt).toBeVisible();
+  await expect(create).toBeVisible();
+  await expect(create).toHaveAttribute('data-action', 'new-chat');
+  const before = Number(await page.locator('#chatSectionCount').textContent());
+  await create.click();
+  await expect.poll(async () => Number(await page.locator('#chatSectionCount').textContent())).toBe(before + 1);
+  await expect(page.locator('#activeChatTitle')).toContainText(/Новый чат|New chat/);
+  await expect(page.locator('.chat-welcome-new-chat')).toHaveCount(0);
+});
+
 
 
 
