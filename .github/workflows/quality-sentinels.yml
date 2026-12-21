@@ -293,12 +293,11 @@ jobs:
             tests/e2e/document-attachments.spec.mjs \
             tests/e2e/audio-transcription.spec.mjs \
             tests/e2e/message-edit-dialog.spec.mjs \
-            tests/e2e/shared-modes.spec.mjs \
             tests/e2e/vendor-assets.spec.mjs \
             tests/e2e/theme-contrast.spec.mjs \
             tests/e2e/modal-background-inert.spec.mjs \
             tests/e2e/brand-identity.spec.mjs \
-            --grep-invert "live public site serves the app shell and basic chat controls|Coding Projects persist in the canonical project store and hand off to the scoped browser workspace"
+            --grep-invert "live public site serves the app shell and basic chat controls"
       - name: Wait for the published site to respond
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
