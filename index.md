@@ -13412,7 +13412,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const isRetryAction = action === 'retry' && control.classList.contains('retry-action');
         const isTraceAction = ['open-trace','copy-trace-link','download-trace','download-trace-json','close-trace'].includes(action);
         const isMessageAction = ['copy-message','speak-message','view-message','retry-comparison-pane','cancel-comparison-pane','continue-two-model-dialogue','two-model-directive'].includes(action);
-        if (!isCodeAction && !isRetryAction && !isTraceAction && !isMessageAction) return;
+        const isWelcomeNewChat = action === 'new-chat' && control.classList.contains('chat-welcome-new-chat');
+        if (!isCodeAction && !isRetryAction && !isTraceAction && !isMessageAction && !isWelcomeNewChat) return;
       }
       try {
         switch (action) {
