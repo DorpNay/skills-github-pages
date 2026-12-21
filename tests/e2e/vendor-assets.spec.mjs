@@ -8,8 +8,25 @@ test('root runtime assets stay same-origin and work without a CDN', async ({ pag
     if (!['script', 'stylesheet', 'font'].includes(request.resourceType())) return;
     if (new URL(request.url()).origin !== new URL(page.url()).origin) externalRuntimeRequests.push(request.url());
   });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.route('https://**', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
+  expect(await page.evaluate(() => typeof window.DOMPurify)).toBe('undefined');
+  const seeded = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const activeId = localStorage.getItem('ai_current_chat_v87');
+    const chat = chats.find(item => item.id === activeId) || chats[0];
+    if (!chat) return false;
+    const stamp = new Date().toISOString();
+    chat.messages = Array.isArray(chat.messages) ? chat.messages : [];
+    chat.messages.push({ id: 'vendor-assets-markdown', role: 'assistant', content: '**Same-origin Markdown**', createdAt: stamp, updatedAt: stamp });
+    chat.updatedAt = stamp;
+    localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
+    return true;
+  });
+  expect(seeded).toBe(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() =>
     typeof window.marked?.parse === 'function' &&
     typeof window.DOMPurify?.sanitize === 'function'
