@@ -2,14 +2,19 @@
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits are documentation-only)
-**Latest runtime/app-code SHA:** `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`
-**Latest SHA-bound server pack:** `alandi-server-release-7a8bea1079eebf87d861993bfe911a5032a204ba`
+**Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
+**Latest SHA-bound server pack:** `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13` (runtime SHA `7c5b73e`; rebuild required for current app SHA)
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
 RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app + responsive UI/performance → main chat/models/real search and independent controls → bounded chat-native delegation → context/memory/projects → unified File Library and portable chronological backup → voice → SHA-bound release/owner handoff → consolidated E1.30. Full coding sandbox is E2.1 after Stage 1; Offline Core, deep RAG, multi-agent and full-duplex audio do not delay launch.
 
 ## Latest implementation
+- Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.
+- Stage 1 Chromium gate no longer includes the deferred shared Notebook/Coding mode suite. The dedicated Stage 2 workspace coverage remains in the repository and is not deleted.
+- Corrected the bounded AgentRun E2E contract to assert the actual tool result payload returned by its mocked worker, rather than the obsolete admission string.
+- Theme contrast test now reads design tokens from the root token scope consistently with its background/surface measurements.
+- Previous broad Chromium run exposed 88 failures / 81 passes on an earlier test head; root causes are being separated from Stage 2 coverage. No PASS is claimed for current HEAD. Run `50799865023` was still in progress on earlier SHA `e160037`; current HEAD exact-SHA Quality/Pages/Chromium and server pack must be refreshed.
 - Mobile header overflow fixed; chat action panels anchored in sidebar; toolbar disclosure panels hidden when closed and viewport-capped when open.
 - Empty-chat welcome has separate RU/EN New chat action; welcome prompt focuses composer.
 - Service Worker update lifecycle waits for explicit RU/EN Update action; no forced reload during active work.
