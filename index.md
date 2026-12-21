@@ -8495,7 +8495,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if (summary) {
         summary.textContent = text.searchModeSummaryPrefix + ': ' + text[modeKey] + ' ▾';
         summary.title = mode === 'offline' ? text[helpKey] : text[helpKey] + ' ' + getSearchProviderDisclosure();
-        summary.setAttribute('aria-label', summary.title);
       }
       const english = getUiLanguage() === 'en';
       const status = $('offlineToggle');
