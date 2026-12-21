@@ -1,9 +1,9 @@
 # aLandi — NOW
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Current main HEAD / exact-SHA Quality candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (Stage 1-focused Chromium gate)
+**Exact-SHA Stage 1 Quality candidate:** `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits are documentation-only)
 **Latest runtime/app-code SHA:** `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`
-**Latest SHA-bound server pack:** `alandi-server-release-4971a1fabbe6fefcecb645bdb9526cfd53bce4da`
+**Latest SHA-bound server pack:** `alandi-server-release-7a8bea1079eebf87d861993bfe911a5032a204ba`
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
@@ -23,7 +23,7 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - [Independent Quality Sentinels 50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023): **QUEUED** on exact main HEAD `e160037`; the gate now excludes Stage 2 Browser Local/Coding Workspace and Offline Core suites, while retaining Stage 1 chat, search, memory, project, file portability, voice and responsive UI coverage.
 - [Independent Quality Sentinels 50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215): **CANCELLED / SUPERSEDED** after the Stage 1-only gate correction; root boot, integrity, context, security, Jekyll and published-release sentinels had passed before cancellation.
 - [Search Browser Regression 50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954): **SUCCESS** on app-code SHA `4971a1f`.
-- [Server Release Pack 50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887): **SUCCESS** on app-code SHA `4971a1f`. Artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4`.
+- [Server Release Pack 50800080792](https://github.com/DorpNay/skills-github-pages/actions/runs/50800080792): **SUCCESS** on documentation checkpoint SHA `7a8bea1` (same runtime/app-code SHA `4971a1f`). Artifact ID `17437321444`, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee`.
 - [Graphify Code-Only Architecture Pilot 50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122): **ADVISORY FAILURE**; not a Stage 1 release gate.
 - The full Chromium run exposed test selector ambiguity and a stale delegation fixture. Nine Settings locators now target the header control; the AgentRun fixture now exercises explicit delegation. The final Stage 1-focused exact-SHA Quality run is still pending.
 
