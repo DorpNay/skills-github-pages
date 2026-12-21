@@ -757,6 +757,7 @@ test('Markdown libraries load on demand when an assistant message is rendered', 
       updatedAt: stamp
     });
     chat.updatedAt = stamp;
+    localStorage.setItem('ai_current_chat_v87', chat.id);
     localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
     return true;
   });
