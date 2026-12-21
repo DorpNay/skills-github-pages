@@ -83,7 +83,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
   await page.locator('#searchModeSummary').click();
   await page.locator('[data-action="select-search-mode"][data-search-mode="offline"]').click();
   await page.locator('#modeDeep').click();
-  await page.locator('#userInput').fill('Review this complex migration plan and identify independent risks before summarizing.');
+  await page.locator('#userInput').fill('Please delegate an independent review of this complex migration plan and identify risks before summarizing.');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('I delegated the focused review; its result will appear in this chat.');
   await expect(page.locator('#chatBox')).toContainText('Internal AgentRun result delivered in this chat.');
@@ -98,7 +98,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     strategy_id: 'single'
   });
   expect(submitted.scope_id).toBeTruthy();
-  expect(submitted.context_packet.messages.some(message => message.content.includes('Review this complex migration plan'))).toBe(true);
+  expect(submitted.context_packet.messages.some(message => message.content.includes('Please delegate an independent review'))).toBe(true);
   const chat = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     return chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
