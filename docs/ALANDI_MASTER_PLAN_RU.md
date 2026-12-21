@@ -241,7 +241,7 @@
 - [ ] Светлая/тёмная темы должны сохранять контраст текста и согласованную палитру с Tiffany. Сохранить текущие токены и проверить WCAG contrast на фактических foreground/background парах.
 - [x] Большие welcome feature cards скрыты на телефонах.
 - [x] **IMPLEMENTED / E2E pending:** welcome quick actions are a compact disclosure collapsed by default; expanding reveals the four existing actions.
-- [ ] The welcome prompt focuses the composer in the already-created empty chat; a separate explicit new-chat CTA is not implemented and must not be claimed.
+- [x] **IMPLEMENTED / exact-SHA E2E pending:** The welcome prompt focuses the composer in the existing empty chat; a separate RU/EN “New chat” action creates a fresh personal chat from the welcome hero.
 - [ ] Память убрать из sidebar shortcuts; оставить доступ к пользовательской памяти в настройках aLandi, память проекта — в настройках проекта. Перенос чата — только из меню `…` его строки.
 
 ### E1.6–E1.12 — модели и provider UX
