@@ -195,9 +195,25 @@ jobs:
                   raw: JSON.stringify(item).slice(0, 700)
                 }))
               }));
-            const lcpElementDetails = (first.audits["largest-contentful-paint-element"]?.details?.items || [])
-              .slice(0, 4)
-              .map(item => JSON.stringify(item).slice(0, 1200));
+            const lcpDiagnosticIds = [
+              "largest-contentful-paint-element",
+              "lcp-discovery-insight",
+              "lcp-breakdown-insight",
+              "lcp-phases-insight",
+              "render-blocking-resources",
+              "network-dependency-tree-insight",
+              "mainthread-work-breakdown"
+            ];
+            const lcpDiagnostics = lcpDiagnosticIds.map(id => {
+              const audit = first.audits[id];
+              return audit ? {
+                id,
+                title: audit.title,
+                score: audit.score,
+                displayValue: audit.displayValue ?? null,
+                details: JSON.stringify(audit.details?.items ?? audit.details ?? null).slice(0, 2200)
+              } : null;
+            }).filter(Boolean);
             const unusedJavaScriptDetails = (first.audits["unused-javascript"]?.details?.items || [])
               .slice(0, 6)
               .map(item => ({ url: item.url ?? null, wastedBytes: item.wastedBytes ?? null, wastedMs: item.wastedMs ?? null }));
@@ -217,7 +233,7 @@ jobs:
               },
               firstRunOpportunities: opportunities,
               firstRunAccessibilityIssues: accessibilityIssues,
-              firstRunLcpElementDetails: lcpElementDetails,
+              firstRunLcpDiagnostics: lcpDiagnostics,
               firstRunUnusedJavaScriptDetails: unusedJavaScriptDetails
             }));
           '
