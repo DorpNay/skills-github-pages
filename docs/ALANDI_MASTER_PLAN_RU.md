@@ -279,6 +279,16 @@
 - [ ] Доменные локальные базы знаний (медицина, программирование, справочные/энциклопедические, математические, учебные, психологические, литературные, научные и базовые технологические знания) — E2.10–E2.11 + Offline Core E2.2, с проверкой лицензий, размера и обновляемости. Сейчас полного набора локальных баз нет.
 - [ ] Оптимизация весов/обучение — E2.9. На Stage 1 подтвердить маршрут выбранной модели и измерить latency/throughput/ресурсы на owner host; не заявлять оптимальность до benchmark на целевом железе.
 
+### 1.8 — Последующие Stage 1 корректировки, 2026-12-21
+
+- **Current main after implementation fixes:** `c0368358a21ab382129ad90f11d5f821e4e7d823`; checkpoint documentation follows in `NOW.md`.
+- **Implemented:** welcome-screen New chat now passes the dedicated click-delegation guard inside `#chatBox`; previously the UI control was visible but its action was discarded by the generic chat-message action filter.
+- **Implemented:** full Chromium release gate excludes the deferred shared Notebook/Coding mode suite; those tests remain in-repository for Stage 2 and are not deleted.
+- **Implemented:** bounded AgentRun mocked E2E now asserts the actual completed worker-result tool payload rather than a stale admission-string expectation.
+- **Test maintenance:** theme token contrast test reads background, surface and accent tokens from the same root design-token scope.
+- **Verification status:** the previous broad Chromium run reported 88 failed / 81 passed on an earlier test head. Its failures included obsolete Stage 2 shared-mode coverage, an incorrect AgentRun fixture expectation, a real welcome New chat event-guard defect, and a light-theme contrast assertion. These changes are implemented, but no exact-current-HEAD green Chromium result is claimed. The Quality run observed on `e160037` was still in progress; exact-SHA rerun and a fresh SHA-bound server pack remain open.
+- **Next order:** (1) obtain exact-head Quality/root smoke/Chromium result and fix remaining Stage 1 failures; (2) refresh Pages and SHA-bound server pack for the accepted app SHA; (3) close responsive/Lighthouse and RU/EN; (4) owner Gateway/model/search/worker/ASR/TTS smoke; (5) final E1.30. Do not spend this gate on Notebook, Offline Core or coding sandbox.
+
 ## 2. Этап 2 — Deep aLandi (после Этапа 1)
 
 Эти задачи не блокируют Landing Core. Planned-карточки допустимы, если не перегружают интерфейс.
