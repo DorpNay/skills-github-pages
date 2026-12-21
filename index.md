@@ -2007,6 +2007,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   }
 }
 
+
+/* Keep chat action panels inside the narrow sidebar; the menu anchor is the containing block. */
+#sidebar .chat-row-menu{position:relative;flex:0 0 44px;width:44px;min-width:44px}
+#sidebar .chat-row-menu-panel{position:absolute!important;left:auto!important;right:0!important;top:calc(100% + 5px)!important;bottom:auto!important;max-width:calc(100vw - 16px)!important}
+@media(max-width:640px){
+  .app-header #brandIdentity{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--ui-tiffany) 18%,transparent))!important}
+  #sidebar .chat-row-menu{flex:0 0 44px!important;width:44px!important;min-width:44px!important}
+}
 /* Service-worker updates wait for an explicit owner action; keep the prompt reachable above safe areas. */
 .alandi-update-prompt{position:fixed;z-index:220;inset-inline:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(480px,calc(100vw - 24px));margin-inline:auto;padding:12px 14px;border:1px solid var(--ui-tiffany);border-radius:14px;background:var(--ui-surface-raised);color:var(--ui-text);box-shadow:0 12px 38px #0008}
 .alandi-update-prompt p{margin:0;font-size:12px;line-height:1.4}

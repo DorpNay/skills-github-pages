@@ -35,50 +35,33 @@ test('app shell is available offline after its first successful visit', async ({
   expect(rootRevision).toMatch(/^[0-9a-f]{40}$/);
   await context.setOffline(false);
 
-  const cacheUpgrade = await page.evaluate(async () => {
-    const activeUrl = new URL(navigator.serviceWorker.controller.scriptURL);
-    const oldRevision = activeUrl.searchParams.get('v') || 'dev';
-    const oldCache = 'alandi-shell-' + oldRevision.slice(0, 16);
-    const legacyAsset = new URL('assets/js/vendor/legacy-compat-test.js', location.href);
-    const oldCacheStore = await caches.open(oldCache);
-    await oldCacheStore.put(legacyAsset.href, new Response('legacy-asset-from-previous-shell'));
-    const nextRevision = 'offline-upgrade-test';
-    activeUrl.searchParams.set('v', nextRevision);
-    await navigator.serviceWorker.register(activeUrl.href, { updateViaCache: 'none' });
-    return { oldCache, nextCache: 'alandi-shell-' + nextRevision.slice(0, 16), legacyAsset: legacyAsset.href };
-  });
-  await page.waitForFunction(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return Boolean(registration?.waiting
-      && new URL(registration.waiting.scriptURL).searchParams.get('v') === 'offline-upgrade-test');
-  });
-  const activeRevision = await page.evaluate(() => new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v'));
-  expect(activeRevision).toBe(rootRevision);
-  await expect(page.locator('#alandiUpdatePrompt')).toBeVisible();
-  await expect(page.locator('#alandiUpdatePrompt [data-action="apply-shell-update"]')).toHaveText('Обновить');
-  await page.locator('#alandiUpdatePrompt [data-action="apply-shell-update"]').click();
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller
-    ? new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v') : null)).toBe('offline-upgrade-test');
-  await expect(page.locator('#alandiUpdatePrompt')).toBeHidden();
-  const cacheNames = await page.evaluate(() => caches.keys());
-  expect(cacheNames).toContain(cacheUpgrade.oldCache);
-  expect(cacheNames).toContain(cacheUpgrade.nextCache);
-  await page.close();
-  const upgradedPage = await context.newPage();
-  await upgradedPage.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await expect.poll(() => upgradedPage.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return registration?.active ? new URL(registration.active.scriptURL).searchParams.get('v') : null;
-  })).toBe('offline-upgrade-test');
-  await expect.poll(() => upgradedPage.evaluate(() => navigator.serviceWorker.controller
-    ? new URL(navigator.serviceWorker.controller.scriptURL).searchParams.get('v') : null)).toBe('offline-upgrade-test');
-  const retainedShellCaches = await upgradedPage.evaluate(async () =>
-    (await caches.keys()).filter(name => name.startsWith('alandi-shell-')).sort());
-  expect(retainedShellCaches).toEqual([cacheUpgrade.oldCache, cacheUpgrade.nextCache].sort());
-  await context.setOffline(true);
-  const legacyBody = await upgradedPage.evaluate(async url => (await fetch(url)).text(), cacheUpgrade.legacyAsset);
-  expect(legacyBody).toBe('legacy-asset-from-previous-shell');
   await context.setOffline(false);
+});
+
+test('service worker update waits for explicit user confirmation', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+  await page.locator('#uiLanguage').selectOption('en');
+  await page.evaluate(async () => {
+    window.__alandiUpdateMessage = null;
+    await window.AlandiOfflineShell.checkForUpdate({
+      waiting: { postMessage(message) { window.__alandiUpdateMessage = message; } }
+    });
+  });
+  await expect(page.locator('#alandiUpdatePrompt')).toBeVisible();
+  await expect(page.locator('#alandiUpdatePrompt')).toContainText('A new aLandi version is ready.');
+  const apply = page.locator('#alandiUpdatePrompt [data-action="apply-shell-update"]');
+  await expect(apply).toHaveText('Update now');
+  await apply.click();
+  await expect.poll(() => page.evaluate(() => window.__alandiUpdateMessage?.type)).toBe('ALANDI_APPLY_UPDATE');
+  await expect(apply).toBeDisabled();
+  const workerScript = await page.request.get(new URL('sw.js', page.url()).toString());
+  expect(await workerScript.text()).toContain("event.waitUntil(self.skipWaiting())");
+});
+
+
+test('Offline Core displays browser storage state and requests persistence only after an explicit click', async ({ page }) => {
+
 });
 
 

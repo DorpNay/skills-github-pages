@@ -38,14 +38,23 @@
     document.body.append(prompt);
   }
 
+  async function checkForUpdate(registration = null) {
+    const current = registration || await navigator.serviceWorker.getRegistration();
+    offerUpdate(current);
+  }
+  window.AlandiOfflineShell = Object.freeze({ checkForUpdate });
+
   navigator.serviceWorker.register(workerUrl.href, { updateViaCache: 'none' }).then(registration => {
     document.documentElement.dataset.offlineShell = 'registered';
     offerUpdate(registration);
     registration.addEventListener('updatefound', () => {
       const installing = registration.installing;
       installing?.addEventListener('statechange', () => {
-        if (installing.state === 'installed') offerUpdate(registration);
+        if (installing.state === 'installed') checkForUpdate(registration);
       });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
     });
   }).catch(() => {
     document.documentElement.dataset.offlineShell = 'unavailable';
