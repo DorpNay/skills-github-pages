@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Current main HEAD:** `e681446f35e080243803e90ede1121fb861c4ab8` (voice E2E-only over app/runtime)
+**Current main HEAD / full-browser candidate:** `dd40d4d4534ecf58dcc64c2846353f1d0a0a7a6c` (explicit `[full-chromium]` test-only commit)
 **Latest runtime/app-code SHA:** `7c5b73ebbf1de7d60617156410abeb711d447e13`
 **Latest SHA-bound server pack:** `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13`
 **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
@@ -17,19 +17,19 @@ RADICAL LANDING DELIVERY remains active. Stage 1 only, in this order: root app +
 - Export includes local attachment bytes and explicitly exported Gateway Project Source original/derived artifacts. Declared size and SHA-256 are verified; unavailable/over-limit items are recorded as skipped. Import restores validated bytes as local-only copies and never silently re-uploads them.
 - Chat/project/message timestamps survive load, export/import and project bundles. Stable project IDs are preserved on portable restore when conflict-free.
 - Local File Library renderer restored; local attachments and project-scoped remote Project Sources are presented in one view.
-- Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone and unsupported SpeechRecognition. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
+- Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Exact-SHA workflow ladder
-- [Independent Quality Sentinels 50756449737](https://github.com/DorpNay/skills-github-pages/actions/runs/50756449737): **PENDING** on current HEAD `e681446`; exact voice fallback tests are included.
-- [Pages deployment 50756293627](https://github.com/DorpNay/skills-github-pages/actions/runs/50756293627): **SUCCESS** on app/runtime `7c5b73e`.
+- [Independent Quality Sentinels 50756729007](https://github.com/DorpNay/skills-github-pages/actions/runs/50756729007): **QUEUED** on current full-browser candidate `dd40d4d`; includes real Chromium and voice fallback tests.
+- [Pages deployment 50756727264](https://github.com/DorpNay/skills-github-pages/actions/runs/50756727264): **QUEUED** on `dd40d4d`; app/runtime `7c5b73e` already passed deployment on [50756293627](https://github.com/DorpNay/skills-github-pages/actions/runs/50756293627).
 - [Server Release Pack 50756295570](https://github.com/DorpNay/skills-github-pages/actions/runs/50756295570): **SUCCESS**. Artifact `alandi-server-release-7c5b73ebbf1de7d60617156410abeb711d447e13`, ID `17418487159`, 2,520,450 bytes, SHA-256 `9f51cb831778a31d370ae75968633670433244e34f22adab30d8bca59bf5842d`.
-- [Search Browser Regression 50755111296](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111296): **SUCCESS** on previous runtime `bdd9b41`; current voice additions are checked by Quality.
+- [Search Browser Regression 50755111296](https://github.com/DorpNay/skills-github-pages/actions/runs/50755111296): **SUCCESS** on previous runtime `bdd9b41`; current voice changes are checked by Quality.
 - Optional Graphify architecture pilot is advisory; its code-graph extraction currently fails on `setCloudFieldError`, not a release gate.
 
 ## Product status
 - **IMPLEMENTED / exact-SHA acceptance pending:** Direct Chat streaming/stop/retry/recovery, model/provider selection, Fast/Thorough, independent Internet gate, Gateway web search, bounded chat-native delegation, scoped memory/projects, unified File Library, v2 directory/ZIP with local and explicitly exported remote artifact bytes, browser dictation/read-aloud, SW cache/update/repair, RU/EN voice capture failure states.
 - **OWNER-GATED:** authenticated live model completion, live search, one bounded worker task, host installation/model route, local ASR/TTS activation, physical microphone/TTS and iOS Safari.
-- **OPEN:** exact-SHA full Chromium (to be explicitly triggered), responsive/Lighthouse final gate, native iOS/physical voice, owner Gateway live smoke and consolidated E1.30.
+- **OPEN:** exact-SHA full Chromium, responsive/Lighthouse final gate, native iOS/physical voice, owner Gateway live smoke and consolidated E1.30.
 - **DEFERRED:** arbitrary code execution without genuine isolated sandbox, Offline Core, deep RAG/Source Vault, full multi-agent, full-duplex voice.
 
 ## Release and owner boundaries
