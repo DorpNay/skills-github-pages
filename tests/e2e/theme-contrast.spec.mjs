@@ -38,10 +38,10 @@ test('Graphite/Tiffany and Pearl/Teal theme roles meet readable contrast', async
   });
 
   for (const [name, palette] of [['dark', themes.dark], ['light', themes.light]]) {
-    expect(contrast(palette.text, palette.bg), name + ' body text').toBeGreaterThanOrEqual(7);
-    expect(contrast(palette.muted, palette.surface), name + ' muted text').toBeGreaterThanOrEqual(4.5);
-    expect(contrast(palette.tiffany, palette.bg), name + ' brand accent').toBeGreaterThanOrEqual(4.5);
-    expect(contrast('#ffffff', palette.primary), name + ' primary button label').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(palette.text, palette.bg), name + ' body text (' + palette.text + ' on ' + palette.bg + ')').toBeGreaterThanOrEqual(7);
+    expect(contrast(palette.muted, palette.surface), name + ' muted text (' + palette.muted + ' on ' + palette.surface + ')').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(palette.tiffany, palette.bg), name + ' brand accent (' + palette.tiffany + ' on ' + palette.bg + ')').toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#ffffff', palette.primary), name + ' primary button label (#ffffff on ' + palette.primary + ')').toBeGreaterThanOrEqual(4.5);
   }
   expect(contrast('#ffffff', themes.notebook.primary), 'Notebook button label').toBeGreaterThanOrEqual(4.5);
   expect(contrast('#ffffff', themes.coding.primary), 'Coding button label').toBeGreaterThanOrEqual(4.5);
