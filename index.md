@@ -22,8 +22,6 @@ permalink: /
   <title>aLandi v10.0</title>
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
-  <script src="assets/js/offline-core-ui.js" defer></script>
-  <script src="assets/js/coding-workspace-store.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
   <style>
     :root { color-scheme: dark; --ink: #e8eefc; --panel: #101827; --line: #273349; }
@@ -1485,7 +1483,7 @@ permalink: /
     @media(max-width:1180px) { .chat-welcome-features { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     .chat-welcome-feature { padding:14px;border:1px solid var(--ui-border);border-radius:15px;background:var(--ui-surface); }
     .chat-welcome-feature-icon { display:grid;place-items:center;width:34px;height:34px;margin-bottom:9px;border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-tiffany-bright);font-size:18px; }
-    .chat-welcome-feature h4 { margin:0 0 5px;color:var(--ui-text);font-size:12px;font-weight:800; }
+    .chat-welcome-feature h3 { margin:0 0 5px;color:var(--ui-text);font-size:12px;font-weight:800; }
     .chat-welcome-feature p { margin:0;color:var(--ui-text-muted);font-size:10px;line-height:1.5; }
     .chat-welcome-side { display:flex;flex-direction:column;gap:14px; }
     .chat-welcome-side-card { display:flex;flex-direction:column;gap:9px; }
@@ -2041,7 +2039,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
   <aside id="sidebar" role="navigation" aria-label="Проекты и чаты" aria-hidden="true" inert class="fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] bg-gray-950 border-r border-gray-800 -translate-x-full transition-transform duration-300 flex flex-col overflow-y-auto overscroll-contain">
-    <div class="alandi-sidebar-brand" aria-label="aLandi">
+    <div class="alandi-sidebar-brand" role="img" aria-label="aLandi">
       <img id="sidebarBrandEmblem" class="alandi-sidebar-emblem" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async">
       <svg id="sidebarBrandEmblemFallback" class="alandi-sidebar-emblem-fallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
       <span class="alandi-sidebar-brand-copy"><strong>aLandi</strong><small>Personal AI workspace</small></span>
@@ -2059,7 +2057,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </button>
         <button type="button" data-action="open-project-create" data-i18n-aria-label="createProject" aria-label="Создать проект" class="sidebar-section-create project-create-row">＋</button>
       </div>
-      <div id="projectNavigationList" class="hidden space-y-1.5" aria-label="Список проектов"></div>
+      <div id="projectNavigationList" class="hidden space-y-1.5" role="group" aria-label="Список проектов"></div>
       <button type="button" id="projectRecoveryBackupButton" data-action="download-project-recovery-backup" class="hidden w-full rounded-lg border border-amber-800 bg-amber-950/40 py-2 text-xs text-amber-100">Скачать резервную копию проектов</button>
     </section>
     <section id="chatSection" class="sidebar-main-section chat-main-section" aria-label="Чаты">
@@ -2076,7 +2074,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             <span aria-hidden="true">○</span><span data-i18n="noProjectNav">Без проекта</span><span id="projectlessChatCount" class="ml-auto text-[10px] text-gray-500">0</span>
           </button>
         </div>
-        <div id="chatList" class="overflow-y-auto px-1 py-1 text-sm flex flex-col gap-1" aria-label="Список чатов"></div>
+        <div id="chatList" class="overflow-y-auto px-1 py-1 text-sm flex flex-col gap-1" role="group" aria-label="Список чатов"></div>
       </div>
     </section>
     <details id="workspaceSection" class="sidebar-main-section workspace-main-section">
@@ -2122,7 +2120,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               <div class="flex gap-1 mt-1"><input id="memoryInput" type="text" maxlength="500" data-i18n-placeholder="personalMemoryPlaceholder" placeholder="Личный факт для локальной модели" class="min-w-0 flex-1 bg-gray-900 border border-gray-700 rounded p-2 text-xs"><button type="button" data-action="save-memory" data-i18n-aria-label="savePersonalMemoryAria" class="bg-blue-700 hover:bg-blue-600 px-2 rounded text-xs" aria-label="Сохранить в личную память">＋</button></div>
               <div id="memoryBox" class="mt-2 bg-gray-900 p-2 rounded text-xs text-gray-300 max-h-36 overflow-y-auto border border-gray-800" aria-live="polite">Нет личных заметок.</div>
               <section class="mt-3 rounded-lg border border-gray-700 p-2 space-y-2" aria-labelledby="memoryPortableTitle">
-                <h4 id="memoryPortableTitle" class="text-[11px] font-semibold" data-i18n="memoryPortablePreview">Переносимая резервная копия</h4>
+                <h3 id="memoryPortableTitle" class="text-[11px] font-semibold" data-i18n="memoryPortablePreview">Переносимая резервная копия</h3>
                 <details class="compact-explainer"><summary data-i18n="compactBackupEncryption">Резервная копия не зашифрована</summary><p class="text-[10px] leading-relaxed text-gray-400" data-i18n="memoryPortableHint">Резервная копия переносит личные и общие факты. Ключи, настройки и кэш не включаются. Файл не зашифрован — храни его безопасно.</p></details>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-action="export-memory-bundle" class="rounded-lg border border-gray-700 bg-gray-800 px-2 py-2 text-[11px]" data-i18n="memoryPortableExport">Экспорт памяти</button>
@@ -2401,25 +2399,25 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   <header class="app-header px-3 py-2 border-b flex items-center shrink-0 gap-2">
     <button type="button" id="appSidebarToggle" data-action="toggle-sidebar" aria-controls="sidebar" aria-expanded="false" data-i18n-aria-label="sidebarMenuOpenAria" aria-label="Открыть меню" class="header-icon text-xl px-2 py-1 shrink-0">☰</button>
     <div class="header-chat-title min-w-0 flex-1">
-      <span id="activeProjectTitle" class="active-project-title" role="button" tabindex="0" aria-expanded="false" aria-label="Развернуть название проекта" data-expandable-project-title aria-live="polite"></span>
-      <h1 id="activeChatTitle" tabindex="0" data-i18n-aria-label="activeChatTitleAria" aria-label="Название текущего чата" class="font-semibold text-xs sm:text-sm truncate">Новый чат</h1>
-      <button type="button" id="branchParentButton" data-action="return-to-branch-parent" class="hidden min-h-[44px] max-w-full truncate text-left text-[10px] text-blue-300 underline underline-offset-2 hover:text-blue-200" aria-label="Вернуться к исходному чату">↩ К исходному чату</button>
+      <span id="activeProjectTitle" class="active-project-title" role="button" tabindex="0" aria-expanded="false" data-expandable-project-title aria-live="polite"></span>
+      <h1 id="activeChatTitle" tabindex="0" class="font-semibold text-xs sm:text-sm truncate">Новый чат</h1>
+      <button type="button" id="branchParentButton" data-action="return-to-branch-parent" class="hidden min-h-[44px] max-w-full truncate text-left text-[10px] text-blue-300 underline underline-offset-2 hover:text-blue-200">↩ К исходному чату</button>
     </div>
-    <div id="aLandiClock" class="clock-shell shrink-0" aria-label="Местное время">
+    <div id="aLandiClock" class="clock-shell shrink-0" role="group" aria-label="Местное время">
       <div class="clock-face" aria-hidden="true"><span class="clock-digital" id="clockDigital">00:00</span><span class="clock-hand clock-hour" id="clockHour"></span><span class="clock-hand clock-minute" id="clockMinute"></span><span class="clock-hand clock-second" id="clockSecond"></span><span class="clock-pin"></span></div>
       <span id="clockAccessible" class="sr-only" aria-live="off">Местное время</span>
     </div>
-    <span id="brandIdentity" data-logo-variant="combined" class="shrink-0" aria-label="aLandi">
+    <span id="brandIdentity" data-logo-variant="combined" class="shrink-0" role="img" aria-label="aLandi">
       <span id="brandLogoVisual" aria-hidden="true" title="aLandi">
         <img id="brandMarkSymbol" src="assets/brand/alandi-emblem.png" alt="" aria-hidden="true" decoding="async" fetchpriority="high"><span id="brandWordLabel" class="brand-word-label" aria-hidden="true">landi</span><svg id="brandMarkSymbolFallback" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-mark"></use></svg>
         <svg id="brandWordmarkSymbol" viewBox="0 0 420 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-wordmark"></use></svg>
       </span>
     </span>
     <button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant" aria-label="Переключить вариант логотипа" title="Переключить вариант логотипа" aria-pressed="false">⇄</button>
-    <div class="header-preferences flex items-center gap-1.5 shrink-0"><div class="header-preference-stack"><label class="header-language" aria-label="Язык"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-language-select">☼</button></div><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button></div>
+    <div class="header-preferences flex items-center gap-1.5 shrink-0"><div class="header-preference-stack"><label class="header-language"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-language-select">☼</button></div><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button></div>
   </header>
-  <div class="agent-work-dock" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
-        <summary id="agentWorkSummary" class="toolbar-menu-summary" aria-label="Состояние работы агентов" title="Состояние работы агентов">
+  <div class="agent-work-dock" role="region" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
+        <summary id="agentWorkSummary" class="toolbar-menu-summary" title="Состояние работы агентов">
           <span id="agentWorkDot" class="agent-work-menu-dot" data-state="idle" aria-hidden="true"></span>
           <span id="agentWorkGlyph" class="agent-work-menu-glyph" aria-hidden="true">◈</span><span id="agentWorkLabel">Агенты</span>
           <span id="agentWorkState" class="agent-work-menu-state">Нет активных</span>
@@ -2431,12 +2429,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             <span id="agentWorkRunId" class="shrink-0 font-mono text-[10px] text-gray-500"></span>
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-2"><span id="agentWorkStateBadge" class="agent-work-state-chip" data-state="idle">Нет активных</span><p id="agentWorkElapsed" class="hidden text-[10px] text-gray-500"></p></div>
-          <div id="agentWorkFacts" class="agent-work-facts hidden" aria-label="Параметры текущего запуска">
+          <div id="agentWorkFacts" class="agent-work-facts hidden" role="group" aria-label="Параметры текущего запуска">
             <div class="agent-work-fact"><span id="agentWorkProfileLabel" class="agent-work-fact-label">Профиль</span><strong id="agentWorkProfile" class="agent-work-fact-value">—</strong></div>
             <div class="agent-work-fact"><span id="agentWorkStrategyLabel" class="agent-work-fact-label">Стратегия</span><strong id="agentWorkStrategy" class="agent-work-fact-value">—</strong></div>
             <div class="agent-work-fact col-span-2"><span id="agentWorkModelLabel" class="agent-work-fact-label">Модель</span><strong id="agentWorkModel" class="agent-work-fact-value">—</strong></div>
           </div>
-          <div id="agentWorkHostMetrics" class="agent-work-host-metrics hidden" aria-label="Показатели Gateway">
+          <div id="agentWorkHostMetrics" class="agent-work-host-metrics hidden" role="group" aria-label="Показатели Gateway">
             <div class="agent-work-host-metric"><span id="agentWorkActiveLabel" class="agent-work-host-metric-label">Активные worker-запуски</span><strong id="agentWorkActiveValue" class="agent-work-host-metric-value">—</strong></div>
             <div class="agent-work-host-metric"><span id="agentWorkQueueLabel" class="agent-work-host-metric-label">Запуски в очереди</span><strong id="agentWorkQueueValue" class="agent-work-host-metric-value">—</strong></div>
           </div>
@@ -2525,8 +2523,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
   </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
-    <div id="requestContextPins" class="hidden flex flex-wrap gap-1.5 pb-1" aria-label="Прикреплённый контекст"></div>
-    <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" aria-label="Вложения черновика"></div>
+    <div id="requestContextPins" class="hidden flex flex-wrap gap-1.5 pb-1" role="group" aria-label="Прикреплённый контекст"></div>
+    <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
       <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1">0</span></button>
       <button id="executionModeToggle" type="button" data-mode="direct" aria-label="Режим выполнения Direct. Переключить на AgentRun" title="Расширенное делегирование следующего сообщения через Gateway" class="hidden composer-tool rounded-xl border border-gray-700 px-2 py-2.5 w-[38px] min-w-[38px] text-[11px] font-semibold">D</button>
@@ -2542,7 +2540,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <button type="button" data-action="toggle-composer-pin" class="composer-popover-option"><span aria-hidden="true">⌖</span><span><strong data-i18n="composerPin">Закрепить поле ввода</strong><small data-i18n="composerPinHelp">Переместить поле ввода в верхнюю часть экрана.</small></span></button>
       <button type="button" data-action="toggle-request-context" class="composer-popover-option"><span aria-hidden="true">◎</span><span><strong data-i18n="composerAddContext">Добавить контекст</strong><small data-i18n="composerAddContextHelp">Выбрать проекты для следующего сообщения и управлять добавленным контекстом.</small></span></button>
       <details id="twoModelControls" class="composer-plus-details"><summary><span aria-hidden="true">⇄</span><strong data-i18n="composerTwoModels">Диалог двух моделей</strong></summary>
-        <div id="twoModelToolbar" class="items-center gap-1.5 flex-wrap" aria-label="Управляемый диалог моделей"><button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Диалог моделей</button><label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Модель B</span><select id="twoModelSelect" aria-label="Модель B"></select></label><label class="two-model-auto-label"><input id="twoModelAutoMode" type="checkbox"><span data-i18n="composerTwoModelAuto">Автоматически передать ход модели B</span></label><span id="twoModelHint" class="text-[10px] text-gray-500">A отвечает первой; ты управляешь передачей хода B.</span></div>
+        <div id="twoModelToolbar" class="items-center gap-1.5 flex-wrap" role="group" aria-label="Управляемый диалог моделей"><button id="twoModelToggle" type="button" data-action="toggle-two-model" aria-pressed="false">⇄ Диалог моделей</button><label id="twoModelSelectLabel" class="hidden items-center gap-2 text-[11px] text-gray-400"><span id="twoModelSelectCaption">Модель B</span><select id="twoModelSelect" aria-label="Модель B"></select></label><label class="two-model-auto-label"><input id="twoModelAutoMode" type="checkbox"><span data-i18n="composerTwoModelAuto">Автоматически передать ход модели B</span></label><span id="twoModelHint" class="text-[10px] text-gray-500">A отвечает первой; ты управляешь передачей хода B.</span></div>
       </details>
       
       
@@ -2588,7 +2586,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <button type="button" data-action="speak-viewer-message" data-message-text="" aria-label="Озвучить сообщение" title="Озвучить сообщение">🔊</button>
         </div>
       </header>
-      <div id="messageViewerContent" class="message-viewer-content" tabindex="0" aria-label="Полный текст сообщения"></div>
+      <div id="messageViewerContent" class="message-viewer-content" tabindex="0" role="region" aria-label="Полный текст сообщения"></div>
     </section>
   </div>
   <div id="chatActionModal" class="hidden fixed inset-0 z-[85] bg-black/65 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="chatActionTitle" aria-describedby="chatActionHelp">
@@ -2899,6 +2897,44 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     const MAX_RESEARCH_EVIDENCE = 40;
     const CACHE_TTL_MS = 15 * 60 * 1000;
     const $ = (id) => document.getElementById(id);
+
+    // Offline Core is a Stage 2 panel; keep its controller out of the initial Landing Core load.
+    let offlineCoreUiPromise = null;
+    function ensureOfflineCoreUi() {
+      if (offlineCoreUiPromise) return offlineCoreUiPromise;
+      const persistButton = $('offlineCorePersistButton');
+      const status = $('offlineCoreStatus');
+      if (persistButton) persistButton.disabled = true;
+      if (status) status.textContent = getUiLanguage() === 'en'
+        ? 'Loading local storage tools…'
+        : 'Загружаю инструменты локального хранилища…';
+      const script = document.createElement('script');
+      script.src = new URL('assets/js/offline-core-ui.js', document.baseURI).href;
+      offlineCoreUiPromise = new Promise((resolve, reject) => {
+        script.onload = () => {
+          if (persistButton) persistButton.disabled = false;
+          resolve(true);
+        };
+        script.onerror = () => {
+          offlineCoreUiPromise = null;
+          if (persistButton) persistButton.disabled = false;
+          reject(new Error('Offline Core UI module could not load.'));
+        };
+        document.head.appendChild(script);
+      });
+      return offlineCoreUiPromise;
+    }
+    const offlineCoreSettingsSection = $('offlineCoreSettings');
+    offlineCoreSettingsSection?.addEventListener('toggle', () => {
+      if (!offlineCoreSettingsSection.open) return;
+      void ensureOfflineCoreUi().catch(error => {
+        const status = $('offlineCoreStatus');
+        if (status) status.textContent = getUiLanguage() === 'en'
+          ? 'Offline Core tools could not load: ' + String(error?.message || error)
+          : 'Не удалось загрузить инструменты Offline Core: ' + String(error?.message || error);
+      });
+    });
+    if (offlineCoreSettingsSection?.open) void ensureOfflineCoreUi().catch(() => {});
 
     let chatRecoveryWarning = false;
     let chatRecoveryBackupKey = '';
@@ -5518,8 +5554,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         const prompt = document.createElement('button');
         prompt.type = 'button';
         prompt.className = 'chat-welcome-prompt';
-        prompt.setAttribute('aria-label', english ? 'Focus the message composer' : 'Перейти к полю ввода сообщения');
-        const promptIcon = document.createElement('span');
+                const promptIcon = document.createElement('span');
         promptIcon.className = 'chat-welcome-prompt-icon';
         promptIcon.setAttribute('aria-hidden', 'true');
         promptIcon.textContent = '✦';
@@ -5538,9 +5573,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         newChatButton.type = 'button';
         newChatButton.className = 'chat-welcome-new-chat';
         newChatButton.dataset.action = 'new-chat';
-        newChatButton.dataset.i18nAriaLabel = 'welcomeNewChatAria';
-        newChatButton.setAttribute('aria-label', english ? 'Create a new chat' : 'Создать новый чат');
-        const newChatIcon = document.createElement('span');
+                        const newChatIcon = document.createElement('span');
         newChatIcon.setAttribute('aria-hidden', 'true');
         newChatIcon.textContent = '＋';
         const newChatLabel = document.createElement('span');
@@ -5631,7 +5664,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           icon.className = 'chat-welcome-feature-icon';
           icon.setAttribute('aria-hidden', 'true');
           icon.textContent = ['✦', '◈', '</>'][index];
-          const h = document.createElement('h4');
+          const h = document.createElement('h3');
           h.textContent = heading;
           const p = document.createElement('p');
           p.textContent = body;
