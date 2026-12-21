@@ -25,7 +25,7 @@
 
 ### 1.1 Интерфейс и Pages
 
-- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* latest app-code SHA `4971a1f`; Search Browser Regression [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) SUCCESS; Stage 1-focused exact-SHA Quality/Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) queued on `e160037`. Published revision, responsive/Lighthouse and device acceptance remain open.
+- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* runtime candidate `c0368358`; live Pages revision `94d11a9` returns HTTP 200 and includes the welcome New chat fix. Exact-SHA Quality/Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) was CANCELLED on earlier candidate `e160037`; current runtime full-browser acceptance, responsive/Lighthouse and device acceptance remain open.
 - [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN.
 - [ ] **E1.3 — Микрокопирайтинг.** Короткие, естественные, точные RU/EN подписи. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
@@ -103,7 +103,7 @@
 
 | ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Pages deployment for runtime `7c5b73e` SUCCESS; exact full-Chromium Quality run queued on `dd40d4d`; responsive/Lighthouse and device acceptance open |
+| E1.1 | PARTIAL | Live Pages revision `94d11a9` returns HTTP 200 and includes runtime candidate `c0368358`; exact-SHA Quality/Chromium was cancelled on earlier candidate `e160037`; responsive/Lighthouse and device acceptance remain open |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Design system, reduced-motion, mobile header/menu/touch fixes and update prompt; full desktop/mobile/Lighthouse gate open |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
@@ -125,8 +125,8 @@
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
-| E1.28 | PACK VERIFIED | Release Pack SUCCESS on exact app SHA `7c5b73e`; artifact and SHA-256 recorded above |
-| E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to exact app SHA `7c5b73e` and verified artifact; host/OS install remains owner-gated |
+| E1.28 | PACK VERIFIED | Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact and SHA-256 recorded above |
+| E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to verified pack source SHA `6c0c0cfa`; host/OS install remains owner-gated |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
@@ -286,7 +286,7 @@
 - **Implemented:** full Chromium release gate excludes the deferred shared Notebook/Coding mode suite; those tests remain in-repository for Stage 2 and are not deleted.
 - **Implemented:** bounded AgentRun mocked E2E now asserts the actual completed worker-result tool payload rather than a stale admission-string expectation.
 - **Test maintenance:** theme token contrast test reads background, surface and accent tokens from the same root design-token scope.
-- **Verification status:** the previous broad Chromium run reported 88 failed / 81 passed on an earlier test head. Its failures included obsolete Stage 2 shared-mode coverage, an incorrect AgentRun fixture expectation, a real welcome New chat event-guard defect, and a light-theme contrast assertion. These changes are implemented, but no exact-current-HEAD green Chromium result is claimed. Quality run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) on `e160037` was cancelled; exact-SHA rerun remains open. The live Pages root now returns HTTP 200 and exposes build revision `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; Server Release Pack [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) is SUCCESS on that exact source SHA. The pack is refreshed; do not confuse pack verification with browser or live Gateway acceptance.
+- **Verification status:** the previous broad Chromium run reported 88 failed / 81 passed on an earlier test head. Its failures included obsolete Stage 2 shared-mode coverage, an incorrect AgentRun fixture expectation, a real welcome New chat event-guard defect, and a light-theme contrast assertion. These changes are implemented, but no exact-current-HEAD green Chromium result is claimed. Quality run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) on `e160037` was cancelled; exact-SHA rerun remains open. The live Pages root now returns HTTP 200 and exposes build revision `94d11a9b198d387fe82faf6a37c362b174626743`; Server Release Pack [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) is SUCCESS on that exact source SHA. The pack is refreshed; do not confuse pack verification with browser or live Gateway acceptance.
 - **Next order:** (1) obtain exact-head Quality/root smoke/Chromium result and fix remaining Stage 1 failures; (2) refresh Pages and SHA-bound server pack for the accepted app SHA; (3) close responsive/Lighthouse and RU/EN; (4) owner Gateway/model/search/worker/ASR/TTS smoke; (5) final E1.30. Do not spend this gate on Notebook, Offline Core or coding sandbox.
 
 ## 2. Этап 2 — Deep aLandi (после Этапа 1)
