@@ -49,7 +49,7 @@
 ### 1.2 Главный чат и модели
 
 - [ ] **E1.6 — Основной чат с главной моделью.** Реальные запросы/ответы, видимые модель/маршрут, потоковая выдача, Stop/Cancel, понятные ошибки и повтор.
-- [ ] **E1.7 — Набор небольших моделей.** *PARTIAL:* четыре server-managed маршрута (OpenRouter, Kilo, Groq, Google AI Studio) и два BYOK-маршрута (Hugging Face, xAI). Managed требует явного Connect-probe; BYOK автоматически проверяется после вставки ключа. При открытии настроек обновляются каталоги настроенных маршрутов с шестичасовым TTL и ограниченной параллельностью. Exact-SHA browser acceptance и live owner smoke остаются.
+- [ ] **E1.7 — Набор небольших моделей.** *DEFERRED BY OWNER OVERRIDE (2026-12-21):* Stage 1 использует основной маршрут aLandi Gateway; расширение набора сторонних провайдеров, BYOK, синхронизация каталогов и их live lifecycle не являются критериями выпуска. При необходимости можно добавить вторую модель через тот же Gateway без отдельного provider account. Требование сохранено для последующего этапа.
 - [ ] **E1.8 — Базис Direct Chat.** *IMPLEMENTED; acceptance pending:* composer focus paths now preserve document scroll (`preventScroll`) after attachment handling and completed turns; continue exact-SHA browser regression for mobile viewport and chat continuity. Отправка/streaming, остановка и частичный результат, продолжение/восстановление, черновик, вложения, история, копирование/экспорт, ошибка, контекст и переключение модели.
 - [ ] **E1.9 — Fast / Thorough.** Оба режима реально влияют на глубину/бюджет обработки, сохраняя обычный прямой чат и не включая ненужный pipeline.
 - [ ] **E1.10 — Internet On / Off.** Настройка чата реально включает/отключает online-инструменты и отражается в запросе; это не декоративный переключатель.
@@ -531,3 +531,19 @@ Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DN
 - [ ] Revisit any remaining failing Stage 1 tests from the exact-SHA diagnostics; do not weaken product assertions or mark cancelled/skipped tests as passing.
 
 **Priority boundary reaffirmed:** full coding agent and genuine isolated sandbox remain E2.1; Offline Core, deep RAG, full multi-agent and full-duplex voice remain deferred. None may delay E1.30.
+
+
+## 1.18 Прямое решение владельца — сторонние провайдеры не блокируют Stage 1 (2026-12-21)
+
+**OWNER OVERRIDE · ACTIVE**
+
+Сторонние provider integrations не являются приоритетом владельца и исключаются из критического пути финализации Landing Core. Это решение имеет приоритет над прежними формулировками Provider Hub в разделах 1.11–1.14 и связанными историческими acceptance заметками.
+
+- Stage 1 сохраняет один основной путь: Direct Chat → authenticated aLandi Gateway → выбранная основная модель.
+- Не требуется для Stage 1: дополнительные server-managed provider accounts, BYOK, внешние provider catalogue refresh, Connect/Disconnect lifecycle и live smoke сторонних API.
+- Никакие дополнительные ключи, аккаунты, платные inference вызовы или provider host changes не нужны.
+- Существующий Provider Hub может оставаться доступным как необязательная/advanced поверхность, но его полнота не является доказательством готовности Landing и не должна задерживать выпуск.
+- В Stage 1 browser acceptance сохраняются Direct Chat durable turn/recovery, Gateway model contract, Gateway web search, Fast/Thorough, Internet On/Off и bounded chat-native worker. Тесты, специфичные только для сторонних provider routes/lifecycle, исключаются из обязательного release gate; общие security/credential-isolation требования для основного Gateway остаются.
+- Owner-host authenticated completion и live search остаются owner-gated: код/CI не могут заменить реальные credentials и сервер. Production host, DNS, secrets, billing и deployment не выполняются без отдельного прямого разрешения.
+
+**Статус:** решение принято; execution map, Quality gate и evidence ledger синхронизированы. E1.7 third-party expansion — DEFERRED; core primary Gateway path остаётся Stage 1.
