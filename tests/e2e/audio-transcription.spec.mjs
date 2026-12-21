@@ -429,3 +429,45 @@ test('browser dictation cleans up after a recognition permission error', async (
   await expect(page.locator('#toast')).toContainText('Диктовка остановлена: not-allowed');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
+
+
+test('local ASR server failure leaves the composer intact and releases microphone resources', async ({ page }) => {
+  await page.addInitScript(() => {
+    let stoppedTracks = 0;
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() { stoppedTracks += 1; } }] }) }
+    });
+    class FakeMediaRecorder extends EventTarget {
+      constructor(_stream, options = {}) { super(); this.mimeType = options.mimeType || 'audio/webm'; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        const data = new Event('dataavailable');
+        Object.defineProperty(data, 'data', { value: new Blob(['audio fixture'], { type: 'audio/webm' }) });
+        this.dispatchEvent(data);
+        this.dispatchEvent(new Event('stop'));
+      }
+    }
+    window.MediaRecorder = FakeMediaRecorder;
+    Object.defineProperty(window, '__stoppedVoiceTracks', { configurable: true, get: () => stoppedTracks });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-asr-error-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/audio/transcriptions?lang=auto', route => route.fulfill({
+    status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'ASR unavailable' })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'voice-asr-error-model', 'e'.repeat(64));
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await page.locator('[data-action="stop-voice-recording"]').click();
+  await expect(page.locator('#toast')).toContainText('Не удалось расшифровать голосовое сообщение');
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+  await expect(page.locator('#userInput')).toBeEmpty();
+  await expect.poll(() => page.evaluate(() => window.__stoppedVoiceTracks)).toBe(1);
+});
