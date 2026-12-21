@@ -1458,6 +1458,10 @@ permalink: /
     .chat-welcome-prompt-icon { color:#a78bfa;font-size:22px; }
     .chat-welcome-prompt-copy { flex:1;min-width:0;font-size:14px; }
     .chat-welcome-prompt-send { display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:linear-gradient(145deg,#8055ef,#5744d8);color:#fff;font-size:20px;box-shadow:0 6px 20px rgba(102,76,220,.35); }
+    .chat-welcome-new-chat { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;margin-top:2px;padding:8px 15px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));border-radius:999px;background:color-mix(in srgb,var(--ui-tiffany) 8%,var(--ui-surface));color:var(--ui-text);font-size:11px;font-weight:750;transition:border-color .18s,background .18s,box-shadow .18s; }
+    .chat-welcome-new-chat:hover,.chat-welcome-new-chat:focus-visible { border-color:var(--ui-tiffany);background:var(--ui-tiffany-soft);box-shadow:0 0 0 2px color-mix(in srgb,var(--ui-tiffany) 12%,transparent); }
+    .chat-welcome-new-chat:focus-visible { outline:2px solid var(--ui-tiffany);outline-offset:2px; }
+    @media(prefers-reduced-motion:reduce){.chat-welcome-new-chat{transition:none}}
     .chat-welcome-eyebrow { margin:0 0 10px;color:rgba(224,231,255,.82);font-size:9px;font-weight:850;letter-spacing:.18em; }
     .chat-welcome-hero h2 { margin:0 0 8px;color:#fff;font-size:clamp(24px,3vw,38px);font-weight:850;letter-spacing:-.045em;line-height:1.08; }
     .chat-welcome-hero p:not(.chat-welcome-eyebrow) { margin:0;color:rgba(247,248,255,.94);font-size:14px;line-height:1.55; }
@@ -5442,7 +5446,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         prompt.addEventListener('click', () => {
           $('userInput')?.focus({ preventScroll: true });
         });
-        hero.append(emblem, copy, prompt);
+        const newChatButton = document.createElement('button');
+        newChatButton.type = 'button';
+        newChatButton.className = 'chat-welcome-new-chat';
+        newChatButton.dataset.action = 'new-chat';
+        newChatButton.setAttribute('aria-label', english ? 'Create a new chat' : 'Создать новый чат');
+        const newChatIcon = document.createElement('span');
+        newChatIcon.setAttribute('aria-hidden', 'true');
+        newChatIcon.textContent = '＋';
+        const newChatLabel = document.createElement('span');
+        newChatLabel.textContent = english ? 'New chat' : 'Новый чат';
+        newChatButton.append(newChatIcon, newChatLabel);
+        hero.append(emblem, copy, prompt, newChatButton);
         primary.appendChild(hero);
 
         const makeAction = (action, label, icon, functionName, processingMode) => {
