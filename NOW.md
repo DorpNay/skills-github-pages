@@ -1,16 +1,16 @@
 # aLandi — NOW
 
-**Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · target ~95% implementation/integration/debug/cleanup/release preparation and ~5% repeated research/planning/status/redundant checks. This is a throughput heuristic; required acceptance is not skipped. Continue independent work while checks run.
+**Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
 **Repository main HEAD before this documentation refresh:** `800819c5ef2459b367159d1e31c989a928429d34`.
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
 **Latest SHA-bound server pack:** `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (source SHA `6c0c0cfa`; artifact ID `17437397569`; 2,521,615 bytes; SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`)
-**Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **External provenance:** `INTEL.md` · **Owner gates:** `OWNER.md`
+**Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` (read this + NOW; open only the active slice) · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
-RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources for related requirements, decisions, research and reusable foundations; do not discard them. Apply the latest dated owner instruction and current two-stage plan, pulling Stage 1 work forward first. Stage 1 execution order: root app + responsive UI/performance → main chat/models/real search and independent controls → bounded chat-native delegation → context/memory/projects → unified File Library and portable chronological backup → voice → SHA-bound release/owner handoff → consolidated E1.30. Full coding sandbox is E2.1 after Stage 1; Offline Core is a separate standalone/offline product, not Landing's local folder/ZIP portability. Deep RAG, multi-agent and full-duplex audio do not delay launch.
+RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources for relevant requirements, decisions, research and reusable foundations; do not reread the whole archive each session. Resume from the Stage 1 execution map and this checkpoint; inspect only the active implementation slice. Priority: root UX → Direct Chat/models/search/real controls → bounded chat-native worker → scoped context/memory/projects → File Library/portable backup → practical voice → server handoff. Implement E1.1–E1.29 first; defer broad test matrices and consolidated E1.30 verification until the implementation pass is complete. Full coding sandbox is E2.1; Offline Core is a separate Stage 2 product. Deep RAG, advanced multi-agent and full-duplex audio do not delay launch.
 
 ## Latest implementation
 - Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.

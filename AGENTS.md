@@ -61,7 +61,7 @@ Long-term project language capability: Russian, English and Thai across text and
 Use the owner's intended work allocation as a delivery heuristic:
 - **About 95%** of the available task/session budget goes to direct engineering: implementation, integration, upstream reuse, debugging, cleanup, performance work, wiring, configuration and release preparation.
 - **About 5%** goes to repeated planning, broad searches, redundant audits, status narration and low-value checking.
-- Research must answer an immediate implementation choice. Focused regression checks are embedded into the work; mandatory release/acceptance gates are not skipped, assertions are not weakened and no passing result is invented.
+- Research must answer an immediate implementation choice. **Implementation takes priority until E1.1–E1.29 are functionally complete. Defer broad test suites, browser matrices, repeated audits and release checks until the Stage 1 implementation pass is complete.** Keep existing tests and update targeted regression coverage where useful, but run only a minimal sanity check during implementation when needed to avoid compounding an obvious break. Mandatory final acceptance is not skipped, assertions are not weakened and no passing result is invented.
 - Start the next independent implementation while a workflow, smoke check, review or owner-only gate is queued/running. Do not wait for unrelated checks to finish.
 - Avoid re-running unchanged suites or repeatedly rediscovering facts already recorded in `NOW.md`, `INTEL.md` or the exact-SHA evidence ledger.
 
@@ -85,8 +85,8 @@ Prefer official specifications/docs and primary upstream repositories/releases. 
 5. Do not parallel-write the same file or move the same Git ref concurrently. Batch independent file edits into one coherent commit where possible; otherwise serialize writes and use expected-SHA/fast-forward guards.
 6. Implement a complete vertical user flow. Reuse existing stable contracts and stored data; avoid new frameworks, databases, runtimes or orchestrators unless they reduce total delivery time.
 7. Debug from reproducible failure to root cause. Fix the cause, add the smallest useful regression, then remove confirmed dead code, duplicate paths, stale UI, unused dependencies and contradictory docs. Preserve useful Stage 2 implementations/tests; do not delete them merely because they are outside Stage 1.
-8. Run narrow checks for changed behavior. Start independent work immediately while broader checks continue. Batch desktop/mobile, Russian-first UI and key English surfaces, accessibility, browser, persistence, Gateway and release acceptance at milestones.
-9. Update `NOW.md`, master plan and `ACCEPTANCE.md` with verified facts only; update `INTEL.md` when source decisions change. Continue to the next Stage 1 item.
+8. **Do not let tests become a gate between implementation slices.** Continue implementation across independent Stage 1 workstreams; defer broad browser/Gateway/device/performance suites to the post-implementation acceptance pass. Run a tiny syntax/build sanity check only when a change is otherwise unsafe to continue without it.
+9. Update `NOW.md` with the next concrete implementation item. Keep requirements in the master plan and evidence in `ACCEPTANCE.md`; update `INTEL.md` only when a source/reuse decision changes. Continue to the next Stage 1 item.
 
 ## 7. Test and evidence discipline
 
@@ -110,6 +110,7 @@ Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFE
 
 - `AGENTS.md` — binding engineering contract.
 - `NOW.md` — live state and next concrete action (max 100 lines).
+- `docs/STAGE1_EXECUTION_MAP_RU.md` — compact navigation/order map for Stage 1; index only, not a second backlog or acceptance register.
 - `docs/ALANDI_MASTER_PLAN_RU.md` — sole active two-stage acceptance register.
 - `docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md` — English ChatGPT Project instructions; dialogue with owner remains Russian.
 - `docs/ENGINEERING_PLAYBOOK.md` — execution method.

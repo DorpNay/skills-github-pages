@@ -380,6 +380,7 @@
 
 - [AGENTS.md](../AGENTS.md) — обязательный инженерный контракт.
 - [NOW.md](../NOW.md) — операционная точка.
+- [Stage 1 Execution Map](STAGE1_EXECUTION_MAP_RU.md) — компактная карта порядка и точек входа в код; это навигационный индекс, не второй backlog.
 - [ChatGPT Project Instructions (English)](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md); старый RU-файл оставлен как указатель.
 - [Engineering Playbook](ENGINEERING_PLAYBOOK.md).
 - [ACCEPTANCE.md](../ACCEPTANCE.md) — evidence ledger only; requirements remain here.

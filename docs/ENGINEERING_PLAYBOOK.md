@@ -23,15 +23,15 @@ Full coding sandbox is E2.1. Offline Core is a separate standalone/offline produ
 
 ## 2. Work budget and cadence
 
-Use approximately **95% of available effort for implementation/integration/debugging/cleanup/release preparation** and **5% for repeated planning, broad discovery, redundant checks and status overhead**. This is a throughput heuristic; it never waives required release verification.
+Use approximately **95% of available effort for implementation/integration/debugging/cleanup/release preparation** and **5% for repeated planning, broad discovery, redundant checks and status overhead**. The current owner instruction is implementation-first: do not run broad test matrices or repeat audits between slices; defer consolidated checks until E1.1–E1.29 implementation is complete. A tiny sanity check is allowed only when necessary to avoid compounding an obvious break; final acceptance remains mandatory.
 
 Compact loop:
 1. Read `NOW.md`, active acceptance IDs and exact current `main` SHA once.
 2. Inspect the narrowest relevant implementation/contracts/tests.
 3. Check the corresponding `INTEL.md` sources and viable upstream reuse.
 4. Implement the highest-value complete user flow.
-5. Add a focused regression for the changed contract and run the smallest useful check.
-6. Continue other independent work while broader checks run.
+5. Keep or add focused regression coverage where useful, but do not make running tests a per-slice gate.
+6. Continue directly to the next independent implementation slice; defer broad checks until the Stage 1 implementation pass is complete.
 7. Debug root causes; clean confirmed dead/duplicate code and stale docs.
 8. Update operational/evidence docs and continue to the next Stage 1 item.
 
@@ -70,7 +70,7 @@ Never parallel-write the same path, make competing commits to `main`, or update 
 
 ## 7. Verification gates
 
-During implementation, run focused checks for changed behavior; launch independent browser/Gateway/release checks in parallel where possible and continue coding other slices while they execute. At milestones and Stage 1 completion, run the consolidated exact-SHA matrix: Pages root/revision, Chromium user journeys, responsive/performance, Russian-first UI plus key English surfaces, model/search and actual request gates, memory/project scoping, attachments/files/portable restore, voice capability/error states, cancellation/retry/recovery and server package.
+During implementation, prioritize code and integration. Do not launch broad browser/Gateway/release suites between slices; keep existing tests and add/update targeted regression coverage without waiting on it. After E1.1–E1.29 are implemented, run the consolidated exact-SHA matrix: Pages root/revision, Chromium user journeys, responsive/performance, Russian-first UI plus key English surfaces, model/search and actual request gates, memory/project scoping, attachments/files/portable restore, voice capability/error states, cancellation/retry/recovery and server package.
 
 Keep CI, published Pages, live owner-server/model and native-device evidence separate. Queued/running/cancelled/skipped or stale-SHA workflows are not PASS. A green Pages build alone does not complete E1.30.
 
