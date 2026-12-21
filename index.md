@@ -2070,7 +2070,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <div id="chatNavigationContent" class="chat-nav-content">
         <div class="chat-primary-actions">
           <button type="button" id="chatScopeBackButton" data-action="clear-project-filter" class="chat-scope-back hidden">← Все чаты</button>
-          <button type="button" id="projectlessNavButton" data-action="projectless-nav" class="project-nav-unassigned" aria-label="Без проекта — показать чаты без проекта" aria-pressed="false">
+          <button type="button" id="projectlessNavButton" data-action="projectless-nav" class="project-nav-unassigned" aria-pressed="false">
             <span aria-hidden="true">○</span><span data-i18n="noProjectNav">Без проекта</span><span id="projectlessChatCount" class="ml-auto text-[10px] text-gray-500" aria-hidden="true">0</span>
           </button>
         </div>
