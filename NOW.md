@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD before this documentation refresh:** `800819c5ef2459b367159d1e31c989a928429d34`.
+**Repository main HEAD before this documentation refresh:** `1f628a8ad6b5c756ca92081ac46ae58f803c1166`.
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
