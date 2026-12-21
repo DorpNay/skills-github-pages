@@ -409,3 +409,30 @@ test('browser dictation clearly reports when SpeechRecognition is unavailable', 
   await expect(page.locator('#toast')).toContainText('нет поддержки диктовки');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
+
+
+test('browser dictation cleans up after a recognition permission error', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FailingSpeechRecognition {
+      start() { this.onstart?.(); }
+      fail(error) { this.onerror?.({ error }); this.onend?.(); }
+      stop() { this.onend?.(); }
+    }
+    window.SpeechRecognition = FailingSpeechRecognition;
+    window.__recognitionFailure = null;
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await page.evaluate(() => {
+    const instance = Object.getOwnPropertyDescriptor(window, '__recognitionFailure');
+    // The active recognizer is exposed only by this deterministic fixture.
+    window.SpeechRecognition = class extends window.SpeechRecognition {
+      constructor() { super(); window.__recognitionFailure = this; }
+    };
+  });
+  await page.evaluate(() => window.__recognitionFailure?.fail('not-allowed'));
+  await expect(page.locator('#toast')).toContainText('Диктовка остановлена: not-allowed');
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
