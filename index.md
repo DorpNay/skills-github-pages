@@ -1995,7 +1995,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #composerFooter #inputArea #voiceUnavailableButton{position:relative!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 
     @media (max-width:420px) { header.app-header { gap:.35rem!important;padding-inline:.5rem!important; } #brandLogoSwitch { width:24px;min-width:24px;height:24px; } .brand-word-label { font-size:11px;letter-spacing:-.06em; } }
-  </style>
+  
+/* Mobile acceptance fixes: keep the chat menu anchor narrow and the header title inside its lane. */
+@media(max-width:640px){
+  .app-header #activeChatTitle{width:calc(100% + 40px)!important;max-width:calc(100vw - 84px)!important}
+  #sidebar .chat-row-menu{flex:0 0 44px!important;width:44px!important;min-width:44px!important}
+  #sidebar .sidebar-section-create,
+  #sidebar #projectPanel [data-action="open-project-create"],
+  #sidebar #chatSection [data-action="new-chat"]{
+    width:45px!important;min-width:45px!important;min-height:45px!important
+  }
+}
+</style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
