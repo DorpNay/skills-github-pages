@@ -5,7 +5,7 @@ permalink: /
 ---
 
 <html lang="ru">
-<!-- Stage 1 browser acceptance excludes deferred Stage 2 research, Notebook Studio and coding-workspace suites. -->
+<!-- Stage 1 browser acceptance is the Landing Core release gate; deferred Stage 2 suites must not delay it. -->
 <head>
   <meta charset="utf-8">
   <meta name="alandi-build-revision" content="{{ site.github.build_revision }}">
