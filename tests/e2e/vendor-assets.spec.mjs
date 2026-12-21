@@ -22,6 +22,7 @@ test('root runtime assets stay same-origin and work without a CDN', async ({ pag
     chat.messages = Array.isArray(chat.messages) ? chat.messages : [];
     chat.messages.push({ id: 'vendor-assets-markdown', role: 'assistant', content: '**Same-origin Markdown**', createdAt: stamp, updatedAt: stamp });
     chat.updatedAt = stamp;
+    localStorage.setItem('ai_current_chat_v87', chat.id);
     localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
     return true;
   });
