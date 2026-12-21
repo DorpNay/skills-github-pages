@@ -85,7 +85,7 @@ Prefer official specifications/docs and primary upstream repositories/releases. 
 5. Do not parallel-write the same file or move the same Git ref concurrently. Batch independent file edits into one coherent commit where possible; otherwise serialize writes and use expected-SHA/fast-forward guards.
 6. Implement a complete vertical user flow. Reuse existing stable contracts and stored data; avoid new frameworks, databases, runtimes or orchestrators unless they reduce total delivery time.
 7. Debug from reproducible failure to root cause. Fix the cause, add the smallest useful regression, then remove confirmed dead code, duplicate paths, stale UI, unused dependencies and contradictory docs. Preserve useful Stage 2 implementations/tests; do not delete them merely because they are outside Stage 1.
-8. Run narrow checks for changed behavior. Start independent work immediately while broader checks continue. Batch desktop/mobile, RU/EN/TH, accessibility, browser, persistence, Gateway and release acceptance at milestones.
+8. Run narrow checks for changed behavior. Start independent work immediately while broader checks continue. Batch desktop/mobile, Russian-first UI and key English surfaces, accessibility, browser, persistence, Gateway and release acceptance at milestones.
 9. Update `NOW.md`, master plan and `ACCEPTANCE.md` with verified facts only; update `INTEL.md` when source decisions change. Continue to the next Stage 1 item.
 
 ## 7. Test and evidence discipline

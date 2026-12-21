@@ -64,7 +64,7 @@ Never parallel-write the same path, make competing commits to `main`, or update 
 - Fast/Thorough and Internet On/Off are independent, real request-level controls.
 - Memory scopes stay distinct: user, project and chat.
 - Directory access is user-selected; ZIP/download + file-picker is the truthful constrained-browser fallback.
-- UI copy and accessibility names cover RU/EN/TH. Thai UI is not the same as Thai ASR/TTS/model availability.
+- Stage 1 UI is Russian-first with English in key/common surfaces. Keep replaceable language/voice adapters and data contracts extensible for future Russian, English and Thai text/voice capability; do not require full Thai UI or Thai ASR/TTS in Stage 1.
 - Planned capabilities are clearly marked, never simulated.
 - Do not add a new runtime/framework/database/orchestrator unless it shortens delivery with a measurable benefit.
 
