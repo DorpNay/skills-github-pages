@@ -24,8 +24,6 @@ permalink: /
   <script src="assets/js/offline-core-ui.js" defer></script>
   <script src="assets/js/coding-workspace-store.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
-  <script id="markedRuntime" async src="assets/js/vendor/marked-18.0.14.min.js"></script>
-  <script async src="assets/js/vendor/purify-3.4.16.min.js"></script>
   <style>
     :root { color-scheme: dark; --ink: #e8eefc; --panel: #101827; --line: #273349; }
     html, body { height: 100%; }
@@ -2798,6 +2796,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 
     // Heavy secondary workspace code is loaded only when the owner opens that feature.
     let localDirectoryPromise = null;
+    let markdownRuntimePromise = null;
     function ensureLocalDirectory() {
       if (window.AlandiLocalDirectory) return Promise.resolve(window.AlandiLocalDirectory);
       if (!localDirectoryPromise) {
@@ -4111,11 +4110,42 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       window.marked.use({ renderer, breaks: true, gfm: true });
       markedRendererConfigured = true;
     }
-    configureMarkedRenderer();
-    document.getElementById('markedRuntime')?.addEventListener('load', configureMarkedRenderer, { once: true });
+    function loadMarkdownScript(id, path) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.id = id;
+        script.async = true;
+        script.src = new URL(path, document.baseURI).href;
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', () => {
+          script.remove();
+          reject(new Error('Could not load ' + path));
+        }, { once: true });
+        document.head.append(script);
+      });
+    }
+    function ensureMarkdownRuntime() {
+      if (window.marked && window.DOMPurify && markedRendererConfigured) return Promise.resolve(true);
+      if (markdownRuntimePromise) return markdownRuntimePromise;
+      markdownRuntimePromise = Promise.all([
+        window.marked ? Promise.resolve() : loadMarkdownScript('markedRuntime', 'assets/js/vendor/marked-18.0.14.min.js'),
+        window.DOMPurify ? Promise.resolve() : loadMarkdownScript('purifyRuntime', 'assets/js/vendor/purify-3.4.16.min.js')
+      ]).then(() => {
+        configureMarkedRenderer();
+        return true;
+      }).catch(error => {
+        markdownRuntimePromise = null;
+        console.warn('Markdown runtime unavailable; the safe fallback remains active.', error);
+        return false;
+      });
+      return markdownRuntimePromise;
+    }
     function safeMarkdown(text) {
       const source = String(text ?? '');
-      if (!window.marked || !window.DOMPurify) return safeMarkdownFallback(source);
+      if (!window.marked || !window.DOMPurify || !markedRendererConfigured) {
+        void ensureMarkdownRuntime();
+        return safeMarkdownFallback(source);
+      }
       try {
         return DOMPurify.sanitize(marked.parse(source), {
           USE_PROFILES: { html: true },
@@ -11331,6 +11361,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
 
     async function sendMessage(isRetry = false, crossTabLockHeld = false) {
       if (isGenerating || isPreparingDocumentAttachments) return;
+      void ensureMarkdownRuntime();
       const restoreChatId=currentChatId;
       await ensureComposerAttachmentsRestored(restoreChatId);
       if(currentChatId!==restoreChatId)return;
