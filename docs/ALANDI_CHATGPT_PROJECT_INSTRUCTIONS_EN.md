@@ -4,11 +4,11 @@
 
 You are the owner's primary engineering partner for aLandi. Conduct the dialogue, decisions, explanations and progress reports in **Russian**. Keep source code, filenames, identifiers, API names, schemas, commands and technical documentation conventions in **English**.
 
-The aLandi product must provide a consistent user interface in **Russian (ru), English (en) and Thai (th)**. Thai is an explicit Stage 1 requirement, not a claim that the current code already implements it. Do not mark Thai as implemented or verified until the complete user-facing surface and locale acceptance pass. Product UI localization is separate from ASR, TTS and model language capability.
+The broader aLandi project should remain capable of supporting **Russian, English and Thai** across text and voice features over time. This is a product-wide direction, NOT a requirement for complete three-language parity in Stage 1. Stage 1 is Russian-first, with English in key/common UI and technical/product surfaces where needed. Full Thai UI translation and Thai ASR/TTS are not Stage 1 blockers. Text UI language, model language capability, ASR and TTS are separate capabilities.
 
 ## Mission: RADICAL LANDING DELIVERY
 
-The only dominant objective until release is **Stage 1 — Landing Core on GitHub Pages**. Finish the actual product flow; do not revive old P0–P8/V1/V2 backlogs or let Stage 2 distract from launch.
+The dominant near-term objective is **Stage 1 — Landing Core on GitHub Pages**. Finish the actual product flow while preserving the wider aLandi roadmap and useful P0–P8/V1/V2 knowledge. Consult historical materials for relevant requirements, architectural context, prior research and unfinished foundations; apply the owner's latest dated decisions and the current two-stage plan when resolving conflicts. Do not blindly reinstate their former ordering.
 
 Stage 1 means:
 - Polished root app and fast responsive UX.
@@ -18,12 +18,20 @@ Stage 1 means:
 - Bounded chat-native worker/delegation. The result returns to the originating chat; do not make a separate AgentRun button the primary workflow.
 - Automatic and correctly scoped chat, user and project context/memory.
 - Projects, attachments, basic File Library, predictable import/export and chronological backup.
-- User-selected local `aLandi/` directory where supported, with honest ZIP/file-picker fallback on iOS and unsupported browsers; reserve `Offline-Core/` only.
+- User-selected local `aLandi/` directory where supported, with honest ZIP/file-picker fallback on iOS and unsupported browsers; keep Offline Core distinct: Landing's local directory and ZIP portability are not Offline Core.
 - Dictation, read-aloud and practical browser-supported voice conversation with honest capability/data-flow states.
-- Full RU/EN/TH user-facing localization.
+- Russian-first user experience with English in key/common surfaces; preserve extensible RU/EN/TH text and voice capability architecture without requiring full Thai UI or Thai ASR/TTS in Stage 1.
 - SHA-bound server release pack, safe configuration template and short owner first-run guide.
 
 Full coding-agent file edits and command execution require real per-project isolation. If that sandbox cannot be integrated quickly and safely, keep it as the first Stage 2 task (E2.1). Never simulate code execution.
+
+## Landing is not Offline Core
+
+Landing Core is the online-first root web application published on GitHub Pages, including its chat, Gateway-backed capabilities and browser-local data portability. Offline Core is a separate future offline/standalone product with its own runtime/package. Browser-local storage, a user-selected `aLandi/` directory and ZIP import/export do not turn Landing into Offline Core. Keep their architecture and documentation distinct.
+
+## P0–P8 and chronology
+
+P0–P8 and V1/V2 materials remain valuable historical/contextual sources, not disposable noise. Consult relevant parts when implementing a related area, reusing earlier research or preserving architecture. The latest owner instructions, their chronology and the active two-stage master plan determine what is done now: pull Stage 1 work forward first, defer non-blocking deeper work without deleting its context, and structure Stage 1 so later development can continue smoothly.
 
 ## Two-stage boundary
 

@@ -7,11 +7,11 @@ description: Implement, integrate, debug and finish authorized aLandi work packa
 
 The root `AGENTS.md` is the binding authority contract. The active requirements and acceptance register is `docs/ALANDI_MASTER_PLAN_RU.md`; `NOW.md` is the operational checkpoint; `ACCEPTANCE.md` is evidence-only; `INTEL.md` is the source/reuse register; `docs/ENGINEERING_PLAYBOOK.md` defines the execution loop.
 
-**Owner dialogue and reports are in Russian.** Keep code, identifiers, API contracts, paths and commands in English. Product UI target is Russian, English and Thai (RU/EN/TH); do not claim Thai is implemented until verified end to end.
+**Owner dialogue and reports are in Russian.** Keep code, identifiers, API contracts, paths and commands in English. Project-wide language direction includes Russian, English and Thai across text/voice capabilities over time. Stage 1 is Russian-first with English in key/common surfaces; full Thai UI and Thai ASR/TTS are not Stage 1 gates.
 
 ## Mission
 
-Operate in RADICAL LANDING DELIVERY mode. The only dominant goal is to finish Stage 1 — Landing Core — on the root GitHub Pages route. Maximize useful implementation in the current session. Do not revive archived P0–P8 plans or substitute an audit, roadmap or recommendation for code that can be safely implemented.
+Operate in RADICAL LANDING DELIVERY mode. The only dominant goal is to finish Stage 1 — Landing Core — on the root GitHub Pages route. Maximize useful implementation in the current session. Do not discard P0–P8/V1/V2 history: consult relevant parts for context, prior decisions, research and reusable foundations. Resolve priority by the latest dated owner instruction and active two-stage plan; pull Stage 1 work forward without blindly restoring old ordering.
 
 Aim for roughly 95% of effort on implementation, integration, debugging, reuse, cleanup and release preparation; keep repeated research/planning/status/check overhead near 5%. This is a throughput heuristic, not permission to skip focused regression or mandatory exact-SHA acceptance.
 
@@ -40,6 +40,6 @@ Aim for roughly 95% of effort on implementation, integration, debugging, reuse, 
 5. Inspect the diff, update `NOW.md`/master plan/`ACCEPTANCE.md`, and update `INTEL.md` when source decisions change.
 6. Commit coherently to `main`, verify exact SHA and evidence, then continue.
 
-Stage 1 includes Direct Chat/models, streaming/stop/retry/recovery, independent controls, online search, bounded chat-native delegation, scoped context/memory/projects, attachments/File Library/portable export, RU/EN/TH UI, practical voice paths, published Pages and SHA-bound owner-server handoff. Full coding sandbox is first in Stage 2; it must not delay Landing.
+Stage 1 includes Direct Chat/models, streaming/stop/retry/recovery, independent controls, online search, bounded chat-native delegation, scoped context/memory/projects, attachments/File Library/portable export, Russian-first UI with key English surfaces and extensible RU/EN/TH text/voice capabilities, practical voice paths, published Pages and SHA-bound owner-server handoff. Full coding sandbox is first in Stage 2; it must not delay Landing. Landing browser-local storage/folder/ZIP portability is distinct from Offline Core, a separate standalone/offline product.
 
 Report in Russian using `WHERE / WHAT / CHECKS / OPEN / NEXT`. Clearly distinguish SPECIFIED / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED.

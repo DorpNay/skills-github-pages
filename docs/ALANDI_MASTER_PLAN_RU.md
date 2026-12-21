@@ -22,7 +22,15 @@
 12. Независимые направления разработки, поиска и проверок выполняются параллельно реальными подключёнными инструментами, если это безопасно. Ожидание одного прогона не останавливает независимую работу; не имитировать параллельность.
 13. Для каждого направления Stage 1 проверять существующий код и релевантные источники INTEL.md, затем лучшие upstream docs/repositories. Переиспользование допустимо от строки до целого репозитория при проверке происхождения, лицензии, совместимости и стоимости интеграции.
 14. Основная разработка — в main; не создавать PR/ветки ради церемонии и не оставлять avoidable хвосты. Не обходить branch protection и не переписывать историю.
-15. Языки продукта: русский, английский и тайский (RU/EN/TH). Тайский обязателен в Stage 1, но не считается реализованным до полной приёмки.
+15. Языковое направление всего проекта: русский, английский и тайский для текстовых и голосовых возможностей. Stage 1 — русскоязычный продукт с английским в основных местах; полная локализация на три языка и Thai ASR/TTS не входят в обязательную приёмку Stage 1.
+
+## Важное разграничение понятий (решение владельца, 2026-12-21)
+
+- **Landing Core** — основной online-first web-продукт aLandi на корневом GitHub Pages: интерфейс, Direct Chat, Gateway/provider/search, контекст, проекты, локальные данные браузера, выбранная пользователем папка и ZIP import/export.
+- **Offline Core** — отдельная будущая standalone/offline редакция со своим runtime, упаковкой и автономным сценарием. Это не другое название Landing и не синоним локального хранения/переносимости.
+- Landing следует строить с чистыми контрактами, модульными границами, понятной структурой данных и developer workflow, чтобы после выпуска Stage 1 легко продолжать разработку, а не переписывать продукт.
+- **P0–P8/V1/V2** сохраняются как контекст: учитывать относящиеся к задаче требования, решения, исследования, источники и незавершённые наработки. При конфликте порядок определяют более поздние датированные указания владельца и текущий двухэтапный план; в первую очередь реализуется то, что закрывает Stage 1.
+- **Languages:** долгосрочное направление — RU/EN/TH для текста и голоса. Stage 1 требует русский-first UX и английский в основных местах; полной локализации на три языка не требуется.
 
 ## 1. Этап 1 — Landing Core (текущий абсолютный приоритет)
 
@@ -30,11 +38,11 @@
 
 ### 1.1 Интерфейс и Pages
 
-**Актуальное требование владельца от 2026-12-21:** пользовательский интерфейс и основные системные состояния должны быть согласованно локализованы на RU/EN/TH. Локализация UI не означает автоматически поддержку языка распознавания/синтеза речи или любой выбранной моделью.
+**Уточнение владельца от 2026-12-21 (более позднее решение):** Stage 1 не требует полной локализации RU/EN/TH. Основной язык — русский; английский должен присутствовать в основных местах. В целом aLandi должен сохранять возможность текстовых и голосовых функций на русском, английском и тайском, но полная трёхъязычная UI-паритетность и Thai ASR/TTS не являются Stage 1 blockers.
 
 - [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* runtime candidate `c0368358`; live Pages revision `94d11a9` returns HTTP 200 and includes the welcome New chat fix. Exact-SHA Quality/Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) was CANCELLED on earlier candidate `e160037`; current runtime full-browser acceptance, responsive/Lighthouse and device acceptance remain open.
-- [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и RU/EN/TH.
-- [ ] **E1.3 — Микрокопирайтинг и локализация RU/EN/TH.** Короткие, естественные и полные подписи на русском, английском и тайском; включая labels, menus, dialogs, placeholders, aria/title, ошибки, пустые/loading/offline состояния, files и voice UI. Не допускать смешения языков при переключении. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
+- [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и русский интерфейс с английским в основных местах.
+- [ ] **E1.3 — Микрокопирайтинг и языковая основа.** Русский — основной язык Stage 1; английский — в основных/common местах, системных и технических поверхностях. Обеспечить единообразие ключей и возможность дальнейшего добавления Thai для текста и голоса, но не расширять Stage 1 до полной трёхъязычной локализации. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
 - [ ] **E1.5 — Быстродействие Pages.** *IMPLEMENTED / acceptance pending:* versioned shell cache, bounded previous-cache recovery, explicit Apply Update prompt (no forced `skipWaiting`), offline shell repair/status. Остались Lighthouse budget, exact-SHA root smoke, full Chromium и опубликованная revision/cache acceptance.
 
@@ -86,7 +94,7 @@
 - [ ] **E1.27 — Голосовое общение.** *PARTIAL:* в клиенте есть half-duplex диалог «запись реплики → локальная ASR → ответ → локальная TTS», который включается только при подтверждённых ASR/TTS capabilities собственного Gateway. Осталось включить и проверить реальные локальные ASR/TTS на owner host, пройти end-to-end цикл и сценарии cancel/error/reconnect. Full duplex/AEC/barge-in не входит в Stage 1.
 - [x] **E1.28 — Готовность сервера.** *PACK VERIFIED:* Server Release Pack run [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) SUCCESS on source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (includes current app-code candidate `c0368358`); artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`. Это подготовленный package, не работающий VPS.
 - [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions и ссылку на SHA-bound artifact `6c0c0cf`; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
-- [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, RU/EN/TH desktop/mobile, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
+- [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, русский desktop/mobile и английский в основных местах, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
 ## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-20
 
@@ -356,7 +364,7 @@
 
 ## 4. Текущая отправная точка
 
-**Языковой разрыв на 2026-12-21:** просмотренные helpers в `assets/js/offline-core-ui.js` и `workspace/workspace.js` сводят выбор локали к RU/EN. Полная поддержка Thai в root-приложении не подтверждена и остаётся открытой частью E1.3/E1.30. Не маркировать TH как IMPLEMENTED/VERIFIED до добавления локали и сквозной приёмки.
+**Языковой разрыв на 2026-12-21:** просмотренные helpers в `assets/js/offline-core-ui.js` и `workspace/workspace.js` сводят выбор локали к RU/EN. Полная поддержка Thai в root-приложении не подтверждена, но это не Stage 1 blocker. Stage 1 language gate — русский интерфейс и английский в основных местах; не расширять E1.3/E1.30 до полной локализации на три языка.
 
 - Current exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits only reconcile NOW, master plan and evidence).
 - Latest runtime/app-code SHA: `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.
@@ -379,7 +387,7 @@
 - [INTEL.md](../INTEL.md) — внешние компоненты, источники, лицензии и reuse verdicts.
 - [Архив](archive/) — история, не активный backlog.
 
-Прежний P0–P8 мастер-план сохранён в docs/archive/ALANDI_MASTER_PLAN_P0_P8_SUPERSEDED_2026-12-11.md. Он больше не задаёт приоритеты.
+Прежний P0–P8 мастер-план сохранён в docs/archive/ALANDI_MASTER_PLAN_P0_P8_SUPERSEDED_2026-12-11.md. Его требования, решения, исследования и незавершённые наработки остаются контекстом и должны учитываться в связанных направлениях. Прежняя очерёдность не имеет автоматического приоритета: хронология более поздних указаний владельца и текущая граница Stage 1/Stage 2 определяют порядок выполнения.
 
 
 ## 1.9 Интеграционный UI-пакет — 2026-12-19
@@ -485,7 +493,7 @@
 
 ## 1.16 Сверка хронологии owner decisions и текущая очередь — 2026-12-20
 
-Этот раздел фиксирует более поздние прямые решения владельца и исправляет расхождения, появившиеся в отдельных runbook/старых model notes. Он не расширяет Stage 1 и не возвращает архивный P0–P8 backlog.
+Этот раздел фиксирует более поздние прямые решения владельца и исправляет расхождения в runbook/старых model notes. Он не возвращает прежнюю очерёдность P0–P8, но не отменяет необходимость учитывать соответствующие требования, решения и исследования при работе над связанными областями.
 
 ### Зафиксированные решения
 

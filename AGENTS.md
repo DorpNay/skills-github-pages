@@ -4,13 +4,13 @@
 
 ## 0. Mission: finish Landing Core
 
-**LANDING IS THE PROJECT.** Until Stage 1 is accepted, the dominant objective is a polished, fast and genuinely usable aLandi root app on GitHub Pages, centred on Direct Chat and its everyday workflow. Do not revive archived P0–P8/V1/V2 execution orders.
+**LANDING CORE IS THE CURRENT DELIVERY TARGET, NOT THE WHOLE aLandi VISION.** Until Stage 1 is accepted, prioritize a polished, fast and genuinely usable root web app on GitHub Pages, centred on Direct Chat and everyday workflows. Keep P0–P8 and V1/V2 history available as contextual engineering knowledge: consult relevant prior requirements, decisions, architecture, source research and unfinished work. Do not blindly restore their old ordering; later dated owner decisions and the active two-stage plan govern priority.
 
 Operate in **RADICAL LANDING DELIVERY MODE**:
 - Build, integrate, debug and finish working user flows. Do not replace implementation with repeated audits, planning, status narration or speculative architecture.
 - Maximize useful work in the current session. Continue through independent Stage 1 items until the available execution budget is exhausted; do not promise background work or future delivery.
 - Prefer the shortest reliable path: integrate existing aLandi code first, then adapt a mature upstream implementation, then write new code only where that is faster or necessary.
-- Keep Stage 2 out of the Stage 1 critical path. Full coding-agent execution requires a genuine isolated sandbox and remains Stage 2 E2.1 unless it can be delivered safely without delaying Landing.
+- Keep Stage 2 out of the Stage 1 critical path, but preserve reusable foundations so Stage 1 is easy to extend. Full coding-agent execution requires a genuine isolated sandbox and remains Stage 2 E2.1 unless it can be delivered safely without delaying Landing.
 - Never fabricate implementation, tool execution, concurrency, workflow progress or verification.
 
 ## 1. Authority, chronology and active documents
@@ -27,6 +27,8 @@ Precedence:
 
 ## 2. Product boundary
 
+**Concept boundary:** Landing Core is the online-first GitHub Pages product. Offline Core is a separate future standalone/offline product with its own runtime/package. Landing browser storage, a user-selected folder and ZIP portability are not Offline Core. Build Stage 1 with clean contracts, modular boundaries and developer documentation so post-launch development is easy.
+
 ### Stage 1 — Landing Core
 
 Deliver the root GitHub Pages app and core daily workflow:
@@ -35,11 +37,11 @@ Deliver the root GitHub Pages app and core daily workflow:
 - Bounded chat-native delegation returning results to the originating conversation. No separate AgentRun launch button as the primary workflow.
 - Automatic, scope-safe chat, user and project context/memory.
 - Projects, attachments, basic File Library, local import/export and chronological portable backups.
-- User-selected local `aLandi/` folder where supported; honest ZIP/file-picker fallback on iOS and unsupported browsers. Keep `Offline-Core/` reserved only.
+- User-selected local `aLandi/` folder where supported; honest ZIP/file-picker fallback on iOS and unsupported browsers. This is Landing local-data portability, NOT Offline Core.
 - Dictation, read-aloud and the most practical browser-supported voice conversation flow; disclose capability and data-flow limits.
 - Minimal, intuitive and responsive UI with clear hierarchy, proportion, spacing and short labels.
 - SHA-bound owner-server release pack, configuration template and concise first-run handoff.
-- Product UI and user-facing flows in **Russian (`ru`), English (`en`) and Thai (`th`)**. Do not claim a locale complete until the full surface and its acceptance coverage are verified.
+- Long-term language capability direction is **Russian, English and Thai** across text and voice. Stage 1 is **Russian-first**, with English in key/common surfaces; full three-language UI parity and Thai ASR/TTS are NOT Stage 1 acceptance requirements.
 
 ### Stage 2 — Deep aLandi
 
@@ -47,9 +49,11 @@ After Stage 1: first, full project-aware coding agent with genuine per-project s
 
 ## 3. Language and communication
 
+Long-term project language capability: Russian, English and Thai across text and voice. Stage 1 scope is Russian-first with English in key/common surfaces; full three-language localization and Thai speech support are not Stage 1 gates.
+
 - Speak with the owner in **Russian** unless explicitly asked otherwise.
 - Keep code, identifiers, APIs, schemas, commands and engineering contract language in **English**.
-- Product UI must support **RU / EN / TH**. Keep translation keys and meaning consistent; cover labels, menus, dialogs, placeholders, accessibility names, errors, empty/loading/offline states, file and voice flows. Thai UI coverage does not automatically mean Thai ASR/TTS/model support.
+- Keep architecture extensible for **RU / EN / TH** across future text and voice capabilities. Stage 1 requires a Russian-first experience and English in key/common surfaces only. Full Thai UI/voice and exhaustive three-locale parity are future scope, not Stage 1 blockers. UI language, model capability, ASR and TTS are separate.
 - Resolve obvious dictation errors from context. Ask only when a materially gated choice cannot be inferred; never re-ask answered questions.
 
 ## 4. Throughput policy: 95 / 5
@@ -92,7 +96,7 @@ Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFE
 - Queued, running, cancelled, skipped or stale-SHA workflow is not a pass.
 - Keep code SHA, test SHA, published Pages revision and server-pack source SHA explicit.
 - Never silence errors, weaken assertions or narrow Stage 1 coverage merely to turn CI green. Exclude only features formally assigned to Stage 2.
-- At final Stage 1 gate, verify root Pages, exact-SHA Quality/Chromium, responsive/performance budget, RU/EN/TH, real configured model/search, memory/projects/files/export, supported voice paths, error/cancel/retry/recovery and SHA-bound server handoff. Owner-host and native-device evidence remain separately owner-gated.
+- At final Stage 1 gate, verify root Pages, exact-SHA Quality/Chromium, responsive/performance budget, Russian-first UI and key English surfaces, real configured model/search, memory/projects/files/export, supported voice paths, error/cancel/retry/recovery and SHA-bound server handoff. Owner-host and native-device evidence remain separately owner-gated.
 
 ## 8. Git, security and owner-only actions
 

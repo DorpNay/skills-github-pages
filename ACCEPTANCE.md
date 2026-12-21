@@ -19,7 +19,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 | iOS Safari / physical microphone and TTS | **NOT_RUN / OWNER-GATED** |
 | Consolidated E1.30 | **OPEN** |
 
-The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core and the shared Notebook/Coding mode suite so Stage 2 work cannot delay Landing Core. It retains Stage 1 chat/provider/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. RU/EN/TH is now the required final localization matrix; Thai is not yet evidenced and remains OPEN. Recent test maintenance fixed the Settings selector, bounded AgentRun fixture expectation and root-scope theme token measurement. A production click-delegation defect that discarded the welcome New chat action inside `#chatBox` is fixed in the runtime candidate. These changes are implemented and deployed, but the exact-current-runtime full Chromium result remains unverified.
+The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core and the shared Notebook/Coding mode suite so Stage 2 work cannot delay Landing Core. It retains Stage 1 chat/provider/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. Stage 1 language acceptance is Russian-first with English in key/common surfaces. RU/EN/TH remains the broader project language direction, not a full three-locale Stage 1 gate. Recent test maintenance fixed the Settings selector, bounded AgentRun fixture expectation and root-scope theme token measurement. A production click-delegation defect that discarded the welcome New chat action inside `#chatBox` is fixed in the runtime candidate. These changes are implemented and deployed, but the exact-current-runtime full Chromium result remains unverified.
 
 ---
 
@@ -29,7 +29,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core 
 |---|---|---|
 | E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `94d11a9` verified HTTP 200; exact-SHA Quality/Chromium remains open after earlier candidate cancellation; responsive/Lighthouse and device acceptance remain unverified. |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes; Stage 1 browser acceptance, responsive desktop/mobile and Lighthouse gate remain. |
-| E1.3 | PARTIAL / TH OPEN | RU/EN dictionaries and localization tests exist; Thai locale is not implemented/verified in the inspected helpers; complete RU/EN/TH aria/title/placeholder/error and user-flow sweep remains. |
+| E1.3 | PARTIAL | Russian-first copy and key English surfaces; complete Stage 1 Russian sweep and required English key-surface coverage remain to be verified. Full Thai UI parity is outside Stage 1. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
 | E1.5 | PARTIAL | Pages build passes; performance budget and full browser gate remain. |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat streaming/stop/retry code and tests; real owner Gateway/model completion not run. |

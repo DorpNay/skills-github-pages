@@ -5,6 +5,10 @@
 
 ## 1. Delivery target
 
+Landing Core means the online-first root GitHub Pages application. Offline Core is a separate future standalone/offline product. Local browser persistence, selected-folder access and ZIP backup/import/export are Landing capabilities, not Offline Core.
+
+P0–P8/V1/V2 documents remain contextual engineering history: consult relevant requirements, decisions, source research and reusable work. Do not discard them or mechanically restore their old priority order. Resolve conflicts using the latest dated owner instruction and the active two-stage master plan.
+
 Ship Stage 1 — Landing Core — as a coherent product on the root GitHub Pages route. Optimize for working user journeys and release readiness, not paperwork or checkbox count.
 
 Priority order:
@@ -12,10 +16,10 @@ Priority order:
 2. Real Fast/Thorough, Internet On/Off, online search and provider routing.
 3. Bounded chat-native delegation and automatic scoped context/memory.
 4. Projects, attachments, File Library and reliable chronological import/export.
-5. RU/EN/TH UI localization, dictation/read-aloud and practical voice chat.
+5. Russian-first UI with key English surfaces; keep RU/EN/TH text and voice capability extensible; dictation/read-aloud and practical voice chat.
 6. SHA-bound server pack, owner setup and consolidated E1.30 acceptance.
 
-Full coding sandbox is E2.1. Offline Core, deep RAG, full multi-agent and full-duplex voice do not block Stage 1.
+Full coding sandbox is E2.1. Offline Core is a separate standalone/offline product, not Landing's local directory or ZIP portability. Deep RAG, full multi-agent and full-duplex voice do not block Stage 1.
 
 ## 2. Work budget and cadence
 
@@ -66,7 +70,7 @@ Never parallel-write the same path, make competing commits to `main`, or update 
 
 ## 7. Verification gates
 
-During implementation, run focused checks for changed behavior; launch independent browser/Gateway/release checks in parallel where possible and continue coding other slices while they execute. At milestones and Stage 1 completion, run the consolidated exact-SHA matrix: Pages root/revision, Chromium user journeys, responsive/performance, RU/EN/TH, model/search and actual request gates, memory/project scoping, attachments/files/portable restore, voice capability/error states, cancellation/retry/recovery and server package.
+During implementation, run focused checks for changed behavior; launch independent browser/Gateway/release checks in parallel where possible and continue coding other slices while they execute. At milestones and Stage 1 completion, run the consolidated exact-SHA matrix: Pages root/revision, Chromium user journeys, responsive/performance, Russian-first UI plus key English surfaces, model/search and actual request gates, memory/project scoping, attachments/files/portable restore, voice capability/error states, cancellation/retry/recovery and server package.
 
 Keep CI, published Pages, live owner-server/model and native-device evidence separate. Queued/running/cancelled/skipped or stale-SHA workflows are not PASS. A green Pages build alone does not complete E1.30.
 
