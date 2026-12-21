@@ -1,12 +1,12 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD before this documentation refresh:** `1f628a8ad6b5c756ca92081ac46ae58f803c1166`.
+**Repository main HEAD:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (scope/docs/CI only; runtime remains `c0368358`).
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
+**Exact-SHA Stage 1 Quality status:** run `50811843648` IN_PROGRESS on `9adeaf69`; root smoke 26/27 PASS with one stale lazy-load assertion; full Chromium still running. Fix tracked in PR #215 (`d9016d97`), not merged.
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
-**Latest SHA-bound server pack:** `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (source SHA `6c0c0cfa`; artifact ID `17437397569`; 2,521,615 bytes; SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`)
+**Latest SHA-bound server pack:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (source SHA `9adeaf69`; artifact ID `17440634743`; 2,522,368 bytes; SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`)
 **Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` (read this + NOW; open only the active slice) · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
@@ -29,9 +29,9 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder
-- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=94d11a9b198d387fe82faf6a37c362b174626743`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
-- **Server Release Pack 50801092673:** **SUCCESS** on exact source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`.
-- **Independent Quality Sentinels 50799865023:** **CANCELLED** on earlier SHA `e160037`; no exact-current-SHA full Chromium PASS. The previous broad Chromium run reported 88 failed / 81 passed on an earlier test head; identified causes have been corrected/scoped, but must be re-run on the published candidate.
+- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=9adeaf69d4e4a91624f4703f5d6444ebd98752ab`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
+- **Server Release Pack 50811843782:** **SUCCESS** on exact source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID `17440634743`, 2,522,368 bytes, SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`.
+- **Independent Quality Sentinels 50811843648:** **IN PROGRESS** on exact source SHA `9adeaf69`. Integrity, Security, Context, Jekyll build, published Pages contract and Server Release Pack are SUCCESS. Root smoke: 26 PASS / 1 FAIL due to a test reading lazy-loaded Offline Core cache status before opening that panel; test fix is in PR #215 and awaiting checks. Full Chromium remains in progress.
 - **Pages build/deploy:** live revision above is verified from the published document metadata; the current release gate is exact-SHA Quality/Chromium, responsive/Lighthouse and owner runtime acceptance.
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
