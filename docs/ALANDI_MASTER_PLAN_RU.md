@@ -85,19 +85,19 @@
 
 ### Статус по точному SHA
 
-**Последний runtime/app-code SHA:** `af7362da69ae979f487f0e85548799f0e686fa47`; **main HEAD:** `0482deaeed85f585a8d17e55fb6baae1d15d6e7c` (explicit full-Chromium acceptance trigger). Latest server pack is SHA-bound to `6b13eca190bfd965e1a3985ddcf66044de5abb10`, a docs-only HEAD above the same runtime. Runtime includes mobile geometry, closed-toolbar disclosure and explicit Service Worker update fixes.
+**Последний runtime/app-code SHA:** `af7362da69ae979f487f0e85548799f0e686fa47`; **full-browser acceptance candidate:** `0482deaeed85f585a8d17e55fb6baae1d15d6e7c` (explicit full-Chromium trigger). Latest server pack is SHA-bound to `7953ba0a1f9c5f99f11d6e25b2c7932e84685481`, a docs-only HEAD above the same runtime. Runtime includes mobile geometry, closed-toolbar disclosure, stable-ID portable project restore and explicit Service Worker update fixes.
 
 | Проверка | Факт | Вывод |
 |---|---|---|
-| Pages build/deploy, run [50753687438](https://github.com/DorpNay/skills-github-pages/actions/runs/50753687438) | IN_PROGRESS | Publishes latest main HEAD `0482dea`; app runtime unchanged from accepted `af7362d` |
+| Pages build/deploy, run [50753687438](https://github.com/DorpNay/skills-github-pages/actions/runs/50753687438) | SUCCESS | Published acceptance candidate `0482dea`; app runtime `af7362d` |
 | Search Browser Regression, run [50753193012](https://github.com/DorpNay/skills-github-pages/actions/runs/50753193012) | SUCCESS | Exact runtime SHA `af7362d` |
-| Server Release Pack, run [50753534230](https://github.com/DorpNay/skills-github-pages/actions/runs/50753534230) | SUCCESS | SHA-bound pack on docs-only HEAD `6b13eca`, same runtime SHA `af7362d` |
-| Independent Quality Sentinels, run [50753690403](https://github.com/DorpNay/skills-github-pages/actions/runs/50753690403) | QUEUED | Explicit full Chromium acceptance enabled by `[full-chromium]` main commit; exact HEAD `0482dea` |
+| Server Release Pack, run [50753931116](https://github.com/DorpNay/skills-github-pages/actions/runs/50753931116) | SUCCESS | SHA-bound pack on docs-only HEAD `7953ba0`, same runtime SHA `af7362d`; artifact 2,276,926 bytes, SHA-256 `21f5592ed3c345d7c4ae3d3972c04cc71512d9a74c99b82db053a6e55eafa7c5` |
+| Independent Quality Sentinels, run [50753690403](https://github.com/DorpNay/skills-github-pages/actions/runs/50753690403) | IN_PROGRESS | Root smoke, integrity, context, security and published release contract PASS; full Chromium + published-site acceptance running on exact HEAD `0482dea` |
 | Lite Gateway Tests | NOT_TRIGGERED on `af7362d` | Gateway runtime unchanged; previous [50751801500](https://github.com/DorpNay/skills-github-pages/actions/runs/50751801500) SUCCESS on `dd967a8` |
 | Owner Gateway/model completion | NOT_RUN / OWNER-GATED | Нет host install, live provider inference или authenticated completion |
 | iOS Safari / physical voice | NOT_RUN / OWNER-GATED | Нужны реальные устройства и микрофон |
 
-Предыдущие root-smoke прогоны локализовали проблемы в test setup transfer accordion и в потере chat timestamps нормализатором. Test fixture теперь раскрывает нужные disclosure без hit-testing; runtime сохраняет chat/project/message dates через load/export/import. Следующий exact-SHA run должен подтвердить исправление; никаких PASS заранее не ставить.
+Предыдущие root-smoke прогоны локализовали проблемы в test setup transfer accordion и в потере chat timestamps нормализатором. Test fixture теперь раскрывает нужные disclosure без hit-testing; runtime сохраняет chat/project/message dates через load/export/import. Текущий exact-SHA root smoke подтвердил загрузку и взаимодействия; полный Chromium ещё выполняется, поэтому общий Quality run не объявлять PASS до terminal result.
 
 ### Краткая матрица готовности всех E1 пунктов
 
