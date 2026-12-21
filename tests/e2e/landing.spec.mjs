@@ -23,9 +23,9 @@ test('welcome new-chat action localizes and fits narrow viewport', async ({ page
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const create = page.locator('.chat-welcome-new-chat');
-  await expect(create).toHaveAttribute('aria-label', 'Создать новый чат');
+  await expect(create).toHaveAccessibleName('Новый чат');
   await page.locator('#uiLanguage').selectOption('en');
-  await expect(create).toHaveAttribute('aria-label', 'Create a new chat');
+  await expect(create).toHaveAccessibleName('New chat');
   await expect(create).toContainText('New chat');
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -40,6 +40,28 @@ test('welcome new-chat action localizes and fits narrow viewport', async ({ page
 
 
 
+
+test('landing accessible names, heading order and deferred Offline Core controller stay correct', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.chat-welcome-prompt')).toHaveAccessibleName(/Задайте вопрос/);
+  await expect(page.locator('.chat-welcome-new-chat')).toHaveAccessibleName('Новый чат');
+
+  const headingLevels = await page.locator('#chatBox h1, #chatBox h2, #chatBox h3, #chatBox h4, #chatBox h5, #chatBox h6')
+    .evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => Number(node.tagName.slice(1))));
+  for (let index = 1; index < headingLevels.length; index += 1) {
+    expect(headingLevels[index]).toBeLessThanOrEqual(headingLevels[index - 1] + 1);
+  }
+  const unnamedGenericLabels = await page.locator('div[aria-label]:not([role]), span[aria-label]:not([role])').count();
+  expect(unnamedGenericLabels).toBe(0);
+
+  const offlineControllerLoaded = () => page.evaluate(() => performance.getEntriesByType('resource')
+    .some(entry => entry.name.includes('/offline-core-ui.js')));
+  expect(await offlineControllerLoaded()).toBe(false);
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#offlineCoreSettings > summary').click();
+  await expect.poll(offlineControllerLoaded).toBe(true);
+});
 
 test('project summary belongs to project context and source controls remain inside project settings', async ({page})=>{
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
