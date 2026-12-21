@@ -19,6 +19,25 @@ test('empty-chat welcome exposes an explicit new-chat action without replacing c
   await expect(page.locator('.chat-welcome-new-chat')).toBeVisible();
 });
 
+test('welcome new-chat action localizes and fits narrow viewport', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const create = page.locator('.chat-welcome-new-chat');
+  await expect(create).toHaveAttribute('aria-label', 'Создать новый чат');
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(create).toHaveAttribute('aria-label', 'Create a new chat');
+  await expect(create).toContainText('New chat');
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(create).toBeVisible();
+    const box = await create.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box.height).toBeGreaterThanOrEqual(40);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+});
+
 
 
 
