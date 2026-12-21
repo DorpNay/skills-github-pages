@@ -3,6 +3,16 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 const NOTEBOOK_PATH = process.env.LIVE_SITE_URL ? './notebook/' : '/notebook/';
 const CODER_PATH = process.env.LIVE_SITE_URL ? './workspace/' : '/workspace/';
+const markdownAssetsCached = page => page.evaluate(async () => {
+  const paths = ['assets/js/vendor/marked-18.0.14.min.js', 'assets/js/vendor/purify-3.4.16.min.js'];
+  const names = await caches.keys();
+  for (const name of names) {
+    const cache = await caches.open(name);
+    const hits = await Promise.all(paths.map(path => cache.match(new URL(path, location.href).href)));
+    if (hits.every(Boolean)) return true;
+  }
+  return false;
+});
 
 test('app shell is available offline after its first successful visit', async ({ page, context }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -11,14 +21,18 @@ test('app shell is available offline after its first successful visit', async ({
   await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
   expect(await page.locator('#offlineShellValue').getAttribute('data-cached-count')).toContain('/');
   await expect(page.locator('#chatBox')).toBeVisible();
-  await page.waitForFunction(() => typeof window.marked?.parse === 'function' && typeof window.DOMPurify?.sanitize === 'function');
+  await expect.poll(() => markdownAssetsCached(page)).toBe(true);
+  expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
+  expect(await page.evaluate(() => typeof window.DOMPurify)).toBe('undefined');
   const rootRevision = await page.locator('meta[name="alandi-build-revision"]').getAttribute('content');
   expect(rootRevision).toMatch(/^[0-9a-f]{40}$/);
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('#chatBox')).toBeVisible();
   await expect(page.locator('#sidebar')).toBeAttached();
-  await page.waitForFunction(() => typeof window.marked?.parse === 'function' && typeof window.DOMPurify?.sanitize === 'function');
+  await expect.poll(() => markdownAssetsCached(page)).toBe(true);
+  expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
+  expect(await page.evaluate(() => typeof window.DOMPurify)).toBe('undefined');
   await expect(page.locator('link[href*="tailwind.generated.css"]')).toHaveCount(1);
   await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'aNoteBooki' })).toBeVisible();
