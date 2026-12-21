@@ -339,12 +339,12 @@
 
 ## 4. Текущая отправная точка
 
-- Current main HEAD: `4e3473fc295e8fa3c3679e1d3ade5efc0d1a3f6f` (documentation reconciliation over the exact Stage 1 Quality candidate).
+- Current exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a` (app/test tree; later commits only reconcile NOW, master plan and evidence).
 - Latest runtime/app-code SHA: `4971a1fabbe6fefcecb645bdb9526cfd53bce4da`.
 - Exact-SHA Stage 1 Quality candidate: `e16003782923a0b0b42d5e6d15ea73932a47832a`; run [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) is queued. Its Chromium gate excludes deferred Stage 2 Browser Local/Coding Workspace and Offline Core suites, while retaining Stage 1 scenarios.
 - Superseded Quality run [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) was cancelled after the Stage 1-only scope correction; all completed non-Chromium sentinels passed.
 - Search Browser Regression [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954): SUCCESS on app-code SHA `4971a1f`.
-- Server Release Pack [50765000887](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000887): SUCCESS on app-code SHA `4971a1f`; artifact ID `17420879424`, 2,522,179 bytes, SHA-256 `a51231d9de0b81020fb8ee599f115699b5055a7f35a4db04762ff27a059a11c4`.
+- Server Release Pack [50800080792](https://github.com/DorpNay/skills-github-pages/actions/runs/50800080792): SUCCESS on documentation checkpoint SHA `7a8bea1` (runtime/app-code SHA `4971a1f`); artifact ID `17437321444`, 2,522,180 bytes, SHA-256 `d31bbb0375efafe6105eec261b164eab46b7f8e9837c1ff70f267f465c85b0ee`.
 - Graphify [50799198122](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198122): advisory failure, not a release gate.
 - No authenticated owner Gateway completion, live attributed search, physical/iOS voice loop, clean-profile device round-trip or consolidated E1.30 acceptance has been verified.
 - No owner host install, DNS, secrets, paid inference or production configuration was performed.
