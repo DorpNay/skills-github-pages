@@ -59,7 +59,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `9adeaf69` containing runtime candidate `c0368358`; artifact ID 17440634743, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack run `50811843782` SUCCESS on source SHA `9adeaf69` containing runtime candidate `c0368358`; artifact ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. No VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
