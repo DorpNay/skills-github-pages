@@ -131,7 +131,7 @@
 | E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway SearXNG priority + Tavily keyless fallback; Fast/Thorough depth; ordinary-chat source links/provider attribution. Gateway contract tests pass; browser E2E and live owner Gateway search remain open |
 | E1.12 | IMPLEMENTED / EXACT-SHA BROWSER ACCEPTANCE PENDING | Search/read tools, attachment processing, bounded internal operation and per-chat Skills are implemented; E2E now exercises the real Skills panel and checks instruction injection plus no tool grant while Internet is Off. Final exact-SHA browser gate remains pending. |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat имеет внутренний `delegate_agent_task` в Thorough или по явной просьбе, только при выбранном aLandi и подтверждённой Gateway capability; результат возвращается в тот же чат; mocked E2E добавлен |
-| E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |
+| E1.14 | IMPLEMENTED / OWNER-GATED | Browser E2E covers reconnect from the persisted event cursor, terminal-result recovery and confirmed Gateway cancellation; live owner-Gateway runtime/resume acceptance remains NOT_RUN |
 | E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |
 | E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный chronological recovery round-trip открыты |
 | E1.21 | IMPLEMENTED / PENDING | Local attachments and project-scoped remote Project Sources/original-derived artifacts share the File Library view; exact-SHA Chromium acceptance pending |

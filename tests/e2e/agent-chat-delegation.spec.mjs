@@ -106,3 +106,150 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
   expect(chat.messages.some(message => message.content === 'Internal AgentRun result delivered in this chat.')).toBe(true);
   expect(chat.activeAgentRunId).toBeUndefined();
 });
+
+test('AgentRun reconnect restores the saved event cursor and delivers the terminal result', async ({ page }) => {
+  const observedCursors = [];
+  await page.addInitScript(() => {
+    localStorage.clear();
+    const chat = {
+      id: 'agent-run-reconnect-chat',
+      title: 'AgentRun reconnect',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      messages: [{ role: 'user', content: 'Continue the bounded task after restoring this conversation.' }],
+      searchMode: 'offline',
+      activeAgentRunId: 'run-reconnect-e2e',
+      activeAgentRunMeta: {
+        runId: 'run-reconnect-e2e', state: 'running',
+        model: 'huihui_ai/qwen3.5-abliterated:4B', profile: 'general', strategy: 'single'
+      },
+      activeAgentRunLastEventSeq: 12,
+      activeAgentRunEventTail: [{
+        event_seq: 12, event_id: 12, event_type: 'task_claimed', occurred_at: Math.floor(Date.now() / 1000) - 2
+      }]
+    };
+    localStorage.setItem('ai_chats_v87', JSON.stringify([chat]));
+    localStorage.setItem('ai_current_chat_v87', chat.id);
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+    localStorage.setItem('ai_web_search_preset_v1', 'offline');
+    localStorage.setItem('ai_web_search', 'false');
+    localStorage.setItem('ai_offline_mode', 'true');
+  });
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/agent-runs/run-reconnect-e2e/events') {
+      observedCursors.push(url.searchParams.get('after_event_seq'));
+      const occurredAt = Math.floor(Date.now() / 1000);
+      return route.fulfill({ json: {
+        run_id: 'run-reconnect-e2e',
+        events: [{ event_seq: 13, event_id: 13, event_type: 'run_succeeded', occurred_at: occurredAt }],
+        last_event_seq: 13, next_after_event_seq: 13, state: 'succeeded'
+      } });
+    }
+    if (url.pathname === '/v1/agent-runs/run-reconnect-e2e' && route.request().method() === 'GET') {
+      return route.fulfill({ json: {
+        run: { run_id: 'run-reconnect-e2e', state: 'succeeded', created_at: Math.floor(Date.now() / 1000) - 8 },
+        output: 'Reconnected AgentRun result recovered from the Gateway.',
+        output_available: true, output_expired: false, tasks: [], events: [],
+        output_metadata: { finish: 'stop', truncated: false, stats: {}, context_fit: {} }
+      } });
+    }
+    if (url.pathname === '/v1/capabilities') return route.fulfill({ json: {
+      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
+    } });
+    if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0', profiles: [], strategies: [], models: [],
+      worker_concurrency: 1, max_pending_runs: 4,
+      tools_enabled: false, filesystem_enabled: false, network_enabled: false
+    } });
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox')).toContainText(
+    'Reconnected AgentRun result recovered from the Gateway.', { timeout: 20000 }
+  );
+  expect(observedCursors).toContain('12');
+  const restored = await page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const chat = chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
+    return {
+      activeAgentRunId: chat?.activeAgentRunId,
+      summaryState: chat?.agentRunStatusSummary?.state,
+      resultSaved: chat?.messages?.some(message => message.content === 'Reconnected AgentRun result recovered from the Gateway.')
+    };
+  });
+  expect(restored).toEqual({ activeAgentRunId: undefined, summaryState: 'succeeded', resultSaved: true });
+});
+
+test('AgentRun cancellation is confirmed by the Gateway and clears the active chat run', async ({ page }) => {
+  let cancelRequests = 0;
+  await page.addInitScript(() => {
+    localStorage.clear();
+    const chat = {
+      id: 'agent-run-cancel-chat',
+      title: 'AgentRun cancellation',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      messages: [{ role: 'user', content: 'Cancel this bounded task.' }],
+      searchMode: 'offline',
+      activeAgentRunId: 'run-cancel-e2e',
+      activeAgentRunMeta: {
+        runId: 'run-cancel-e2e', state: 'running',
+        model: 'huihui_ai/qwen3.5-abliterated:4B', profile: 'general', strategy: 'single'
+      },
+      activeAgentRunLastEventSeq: 4,
+      activeAgentRunEventTail: []
+    };
+    localStorage.setItem('ai_chats_v87', JSON.stringify([chat]));
+    localStorage.setItem('ai_current_chat_v87', chat.id);
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+  });
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/agent-runs/run-cancel-e2e/events') return route.fulfill({ json: {
+      run_id: 'run-cancel-e2e', events: [], last_event_seq: 4, next_after_event_seq: 4, state: 'running'
+    } });
+    if (url.pathname === '/v1/agent-runs/run-cancel-e2e' && route.request().method() === 'GET') return route.fulfill({ json: {
+      run: { run_id: 'run-cancel-e2e', state: 'running', created_at: Math.floor(Date.now() / 1000) - 5 },
+      output_available: false, output_expired: false, tasks: [], events: []
+    } });
+    if (url.pathname === '/v1/agent-runs/run-cancel-e2e' && route.request().method() === 'DELETE') {
+      cancelRequests += 1;
+      return route.fulfill({ json: {
+        run: { run_id: 'run-cancel-e2e', state: 'cancelled', updated_at: Math.floor(Date.now() / 1000) }
+      } });
+    }
+    if (url.pathname === '/v1/capabilities') return route.fulfill({ json: {
+      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
+    } });
+    if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
+      schema_version: '1.0', profiles: [], strategies: [], models: [],
+      worker_concurrency: 1, max_pending_runs: 4,
+      tools_enabled: false, filesystem_enabled: false, network_enabled: false
+    } });
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const cancelButton = page.locator('#agentRunChatCancel');
+  await expect(cancelButton).toBeVisible({ timeout: 10000 });
+  await cancelButton.click();
+  await expect.poll(() => cancelRequests).toBe(1);
+  await expect.poll(() => page.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const chat = chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
+    return {
+      activeAgentRunId: chat?.activeAgentRunId,
+      summaryState: chat?.agentRunStatusSummary?.state
+    };
+  })).toEqual({ activeAgentRunId: undefined, summaryState: 'cancelled' });
+});
