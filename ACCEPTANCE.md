@@ -6,6 +6,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
 **Current app/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; documentation-only commits follow it on `main`. Quality run `51011097313` is the exact-SHA acceptance run.  
+**Unmerged performance candidate:** branch `stage1-landing-performance`; external root `app.js` (944,392 characters) is discovered in `<head>` with `defer`; the three trailing inline boot helpers were moved into the same deferred entry; service worker shell precaches `app.js`. This removes ~942 KB of application source from HTML and changes startup scheduling. It is IMPLEMENTED on the branch, NOT_VERIFIED; the old Lighthouse baseline is not evidence for this change.  
 **Live Pages revision:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; Quality run `51011097313` verified both cache-busted and canonical URLs serve this exact revision. It includes runtime candidate `c0368358`; later main commits are documentation-only.  
 **Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
 
@@ -31,7 +32,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 
 | ID | Status | Evidence / remaining gate |
 |---|---|---|
-| E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `0d6bf5a8` verified by exact-SHA published contract; full Chromium is still running, performance optimization and device acceptance remain open. |
+| E1.1 | PARTIAL | Runtime candidate `c0368358`; published revision `0d6bf5a8` verified. Performance candidate on `stage1-landing-performance` externalizes the app entry, defers it from `<head>` and precaches it in SW; no new browser/Lighthouse result yet. Device acceptance remains open. |
 | E1.2 | IMPLEMENTED / PERFORMANCE GATE OPEN | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes. Lighthouse baseline: performance 69, median LCP 6,306 ms, CLS 0.032, TBT 292 ms; responsive/device acceptance and performance optimization remain. |
 | E1.3 | PARTIAL | Russian-first copy and key English surfaces; complete Stage 1 Russian sweep and required English key-surface coverage remain to be verified. Full Thai UI parity is outside Stage 1. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
