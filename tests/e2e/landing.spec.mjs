@@ -5,7 +5,7 @@ const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 test('empty-chat welcome exposes an explicit new-chat action without replacing composer focus', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('script[type="module"][src^="assets/js/app.js?v="]')).toHaveCount(1);
+  await expect(page.locator('head script[type="module"][src^="assets/js/app.js?v="]')).toHaveCount(1);
   await expect(page.locator('script[type="module"]:not([src])')).toHaveCount(0);
   const prompt = page.locator('.chat-welcome-prompt');
   const create = page.locator('.chat-welcome-new-chat');
