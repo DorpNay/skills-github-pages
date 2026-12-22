@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD after Stage 1 test-fixture corrections:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8` (test-only commits after runtime candidate).
+**Repository main HEAD after documentation reconciliation:** `39b75bd4107542c0f008fc1342f22e4a5bf427b1` (owner quickstart/docs-only commits after app/test HEAD `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`).
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality status:** run `50811843648` FAILURE on test head `9adeaf69`; Chromium 74 failed / 47 passed; root smoke failed on a lazy Stage 2 status assertion. Follow-up test-only fixes are on `0d6bf5a8`; no new run is attached to that HEAD yet.
