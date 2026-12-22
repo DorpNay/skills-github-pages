@@ -18,7 +18,8 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Externalized the current 942,573-character inline root module into assets/js/app.js; initial HTML fell from 1,273,202 to 330,685 characters (~74% smaller). The revisioned module URL is in the document head for early discovery while module execution remains deferred; no LCP score improvement is claimed yet.
 - Preserved GitHub Pages subpath resolution by rebasing both dynamic imports through document.baseURI. The Service Worker permits only versioned static-asset queries and normalizes its cache key, then precaches app.js in the versioned shell.
 - Updated the root E2E contract to require the revisioned external module in the document head.
-- Static V8 syntax parse: PASS. Full browser/offline/Lighthouse verification: NOT RUN. This branch is not merged to main; no Pages production deployment was triggered.
+- Added a bounded local arithmetic calculator tool for numeric requests; it remains available with Internet Off, rejects code/variables and division by zero, and uses a small recursive-descent parser instead of eval. Added a focused Direct Chat E2E contract for the offline tool path.
+- Static V8 syntax parse and focused parser cases (17*(23+4), exponent precedence, unary minus, division-by-zero rejection): PASS. Full browser/offline/Lighthouse verification: NOT RUN. This branch is not merged to main; no Pages production deployment was triggered.
 ## Latest implementation
 - Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.
 - Stage 1 Chromium gate no longer includes the deferred shared Notebook/Coding mode suite. The dedicated Stage 2 workspace coverage remains in the repository and is not deleted.
