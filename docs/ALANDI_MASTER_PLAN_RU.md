@@ -40,7 +40,7 @@
 
 **Уточнение владельца от 2026-12-21 (более позднее решение):** Stage 1 не требует полной локализации RU/EN/TH. Основной язык — русский; английский должен присутствовать в основных местах. В целом aLandi должен сохранять возможность текстовых и голосовых функций на русском, английском и тайском, но полная трёхъязычная UI-паритетность и Thai ASR/TTS не являются Stage 1 blockers.
 
-- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* runtime candidate `c0368358`; live Pages revision `0d6bf5a8` is verified by the exact-SHA published contract in run `51011097313` and includes the welcome New chat fix. Full Chromium [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) was CANCELLED on earlier candidate `e160037`; current runtime full-browser acceptance, responsive/Lighthouse and device acceptance remain open.
+- [ ] **E1.1 — Корневой Landing и публикация Pages.** *PARTIAL:* runtime candidate `c0368358`; live Pages revision `0d6bf5a8` is verified by the exact-SHA published contract in run `51011097313`. Unmerged branch `stage1-landing-performance` extracts the 942 KB inline application into root `app.js`, loads it with `defer` from `<head>` and adds it to SW precache; implementation exists, but its browser/Lighthouse effect is NOT_VERIFIED. Full Chromium and device acceptance remain open.
 - [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и русский интерфейс с английским в основных местах.
 - [ ] **E1.3 — Микрокопирайтинг и языковая основа.** Русский — основной язык Stage 1; английский — в основных/common местах, системных и технических поверхностях. Обеспечить единообразие ключей и возможность дальнейшего добавления Thai для текста и голоса, но не расширять Stage 1 до полной трёхъязычной локализации. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
@@ -118,7 +118,7 @@
 
 | ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Live Pages revision `0d6bf5a8` is verified by run `51011097313`; root smoke and published contract pass, full Chromium is running; performance and device acceptance remain open |
+| E1.1 | PARTIAL | Live Pages revision `0d6bf5a8` verified. Unmerged branch externalizes and defers root app JS and precaches it; browser/Lighthouse effect and device acceptance remain unverified |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Design system, reduced-motion, mobile header/menu/touch fixes and update prompt; full desktop/mobile/Lighthouse gate open |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
