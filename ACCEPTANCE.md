@@ -5,18 +5,20 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 ## Current exact-SHA checkpoint — 2026-12-21
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
-**Current main HEAD after documentation reconciliation:** `39b75bd4107542c0f008fc1342f22e4a5bf427b1`; app/test HEAD remains `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; no Actions run is attached to the corrected test HEAD.  
+**Current app/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; documentation-only commits follow it on `main`. Quality run `51011097313` is the exact-SHA acceptance run.  
 **Live Pages revision:** `94d11a9b198d387fe82faf6a37c362b174626743`; fresh live fetch returned HTTP 200 and the published HTML reports that exact revision. The revision includes the runtime candidate above; later source commits are test/docs updates.  
 **Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
 
 | Gate | Exact-SHA result |
 |---|---|
-| Independent Quality + Stage 1 Chromium, [50811843648](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843648) | **FAILURE** on SHA `9adeaf69`; Chromium 74 failed / 47 passed and root smoke failed; see fixture corrections below |
+| Independent Quality + Stage 1 Chromium, [51011097313](https://github.com/DorpNay/skills-github-pages/actions/runs/51011097313) | **IN PROGRESS** on app/test SHA `0d6bf5a8`; root smoke and all completed sentinels SUCCESS; Chromium RUNNING |
+| Previous Quality run, [50811843648](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843648) | **FAILURE** on SHA `9adeaf69`; Chromium 74 failed / 47 passed and root smoke failed; corrected fixtures are being rechecked |
 | Earlier Quality run, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **CANCELLED** on earlier candidate `e160037` |
 | Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after Stage 1 scope correction; completed sentinels were SUCCESS but do not prove the final browser suite |
 | Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on older runtime SHA `4971a1f`; not current full acceptance |
 | Server Release Pack, [50811843782](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843782) | **SUCCESS** on source SHA `9adeaf69`; artifact ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d` |
-| Live GitHub Pages | **VERIFIED HTTP 200**; deployed revision `94d11a9` confirmed from published HTML metadata |
+| Live GitHub Pages | **VERIFIED** by run `51011097313`; cache-busted and canonical URLs both serve exact app/test SHA `0d6bf5a8` |
+| Lighthouse lab baseline, run `51011097313` | **MEASURED / NOT A PASS:** Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. Performance optimization remains open |
 | Owner Gateway/model completion | **NOT_RUN / OWNER-GATED** — no host install or authenticated live model/search completion |
 | iOS Safari / physical microphone and TTS | **NOT_RUN / OWNER-GATED** |
 | Consolidated E1.30 | **OPEN** |
@@ -30,7 +32,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | ID | Status | Evidence / remaining gate |
 |---|---|---|
 | E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `94d11a9` verified HTTP 200; exact-SHA Quality/Chromium remains open after earlier candidate cancellation; responsive/Lighthouse and device acceptance remain unverified. |
-| E1.2 | IMPLEMENTED / UNVERIFIED | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes; Stage 1 browser acceptance, responsive desktop/mobile and Lighthouse gate remain. |
+| E1.2 | IMPLEMENTED / PERFORMANCE GATE OPEN | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes. Lighthouse baseline: performance 69, median LCP 6,306 ms, CLS 0.032, TBT 292 ms; responsive/device acceptance and performance optimization remain. |
 | E1.3 | PARTIAL | Russian-first copy and key English surfaces; complete Stage 1 Russian sweep and required English key-surface coverage remain to be verified. Full Thai UI parity is outside Stage 1. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
 | E1.5 | PARTIAL | Pages build passes; performance budget and full browser gate remain. |
