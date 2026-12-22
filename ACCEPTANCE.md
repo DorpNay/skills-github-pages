@@ -9,7 +9,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 **Latest runtime/app-code candidate:** `ab01ddd5b501351b5c49d951281873c5b15a5882` (native deferred module bootstrap).  
 **Current app/test SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; following INTEL-only commit `8ebf6ecf4f98b6ef46e7941c39b5952993df9eb0` is documentation-only. Quality run `51011097313` applies to previous app/test SHA `0d6bf5a8`, not this newer runtime/test change.  
 **Live Pages revision:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; Quality run `51011097313` verified this previous revision. It does not yet include the deferred module bootstrap commit.  
-**Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
+**Latest SHA-bound server pack source:** `ab01ddd5b501351b5c49d951281873c5b15a5882`; artifact ID `17527032790`, 2,523,137 bytes, GitHub artifact SHA-256 `0a3f7c97175e4057b8d3aad48a7aad546850d63cd60a3e3fc6023ad08f3b5f06`. It includes the native deferred module bootstrap; pack is prepared, not installed.
 
 | Gate | Exact-SHA result |
 |---|---|
@@ -18,7 +18,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 | Earlier Quality run, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **CANCELLED** on earlier candidate `e160037` |
 | Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after Stage 1 scope correction; completed sentinels were SUCCESS but do not prove the final browser suite |
 | Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on older runtime SHA `4971a1f`; not current full acceptance |
-| Server Release Pack, [50811843782](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843782) | **SUCCESS** on source SHA `9adeaf69`; artifact ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d` |
+| Server Release Pack, [51013021078](https://github.com/DorpNay/skills-github-pages/actions/runs/51013021078) | **SUCCESS** on source SHA `ab01ddd5`; artifact ID `17527032790`, 2,523,137 bytes, GitHub artifact SHA-256 `0a3f7c97175e4057b8d3aad48a7aad546850d63cd60a3e3fc6023ad08f3b5f06` |
 | Live GitHub Pages | **VERIFIED** by run `51011097313`; cache-busted and canonical URLs both serve exact app/test SHA `0d6bf5a8` |
 | Lighthouse lab baseline, run `51011097313` | **MEASURED / NOT A PASS on previous SHA:** Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. Native module bootstrap is implemented on newer SHA; impact not measured yet. |
 | Owner Gateway/model completion | **NOT_RUN / OWNER-GATED** — no host install or authenticated live model/search completion |
@@ -60,7 +60,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `9adeaf69` containing runtime candidate `c0368358`; artifact ID 17440634743, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `ab01ddd5`; artifact ID 17527032790, 2,523,137 bytes, GitHub artifact SHA-256 `0a3f7c97175e4057b8d3aad48a7aad546850d63cd60a3e3fc6023ad08f3b5f06`. No VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
