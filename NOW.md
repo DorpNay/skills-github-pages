@@ -28,6 +28,7 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Local File Library renderer restored; local attachments and project-scoped remote Project Sources are presented in one view.
 - E1.12 user-facing Skills walkthrough now has an E2E that opens Functions → Skills, selects a per-chat profile, checks the exact injected skill in the Gateway request, and asserts Internet Off sends no tools; final exact-SHA Chromium result is pending.
 - E1.14 AgentRun lifecycle now has E2E coverage for restored in-flight chat runs, event-cursor resume, terminal-result recovery, and cancellation confirmed by the Gateway; live owner-Gateway runtime acceptance remains pending.
+- E1.27 browser/Gateway half-duplex voice loop is E2E-covered (capture → ASR → model → TTS → next listen → stop); real microphone permissions, iOS Safari and owner-Gateway checks remain owner-gated. Full-duplex/offline speech is not claimed.
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder

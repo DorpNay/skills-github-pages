@@ -139,7 +139,7 @@
 | E1.23 | IMPLEMENTED / ACCEPTANCE PENDING | v2 chronological ZIP/directory, local + explicitly exported remote Project Source artifact bytes, size/SHA checks, v1/v2 restore; exact-SHA clean-profile round-trip pending |
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
-| E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
+| E1.27 | IMPLEMENTED / DEVICE OWNER-GATED | Half-duplex browser/Gateway voice loop has E2E coverage through capture → ASR → model → TTS → next listening turn and stop. Real microphone permissions, iOS Safari and owner-Gateway smoke remain NOT_RUN; full-duplex and standalone offline speech remain deferred. |
 | E1.28 | PACK VERIFIED | Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact and SHA-256 recorded above |
 | E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to verified pack source SHA `6c0c0cfa`; host/OS install remains owner-gated |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
