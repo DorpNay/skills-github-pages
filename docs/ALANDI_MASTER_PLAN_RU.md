@@ -124,7 +124,7 @@
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
 | E1.5 | IMPLEMENTED / ACCEPTANCE PENDING | Versioned shell cache, repair/status and explicit user-confirmed update lifecycle; Lighthouse and published-client acceptance remain |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat есть; реальная модель через owner Gateway не проверена |
-| E1.7 | PARTIAL | 4 Managed + 2 BYOK реализованы; live provider smoke остаётся |
+| E1.7 | DEFERRED / OWNER OVERRIDE | Third-party Provider Hub, BYOK, catalogue refresh and multi-provider lifecycle are not Stage 1 gates; selected aLandi Gateway primary route remains E1.6 |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт; внутренний AgentRun не обходит web gate |
