@@ -32,6 +32,19 @@ This is the current implementation index, not a replacement for the curated sour
 
 **Implementation:** `index.md` commit `ab01ddd5b501351b5c49d951281873c5b15a5882`. Focused browser assertion is added in the following test commit. **Status: IMPLEMENTED; performance impact and full app behavior remain UNVERIFIED until the consolidated exact-SHA acceptance.** No Cloudflare, Hostinger, DNS, hosting, secrets or production settings were changed.
 
+### 2026-12-22 — Externalized Landing bootstrap asset
+
+Observed on the current implementation branch: the deferred root module was still embedded in index.md (942,573 characters), making the initial HTML 1,273,202 characters. The separate assets/js/app.js was stale and was not safe to reference as-is.
+
+Decision — ADAPT / native platform: move the exact current root module into assets/js/app.js and load it with the same type="module" semantics. The HTML is now 330,647 characters (942,555 characters / about 74% smaller). Rebase the two dynamic imports through document.baseURI; otherwise an external module would resolve the old document-relative ./assets/js/... paths relative to assets/js/app.js. Add the new asset to the versioned Service Worker shell cache so it remains available offline. No bundler, framework or new dependency.
+
+Upstream evidence:
+- [web.dev — Optimize LCP](https://web.dev/articles/optimize-lcp): keep inline scripts small; large JavaScript parsing/execution can delay element rendering.
+- [web.dev — Reduce JavaScript payloads with code splitting](https://web.dev/articles/reduce-javascript-payloads-with-code-splitting): reduce startup work and load non-critical code only when needed.
+- [MDN — script type=module](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type): module scripts are deferred by default; externalization preserves that scheduling model.
+- [Cloudflare — Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/): immutable caching is useful for fingerprinted assets, but this is reference-only; no Cloudflare hosting or cache configuration was changed for GitHub Pages.
+
+Status: IMPLEMENTED on feat/stage1-external-app-module; V8 syntax parse passed and focused browser contract updated. Full browser behavior, Lighthouse improvement and offline cold-install remain UNVERIFIED pending the consolidated acceptance. No production deployment.
 ### Mandatory source-first decision per workstream
 
 For every Stage 1 direction, check relevant existing code and entries in this catalogue, then identify the best current upstream candidate(s). Reuse is allowed at line/function, component, package, directory or whole-public-repository level when it materially shortens reliable delivery. Before copying/adapting, verify upstream owner/lineage, immutable release or commit, full relevant tree, license and NOTICE including transitive dependencies/assets, API/runtime/platform compatibility, maintenance, security advisories, network/privacy behavior, resource/bundle impact, tests and rollback.
