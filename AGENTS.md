@@ -1,6 +1,6 @@
 # aLandi — Owner-Directed Engineering Contract
 
-**Version:** 8.1 · **Updated:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Default branch:** `main`
+**Version:** 8.2 · **Updated:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Default branch:** `main`
 
 ## 0. Mission: finish Landing Core
 
@@ -39,7 +39,7 @@ Deliver the root GitHub Pages app and core daily workflow:
 - Projects, attachments, basic File Library, local import/export and chronological portable backups.
 - User-selected local `aLandi/` folder where supported; honest ZIP/file-picker fallback on iOS and unsupported browsers. This is Landing local-data portability, NOT Offline Core.
 - Dictation, read-aloud and the most practical browser-supported voice conversation flow; disclose capability and data-flow limits.
-- Minimal, intuitive and responsive UI with clear hierarchy, proportion, spacing and short labels.
+- Minimal, intuitive and responsive UI with clear hierarchy, proportion, spacing and short labels. Optimize time-to-first-action and the shortest common journeys: one obvious primary action, progressive disclosure, few decisions and no avoidable setup. Treat speed as a user-facing feature, not a cosmetic score.
 - SHA-bound owner-server release pack, configuration template and concise first-run handoff.
 - Long-term language capability direction is **Russian, English and Thai** across text and voice. Stage 1 is **Russian-first**, with English in key/common surfaces; full three-language UI parity and Thai ASR/TTS are NOT Stage 1 acceptance requirements.
 
@@ -60,8 +60,8 @@ Long-term project language capability: Russian, English and Thai across text and
 
 Use the owner's intended work allocation as a delivery heuristic:
 - **About 95%** of the available task/session budget goes to direct engineering: implementation, integration, upstream reuse, debugging, cleanup, performance work, wiring, configuration and release preparation.
-- **About 5%** goes to repeated planning, broad searches, redundant audits, status narration and low-value checking.
-- Research must answer an immediate implementation choice. **Implementation takes priority until E1.1–E1.29 are functionally complete. Defer broad test suites, browser matrices, repeated audits and release checks until the Stage 1 implementation pass is complete.** Keep existing tests and update targeted regression coverage where useful, but run only a minimal sanity check during implementation when needed to avoid compounding an obvious break. Mandatory final acceptance is not skipped, assertions are not weakened and no passing result is invented.
+- **About 5% maximum** goes to repeated planning, broad searches, redundant audits, status narration and low-value checking. Treat this as a practical guardrail: once the next safe implementation step is clear, stop researching and build.
+- Research must answer one immediate implementation choice; prefer a fast internal reuse decision over a broad survey. **Implementation takes priority until E1.1–E1.29 are functionally complete. Defer broad test suites, browser matrices, repeated audits and release checks until the Stage 1 implementation pass is complete.** Keep/update focused regression coverage, but run only a minimal sanity check when needed to avoid compounding an obvious break. Mandatory final acceptance is not skipped, assertions are not weakened and no passing result is invented.
 - Start the next independent implementation while a workflow, smoke check, review or owner-only gate is queued/running. Do not wait for unrelated checks to finish.
 - Avoid re-running unchanged suites or repeatedly rediscovering facts already recorded in `NOW.md`, `INTEL.md` or the exact-SHA evidence ledger.
 
@@ -78,10 +78,10 @@ Prefer official specifications/docs and primary upstream repositories/releases. 
 
 ## 6. Execution: implement continuously and in parallel
 
-1. Read `NOW.md`, this contract and the active acceptance slice once. Verify the exact current `main` SHA before editing.
-2. Select the highest-value unfinished Stage 1 path or blocker. Inspect only relevant files, dependencies, tests and history.
-3. Split work into genuinely independent slices: e.g. UI/localization, Gateway/provider/search, portable storage, voice, release/docs and focused regression. Work on all relevant levels — user journey, UX, browser client, API/contracts, Gateway, model/provider routing, persistence, integrations, CI and owner handoff.
-4. Use connected plugins, connectors, repository tools and installed Skills when they materially help. Discover actual capabilities first. Run independent reads, searches, source fetches, builds and checks concurrently where safe. Use a real coding worker only when one is actually connected and its scope is bounded. Never claim a connector or agent worked without a returned result.
+1. Read NOW.md and docs/STAGE1_EXECUTION_MAP_RU.md once; verify the exact current main HEAD. Do not reread the repository history or the whole master plan at session start.
+2. Select the highest-value unblocked Stage 1 implementation slice using this order: (a) root startup, UX and performance; (b) Direct Chat, real controls and search; (c) scoped context, memory, projects and recovery; (d) File Library and portable data; (e) independent voice and bounded-worker integration slices; (f) final acceptance and release handoff. The map is a priority guide, not a rigid queue: prefer the slice that completes a visible user journey or unblocks the most downstream work. Do not let an owner-gated or verification-only item stop independent implementation.
+3. Open only the relevant master-plan section, code/contracts/tests and matching INTEL.md entries. Split genuinely independent work into safe client, Gateway, memory/files, voice and release slices. Finish a useful vertical slice rather than touching many areas shallowly.
+4. Use connected plugins, connectors, repository tools and installed Skills proactively when they save real effort. Discover actual capabilities once, then invoke the relevant actions; do not merely name or recommend connected services. Batch independent read/search/fetch operations concurrently. Delegate only genuinely independent, bounded tasks, with one writer per file/ref and no competing updates to main. Never claim a connector or agent worked without a returned result.
 5. Do not parallel-write the same file or move the same Git ref concurrently. Batch independent file edits into one coherent commit where possible; otherwise serialize writes and use expected-SHA/fast-forward guards.
 6. Implement a complete vertical user flow. Reuse existing stable contracts and stored data; avoid new frameworks, databases, runtimes or orchestrators unless they reduce total delivery time.
 7. Debug from reproducible failure to root cause. Fix the cause, add the smallest useful regression, then remove confirmed dead code, duplicate paths, stale UI, unused dependencies and contradictory docs. Preserve useful Stage 2 implementations/tests; do not delete them merely because they are outside Stage 1.
@@ -112,7 +112,8 @@ Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFE
 - `NOW.md` — live state and next concrete action (max 100 lines).
 - `docs/STAGE1_EXECUTION_MAP_RU.md` — compact navigation/order map for Stage 1; index only, not a second backlog or acceptance register.
 - `docs/ALANDI_MASTER_PLAN_RU.md` — sole active two-stage acceptance register.
-- `docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md` — English ChatGPT Project instructions; dialogue with owner remains Russian.
+- docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md — canonical English ChatGPT Project instructions.
+- docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md — owner-friendly Russian paste-ready equivalent; keep its rules synchronized with the English canonical version.
 - `docs/ENGINEERING_PLAYBOOK.md` — execution method.
 - `INTEL.md` — source catalogue, evidence and reuse provenance.
 - `ACCEPTANCE.md` — evidence ledger, not a separate backlog.
