@@ -130,7 +130,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   const navigation=request.mode==='navigate';
   const projectWorkspaceNavigation=navigation&&url.pathname.endsWith('/workspace/');
-  if(!isInScope(url)||isSensitivePath(url)||url.hash||(url.search&&!projectWorkspaceNavigation))return;
+  const versionedStaticAsset=url.pathname.includes('/assets/')&&url.searchParams.has('v')&&[...url.searchParams.keys()].every(key=>key==='v');
+  if(!isInScope(url)||isSensitivePath(url)||url.hash||(url.search&&!projectWorkspaceNavigation&&!versionedStaticAsset))return;
   const staticAsset = ['script', 'style', 'font', 'image'].includes(request.destination) || url.pathname.includes('/assets/');
   if (!navigation && !staticAsset) return;
 
