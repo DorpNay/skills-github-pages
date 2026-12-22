@@ -1,12 +1,12 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD before this documentation refresh:** `1f628a8ad6b5c756ca92081ac46ae58f803c1166`.
+**Repository main HEAD after Stage 1 test-fixture corrections:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8` (test-only commits after runtime candidate).
 
 **Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
+**Exact-SHA Stage 1 Quality status:** run `50811843648` FAILURE on test head `9adeaf69`; Chromium 74 failed / 47 passed; root smoke failed on a lazy Stage 2 status assertion. Follow-up test-only fixes are on `0d6bf5a8`; no new run is attached to that HEAD yet.
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
-**Latest SHA-bound server pack:** `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (source SHA `6c0c0cfa`; artifact ID `17437397569`; 2,521,615 bytes; SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`)
+**Latest SHA-bound server pack:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (source SHA `9adeaf69`; artifact ID `17440634743`; 2,522,368 bytes; GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`). Runtime app code remains `c0368358`; pack is prepared, not installed.
 **Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` (read this + NOW; open only the active slice) · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
@@ -16,9 +16,11 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 ## Latest implementation
 - Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.
 - Stage 1 Chromium gate no longer includes the deferred shared Notebook/Coding mode suite. The dedicated Stage 2 workspace coverage remains in the repository and is not deleted.
-- Corrected the bounded AgentRun E2E contract to assert the actual tool result payload returned by its mocked worker, rather than the obsolete admission string.
+- Corrected the bounded AgentRun E2E contract to assert the actual AgentRun admission result in the tool message; the completed worker output remains a separate assistant message in the same chat.
+- Fixed the aServi E2E setup helper to open the parent `#aserviSettingsGroup` before filling the nested server fields.
+- Scoped the root offline-shell smoke to Landing Core; it no longer asserts a lazily loaded Stage 2 Offline Core panel or navigates the Notebook/Coding workspaces.
 - Theme contrast test now reads design tokens from the root token scope consistently with its background/surface measurements.
-- Previous broad Chromium run exposed 88 failures / 81 passes on an earlier test head; root causes are being separated from Stage 2 coverage. No PASS is claimed for current HEAD. Run `50799865023` was still in progress on earlier SHA `e160037`; current HEAD exact-SHA Quality/Pages/Chromium and server pack must be refreshed.
+- Quality run `50811843648` on `9adeaf69` exposed the current actionable failures: the provider helper filled aServi fields inside a closed parent disclosure; the AgentRun mock expected worker output in the tool-result message instead of the admission result; and root smoke expected lazy Stage 2 status before loading that panel. The test fixtures were corrected in commits `ce642ed`, `b6f68e3` and `0d6bf5a`. These changes are IMPLEMENTED but not VERIFIED: no Actions run is currently attached to updated HEAD `0d6bf5a`.
 - Mobile header overflow fixed; chat action panels anchored in sidebar; toolbar disclosure panels hidden when closed and viewport-capped when open.
 - Empty-chat welcome has separate RU/EN New chat action; welcome prompt focuses composer.
 - Service Worker update lifecycle waits for explicit RU/EN Update action; no forced reload during active work.
@@ -30,9 +32,9 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 
 ## Published Pages and exact-SHA workflow ladder
 - **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=94d11a9b198d387fe82faf6a37c362b174626743`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
-- **Server Release Pack 50801092673:** **SUCCESS** on exact source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`.
-- **Independent Quality Sentinels 50799865023:** **CANCELLED** on earlier SHA `e160037`; no exact-current-SHA full Chromium PASS. The previous broad Chromium run reported 88 failed / 81 passed on an earlier test head; identified causes have been corrected/scoped, but must be re-run on the published candidate.
-- **Pages build/deploy:** live revision above is verified from the published document metadata; the current release gate is exact-SHA Quality/Chromium, responsive/Lighthouse and owner runtime acceptance.
+- **Server Release Pack 50811843782:** **SUCCESS** on source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`.
+- **Independent Quality Sentinels 50811843648:** **FAILURE** on SHA `9adeaf69`; 74 Chromium failures / 47 passes and root smoke failure. Follow-up test-only corrections are on HEAD `0d6bf5a8`; no fresh run yet, so no PASS is claimed.
+- **Pages build/deploy:** live revision above is verified from published HTML metadata; the current release gate is fresh exact-HEAD Quality/Chromium, responsive/Lighthouse and owner runtime acceptance.
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
 ## Product status
