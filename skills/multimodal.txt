@@ -4,6 +4,8 @@ Use for document understanding, audio input/output, transcription, voice UX and 
 
 STAGE 1 IMPLEMENTED
 - PDF/document attachments: users can attach supported documents. PDF extraction is performed by the configured aLandi Gateway before text is submitted to the selected model. Unsupported formats and oversized files are rejected before upload. Project Sources stages files locally; the user explicitly confirms Gateway import. Supported Office sources are converted locally before scoped import.
+- Image attachments: the composer accepts images and forwards them to the selected model as OpenAI-style `image_url` parts. Actual visual understanding depends on the selected model's vision support; there is no dedicated OCR/VLM service or guaranteed OCR quality in Stage 1.
+- Video attachments: the client samples frames and forwards up to eight frames as `image_url` parts. The video's audio track is not transcribed. This is frame-based input, not full audiovisual timeline understanding.
 - Microphone input: the browser records audio through MediaRecorder/MediaDevices after explicit user action and microphone permission. The recording is sent to the configured aLandi Gateway transcription endpoint; the returned transcript is editable before sending. The Gateway may report a local Whisper.cpp ASR provider.
 - Audio attachments: when the Gateway advertises transcription capability, supported audio is transcribed before model submission. If ASR is unavailable, preserve the draft and attachment and do not silently send raw audio as ordinary chat text.
 - Browser dictation: use SpeechRecognition only when the browser exposes it. The transcript is editable and there is an explicit stop action. Availability and processing behavior vary by browser; some implementations may use a remote recognition service.
@@ -11,9 +13,11 @@ STAGE 1 IMPLEMENTED
 - A basic sequential voice loop is implemented: record/transcribe → send → speak → allow the next turn. This is not continuous full-duplex voice.
 
 NOT IMPLEMENTED / DO NOT CLAIM
-- General image upload with OCR or vision-model understanding is not part of the Stage 1 contract.
-- Video understanding, continuous full-duplex conversation, always-on microphone, universal on-device ASR/TTS, speaker diarization, and multimodal RAG remain future work.
+- A dedicated OCR/VLM service, guaranteed document/image OCR quality, and model-independent image understanding are not part of the Stage 1 contract. Image forwarding exists; the selected model must support vision.
+- Full audiovisual video understanding (including video audio transcription and synchronized timeline reasoning), continuous full-duplex conversation, always-on microphone, universal on-device ASR/TTS, speaker diarization, and multimodal RAG remain future work.
 - Do not claim that browser SpeechRecognition is universally available or offline.
+- Do not claim image understanding unless the selected model supports vision. If it does not, ask the user to switch to a vision-capable model or explain the limitation; do not silently pretend to inspect the image.
+- For video, describe only the sampled frames actually forwarded; state clearly that the audio track is not transcribed.
 - Do not claim that every Gateway has ASR/TTS enabled. Capability discovery is authoritative; report disabled or unavailable states honestly.
 - Do not recommend or route private media to third-party model providers. Stage 1 uses the configured aLandi Gateway as the required path.
 
@@ -26,7 +30,7 @@ SAFE TASK HANDLING
 6. Do not download model weights, change Gateway configuration, or start heavy model workers as part of a user task. Do not imply that OCR/ASR/TTS research candidates are installed.
 
 STAGE 2 RESEARCH — NOT CURRENT RUNTIME
-- Complex document OCR/VLM: compare GLM-OCR and PaddleOCR-VL-1.6 on the same golden set; evaluate Surya only after checking exact weight terms.
+- Dedicated document OCR/VLM: compare GLM-OCR and PaddleOCR-VL-1.6 on the same golden set; evaluate Surya only after checking exact weight terms.
 - Russian/Thai ASR candidate: Qwen3-ASR-0.6B. Benchmark CPU real-time factor, first-result latency, WER, memory and long-recording stability before any deployment.
 - Lightweight language-specific OCR/ASR, on-device Moonshine Voice, broader multimodal RAG and additional TTS voices require separate license, device and resource gates.
 - A model appearing in research does not mean it is installed or integrated.
