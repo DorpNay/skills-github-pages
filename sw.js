@@ -5,7 +5,7 @@ const revision = new URL(self.location.href).searchParams.get('v') || 'dev';
 const CACHE_NAME = 'alandi-shell-' + revision.slice(0, 16);
 const CACHE_META_URL = new URL('__al_cache_meta__', scopeUrl).href;
 const SHELL_PATHS = [
-  './', 'notebook/', 'workspace/',
+  './', 'app.js', 'notebook/', 'workspace/',
   'assets/js/offline-shell.js', 'assets/js/offline-core-ui.js', 'assets/js/python-worker.mjs',
   'assets/css/tailwind.generated.css',
   'assets/js/vendor/marked-18.0.14.min.js',

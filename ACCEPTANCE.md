@@ -3,6 +3,8 @@
 This file records evidence only. Requirement wording and canonical IDs remain in `docs/ALANDI_MASTER_PLAN_RU.md`; do not create a competing backlog. Statuses distinguish implementation from verification.
 
 ## Current exact-SHA checkpoint — 2026-12-22
+
+**Unmerged performance candidate:** `stage1-landing-performance-current` moves the current root module script and three boot helpers into `app.js`; `<head>` loads it as `<script type="module">` (preserving native module defer semantics), and `sw.js` precaches it. IMPLEMENTED / NOT_VERIFIED; no new CI or Lighthouse result is claimed.  
 **New runtime change (2026-12-22):** main 942,578-character inline Landing bootstrap changed from classic script to `type="module"`, which defers execution until parsing completes (MDN module-script semantics). Focused E2E assertion added. Runtime commit `ab01ddd5`; test commit `6d5c6bec`. **IMPLEMENTED / NOT VERIFIED** on the new SHA. Existing published revision and server pack predate this change; refresh only after implementation is complete.
 
 
