@@ -23,6 +23,7 @@ permalink: /
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
+  <script type="module" src="assets/js/app.js?v={{ site.github.build_revision }}"></script>
   <style>
     :root { color-scheme: dark; --ink: #e8eefc; --panel: #101827; --line: #273349; }
     html, body { height: 100%; }
@@ -2789,7 +2790,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <details class="compact-explainer"><summary data-i18n="compactLocalLink">Локальная ссылка действует в этом браузере</summary><p class="text-[11px] text-gray-500" data-i18n="traceLocalLinkHelp">Локальная ссылка работает в этом же браузере, где сохранена история. Для передачи на другое устройство используйте файл журнала.</p></details>
     </div>
   </div>
-  <script type="module" src="assets/js/app.js?v={{ site.github.build_revision }}"></script>
+  
 
 <script id="alandiDesktopSidebarSync">
 (() => {
