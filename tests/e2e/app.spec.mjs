@@ -3046,7 +3046,7 @@ test('only Research and Multimodal Skills are public in the Stage 1 Pages build'
   expect((await page.request.get(coderUrl)).status()).toBe(404);
 });
 
-test('agent-system tasks use the public Research Skill without exposing internal Skills or tools', async ({ page }) => {
+test('agent-system tasks with the public Research Skill never expose internal Skills or tools', async ({ page }) => {
   const receivedSystems = [];
   const receivedTools = [];
   const requestedSkills = [];
@@ -3070,6 +3070,14 @@ test('agent-system tasks use the public Research Skill without exposing internal
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await configureCustomProvider(page, 'effort-search-model');
   await chooseSearchMode(page, 'offline');
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="skills"]').click();
+  const skillsPanel = page.locator('#functionPanelModal');
+  await expect(skillsPanel).toBeVisible();
+  await page.locator('#skillPresetSelect').selectOption('research');
+  await expect(page.locator('#skillConfigSummary')).toContainText(/research|исслед/i);
+  await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
+  await expect(skillsPanel).toBeHidden();
   await page.locator('#modeDeep').click();
   await page.locator('#userInput').fill('Explain a safe multi-agent orchestration and knowledge graph approach.');
   await page.locator('#sendBtn').click();
