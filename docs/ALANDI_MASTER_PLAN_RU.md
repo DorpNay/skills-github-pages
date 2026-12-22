@@ -44,7 +44,7 @@
 - [ ] **E1.2 — Эргономика и визуальная система.** *IMPLEMENTED; acceptance pending:* дизайн-система, responsive/touch/focus, reduced-motion; компактная mode rail, 44–45px mobile targets и narrow header/menu adjustments. Service Worker update prompt now waits for explicit user action. Осталось пройти полный Chromium/Lighthouse и ручную проверку desktop/mobile, включая крайние ширины и русский интерфейс с английским в основных местах.
 - [ ] **E1.3 — Микрокопирайтинг и языковая основа.** Русский — основной язык Stage 1; английский — в основных/common местах, системных и технических поверхностях. Обеспечить единообразие ключей и возможность дальнейшего добавления Thai для текста и голоса, но не расширять Stage 1 до полной трёхъязычной локализации. Минимум описаний в настройках. Длинный текст сворачивается или показывается по запросу.
 - [ ] **E1.4 — Planned affordances.** Будущие кнопки допустимы с явным состоянием «Запланировано» и коротким объяснением. Недоступная функция не должна имитировать работу.
-- [ ] **E1.5 — Быстродействие Pages.** *IMPLEMENTED / acceptance pending:* versioned shell cache, bounded previous-cache recovery, explicit Apply Update prompt (no forced `skipWaiting`), offline shell repair/status. Остались Lighthouse budget, exact-SHA root smoke, full Chromium и опубликованная revision/cache acceptance.
+- [ ] **E1.5 — Быстродействие Pages.** *IMPLEMENTED / acceptance pending:* versioned shell cache, bounded previous-cache recovery, explicit Apply Update prompt (no forced `skipWaiting`), offline shell repair/status. Root bootstrap is now an external deferred ES module (assets/js/app.js); initial HTML reduced from 1,273,202 to 330,647 characters (~74%), and the module is included in the versioned Service Worker shell cache. Остались Lighthouse comparison, exact-SHA root smoke, full Chromium и published offline/cache acceptance.
 
 ### 1.2 Главный чат и модели
 
@@ -122,7 +122,7 @@
 | E1.2 | IMPLEMENTED / UNVERIFIED | Design system, reduced-motion, mobile header/menu/touch fixes and update prompt; full desktop/mobile/Lighthouse gate open |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
-| E1.5 | IMPLEMENTED / ACCEPTANCE PENDING | Versioned shell cache, repair/status and explicit user-confirmed update lifecycle; Lighthouse and published-client acceptance remain |
+| E1.5 | IMPLEMENTED / ACCEPTANCE PENDING | Versioned shell cache, repair/status and explicit update lifecycle; external deferred app module cuts HTML by ~74% and is precached; Lighthouse/offline acceptance remains |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat есть; реальная модель через owner Gateway не проверена |
 | E1.7 | DEFERRED / OWNER OVERRIDE | Third-party Provider Hub, BYOK, catalogue refresh and multi-provider lifecycle are not Stage 1 gates; selected aLandi Gateway primary route remains E1.6 |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
