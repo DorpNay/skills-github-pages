@@ -547,3 +547,17 @@ Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DN
 - Owner-host authenticated completion и live search остаются owner-gated: код/CI не могут заменить реальные credentials и сервер. Production host, DNS, secrets, billing и deployment не выполняются без отдельного прямого разрешения.
 
 **Статус:** решение принято; execution map, Quality gate и evidence ledger синхронизированы. E1.7 third-party expansion — DEFERRED; core primary Gateway path остаётся Stage 1.
+
+
+## 1.19 Точный checkpoint и актуальные артефакты — 2026-12-22
+
+**Документальное обновление на main HEAD `2da0d35b1db7d1c29b2c98f9a464c4424beea150`; не является закрытием E1.30.**
+
+- [x] **Pages build/deploy:** run [51018337988](https://github.com/DorpNay/skills-github-pages/actions/runs/51018337988) SUCCESS на exact HEAD `2da0d35b1db7d1c29b2c98f9a464c4424beea150`; jobs build, report-build-status и deploy завершились SUCCESS.
+- [x] **Server Release Pack:** run [51018339807](https://github.com/DorpNay/skills-github-pages/actions/runs/51018339807) SUCCESS на exact source SHA `2da0d35b1db7d1c29b2c98f9a464c4424beea150`; artifact `alandi-server-release-2da0d35b1db7d1c29b2c98f9a464c4424beea150`, ID `17529078741`, 2,524,408 bytes, SHA-256 `f589059959598827879fd1ea9213ce008516f5a97be55f506432d68e3d1ddbd3`. Это подготовленный пакет, не установленный Gateway.
+- [ ] **Quality / full Chromium:** текущий app/test SHA не прошёл полный Quality/Chromium gate. Ранее успешные Pages и release-pack workflows не заменяют этот gate.
+- [ ] **Live owner Gateway:** authenticated model completion, live search и bounded worker task не выполнялись; требуются owner host, credentials и отдельная проверка.
+- [ ] **Devices / voice:** iOS Safari, физический микрофон и реальный local ASR/TTS не подтверждены.
+- [ ] **E1.30:** остаётся OPEN до завершения применимых exact-SHA/browser/performance/data-integrity checks и owner-host gates.
+
+**Docs cleanup decision:** единственный active register — этот файл; execution map — только навигация; `INTEL.md` — единый каталог источников. Исторические исследования, `docs/archive/` и `docs/upstream-archive/` сохраняются. Устаревшие compatibility stubs не считаются активной документацией; не удалять их, пока не проверены и не перенесены все входящие ссылки.
