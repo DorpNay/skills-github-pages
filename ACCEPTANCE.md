@@ -5,21 +5,23 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 ## Current exact-SHA checkpoint — 2026-12-21
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
+**Current main HEAD after test-only fixture corrections:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; no Actions run is currently attached to this exact HEAD.  
 **Live Pages revision:** `94d11a9b198d387fe82faf6a37c362b174626743`; fresh live fetch returned HTTP 200 and the published HTML reports that exact revision. The revision includes the runtime candidate above; later source commits are test/docs updates.  
-**Latest SHA-bound server pack source:** `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; this source contains the same runtime candidate `c0368358`.
+**Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
 
 | Gate | Exact-SHA result |
 |---|---|
-| Independent Quality + Stage 1 Chromium, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **CANCELLED** on earlier candidate `e160037`; no exact-current-runtime full Chromium PASS |
+| Independent Quality + Stage 1 Chromium, [50811843648](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843648) | **FAILURE** on SHA `9adeaf69`; Chromium 74 failed / 47 passed and root smoke failed; see fixture corrections below |
+| Earlier Quality run, [50799865023](https://github.com/DorpNay/skills-github-pages/actions/runs/50799865023) | **CANCELLED** on earlier candidate `e160037` |
 | Superseded Quality run, [50799198215](https://github.com/DorpNay/skills-github-pages/actions/runs/50799198215) | **CANCELLED** after Stage 1 scope correction; completed sentinels were SUCCESS but do not prove the final browser suite |
 | Search Browser Regression, [50765000954](https://github.com/DorpNay/skills-github-pages/actions/runs/50765000954) | **SUCCESS** on older runtime SHA `4971a1f`; not current full acceptance |
-| Server Release Pack, [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) | **SUCCESS** on source SHA `6c0c0cfa`; artifact ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39` |
+| Server Release Pack, [50811843782](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843782) | **SUCCESS** on source SHA `9adeaf69`; artifact ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d` |
 | Live GitHub Pages | **VERIFIED HTTP 200**; deployed revision `94d11a9` confirmed from published HTML metadata |
 | Owner Gateway/model completion | **NOT_RUN / OWNER-GATED** — no host install or authenticated live model/search completion |
 | iOS Safari / physical microphone and TTS | **NOT_RUN / OWNER-GATED** |
 | Consolidated E1.30 | **OPEN** |
 
-The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core, the shared Notebook/Coding mode suite and third-party provider lifecycle so Stage 2 work cannot delay Landing Core. It retains Stage 1 Direct Chat/Gateway/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. Third-party provider lifecycle tests are excluded by the 2026-12-21 owner override; they are not required for Landing Core. Stage 1 language acceptance is Russian-first with English in key/common surfaces. RU/EN/TH remains the broader project language direction, not a full three-locale Stage 1 gate. Recent test maintenance fixed the Settings selector, bounded AgentRun fixture expectation and root-scope theme token measurement. A production click-delegation defect that discarded the welcome New chat action inside `#chatBox` is fixed in the runtime candidate. These changes are implemented and deployed, but the exact-current-runtime full Chromium result remains unverified.
+The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core, the shared Notebook/Coding mode suite and third-party provider lifecycle so Stage 2 work cannot delay Landing Core. It retains Stage 1 Direct Chat/Gateway/search/AgentRun/context/memory/projects/File Library/chronological portability/voice/RU-EN/theme coverage. Third-party provider lifecycle tests are excluded by the 2026-12-21 owner override; they are not required for Landing Core. Stage 1 language acceptance is Russian-first with English in key/common surfaces. RU/EN/TH remains the broader project language direction, not a full three-locale Stage 1 gate. The failed run's logs identified three test-contract issues: the aServi helper did not open its parent disclosure; the AgentRun fixture expected completed worker output in the tool result rather than the admission result; and root offline-shell smoke expected a lazily loaded Stage 2 panel and included Notebook/Coding navigation. Corrections are committed on `main`: `ce642ed` opens the aServi parent group, `b6f68e3` asserts the real admission result, and `0d6bf5a` scopes root shell smoke to Landing Core. These corrections are IMPLEMENTED, not VERIFIED: no fresh Actions run is attached to the updated HEAD. The production welcome New chat event-guard fix remains in runtime candidate `c0368358` and is included in the published revision.
 
 ---
 
@@ -33,7 +35,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
 | E1.5 | PARTIAL | Pages build passes; performance budget and full browser gate remain. |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat streaming/stop/retry code and tests; real owner Gateway/model completion not run. |
-| E1.7 | PARTIAL | Four Managed + two BYOK routes implemented; exact-SHA lifecycle tests and live provider smoke remain. |
+| E1.7 | DEFERRED / OWNER OVERRIDE | Third-party provider expansion, BYOK lifecycle, catalogue refresh and multi-provider live smoke are not Stage 1 acceptance requirements; the selected aLandi Gateway primary route is covered by E1.6. |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming, stop, partial output, retry, branches, drafts, recovery and viewport-safe composer focus; exact-SHA Stage 1 Chromium pending. |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior and regression tests; exact-SHA Quality pending. |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet On/Off gating and tests; live network smoke remains. Internal AgentRun is not a web-search bypass. |
@@ -54,7 +56,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow exists; local ASR/TTS runtime remains disabled/unverified. |
-| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact ID 17437397569, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `9adeaf69` containing runtime candidate `c0368358`; artifact ID 17440634743, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. No VPS deployment implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
 | E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
