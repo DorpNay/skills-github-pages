@@ -15,7 +15,7 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 
 ## Current implementation branch — 2026-12-22
 - Branch: feat/stage1-external-app-module, based on main 8ebf6ecf4f98b6ef46e7941c39b5952993df9eb0.
-- Externalized the current 942,573-character inline root module into assets/js/app.js; initial HTML fell from 1,273,202 to 330,647 characters (~74% smaller). The revisioned module URL is in the document head for early discovery while module execution remains deferred; no LCP score improvement is claimed yet.
+- Externalized the current 942,573-character inline root module into assets/js/app.js; initial HTML fell from 1,273,202 to 330,685 characters (~74% smaller). The revisioned module URL is in the document head for early discovery while module execution remains deferred; no LCP score improvement is claimed yet.
 - Preserved GitHub Pages subpath resolution by rebasing both dynamic imports through document.baseURI. The Service Worker permits only versioned static-asset queries and normalizes its cache key, then precaches app.js in the versioned shell.
 - Updated the root E2E contract to require the revisioned external module in the document head.
 - Static V8 syntax parse: PASS. Full browser/offline/Lighthouse verification: NOT RUN. This branch is not merged to main; no Pages production deployment was triggered.
