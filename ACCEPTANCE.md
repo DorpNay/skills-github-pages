@@ -28,7 +28,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 
 | ID | Status | Evidence / remaining gate |
 |---|---|---|
-| E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `94d11a9` verified HTTP 200; exact-SHA Quality/Chromium remains open after earlier candidate cancellation; responsive/Lighthouse and device acceptance remain unverified. |
+| E1.1 | PARTIAL / EXACT-SHA PENDING | Live Pages still serves main revision `9adeaf69` (runtime candidate `c0368358`); PR #215 candidate `654dede` root smoke is SUCCESS (25/25), Jekyll/Integrity/Security/Context are SUCCESS, full Stage 1 Chromium remains IN_PROGRESS. Responsive/Lighthouse and device acceptance remain open. |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes; Stage 1 browser acceptance, responsive desktop/mobile and Lighthouse gate remain. |
 | E1.3 | PARTIAL | Russian-first copy and key English surfaces; complete Stage 1 Russian sweep and required English key-surface coverage remain to be verified. Full Thai UI parity is outside Stage 1. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
@@ -55,9 +55,9 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.25 | IMPLEMENTED / UNVERIFIED | Browser dictation and Gateway transcription path exist; mocked browser test added, real permission/device acceptance remains. |
 | E1.26 | IMPLEMENTED / UNVERIFIED | Browser SpeechSynthesis and Gateway TTS fallback exist; mocked speak/stop test added, real device acceptance remains. |
 | E1.27 | IMPLEMENTED / DEVICE OWNER-GATED | Half-duplex browser/Gateway voice loop is implemented and E2E covers microphone capture → Gateway ASR → model response → Gateway TTS → next listening turn, plus stop. Real device permissions, iOS Safari and owner-Gateway smoke remain NOT_RUN; continuous full-duplex and standalone offline speech remain DEFERRED. |
-| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact ID 17437397569, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`. No VPS deployment implied. |
+| E1.28 | PACK VERIFIED | Server Release Pack SUCCESS on main source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID 17440634743, 2,522,368 bytes, SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. This does not represent PR candidate `654dede` and no VPS install is implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Runbook is prepared; target OS/host commands have not been validated on the owner machine. |
-| E1.30 | OPEN | Stage 1-focused exact-SHA Chromium is queued; responsive/Lighthouse, current published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
+| E1.30 | OPEN / EXACT-SHA CANDIDATE RUNNING | PR #215 candidate `654dede`: root smoke 25/25 PASS; Jekyll, Integrity, Security, Context, Search Browser (5/5), Gateway (Python 3.12–3.14, 596+134 checks) and Graphify PASS; full Stage 1 Chromium is IN_PROGRESS. Responsive/Lighthouse, post-merge published revision, owner Gateway/model, physical voice/iOS and consolidated live acceptance remain. |
 
 ## Acceptance rules
 - **IMPLEMENTED** means code exists; it does not imply browser or runtime success.
