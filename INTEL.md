@@ -45,6 +45,11 @@ Upstream evidence:
 - [Cloudflare — Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/): immutable caching is useful for fingerprinted assets, but this is reference-only; no Cloudflare hosting or cache configuration was changed for GitHub Pages.
 
 Status: IMPLEMENTED on feat/stage1-external-app-module; V8 syntax parse passed and focused browser contract updated. Full browser behavior, Lighthouse improvement and offline cold-install remain UNVERIFIED pending the consolidated acceptance. No production deployment.
+### 2026-12-22 — Local arithmetic tool
+
+Decision — ADAPT / native platform: add a small recursive-descent arithmetic parser to Direct Chat instead of eval or a new dependency. It accepts bounded decimal arithmetic, parentheses, unary signs, +, -, *, /, %, and ^; caps expression length, nesting and operation count; rejects variables/functions/code, non-finite values and division by zero. The calculator is offered only when the user message looks numeric/calculative, so ordinary chat streaming and model-only turns are unchanged. It is local and remains available while Internet is Off; web search tools remain gated.
+
+Status: IMPLEMENTED on feat/stage1-external-app-module. Focused parser cases pass; a browser contract is added but has not been run. User-facing tool/Skill walkthrough remains open.
 ### Mandatory source-first decision per workstream
 
 For every Stage 1 direction, check relevant existing code and entries in this catalogue, then identify the best current upstream candidate(s). Reuse is allowed at line/function, component, package, directory or whole-public-repository level when it materially shortens reliable delivery. Before copying/adapting, verify upstream owner/lineage, immutable release or commit, full relevant tree, license and NOTICE including transitive dependencies/assets, API/runtime/platform compatibility, maintenance, security advisories, network/privacy behavior, resource/bundle impact, tests and rollback.
