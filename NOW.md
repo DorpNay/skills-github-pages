@@ -26,6 +26,7 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Export includes local attachment bytes and explicitly exported Gateway Project Source original/derived artifacts. Declared size and SHA-256 are verified; unavailable/over-limit items are recorded as skipped. Import restores validated bytes as local-only copies and never silently re-uploads them.
 - Chat/project/message timestamps survive load, export/import and project bundles. Stable project IDs are preserved on portable restore when conflict-free.
 - Local File Library renderer restored; local attachments and project-scoped remote Project Sources are presented in one view.
+- E1.12 user-facing Skills walkthrough now has an E2E that opens Functions → Skills, selects a per-chat profile, checks the exact injected skill in the Gateway request, and asserts Internet Off sends no tools; final exact-SHA Chromium result is pending.
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder

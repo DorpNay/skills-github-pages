@@ -129,7 +129,7 @@
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт; внутренний AgentRun не обходит web gate |
 | E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway SearXNG priority + Tavily keyless fallback; Fast/Thorough depth; ordinary-chat source links/provider attribution. Gateway contract tests pass; browser E2E and live owner Gateway search remain open |
-| E1.12 | PARTIAL | Tools/Skills framework есть; real user-facing walk-through открыт |
+| E1.12 | IMPLEMENTED / EXACT-SHA BROWSER ACCEPTANCE PENDING | Search/read tools, attachment processing, bounded internal operation and per-chat Skills are implemented; E2E now exercises the real Skills panel and checks instruction injection plus no tool grant while Internet is Off. Final exact-SHA browser gate remains pending. |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat имеет внутренний `delegate_agent_task` в Thorough или по явной просьбе, только при выбранном aLandi и подтверждённой Gateway capability; результат возвращается в тот же чат; mocked E2E добавлен |
 | E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |
 | E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |

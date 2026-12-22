@@ -3030,11 +3030,16 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   expect(modelCalls).toBe(2);
 });
 
-test('task profiles add instructions without granting web tools or structured workflow', async ({ page }) => {
-  let webToolsAvailable = null;
+test('user-selected Skills profile reaches the Gateway without granting Internet tools', async ({ page }) => {
+  let receivedSystem = '';
+  let receivedTools = [];
+  let receivedToolChoice = null;
   await page.route('https://api.example.test/v1/chat/completions', async route => {
     const body = route.request().postDataJSON();
-    webToolsAvailable = Array.isArray(body.tools) && body.tools.some(tool => ['web_search', 'public_knowledge_search', 'read_webpage'].includes(tool.function?.name));
+    receivedSystem = body.messages.filter(message => message.role === 'system')
+      .map(message => String(message.content || '')).join('\n\n');
+    receivedTools = Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : [];
+    receivedToolChoice = body.tool_choice ?? null;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       model: 'effort-search-model', choices: [{ message: { role: 'assistant', content: 'Task-profile response completed.' } }]
     }) });
@@ -3042,18 +3047,37 @@ test('task profiles add instructions without granting web tools or structured wo
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await configureCustomProvider(page, 'effort-search-model');
   await chooseSearchMode(page, 'offline');
-  await setSkillPreset(page, 'code-review');
+
+  const functionsMenu = page.locator('#functionsMenu');
+  await page.locator('#functionsMenuSummary').click();
+  await functionsMenu.locator('[data-action="open-function-panel"][data-function="skills"]').click();
+  const skillsPanel = page.locator('#functionPanelModal');
+  await expect(skillsPanel).toBeVisible();
+  await expect(page.locator('#skillFunctionSettings')).toBeVisible();
+  await expect(page.locator('#skillFunctionSettings [data-i18n="skillPresetHelp"]'))
+    .toContainText(/не открывает инструменты|does not enable tools/i);
+  await page.locator('#skillPresetSelect').selectOption('planning');
+  await expect(page.locator('#skillConfigSummary')).toContainText(/planning|план/i);
+  await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
+  await expect(skillsPanel).toBeHidden();
+
+  // Deliberately ask for a code review while selecting Planning. The explicit UI
+  // selection must control the injected profile rather than the auto classifier.
   await page.locator('#userInput').fill('Review this small snippet: const value = 1;');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Task-profile response completed.', { timeout: 20000 });
-  expect(webToolsAvailable).toBe(false);
+  expect(receivedSystem).toContain('TASK SKILL: PROPORTIONAL PLANNING');
+  expect(receivedSystem).not.toContain('TASK SKILL: SAFE CODE REVIEW');
+  expect(receivedTools).toEqual([]);
+  expect(receivedToolChoice).toBeNull();
+
   const settings = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     const current = localStorage.getItem('ai_current_chat_v87');
     const chat = chats.find(item => item.id === current);
-    return { skillPreset: chat?.skillPreset, multiAgentEnabled: chat?.multiAgentEnabled };
+    return { skillPreset: chat?.skillPreset, searchMode: chat?.searchMode, multiAgentEnabled: chat?.multiAgentEnabled };
   });
-  expect(settings).toEqual({ skillPreset: 'code-review', multiAgentEnabled: false });
+  expect(settings).toEqual({ skillPreset: 'planning', searchMode: 'offline', multiAgentEnabled: false });
 });
 
 test('thorough mode with web search off does not expose web tools', async ({ page }) => {
