@@ -346,7 +346,7 @@ test('assistant speech falls back to the browser voice when Gateway TTS is unava
  await page.route('https://api.example.test/v1/chat/completions',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'e2e-model',choices:[{finish_reason:'stop',message:{role:'assistant',content:'A response for browser speech fallback.'}}]})}));
  await page.route('https://api.example.test/v1/audio/speech',route=>route.abort());
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await page.getByRole('button',{name:'Настройки',exact:true}).click();
+ await page.locator('.app-header [data-action="toggle-settings"]').click();
  await configureAServi(page,'e2e-model','b'.repeat(64));
  await page.locator('#userInput').fill('Read this answer aloud.');
  await page.locator('#sendBtn').click();
