@@ -5,7 +5,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 ## Current exact-SHA checkpoint — 2026-12-21
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
-**Current main HEAD after test-only fixture corrections:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; no Actions run is currently attached to this exact HEAD.  
+**Current main HEAD after documentation reconciliation:** `39b75bd4107542c0f008fc1342f22e4a5bf427b1`; app/test HEAD remains `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; no Actions run is attached to the corrected test HEAD.  
 **Live Pages revision:** `94d11a9b198d387fe82faf6a37c362b174626743`; fresh live fetch returned HTTP 200 and the published HTML reports that exact revision. The revision includes the runtime candidate above; later source commits are test/docs updates.  
 **Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
 
