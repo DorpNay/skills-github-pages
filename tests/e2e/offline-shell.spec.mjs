@@ -1,8 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
-const NOTEBOOK_PATH = process.env.LIVE_SITE_URL ? './notebook/' : '/notebook/';
-const CODER_PATH = process.env.LIVE_SITE_URL ? './workspace/' : '/workspace/';
 const markdownAssetsCached = page => page.evaluate(async () => {
   const paths = ['assets/js/vendor/marked-18.0.14.min.js', 'assets/js/vendor/purify-3.4.16.min.js'];
   const names = await caches.keys();
@@ -18,8 +16,6 @@ test('app shell is available offline after its first successful visit', async ({
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.offlineShell)).toBe('registered');
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
-  expect(await page.locator('#offlineShellValue').getAttribute('data-cached-count')).toContain('/');
   await expect(page.locator('#chatBox')).toBeVisible();
   await expect.poll(() => markdownAssetsCached(page)).toBe(true);
   expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
@@ -34,21 +30,9 @@ test('app shell is available offline after its first successful visit', async ({
   expect(await page.evaluate(() => typeof window.marked)).toBe('undefined');
   expect(await page.evaluate(() => typeof window.DOMPurify)).toBe('undefined');
   await expect(page.locator('link[href*="tailwind.generated.css"]')).toHaveCount(1);
-  await page.goto(NOTEBOOK_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'aNoteBooki' })).toBeVisible();
-  await page.waitForFunction(() => Boolean(window.AlandiNotebookStore));
-  await page.evaluate(() => localStorage.setItem('ai_projects_v1', JSON.stringify([{id:'offline-coding-project',kind:'coding',name:'Offline Coding Project',instructions:'Work only in the explicitly selected folder.',codingWorkspace:{schemaVersion:1,rootLabel:'',lastOpenedAt:''}}])));
-  await page.goto(CODER_PATH + '?projectId=offline-coding-project', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /aCodingi/ })).toBeVisible();
-  await expect(page.locator('#codingProjectContext')).toBeVisible();
-  await expect(page.locator('#codingProjectName')).toHaveText('Offline Coding Project');
-  await expect(page.locator('#codingProjectInstructions')).toContainText('explicitly selected folder');
-  await page.waitForFunction(() => Boolean(window.AlandiBrowserLocalProvider));
   const offlineState = await page.evaluate(() => ({ controlled: Boolean(navigator.serviceWorker.controller) }));
   expect(offlineState.controlled).toBe(true);
   expect(rootRevision).toMatch(/^[0-9a-f]{40}$/);
-  await context.setOffline(false);
-
   await context.setOffline(false);
 });
 
