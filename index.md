@@ -23,6 +23,7 @@ permalink: /
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
+  <script src="app.js" defer></script>
   <style>
     :root { color-scheme: dark; --ink: #e8eefc; --panel: #101827; --line: #273349; }
     html, body { height: 100%; }
@@ -2791,57 +2792,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   </div>
   <script src="app.js" defer></script>
 
-<script id="alandiDesktopSidebarSync">
-(() => {
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('sidebarOverlay');
-  const trigger = document.getElementById('appSidebarToggle');
-  if (!sidebar) return;
-  const desktop = window.matchMedia('(min-width: 1024px)');
-  const sync = () => {
-    const pinned = desktop.matches;
-    sidebar.classList.toggle('-translate-x-full', !pinned);
-    sidebar.inert = !pinned;
-    if (pinned) sidebar.removeAttribute('aria-hidden');
-    else sidebar.setAttribute('aria-hidden', 'true');
-    overlay?.classList.add('hidden');
-    trigger?.setAttribute('aria-expanded', String(pinned));
-  };
-  sync();
-  desktop.addEventListener?.('change', sync);
-})();
-</script>
-
-<script id="alandiProjectTitleDisclosure">
-(() => {
-  const title=document.getElementById('activeProjectTitle');
-  if(!title)return;
-  const setExpanded=value=>{
-    title.classList.toggle('is-expanded',value);
-    title.setAttribute('aria-expanded',String(value));
-  };
-  title.addEventListener('click',()=>setExpanded(title.getAttribute('aria-expanded')!=='true'));
-  title.addEventListener('keydown',event=>{
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();setExpanded(title.getAttribute('aria-expanded')!=='true');}
-    if(event.key==='Escape')setExpanded(false);
-  });
-  document.addEventListener('pointerdown',event=>{
-    if(title.getAttribute('aria-expanded')==='true'&&!title.contains(event.target))setExpanded(false);
-  });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')setExpanded(false);});
-})();
-</script>
 
 
-<script id="alandiMemorySettingsRelocation">
-(() => {
-  const panel=document.getElementById('memoryPanel');
-  const target=document.querySelector('#additionalSettings > .p-3');
-  if(!panel||!target||target.contains(panel))return;
-  panel.className='settings-group rounded-xl border border-gray-700 p-3 space-y-2';
-  target.appendChild(panel);
-})();
-</script>
+
+
+
+
 
 </body>
 </html>
