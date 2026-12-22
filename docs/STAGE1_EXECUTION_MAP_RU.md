@@ -38,7 +38,7 @@
 
 | Приоритет | Acceptance IDs | Результат | Основные точки входа |
 |---|---|---|---|
-| 6. Owner handoff and release | E1.28–E1.30 | Актуальный SHA-bound server pack, first-run guide, exact-SHA consolidated acceptance. Host/DNS/secrets/billing/production deployment остаются owner-gated. | .github/workflows/server-release-pack.yml, gateway/, docs/OWNER_QUICKSTART_RU.md, docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md, OWNER.md, ACCEPTANCE.md |
+| Final. Owner handoff and release | E1.28–E1.30 | Актуальный SHA-bound server pack, first-run guide, exact-SHA consolidated acceptance. Host/DNS/secrets/billing/production deployment остаются owner-gated. | .github/workflows/server-release-pack.yml, gateway/, docs/OWNER_QUICKSTART_RU.md, docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md, OWNER.md, ACCEPTANCE.md |
 
 ## Скорость и критерий готовности каждого среза
 
