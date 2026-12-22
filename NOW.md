@@ -1,11 +1,11 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**App/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; later commits on `main` are documentation-only.
+**Current app/test SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; main also contains the following INTEL documentation commit `8ebf6ecf4f98b6ef46e7941c39b5952993df9eb0`. The native-module bootstrap change has not yet received an exact-SHA workflow run.
 
 **Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Exact-SHA Stage 1 Quality status:** run `51011097313` is IN_PROGRESS on app/test SHA `0d6bf5a8`; root smoke, Jekyll/Lighthouse build, context, security, integrity and published Pages contract are SUCCESS; full Chromium is RUNNING. Previous run `50811843648` failed on `9adeaf69` (74 failed / 47 passed); the three test-fixture corrections are now under exact-SHA recheck.
-**Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
+**Latest completed Quality evidence:** run `51011097313` checked the previous app/test SHA `0d6bf5a8`: root smoke, Jekyll/Lighthouse build, context, security, integrity and published Pages contract passed; full Chromium was running at last inspection. This run does NOT verify the newer native-module bootstrap commit. Previous run `50811843648` failed on `9adeaf69` (74 failed / 47 passed). Do not repeat broad checks during implementation; include the new SHA in the consolidated gate.
+**Latest runtime/app-code SHA:** `ab01ddd5b501351b5c49d951281873c5b15a5882` (main bootstrap now uses a native deferred module; test contract added in `6d5c6bec`).
 **Latest SHA-bound server pack:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (source SHA `9adeaf69`; artifact ID `17440634743`; 2,522,368 bytes; GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`). Runtime app code remains `c0368358`; pack is prepared, not installed.
 **Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` (read this + NOW; open only the active slice) · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
@@ -20,7 +20,7 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Fixed the aServi E2E setup helper to open the parent `#aserviSettingsGroup` before filling the nested server fields.
 - Scoped the root offline-shell smoke to Landing Core; it no longer asserts a lazily loaded Stage 2 Offline Core panel or navigates the Notebook/Coding workspaces.
 - Theme contrast test now reads design tokens from the root token scope consistently with its background/surface measurements.
-- Quality run `50811843648` on `9adeaf69` exposed three test-contract defects: aServi helper did not open its parent disclosure; AgentRun expected worker output in the tool message rather than admission status; root shell smoke included a lazy Stage 2 panel and Notebook/Coding navigation. Corrections are committed as `ce642ed`, `b6f68e3` and `0d6bf5a`; the new exact-SHA run `51011097313` has root smoke SUCCESS and Chromium still running.
+- Fixed the Landing bootstrap's parser-blocking execution: the 942,578-character inline app script is now `type="module"`, so the browser defers its execution until HTML parsing completes without adding a dependency or request. Focused E2E contract asserts the module bootstrap. Source evidence and decision are recorded in `INTEL.md`. Commits: `ab01ddd5` (runtime) and `6d5c6be` (focused browser contract). This is IMPLEMENTED, not yet VERIFIED on its own SHA.
 - Mobile header overflow fixed; chat action panels anchored in sidebar; toolbar disclosure panels hidden when closed and viewport-capped when open.
 - Empty-chat welcome has separate RU/EN New chat action; welcome prompt focuses composer.
 - Service Worker update lifecycle waits for explicit RU/EN Update action; no forced reload during active work.
@@ -31,10 +31,12 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder
+
+**Release freshness:** the currently published Pages revision and SHA-bound server pack predate the module-bootstrap runtime change. Refresh both only after remaining Stage 1 implementation is complete; do not deploy to an owner-managed host without explicit approval.
 - **Live Pages verified:** Quality run `51011097313` confirmed both cache-busted and canonical root URLs serve exact build revision `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`. It contains runtime candidate `c0368358`; later main commits are documentation-only.
 - **Server Release Pack 50811843782:** **SUCCESS** on source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`.
 - **Independent Quality Sentinels 51011097313:** **IN PROGRESS** on SHA `0d6bf5a8`; all completed sentinels and root smoke are SUCCESS, Chromium remains RUNNING. The prior `50811843648` failure on `9adeaf69` remains historical evidence, not the result for this corrected SHA.
-- **Pages build/deploy:** the published Pages contract in run `51011097313` verified live revision `0d6bf5a8` on both cache-busted and canonical URLs. Lighthouse lab baseline: Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. Performance optimization remains open.
+- **Previous Pages/Lighthouse evidence:** run `51011097313` verified live revision `0d6bf5a8` on both cache-busted and canonical URLs. Baseline: Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. The module-bootstrap change is intended to remove parser blocking; its actual LCP effect must be measured only in the final consolidated run.
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
 ## Product status
