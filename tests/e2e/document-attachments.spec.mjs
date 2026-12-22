@@ -70,7 +70,7 @@ test('PDF attachment is extracted only by the configured aLandi gateway before m
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await chooseSearchMode(page, 'offline');
 
@@ -241,7 +241,7 @@ test('unavailable document format is rejected before file bytes leave the browse
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'must not be reached' }) });
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await chooseSearchMode(page, 'offline');
   await page.locator('[data-action="attach-text-file"]').click();
@@ -273,7 +273,7 @@ test('oversized document is rejected from the Gateway format limit before upload
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: 'must not be reached' }) });
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await chooseSearchMode(page, 'offline');
   await page.locator('[data-action="attach-text-file"]').click();
@@ -311,7 +311,7 @@ test('Project Sources stages multiple files locally and requires explicit confir
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await page.locator('[data-action="toggle-sidebar"]').click();
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
@@ -408,7 +408,7 @@ test('Office source is explicitly converted locally before scoped Project Source
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await page.locator('[data-action="toggle-sidebar"]').click();
   await page.locator('#projectPanel [data-action="open-project-create"]').click();
@@ -517,7 +517,7 @@ test('File Library unifies local attachments with scoped aServi project sources 
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-local-model', 'd'.repeat(64));
   await page.locator('[data-action="toggle-sidebar"]').click();
   await page.locator('#projectPanel [data-action="open-project-create"]').click();

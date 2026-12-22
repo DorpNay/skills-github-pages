@@ -29,9 +29,9 @@
 Сверяться с актуальными статусами в NOW/ACCEPTANCE, не копировать их сюда. По текущему evidence ledger первыми кандидатами на реализацию/интеграцию остаются:
 
 1. Закрыть оставшиеся root UX и language-surface gaps (E1.1–E1.5): полный русский основной путь, ключевые English surfaces, финальная инвентаризация Planned/disabled controls и responsive/performance fixes, если они требуют кода.
-2. Довести реальное подключение tools/Skills в Direct Chat (E1.12); основной Gateway model route оставить единственным обязательным путём. Third-party Provider Hub lifecycle (E1.7) deferred по прямому решению владельца.
+2. Закрыть exact-SHA проверки E1.10–E1.12: live Gateway/search smoke остаётся owner-gated; публичные Stage 1 Skills строго ограничены `research` и `multimodal`, private task/coder-паки проверяются как 404. Third-party Provider Hub lifecycle (E1.7) deferred по прямому решению владельца.
 3. Соединить end-to-end scoped context, memory и project/chat continuity (E1.16–E1.20), устраняя реальные пробелы интеграции, а не переписывая уже работающие модули.
-4. Довести bounded worker lifecycle (E1.14), file portability fallback/round-trip implementation gaps (E1.21–E1.24) и практичные voice fallbacks (E1.25–E1.27), если для этого не требуется owner-only host/device action.
+4. Выполнить consolidated exact-SHA browser gate E1.13–E1.27: AgentRun reconnect/cancel, File Library/ZIP/import-export и half-duplex voice уже имеют целевые E2E; remaining gaps — clean-profile integration, storage/device и iOS Safari owner acceptance, а не переписывание существующих модулей.
 5. Подготовить финальные owner handoff материалы и обновить SHA-bound pack после последнего runtime change (E1.28–E1.29).
 
 **Не превращать owner-gated или verification-only пункты в бесконечный coding backlog.** Live model/Gateway credentials, host install, physical mic/iOS device checks и consolidated E1.30 acceptance выполняются на финальном этапе и/или владельцем.

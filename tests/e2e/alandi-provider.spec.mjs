@@ -74,6 +74,12 @@ async function prepareGeminiGroqFallback(page, language) {
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+async function expandAlandiGatewaySettings(page) {
+  const group = page.locator('#aserviSettingsGroup');
+  if (!(await group.evaluate(element => element.open))) await group.locator(':scope > summary').click();
+  await expect(group).toHaveAttribute('open', '');
+}
+
 async function prepareAlandiProviderRoute(page, language) {
   const routeUrl = APP_PATH + (APP_PATH.includes('?') ? '&' : '?') + 'preserveStorage=1';
   await page.goto(routeUrl, { waitUntil: 'domcontentloaded' });
@@ -316,6 +322,7 @@ test('aServi private gateway route works, stays local, and exposes cache status'
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#providerPreset option[value="alandi"]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
+  await expandAlandiGatewaySettings(page);
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-placeholder-key-not-a-secret-0123456789');
@@ -528,6 +535,7 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
   await page.route('https://*.wikipedia.org/**', route => { externalSearchRequests.push(route.request().url()); return route.abort(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expandAlandiGatewaySettings(page);
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
@@ -628,6 +636,7 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expandAlandiGatewaySettings(page);
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
@@ -709,6 +718,7 @@ test('aServi keyless search rate limit does not trigger client-side public fallb
   }
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expandAlandiGatewaySettings(page);
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
@@ -783,6 +793,7 @@ for (const language of ['ru', 'en']) {
     });
 
     await prepareAlandiProviderRoute(page, language);
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-profile-default-placeholder-key-0123456789');
@@ -962,6 +973,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-durable-chat-placeholder-key-0123456789');
@@ -1089,6 +1101,7 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expandAlandiGatewaySettings(page);
   await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-context-digest-placeholder-key-0123456789');
@@ -1181,6 +1194,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-truncated-chat-placeholder-key-0123456789');
@@ -1192,6 +1206,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#userInput').fill('Please return a bounded answer.');
     await page.locator('#sendBtn').click();
     await expect(page.locator('#chatBox')).toContainText('This answer reached the output limit.', { timeout: 15000 });
+    await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 15000 });
     const warning = page.locator('#chatBox .message-stream-state').last();
     await expect(warning).toContainText(language === 'en' ? 'Generation limit reached' : 'Достигнут лимит генерации');
 
@@ -1274,6 +1289,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-placeholder-key-0123456789');
@@ -1404,6 +1420,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-resume-cursor-placeholder-key-0123456789');
@@ -1505,6 +1522,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-switch-placeholder-key-0123456789');
@@ -1625,6 +1643,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-recovery-guard-placeholder-key-0123456789');
@@ -1754,6 +1773,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-recovery-placeholder-key-0123456789');
@@ -1932,6 +1952,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-partial-replay-placeholder-key-0123456789');
@@ -2046,6 +2067,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await expandAlandiGatewaySettings(page);
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-ambiguous-turn-placeholder-key-0123456789');

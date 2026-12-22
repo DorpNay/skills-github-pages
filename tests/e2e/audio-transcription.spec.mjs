@@ -56,7 +56,7 @@ test('voice recording is sent to the configured gateway and transcript stays edi
     });
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-model', 'v'.repeat(64));
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-message-preview"]').click();
@@ -91,7 +91,7 @@ test('assistant message offers copy and local TTS controls with a mini-player', 
     await route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Cache-Control': 'no-store' }, body: wav });
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-model', 'w'.repeat(64));
   await page.locator('#userInput').fill('Please answer so I can test the audio player.');
   await page.locator('#sendBtn').click();
@@ -136,7 +136,7 @@ test('stopping local TTS cancels generation and prevents late playback', async (
     body: JSON.stringify({ model: 'e2e-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'A response whose speech will be cancelled.' } }] })
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'e2e-model', 'x'.repeat(64));
   await page.locator('#userInput').fill('Test cancellation.');
   await page.locator('#sendBtn').click();
@@ -185,7 +185,7 @@ test('attached audio is transcribed locally before model submission', async ({ p
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'audio-attachment-model', 'a'.repeat(64));
   await page.locator('#attachTextButton').click();
   await page.locator('[data-action="choose-any-file"]').click();
@@ -223,7 +223,7 @@ test('attached audio remains in the draft when local ASR is disabled', async ({ 
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Should not be reached.' } }] }) });
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'audio-disabled-model', 'b'.repeat(64));
   await page.locator('#attachTextButton').click();
   await page.locator('[data-action="choose-any-file"]').click();
@@ -291,7 +291,7 @@ test('local voice dialogue transcribes, sends, speaks, and listens for the next 
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'voice-dialogue-model', 'c'.repeat(64));
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
@@ -346,7 +346,7 @@ test('assistant speech falls back to the browser voice when Gateway TTS is unava
  await page.route('https://api.example.test/v1/chat/completions',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'e2e-model',choices:[{finish_reason:'stop',message:{role:'assistant',content:'A response for browser speech fallback.'}}]})}));
  await page.route('https://api.example.test/v1/audio/speech',route=>route.abort());
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await page.getByRole('button',{name:'Настройки',exact:true}).click();
+ await page.locator('.app-header [data-action="toggle-settings"]').click();
  await configureAServi(page,'e2e-model','b'.repeat(64));
  await page.locator('#userInput').fill('Read this answer aloud.');
  await page.locator('#sendBtn').click();
@@ -370,7 +370,7 @@ test('voice recording explains unsupported browser capture in Russian', async ({
     status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-unsupported-model' }] })
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'voice-unsupported-model', 'u'.repeat(64));
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();
@@ -389,7 +389,7 @@ test('voice recording gives a clear microphone permission error', async ({ page 
     status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-denied-model' }] })
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'voice-denied-model', 'd'.repeat(64));
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();
@@ -460,7 +460,7 @@ test('local ASR server failure leaves the composer intact and releases microphon
     status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'ASR unavailable' })
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   await configureAServi(page, 'voice-asr-error-model', 'e'.repeat(64));
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="voice-message-preview"]').click();

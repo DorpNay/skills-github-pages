@@ -3030,11 +3030,76 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   expect(modelCalls).toBe(2);
 });
 
-test('task profiles add instructions without granting web tools or structured workflow', async ({ page }) => {
-  let webToolsAvailable = null;
+test('only Research and Multimodal Skills are public in the Stage 1 Pages build', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  for (const profile of ['research', 'multimodal']) {
+    const url = new URL('skills/' + profile + '.txt', page.url()).toString();
+    const response = await page.request.get(url);
+    expect(response.status(), profile + ' public Stage 1 Skill must be published').toBe(200);
+    expect(await response.text()).toMatch(/TASK SKILL:|MULTIMODAL TASK SKILL/);
+  }
+  for (const profile of ['planning', 'code-review', 'data-analysis', 'agent-systems', 'diagram-design', 'grammar-review']) {
+    const url = new URL('skills/' + profile + '.txt', page.url()).toString();
+    expect((await page.request.get(url)).status(), profile + ' internal Skill must stay private').toBe(404);
+  }
+  const coderUrl = new URL('skills/coder/security-boundaries/SKILL.md', page.url()).toString();
+  expect((await page.request.get(coderUrl)).status()).toBe(404);
+});
+
+test('agent-system tasks with the public Research Skill never expose internal Skills or tools', async ({ page }) => {
+  const receivedSystems = [];
+  const receivedTools = [];
+  const requestedSkills = [];
+  page.on('request', request => {
+    if (!request.url().includes('/skills/')) return;
+    // Ignore service-worker precache requests; assert only assets requested by the app frame.
+    try {
+      request.frame();
+      requestedSkills.push(new URL(request.url()).pathname);
+    } catch {}
+  });
   await page.route('https://api.example.test/v1/chat/completions', async route => {
     const body = route.request().postDataJSON();
-    webToolsAvailable = Array.isArray(body.tools) && body.tools.some(tool => ['web_search', 'public_knowledge_search', 'read_webpage'].includes(tool.function?.name));
+    receivedSystems.push(body.messages.filter(message => message.role === 'system')
+      .map(message => String(message.content || '')).join('\n\n'));
+    receivedTools.push(Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : []);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      model: 'effort-search-model', choices: [{ message: { role: 'assistant', content: 'Bounded agent architecture guidance completed.' } }]
+    }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'effort-search-model');
+  await chooseSearchMode(page, 'offline');
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="skills"]').click();
+  const skillsPanel = page.locator('#functionPanelModal');
+  await expect(skillsPanel).toBeVisible();
+  await page.locator('#skillPresetSelect').selectOption('research');
+  await expect(page.locator('#skillConfigSummary')).toContainText(/research|исслед/i);
+  await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
+  await expect(skillsPanel).toBeHidden();
+  await page.locator('#modeDeep').click();
+  await page.locator('#userInput').fill('Explain a safe multi-agent orchestration and knowledge graph approach.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Bounded agent architecture guidance completed.', { timeout: 20000 });
+  expect(receivedSystems.some(system => system.includes('TASK SKILL: EVIDENCE-FIRST RESEARCH')), JSON.stringify(receivedSystems))
+    .toBe(true);
+  expect(receivedSystems.every(system => !system.includes('BOUNDED AGENT SYSTEMS, MEMORY GRAPH, AND KNOWLEDGE'))).toBe(true);
+  expect(requestedSkills).toContain('/skills/research.txt');
+  expect(requestedSkills).not.toContain('/skills/agent-systems.txt');
+  expect(receivedTools.every(tools => tools.length === 0)).toBe(true);
+});
+
+test('user-selected Skills profile reaches the Gateway without granting Internet tools', async ({ page }) => {
+  let receivedSystem = '';
+  let receivedTools = [];
+  let receivedToolChoice = null;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    receivedSystem = body.messages.filter(message => message.role === 'system')
+      .map(message => String(message.content || '')).join('\n\n');
+    receivedTools = Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : [];
+    receivedToolChoice = body.tool_choice ?? null;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       model: 'effort-search-model', choices: [{ message: { role: 'assistant', content: 'Task-profile response completed.' } }]
     }) });
@@ -3042,18 +3107,40 @@ test('task profiles add instructions without granting web tools or structured wo
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await configureCustomProvider(page, 'effort-search-model');
   await chooseSearchMode(page, 'offline');
-  await setSkillPreset(page, 'code-review');
+
+  const functionsMenu = page.locator('#functionsMenu');
+  await page.locator('#functionsMenuSummary').click();
+  await functionsMenu.locator('[data-action="open-function-panel"][data-function="skills"]').click();
+  const skillsPanel = page.locator('#functionPanelModal');
+  await expect(skillsPanel).toBeVisible();
+  await expect(page.locator('#skillFunctionSettings')).toBeVisible();
+  await expect(page.locator('#skillFunctionSettings [data-i18n="skillPresetHelp"]'))
+    .toContainText(/не включает инструменты|not tools or data access/i);
+  for (const profile of ['planning', 'code-review', 'data-analysis', 'agent-systems']) {
+    await expect(page.locator('#skillPresetSelect option[value="' + profile + '"]')).toBeDisabled();
+  }
+  await page.locator('#skillPresetSelect').selectOption('research');
+  await expect(page.locator('#skillConfigSummary')).toContainText(/research|исслед/i);
+  await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
+  await expect(skillsPanel).toBeHidden();
+
+  // Deliberately ask for a code review while selecting Research. The explicit public UI
+  // selection must control the injected profile rather than the auto classifier.
   await page.locator('#userInput').fill('Review this small snippet: const value = 1;');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Task-profile response completed.', { timeout: 20000 });
-  expect(webToolsAvailable).toBe(false);
+  expect(receivedSystem).toContain('TASK SKILL: EVIDENCE-FIRST RESEARCH');
+  expect(receivedSystem).not.toContain('TASK SKILL: SAFE CODE REVIEW');
+  expect(receivedTools).toEqual([]);
+  expect(receivedToolChoice).toBeNull();
+
   const settings = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     const current = localStorage.getItem('ai_current_chat_v87');
     const chat = chats.find(item => item.id === current);
-    return { skillPreset: chat?.skillPreset, multiAgentEnabled: chat?.multiAgentEnabled };
+    return { skillPreset: chat?.skillPreset, searchMode: chat?.searchMode, multiAgentEnabled: chat?.multiAgentEnabled };
   });
-  expect(settings).toEqual({ skillPreset: 'code-review', multiAgentEnabled: false });
+  expect(settings).toEqual({ skillPreset: 'research', searchMode: 'offline', multiAgentEnabled: false });
 });
 
 test('thorough mode with web search off does not expose web tools', async ({ page }) => {

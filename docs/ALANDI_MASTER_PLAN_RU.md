@@ -124,14 +124,14 @@
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
 | E1.5 | IMPLEMENTED / ACCEPTANCE PENDING | Versioned shell cache, repair/status and explicit user-confirmed update lifecycle; Lighthouse and published-client acceptance remain |
 | E1.6 | IMPLEMENTED / OWNER-GATED | Direct Chat есть; реальная модель через owner Gateway не проверена |
-| E1.7 | PARTIAL | 4 Managed + 2 BYOK реализованы; live provider smoke остаётся |
+| E1.7 | DEFERRED BY OWNER OVERRIDE | Third-party provider expansion, BYOK lifecycle, catalogue refresh and multi-provider smoke are outside Stage 1 release scope by the 2026-12-21 owner decision; primary aLandi Gateway remains the only required route under E1.6. |
 | E1.8 | IMPLEMENTED / UNVERIFIED | Streaming/stop/retry/drafts/recovery и viewport-safe focus; exact-SHA browser run pending |
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior и tests есть; exact-SHA acceptance pending |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Internet On/Off gating и tests есть; live network smoke открыт; внутренний AgentRun не обходит web gate |
 | E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway SearXNG priority + Tavily keyless fallback; Fast/Thorough depth; ordinary-chat source links/provider attribution. Gateway contract tests pass; browser E2E and live owner Gateway search remain open |
-| E1.12 | PARTIAL | Tools/Skills framework есть; real user-facing walk-through открыт |
+| E1.12 | IMPLEMENTED / EXACT-SHA BROWSER ACCEPTANCE PENDING | Search/read tools, attachment processing, bounded internal operation and per-chat Skills are implemented; E2E exercises the real Skills panel and checks only public Research and Multimodal Stage 1 profiles are served; Planning, Code Review, Data Analysis and Agent Systems are disabled/Planned (Stage 2), all internal profile paths return 404, automatic agent-system requests use public Research instructions, selected Research reaches Gateway, and Internet Off grants no web tools. Jekyll preserves private coder and specialist packages. Final exact-SHA browser gate remains pending. |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat имеет внутренний `delegate_agent_task` в Thorough или по явной просьбе, только при выбранном aLandi и подтверждённой Gateway capability; результат возвращается в тот же чат; mocked E2E добавлен |
-| E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect поддерживается; live task и owner-Gateway resume не проверены |
+| E1.14 | IMPLEMENTED / OWNER-GATED | Browser E2E covers reconnect from the persisted event cursor, terminal-result recovery and confirmed Gateway cancellation; live owner-Gateway runtime/resume acceptance remains NOT_RUN |
 | E1.15 | DEFERRED / RESOLVED | Coding sandbox перенесён в E2.1 |
 | E1.16–E1.20 | PARTIAL | Context/memory/project/chat flows есть; live payload, cross-project isolation и полный chronological recovery round-trip открыты |
 | E1.21 | IMPLEMENTED / PENDING | Local attachments and project-scoped remote Project Sources/original-derived artifacts share the File Library view; exact-SHA Chromium acceptance pending |
@@ -139,8 +139,8 @@
 | E1.23 | IMPLEMENTED / ACCEPTANCE PENDING | v2 chronological ZIP/directory, local + explicitly exported remote Project Source artifact bytes, size/SHA checks, v1/v2 restore; exact-SHA clean-profile round-trip pending |
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
-| E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
-| E1.28 | PACK VERIFIED | Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact and SHA-256 recorded above |
+| E1.27 | IMPLEMENTED / DEVICE OWNER-GATED | Half-duplex browser/Gateway voice loop has E2E coverage through capture → ASR → model → TTS → next listening turn and stop. Real microphone permissions, iOS Safari and owner-Gateway smoke remain NOT_RUN; full-duplex and standalone offline speech remain deferred. |
+| E1.28 | PACK VERIFIED | Latest Server Release Pack SUCCESS for main source SHA `9adeaf69`; artifact ID `17440634743`, 2,522,368 bytes, SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. This is not a pack for PR candidate `654dede`; no VPS install is implied. |
 | E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to verified pack source SHA `6c0c0cfa`; host/OS install remains owner-gated |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 

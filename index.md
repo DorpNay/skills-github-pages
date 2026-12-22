@@ -241,7 +241,7 @@ permalink: /
     .composer-popover-option small { display:block;margin-top:3px;color:var(--ui-text-muted);font-size:10px;line-height:1.35; }
     .context-popover { max-height:min(72dvh,480px);overflow-y:auto; }
     #requestProjectChecks { overscroll-behavior:contain; }
-    .request-project-choice { display:flex;align-items:flex-start;gap:9px;padding:10px;border-radius:10px;cursor:pointer;font-size:12px; }
+    .request-project-choice { position:relative;display:flex;align-items:flex-start;gap:9px;padding:10px;border-radius:10px;cursor:pointer;font-size:12px; }
     .request-project-choice:hover { background:var(--ui-tiffany-soft); }
     .request-project-choice input { margin-top:2px;accent-color:var(--ui-tiffany); }
     .request-project-choice .description { display:block;margin-top:3px;color:var(--ui-text-muted);font-size:10px; }
@@ -2747,11 +2747,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <label for="skillPresetSelect" class="block text-xs font-semibold" data-i18n="skillPresetLabel">Навык этого чата</label>
         <select id="skillPresetSelect" class="function-panel-field w-full rounded-xl border p-3 text-sm">
           <option value="auto" data-i18n="skillAuto">Автоматически по задаче</option>
-          <option value="planning" data-i18n="skillPlanning">Планирование</option>
+          <option value="planning" data-i18n="skillPlanning" disabled>Планирование — планируется (Stage 2)</option>
           <option value="research" data-i18n="skillResearch">Исследование</option>
-          <option value="code-review" data-i18n="skillCodeReview">Код и ревью</option>
-          <option value="data-analysis" data-i18n="skillDataAnalysis">Анализ данных</option>
-          <option value="agent-systems" data-i18n="skillAgentSystems">Системы агентов</option>
+          <option value="code-review" data-i18n="skillCodeReview" disabled>Код и ревью — планируется (Stage 2)</option>
+          <option value="data-analysis" data-i18n="skillDataAnalysis" disabled>Анализ данных — планируется (Stage 2)</option>
+          <option value="agent-systems" data-i18n="skillAgentSystems" disabled>Системы агентов — планируется (Stage 2)</option>
           <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
           <option value="custom">Свой вариант</option>
         </select>
@@ -2761,7 +2761,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <label class="function-panel-muted block text-[11px]">Задача по ответам
-            <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="planning">Планирование</option><option value="research">Исследование</option><option value="code-review">Код и ревью</option><option value="data-analysis">Анализ данных</option><option value="agent-systems">Системы агентов</option><option value="multimodal">Мультимодальные задачи</option><option value="custom">Свой вариант</option></select>
+            <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="planning">Планирование</option><option value="research">Исследование</option><option value="code-review">Код и ревью</option><option value="data-analysis">Анализ данных</option><option value="agent-systems" data-i18n="skillAgentSystems" disabled>Системы агентов — планируется (Stage 2)</option><option value="multimodal">Мультимодальные задачи</option><option value="custom">Свой вариант</option></select>
           </label>
           <label class="function-panel-muted block text-[11px]">Формат результата
             <select id="skillOutputSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="summary">Краткое резюме</option><option value="checklist">Чек-лист</option><option value="steps">Пошагово</option><option value="table">Таблица</option><option value="report">Отчёт</option><option value="custom">Свой вариант</option></select>

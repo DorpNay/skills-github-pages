@@ -307,7 +307,7 @@ test('research and agent panels distinguish available workflow from planned capa
   await expect(page.locator('.research-pipeline li')).toHaveCount(4);
   await expect(page.locator('.research-pipeline')).toContainText('План');
   await expect(page.locator('#researchMethodRoadmapDetails')).not.toHaveAttribute('open', '');
-  await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
+  await page.locator('#functionPanelModal [data-action="close-function-panel"]').first().click();
   await page.locator('#functionsMenuSummary').click();
   await page.locator('#functionsMenu [data-function="agents"]').click();
   await expect(page.locator('#agentFunctionSettings')).toBeVisible();
@@ -555,7 +555,7 @@ test('voice popover scrim blocks background gestures and dismisses accessibly', 
 
 test('settings prioritize layout and system prompt while advanced groups stay collapsed', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   const primary = page.locator('#additionalSettings');
   await expect(primary).toHaveAttribute('open', '');
   await expect(page.locator('#layoutFeaturesGroup')).toBeVisible();
@@ -610,7 +610,7 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
   expect(sidebarBox.height).toBeLessThanOrEqual(34);
   expect(await sidebarClose.evaluate(el => getComputedStyle(el, '::before').width)).not.toBe('auto');
   await sidebarClose.click();
-  await page.locator('[data-action="toggle-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
   const settingsActions = page.locator('#settingsModal .settings-header-actions button');
   await expect(settingsActions).toHaveCount(2);
   const saveBox = await settingsActions.first().boundingBox();

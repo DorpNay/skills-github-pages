@@ -1,13 +1,15 @@
 # aLandi — NOW
 
-**Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD before this documentation refresh:** `1f628a8ad6b5c756ca92081ac46ae58f803c1166`.
-
-**Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Exact-SHA Stage 1 Quality status:** run `50799865023` CANCELLED on earlier candidate `e160037`; no green full Chromium result for runtime candidate `c0368358`
-**Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
-**Latest SHA-bound server pack:** `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (source SHA `6c0c0cfa`; artifact ID `17437397569`; 2,521,615 bytes; SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`)
-**Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` (read this + NOW; open only the active slice) · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
+**Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Main:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`
+**Stage 1 candidate:** `stage1/offline-shell-smoke-fix` · `654dede88a90c5ab515fb4b367f1decf0eb266a2` · [PR #215](https://github.com/DorpNay/skills-github-pages/pull/215) (OPEN, not merged).
+**PR base:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`. Candidate changes are not published.
+**Exact-SHA Quality:** run `50945786665` IN PROGRESS. Root smoke SUCCESS (25/25); Jekyll, Integrity, Security and Context sentinels SUCCESS; full Stage 1 Chromium is IN PROGRESS.
+**Exact-SHA Search Browser Regression:** run `50945786654` SUCCESS.
+**Exact-SHA Lite Gateway Tests:** run `50945786648` SUCCESS — 596 passed / 2 warnings; 134 passed plus 13 subtests; Python 3.12, 3.13 and 3.14, plus OpenAPI→TypeScript generation.
+**Exact-SHA Graphify:** run `50945786656` SUCCESS.
+**Live GitHub Pages:** still serves main revision `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; no PR candidate deployment has occurred.
+**Latest SHA-bound Server Release Pack on main:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, artifact ID `17440634743`, 2,522,368 bytes, SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. This is the main-base pack, not a pack for PR candidate `654dede`, and is not installed.
+**Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
 
 ## Mission and priority chronology
 **Owner override 2026-12-21:** third-party provider integrations, BYOK routes, catalogue refresh and multi-provider lifecycle are not Stage 1 priorities or release blockers. Keep the aLandi Gateway primary model route and Direct Chat reliable; defer the rest. No additional provider accounts, keys or live provider smoke are required for Landing Core.
@@ -18,7 +20,7 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Stage 1 Chromium gate no longer includes the deferred shared Notebook/Coding mode suite. The dedicated Stage 2 workspace coverage remains in the repository and is not deleted.
 - Corrected the bounded AgentRun E2E contract to assert the actual tool result payload returned by its mocked worker, rather than the obsolete admission string.
 - Theme contrast test now reads design tokens from the root token scope consistently with its background/surface measurements.
-- Previous broad Chromium run exposed 88 failures / 81 passes on an earlier test head; root causes are being separated from Stage 2 coverage. No PASS is claimed for current HEAD. Run `50799865023` was still in progress on earlier SHA `e160037`; current HEAD exact-SHA Quality/Pages/Chromium and server pack must be refreshed.
+- Latest exact-SHA candidate `654dede` has root smoke SUCCESS (25/25) and all non-browser Quality sentinels SUCCESS; the full Stage 1 Chromium regression remains IN_PROGRESS. No full Chromium PASS is claimed until that job completes.
 - Mobile header overflow fixed; chat action panels anchored in sidebar; toolbar disclosure panels hidden when closed and viewport-capped when open.
 - Empty-chat welcome has separate RU/EN New chat action; welcome prompt focuses composer.
 - Service Worker update lifecycle waits for explicit RU/EN Update action; no forced reload during active work.
@@ -26,12 +28,15 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Export includes local attachment bytes and explicitly exported Gateway Project Source original/derived artifacts. Declared size and SHA-256 are verified; unavailable/over-limit items are recorded as skipped. Import restores validated bytes as local-only copies and never silently re-uploads them.
 - Chat/project/message timestamps survive load, export/import and project bundles. Stable project IDs are preserved on portable restore when conflict-free.
 - Local File Library renderer restored; local attachments and project-scoped remote Project Sources are presented in one view.
+- E1.12 Skills boundary aligned to the explicit Pages security sentinel: only Research and Multimodal are public Stage 1 Skills. Planning, Code Review, Data Analysis and Agent Systems are disabled/Planned (Stage 2); their files, coder and specialist assets remain excluded. Legacy/private selections fail closed; agent-system requests use public Research. E2E checks HTTP 200 for two public files, 404 for private paths, disabled UI, Research prompt injection and Internet Off/no web tools; exact-SHA CI pending.
+- E1.14 AgentRun lifecycle now has E2E coverage for restored in-flight chat runs, event-cursor resume, terminal-result recovery, and cancellation confirmed by the Gateway; live owner-Gateway runtime acceptance remains pending.
+- E1.27 browser/Gateway half-duplex voice loop is E2E-covered (capture → ASR → model → TTS → next listen → stop); real microphone permissions, iOS Safari and owner-Gateway checks remain owner-gated. Full-duplex/offline speech is not claimed.
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
 
 ## Published Pages and exact-SHA workflow ladder
-- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=94d11a9b198d387fe82faf6a37c362b174626743`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
-- **Server Release Pack 50801092673:** **SUCCESS** on exact source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1`; artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, ID `17437397569`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`.
-- **Independent Quality Sentinels 50799865023:** **CANCELLED** on earlier SHA `e160037`; no exact-current-SHA full Chromium PASS. The previous broad Chromium run reported 88 failed / 81 passed on an earlier test head; identified causes have been corrected/scoped, but must be re-run on the published candidate.
+- **Live Pages verified:** fresh live scrape returned HTTP 200; HTML meta `alandi-build-revision=9adeaf69d4e4a91624f4703f5d6444ebd98752ab`. This published revision includes the app-code candidate `c0368358` and current Stage 1 event-guard fix; later source commits are test/docs-only.
+- **Server Release Pack 50811843782:** **SUCCESS** on exact source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID `17440634743`, 2,522,368 bytes, SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`.
+- **Independent Quality Sentinels 50811843648:** **IN PROGRESS** on exact source SHA `9adeaf69`. Integrity, Security, Context, Jekyll build, published Pages contract and Server Release Pack are SUCCESS. Root smoke: 26 PASS / 1 FAIL due to a test reading lazy-loaded Offline Core cache status before opening that panel; test fix is in PR #215 and awaiting checks. Full Chromium remains in progress.
 - **Pages build/deploy:** live revision above is verified from the published document metadata; the current release gate is exact-SHA Quality/Chromium, responsive/Lighthouse and owner runtime acceptance.
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
