@@ -3055,7 +3055,7 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
   await expect(skillsPanel).toBeVisible();
   await expect(page.locator('#skillFunctionSettings')).toBeVisible();
   await expect(page.locator('#skillFunctionSettings [data-i18n="skillPresetHelp"]'))
-    .toContainText(/не открывает инструменты|does not enable tools/i);
+    .toContainText(/не включает инструменты|not tools or data access/i);
   await page.locator('#skillPresetSelect').selectOption('planning');
   await expect(page.locator('#skillConfigSummary')).toContainText(/planning|план/i);
   await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
