@@ -1,9 +1,9 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Repository main HEAD after documentation reconciliation:** `39b75bd4107542c0f008fc1342f22e4a5bf427b1` (owner quickstart/docs-only commits after app/test HEAD `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`).
+**App/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; later commits on `main` are documentation-only.
 
-**Reconciled:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
+**Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
 **Exact-SHA Stage 1 Quality status:** run `51011097313` is IN_PROGRESS on app/test SHA `0d6bf5a8`; root smoke, Jekyll/Lighthouse build, context, security, integrity and published Pages contract are SUCCESS; full Chromium is RUNNING. Previous run `50811843648` failed on `9adeaf69` (74 failed / 47 passed); the three test-fixture corrections are now under exact-SHA recheck.
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
 **Latest SHA-bound server pack:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (source SHA `9adeaf69`; artifact ID `17440634743`; 2,522,368 bytes; GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`). Runtime app code remains `c0368358`; pack is prepared, not installed.
