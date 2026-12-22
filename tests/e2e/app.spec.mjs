@@ -3030,6 +3030,21 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   expect(modelCalls).toBe(2);
 });
 
+test('all chat-selectable task Skills are served from the static app', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const profiles = ['planning', 'research', 'code-review', 'data-analysis', 'agent-systems', 'multimodal'];
+  const responses = await Promise.all(profiles.map(async profile => {
+    const url = new URL('skills/' + profile + '.txt', page.url()).toString();
+    const response = await page.request.get(url);
+    return { profile, status: response.status(), body: await response.text() };
+  }));
+  for (const result of responses) {
+    expect(result.status, result.profile + ' task Skill must be published').toBe(200);
+    expect(result.body, result.profile + ' task Skill must contain instructions')
+      .toMatch(/TASK SKILL:|MULTIMODAL TASK SKILL/);
+  }
+});
+
 test('user-selected Skills profile reaches the Gateway without granting Internet tools', async ({ page }) => {
   let receivedSystem = '';
   let receivedTools = [];
