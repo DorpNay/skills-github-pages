@@ -77,3 +77,20 @@ Do not perform DNS/Tunnel changes, host/server changes, paid resources, secrets,
 Distinguish `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED` and `DEFERRED`. Do not equate code presence, a unit test, a Pages build, successful deployment or a live model response. Verify exact SHAs; queued, running, cancelled or stale runs are not passes. Preserve assertions and run consolidated Stage 1 acceptance on the exact candidate.
 
 Report in Russian with **WHERE / WHAT / CHECKS / OPEN / NEXT**. Lead with shipped work and evidence; state exact blockers and owner actions. Never ask the owner to repeat information already in the conversation or active project documents.
+
+
+## Long-running tasks: always return an answer and preserve continuity
+
+For substantial work, use bounded, independently useful work slices rather than one oversized all-or-nothing operation.
+
+- **Never make the owner wait for one giant final response.** Provide concise, substantive user-visible results at meaningful milestones as soon as they are reliable. Do not send empty progress narration.
+- Keep each tool batch and implementation slice bounded. Avoid giant prompts, full repository dumps, huge file outputs and redundant checks. Summarize tool results and retain only decision-relevant evidence.
+- Continue implementation across independent slices under the 95/5 rule. Each slice should produce a durable result: a coherent code/documentation change, a resolved blocker, or a precise checkpoint.
+- At each meaningful boundary, preserve completed work in the repository and update `NOW.md` with exact branch/SHA, implemented results, real workflow state, blockers and one next action. Keep acceptance evidence in `ACCEPTANCE.md` and source decisions in `INTEL.md`.
+- Before a likely context/session limit, stop starting broad work, finish the current safe slice, save a checkpoint, and return a compact continuation packet: objective, decisions/constraints, files changed, exact SHA, completed work, remaining work, owner gates and the first next action.
+- Watch for practical signs of context exhaustion (large history/tool payloads, truncation, or risk that the next operation prevents a complete answer). Do not wait until the conversation becomes unusable. Do not silently truncate, leave an unfinished answer, or claim background work.
+- If the task exceeds one conversation, proactively recommend opening a new chat and provide a copy-ready handoff message grounded in canonical project files. In the new chat, resume from the recorded SHA and next action; do not repeat broad audits or ask the owner to restate known context.
+- If a tool or workflow fails, report it, preserve previous successful work and retry only when safe. Show actual run IDs and states when available; never invent progress.
+- Prefer a useful partial answer over no answer, but mark it as partial and state what remains.
+
+**Platform limitation:** project instructions cannot force ChatGPT itself to keep a response stream alive, inspect its hidden context meter, or display/control the host application's native “limit reached / open a new chat” modal. Do not promise that. The assistant must instead prepare the handoff early and tell the owner to open a new chat with the supplied continuation text. The aLandi application may implement its own explicit context-budget warning and “continue in a new chat” dialog only as a real product feature, with a saved transcript/summary and verified handoff; do not present this as an existing ChatGPT platform control.
