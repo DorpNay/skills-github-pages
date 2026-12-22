@@ -13,6 +13,12 @@
 **Owner override 2026-12-21:** third-party provider integrations, BYOK routes, catalogue refresh and multi-provider lifecycle are not Stage 1 priorities or release blockers. Keep the aLandi Gateway primary model route and Direct Chat reliable; defer the rest. No additional provider accounts, keys or live provider smoke are required for Landing Core.
 RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources for relevant requirements, decisions, research and reusable foundations; do not reread the whole archive each session. Resume from the Stage 1 execution map and this checkpoint; inspect only the active implementation slice. Priority: root UX → Direct Chat/models/search/real controls → bounded chat-native worker → scoped context/memory/projects → File Library/portable backup → practical voice → server handoff. Implement E1.1–E1.29 first; defer broad test matrices and consolidated E1.30 verification until the implementation pass is complete. Full coding sandbox is E2.1; Offline Core is a separate Stage 2 product. Deep RAG, advanced multi-agent and full-duplex audio do not delay launch.
 
+## Current implementation branch — 2026-12-22
+- Branch: feat/stage1-external-app-module, based on main 8ebf6ecf4f98b6ef46e7941c39b5952993df9eb0.
+- Externalized the current 942,573-character inline root module into assets/js/app.js; initial HTML fell from 1,273,202 to 330,647 characters (~74% smaller). This improves HTML transfer and enables independent browser caching; no LCP score improvement is claimed yet.
+- Preserved deferred ES-module execution; rebased both dynamic imports through document.baseURI to preserve GitHub Pages subpath resolution.
+- Added assets/js/app.js to the versioned Service Worker shell cache and updated the root E2E contract to require the external module.
+- Static V8 syntax parse: PASS. Full browser/offline/Lighthouse verification: NOT RUN. This branch is not merged to main; no Pages production deployment was triggered.
 ## Latest implementation
 - Fixed a real Stage 1 welcome-flow bug: the delegated click guard inside `#chatBox` previously rejected the welcome screen's `new-chat` action. The guard now explicitly allows only the dedicated `.chat-welcome-new-chat` control; ordinary message-action restrictions remain.
 - Stage 1 Chromium gate no longer includes the deferred shared Notebook/Coding mode suite. The dedicated Stage 2 workspace coverage remains in the repository and is not deleted.
