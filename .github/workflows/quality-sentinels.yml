@@ -295,7 +295,7 @@ jobs:
           APP_URL=http://127.0.0.1:4173/ node scripts/lightpanda-smoke.mjs
 
   browser-e2e:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_chromium) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[full-chromium]')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_chromium) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[full-chromium]')) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'stage1/offline-shell-smoke-fix') }}
     name: Real Chromium browser regression tests
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -326,7 +326,7 @@ jobs:
             tests/e2e/memory-portability.spec.mjs \
             tests/e2e/local-directory.spec.mjs \
             tests/e2e/document-attachments.spec.mjs \
-            tests/e2e/audio-transcription.spec.mjs \
+            tests/e2e/audio-transcription.spec.mjs \\n            tests/e2e/multimodal-skill.spec.mjs \\
             tests/e2e/message-edit-dialog.spec.mjs \
             tests/e2e/vendor-assets.spec.mjs \
             tests/e2e/theme-contrast.spec.mjs \
