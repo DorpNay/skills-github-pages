@@ -794,7 +794,7 @@ for (const language of ['ru', 'en']) {
 
     await prepareAlandiProviderRoute(page, language);
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-profile-default-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -974,7 +974,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-durable-chat-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1195,7 +1195,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-truncated-chat-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1290,7 +1290,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1421,7 +1421,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-resume-cursor-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1523,7 +1523,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-switch-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1644,7 +1644,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-recovery-guard-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1774,7 +1774,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-recovery-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1953,7 +1953,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-partial-replay-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -2068,7 +2068,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
     await expandAlandiGatewaySettings(page);
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-ambiguous-turn-placeholder-key-0123456789');
     await page.locator('[data-action="connect-alandi-aservi"]').click();

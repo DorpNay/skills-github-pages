@@ -307,7 +307,7 @@ test('research and agent panels distinguish available workflow from planned capa
   await expect(page.locator('.research-pipeline li')).toHaveCount(4);
   await expect(page.locator('.research-pipeline')).toContainText('План');
   await expect(page.locator('#researchMethodRoadmapDetails')).not.toHaveAttribute('open', '');
-  await page.locator('#functionPanelModal [data-action="close-function-panel"]').click();
+  await page.locator('#functionPanelModal [data-action="close-function-panel"]').first().click();
   await page.locator('#functionsMenuSummary').click();
   await page.locator('#functionsMenu [data-function="agents"]').click();
   await expect(page.locator('#agentFunctionSettings')).toBeVisible();
