@@ -12,7 +12,7 @@ The long-term product should remain extensible for Russian, English and Thai tex
 
 **Stage 1 — Landing Core:**
 - Fast, polished and responsive root app; minimal navigation and an obvious primary chat.
-- Primary aLandi Gateway chat route with streaming, stop/cancel, retry/continue, history, drafts, recovery and understandable errors.
+- Primary aLandi Gateway chat route with streaming, stop/cancel, retry/continue, history, drafts, recovery and understandable errors. Keep a small useful secondary-model set only when it is already served by the same Gateway without new provider accounts, keys or lifecycle work; provider expansion is not a Stage 1 release gate.
 - Independent, real Fast/Thorough and Internet On/Off request controls; model-callable online search with source attribution.
 - Automatic but correctly isolated chat, user and project context/memory.
 - Projects, attachments, File Library, chronological portable backups and import/export.
