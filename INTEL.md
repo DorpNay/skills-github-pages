@@ -18,6 +18,20 @@ This is the current implementation index, not a replacement for the curated sour
 | Pages, CI and release | `.github/workflows/`, `scripts/`, server-pack tests and owner quickstart | [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages); use exact-SHA evidence and preserve owner-gated deployment boundaries. |
 | Regression, debugging and delivery speed | `playwright.config.mjs`, `tests/e2e/`, Gateway tests, workflow definitions | [Playwright parallelism](https://playwright.dev/docs/test-parallel), [sharding](https://playwright.dev/docs/test-sharding), [retries](https://playwright.dev/docs/test-retries). Parallelize independent tests/jobs, isolate shared state and classify flaky results honestly; retry is not root-cause debugging. |
 
+### 2026-12-22 — Landing bootstrap performance decision
+
+**Observed:** the primary Landing bootstrap was a 942,578-character inline classic script in `index.md`. It already uses dynamic imports for secondary features, but the root script itself was parser-blocking.
+
+**Upstream evidence (official):**
+- MDN, [`<script type="module">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type): module script contents are deferred; `defer` is implicit and has no additional effect.
+- web.dev, [Optimize LCP](https://web.dev/articles/optimize-lcp): synchronous scripts and large main-thread JavaScript can delay rendering; inline scripts should be small when they must execute early.
+- web.dev, [Reduce JavaScript payloads with code splitting](https://web.dev/articles/reduce-javascript-payloads-with-code-splitting): load only startup-critical code and defer feature code until needed.
+- Cloudflare, [Static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/): fingerprinted assets can use long-lived immutable cache headers. This is a future hosting option, not applied to GitHub Pages.
+
+**Decision — INSPIRE / native platform:** change only the main inline bootstrap to `type="module"`. This gives it deferred execution without a new framework, bundler, package or extra network request; the existing inline IIFE, DOM access and dynamic imports remain intact. Add a focused browser contract to prevent regression. Keep deeper code splitting as a later measured optimization because this repository is a Jekyll static app without a current JS bundling pipeline.
+
+**Implementation:** `index.md` commit `ab01ddd5b501351b5c49d951281873c5b15a5882`. Focused browser assertion is added in the following test commit. **Status: IMPLEMENTED; performance impact and full app behavior remain UNVERIFIED until the consolidated exact-SHA acceptance.** No Cloudflare, Hostinger, DNS, hosting, secrets or production settings were changed.
+
 ### Mandatory source-first decision per workstream
 
 For every Stage 1 direction, check relevant existing code and entries in this catalogue, then identify the best current upstream candidate(s). Reuse is allowed at line/function, component, package, directory or whole-public-repository level when it materially shortens reliable delivery. Before copying/adapting, verify upstream owner/lineage, immutable release or commit, full relevant tree, license and NOTICE including transitive dependencies/assets, API/runtime/platform compatibility, maintenance, security advisories, network/privacy behavior, resource/bundle impact, tests and rollback.
