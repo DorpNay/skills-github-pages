@@ -118,7 +118,7 @@
 
 | ID | Статус | Что означает сейчас |
 |---|---|---|
-| E1.1 | PARTIAL | Live Pages revision `0d6bf5a8` is verified by run `51011097313`; root smoke and published contract pass, full Chromium is running; performance and device acceptance remain open |
+| E1.1 | PARTIAL | Live Pages revision `0d6bf5a8` verified. External native-module entry and SW precache are implemented on unmerged PR #217; browser/Lighthouse effect and device acceptance remain unverified |
 | E1.2 | IMPLEMENTED / UNVERIFIED | Design system, reduced-motion, mobile header/menu/touch fixes and update prompt; full desktop/mobile/Lighthouse gate open |
 | E1.3 | PARTIAL | RU/EN покрытие широкое; полный aria/title/placeholder/error sweep открыт |
 | E1.4 | PARTIAL | Planned/disabled states есть; финальный affordance inventory открыт |
