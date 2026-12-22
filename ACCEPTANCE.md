@@ -2,7 +2,7 @@
 
 This file records evidence only. Requirement wording and canonical IDs remain in `docs/ALANDI_MASTER_PLAN_RU.md`; do not create a competing backlog. Statuses distinguish implementation from verification.
 
-## Current exact-SHA checkpoint — 2026-12-21
+## Current exact-SHA checkpoint — 2026-12-22
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
 **Current app/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; documentation-only commits follow it on `main`. Quality run `51011097313` is the exact-SHA acceptance run.  
