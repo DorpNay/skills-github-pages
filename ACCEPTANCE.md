@@ -42,7 +42,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 | E1.9 | IMPLEMENTED / UNVERIFIED | Fast/Thorough request behavior and regression tests; exact-SHA Quality pending. |
 | E1.10 | IMPLEMENTED / UNVERIFIED | Per-chat Internet On/Off gating and tests; live network smoke remains. Internal AgentRun is not a web-search bypass. |
 | E1.11 | IMPLEMENTED / VERIFICATION PENDING | Gateway search: private SearXNG priority, Tavily keyless fallback, Fast/Thorough basic/advanced depth; ordinary chat adds up to five source links and provider attribution. Gateway tests pass; exact-SHA browser E2E pending; owner live Gateway request NOT_RUN. |
-| E1.12 | PARTIAL | Tools/Skills framework exists; real user-facing tool/skill walk-through remains. |
+| E1.12 | PARTIAL | Search/public knowledge/read webpage and chat-scoped Skills exist; bounded local calculator added on feat/stage1-external-app-module with Internet Off, but branch-level browser acceptance and user-facing tool/skill walkthrough remain. |
 | E1.13 | IMPLEMENTED / OWNER-GATED | Direct Chat exposes bounded `delegate_agent_task` only in Thorough mode or on explicit request, with aLandi selected and Gateway capability verified. Result is posted to the same chat; explicit-delegation mocked E2E is in the exact-SHA Stage 1 Chromium candidate. Live owner-Gateway task remains NOT_RUN. |
 | E1.14 | PARTIAL / OWNER-GATED | Bounded worker lifecycle/cancel/reconnect support exists; live task, owner-Gateway resume and runtime verification remain. |
 | E1.15 | DEFERRED / RESOLVED | Full coding agent and genuine isolated sandbox moved to E2.1; not a Stage 1 blocker. |
