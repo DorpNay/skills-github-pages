@@ -69,7 +69,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
       }
       expect(body.messages.some(message => message.role === 'tool'
         && message.tool_call_id === 'agent-tool-call-1'
-        && String(message.content).includes('Internal AgentRun result delivered in this chat.'))).toBe(true);
+        && /AgentRun (?:принял ограниченное задание|accepted the bounded task)/.test(String(message.content)))).toBe(true);
       return route.fulfill({ json: {
         model: 'huihui_ai/qwen3.5-abliterated:4B',
         choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'I delegated the focused review; its result will appear in this chat.' } }]
