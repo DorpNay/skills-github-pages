@@ -33,6 +33,22 @@ Record consequential decisions as `COPY`, `ADAPT`, `INSPIRE`, `DEFER` or `REJECT
 - Voice: `gateway/voice/`, `gateway/tests/test_audio_*`, voice language matrix and dated voice research.
 - Release: `.github/workflows/`, server-pack scripts/tests, `docs/OWNER_QUICKSTART_RU.md`.
 
+
+## Stage 1 targeted source review — 2026-12-22
+
+These primary sources were retrieved for concrete Stage 1 acceptance and owner-handoff decisions. They do not justify adding a new frontend framework or external runtime dependency.
+
+| Topic / acceptance | Primary source | Verified finding | aLandi decision |
+|---|---|---|---|
+| Playwright Service Worker E2E / E1.22–E1.24 | [Playwright — Service Workers](https://playwright.dev/docs/service-workers) | The `serviceworker` event can fire before the worker controls the page; tests that need control should wait for activation/controller change. Playwright's Service Worker inspection support is Chromium-specific. | **INSPIRE** — keep a Chromium cache/offline regression, wait for actual control and app-level cache readiness, and keep native Safari/iOS acceptance as a separate owner/device gate. Do not treat Chromium as proof of iOS behavior. |
+| Lazy UI and test readiness / E1.1–E1.5 | [Playwright — Navigations](https://playwright.dev/docs/navigations) | A page may load additional UI, scripts and data lazily after the load event; there is no universal fully-loaded state. | **ADAPT** — assert the real user action and resulting panel state. Avoid arbitrary sleeps and broad `networkidle` waits. The Offline Core test now opens the settings section before asserting its cache status. |
+| Browser directory and file handling / E1.21–E1.24 | [MDN — File System API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API) | File and directory handles require a user-mediated picker/permission; the API is limited to secure contexts and support differs by browser/API method. | **INSPIRE** — preserve the explicit user gesture and permission flow, capability-detect the exact picker method, and retain ZIP + file-picker fallback. No claim of universal persistent folder access. |
+| Dictation privacy and availability / E1.25–E1.27 | [MDN — SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) | SpeechRecognition is not Baseline and some browsers use a server-based recognition engine, so audio may leave the device unless on-device recognition is explicitly required and supported. | **INSPIRE** — retain feature detection, editable transcript, clear unsupported/error states and explicit disclosure of any remote ASR path. Do not describe browser recognition as offline or universally available. |
+| Owner Gateway ingress / E1.28–E1.29 | [Cloudflare — Tunnel](https://developers.cloudflare.com/tunnel/) | Cloudflare Tunnel establishes outbound-only encrypted connections from `cloudflared`; a public inbound origin port is not required for the tunnel path. | **INSPIRE** — keep the existing owner runbook's Tunnel → loopback Gateway approach and avoid opening public application ports. This is documentation guidance only; no account, DNS, Tunnel, host or firewall changes were made. |
+| Regression throughput / E1.30 | [Playwright — Parallelism](https://playwright.dev/docs/test-parallel) | Playwright runs test files in parallel by default; workers are separate processes and are restarted after a test failure. Shared-state tests need isolation or explicit coordination. | **INSPIRE** — parallelize independent files, keep stateful browser tests isolated, and do not increase worker count as a substitute for fixing shared-state/selector failures. |
+
+**Retrieval and scope:** Playwright and MDN pages were fetched through Context.dev on 2026-12-22; Cloudflare Tunnel documentation was searched through the connected Cloudflare docs service on 2026-12-22. Exa was used as a secondary discovery cross-check. No source was copied into the product bundle. No new dependency was added. Context.dev, Exa and Cloudflare were used as research connectors only; they are not runtime dependencies of aLandi.
+
 ## Curated upstream catalogue: target ~500 quality sources
 
 The catalogue remains a curated library of approximately 500 high-quality sources for the two-stage aLandi programme; it is not an active P0–P8 backlog or a per-task reading quota. Это не означает 500 ссылок без оценки и не требует повторно читать весь каталог в каждом чате. Сохраняй текущие записи и добавляй источники пакетами по реальным acceptance.
