@@ -3047,17 +3047,22 @@ test('only Research and Multimodal Skills are public in the Stage 1 Pages build'
 });
 
 test('agent-system tasks use the public Research Skill without exposing internal Skills or tools', async ({ page }) => {
-  let receivedSystem = '';
-  let receivedTools = [];
+  const receivedSystems = [];
+  const receivedTools = [];
   const requestedSkills = [];
   page.on('request', request => {
-    if (request.url().includes('/skills/')) requestedSkills.push(new URL(request.url()).pathname);
+    if (!request.url().includes('/skills/')) return;
+    // Ignore service-worker precache requests; assert only assets requested by the app frame.
+    try {
+      request.frame();
+      requestedSkills.push(new URL(request.url()).pathname);
+    } catch {}
   });
   await page.route('https://api.example.test/v1/chat/completions', async route => {
     const body = route.request().postDataJSON();
-    receivedSystem = body.messages.filter(message => message.role === 'system')
-      .map(message => String(message.content || '')).join('\n\n');
-    receivedTools = Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : [];
+    receivedSystems.push(body.messages.filter(message => message.role === 'system')
+      .map(message => String(message.content || '')).join('\n\n'));
+    receivedTools.push(Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : []);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       model: 'effort-search-model', choices: [{ message: { role: 'assistant', content: 'Bounded agent architecture guidance completed.' } }]
     }) });
@@ -3069,11 +3074,12 @@ test('agent-system tasks use the public Research Skill without exposing internal
   await page.locator('#userInput').fill('Explain a safe multi-agent orchestration and knowledge graph approach.');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Bounded agent architecture guidance completed.', { timeout: 20000 });
-  expect(receivedSystem).toContain('TASK SKILL: EVIDENCE-FIRST RESEARCH');
-  expect(receivedSystem).not.toContain('BOUNDED AGENT SYSTEMS, MEMORY GRAPH, AND KNOWLEDGE');
+  expect(receivedSystems.some(system => system.includes('TASK SKILL: EVIDENCE-FIRST RESEARCH')), JSON.stringify(receivedSystems))
+    .toBe(true);
+  expect(receivedSystems.every(system => !system.includes('BOUNDED AGENT SYSTEMS, MEMORY GRAPH, AND KNOWLEDGE'))).toBe(true);
   expect(requestedSkills).toContain('/skills/research.txt');
   expect(requestedSkills).not.toContain('/skills/agent-systems.txt');
-  expect(receivedTools).toEqual([]);
+  expect(receivedTools.every(tools => tools.length === 0)).toBe(true);
 });
 
 test('user-selected Skills profile reaches the Gateway without granting Internet tools', async ({ page }) => {
