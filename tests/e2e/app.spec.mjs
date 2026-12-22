@@ -3106,11 +3106,11 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
     await expect(page.locator('#skillPresetSelect option[value="' + profile + '"]')).toBeDisabled();
   }
   await page.locator('#skillPresetSelect').selectOption('research');
-  await expect(page.locator('#skillConfigSummary')).toContainText(/planning|план/i);
+  await expect(page.locator('#skillConfigSummary')).toContainText(/research|исслед/i);
   await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
   await expect(skillsPanel).toBeHidden();
 
-  // Deliberately ask for a code review while selecting Planning. The explicit UI
+  // Deliberately ask for a code review while selecting Research. The explicit public UI
   // selection must control the injected profile rather than the auto classifier.
   await page.locator('#userInput').fill('Review this small snippet: const value = 1;');
   await page.locator('#sendBtn').click();
