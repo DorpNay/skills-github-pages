@@ -92,8 +92,8 @@
 - [ ] **E1.25 — Диктовка.** Распознавание в composer с редактированием до отправки; показывать реальную доступность ASR.
 - [ ] **E1.26 — Произношение текста.** Read-aloud для ответа или выбранного текста, очередь/остановка там, где поддерживается.
 - [ ] **E1.27 — Голосовое общение.** *PARTIAL:* в клиенте есть half-duplex диалог «запись реплики → локальная ASR → ответ → локальная TTS», который включается только при подтверждённых ASR/TTS capabilities собственного Gateway. Осталось включить и проверить реальные локальные ASR/TTS на owner host, пройти end-to-end цикл и сценарии cancel/error/reconnect. Full duplex/AEC/barge-in не входит в Stage 1.
-- [x] **E1.28 — Готовность сервера.** *PACK VERIFIED:* Server Release Pack run [50801092673](https://github.com/DorpNay/skills-github-pages/actions/runs/50801092673) SUCCESS on source SHA `6c0c0cfa93fda32f7269f4ab21818cb203c582a1` (includes current app-code candidate `c0368358`); artifact `alandi-server-release-6c0c0cfa93fda32f7269f4ab21818cb203c582a1`, 2,521,615 bytes, SHA-256 `80f02080f3805f60be1a2ee132134bbfad8fc7bf9809ae42ceaa81fc190dbc39`. Это подготовленный package, не работающий VPS.
-- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions и ссылку на SHA-bound artifact `6c0c0cf`; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
+- [x] **E1.28 — Готовность сервера.** *PACK VERIFIED:* Server Release Pack run [50811843782](https://github.com/DorpNay/skills-github-pages/actions/runs/50811843782) SUCCESS on source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (includes runtime candidate `c0368358`); artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`. Это подготовленный package, не работающий VPS.
+- [ ] **E1.29 — Owner first-run guide.** *PARTIAL / OWNER-GATED:* `docs/OWNER_QUICKSTART_RU.md` содержит пять owner actions и ссылку на SHA-bound artifact `9adeaf69`; подробный runbook сохранён отдельно. Реальный target host/OS install, health и authenticated model smoke не выполнялись.
 - [ ] **E1.30 — Приёмка Landing Core.** *NOT STARTED AS A COMPLETE GATE:* выполнить один consolidated acceptance на актуальном SHA: зелёные Quality/root smoke/Chromium/Lighthouse, live Pages revision, работающий owner Gateway и authenticated model completion, русский desktop/mobile и английский в основных местах, chat/search/toggles/memory/projects/files/export/voice, stop/error/retry/recovery. Отдельно подтвердить owner first-run. Код и один зелёный Pages build не закрывают этап.
 
 ## 1.7 Срез готовности Stage 1 и подробный остаток работ — 2026-12-20
@@ -140,8 +140,8 @@
 | E1.24 | PARTIAL | Desktop permission и ZIP fallback есть; iOS Safari/file-picker acceptance открыта |
 | E1.25–E1.26 | IMPLEMENTED / UNVERIFIED | Browser dictation и browser/Gateway TTS есть; mocked E2E добавлены, real device acceptance открыта |
 | E1.27 | PARTIAL / OWNER-GATED | Half-duplex client flow есть; local ASR/TTS runtime не включён/не проверен |
-| E1.28 | PACK VERIFIED | Release Pack SUCCESS on source SHA `6c0c0cfa` containing runtime candidate `c0368358`; artifact and SHA-256 recorded above |
-| E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to verified pack source SHA `6c0c0cfa`; host/OS install remains owner-gated |
+| E1.28 | PACK VERIFIED | Release Pack run `50811843782` SUCCESS on source SHA `9adeaf69` containing runtime candidate `c0368358`; artifact ID `17440634743` and GitHub artifact SHA-256 recorded above |
+| E1.29 | PARTIAL / OWNER-GATED | Quickstart bound to verified pack source SHA `9adeaf69`; host/OS install remains owner-gated |
 | E1.30 | OPEN | Consolidated Quality/Chromium/Lighthouse/live Gateway/owner acceptance не завершена |
 
 ### A. Корневой продукт, интерфейс и публикация — E1.1–E1.5
