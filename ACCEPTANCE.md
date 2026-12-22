@@ -6,7 +6,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 **Latest runtime/app-code candidate:** `c0368358a21ab382129ad90f11d5f821e4e7d823`.  
 **Current app/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; documentation-only commits follow it on `main`. Quality run `51011097313` is the exact-SHA acceptance run.  
-**Live Pages revision:** `94d11a9b198d387fe82faf6a37c362b174626743`; fresh live fetch returned HTTP 200 and the published HTML reports that exact revision. The revision includes the runtime candidate above; later source commits are test/docs updates.  
+**Live Pages revision:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; Quality run `51011097313` verified both cache-busted and canonical URLs serve this exact revision. It includes runtime candidate `c0368358`; later main commits are documentation-only.  
 **Latest SHA-bound server pack source:** `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; this source contains the same runtime candidate `c0368358` and was built before the later test-only commits.
 
 | Gate | Exact-SHA result |
@@ -31,7 +31,7 @@ The Stage 1 Chromium gate excludes Browser Local/Coding Workspace, Offline Core,
 
 | ID | Status | Evidence / remaining gate |
 |---|---|---|
-| E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `94d11a9` verified HTTP 200; exact-SHA Quality/Chromium remains open after earlier candidate cancellation; responsive/Lighthouse and device acceptance remain unverified. |
+| E1.1 | PARTIAL | Runtime candidate `c0368358`; live Pages revision `0d6bf5a8` verified by exact-SHA published contract; full Chromium is still running, performance optimization and device acceptance remain open. |
 | E1.2 | IMPLEMENTED / PERFORMANCE GATE OPEN | Shared tokens, themes, keyboard/touch geometry, reduced-motion polish and menu-layer fixes. Lighthouse baseline: performance 69, median LCP 6,306 ms, CLS 0.032, TBT 292 ms; responsive/device acceptance and performance optimization remain. |
 | E1.3 | PARTIAL | Russian-first copy and key English surfaces; complete Stage 1 Russian sweep and required English key-surface coverage remain to be verified. Full Thai UI parity is outside Stage 1. |
 | E1.4 | PARTIAL | Planned/disabled capability states exist; final affordance inventory remains. |
