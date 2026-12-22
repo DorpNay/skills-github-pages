@@ -11,6 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Deep multimodal skill describes the implemented Stage 1 media paths on the first-party Gateway', async ({ page }) => {
   let receivedSystem = '';
+  let receivedImageParts = 0;
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
@@ -60,7 +61,12 @@ test('Deep multimodal skill describes the implemented Stage 1 media paths on the
   await page.locator('#searchModeSummary').click();
   await page.locator('[data-action="select-search-mode"][data-search-mode="offline"]').click();
   await page.locator('#modeDeep').click();
-  await page.locator('#userInput').fill('Сравни Qwen3-ASR-0.6B и GLM-OCR для распознавания речи и сложных документов; проверь языки, лицензии и RAM.');
+  await page.locator('#mediaAttachmentInput').setInputFiles({
+    name: 'tiny.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/g5cAAAAASUVORK5CYII=', 'base64')
+  });
+  await expect(page.locator('#draftAttachments')).toContainText('tiny.png');
+  await page.locator('#userInput').fill('Опиши прикреплённое изображение, если модель поддерживает vision; сравни Qwen3-ASR-0.6B и GLM-OCR для распознавания речи и сложных документов.');
   await page.locator('#sendBtn').click();
 
   await expect(page.locator('#chatBox')).toContainText('Проверим поддерживаемые пути Stage 1', { timeout: 15000 });
@@ -68,6 +74,9 @@ test('Deep multimodal skill describes the implemented Stage 1 media paths on the
   expect(receivedSystem).toContain('MediaRecorder/MediaDevices');
   expect(receivedSystem).toContain('SpeechRecognition');
   expect(receivedSystem).toContain('browser SpeechSynthesis');
-  expect(receivedSystem).toContain('General image upload with OCR or vision-model understanding is not part of the Stage 1 contract.');
+  expect(receivedSystem).toContain('Image attachments: the composer accepts images and forwards them to the selected model as OpenAI-style `image_url` parts.');
+  expect(receivedSystem).toContain('Video attachments: the client samples frames and forwards up to eight frames as `image_url` parts.');
+  expect(receivedSystem).toContain('A dedicated OCR/VLM service, guaranteed document/image OCR quality');
+  expect(receivedImageParts).toBe(1);
   expect(receivedSystem).not.toContain('Current UI has no finished image/PDF upload or microphone capture');
 });
