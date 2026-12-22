@@ -2922,6 +2922,58 @@ test('Deep mode caps tool fan-out, suppresses repeated calls, and still returns 
 
 
 
+test('local calculator remains available with web search disabled', async ({ page }) => {
+  let modelCalls = 0;
+  const toolNames = [];
+  let calculatorResult = '';
+  await page.route('https://api.example.test/v1/models', async route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'offline-calculator-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    if (body.messages?.some(message => message.role === 'user' && message.content === 'Reply with exactly OK. No other words.')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        model: 'offline-calculator-model', choices: [{ message: { role: 'assistant', content: 'OK' } }]
+      }) });
+    }
+    modelCalls++;
+    const available = Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : [];
+    toolNames.push(...available);
+    if (modelCalls === 1) {
+      expect(available).toContain('calculator');
+      expect(available).not.toContain('web_search');
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        model: 'offline-calculator-model',
+        choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+          id: 'offline-calculation-1', type: 'function',
+          function: { name: 'calculator', arguments: JSON.stringify({ expression: '17*(23+4)' }) }
+        }] }, finish_reason: 'tool_calls' }]
+      }) });
+    }
+    const toolMessage = body.messages?.find(message => message.role === 'tool' && message.tool_call_id === 'offline-calculation-1');
+    calculatorResult = String(toolMessage?.content || '');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      model: 'offline-calculator-model', choices: [{ message: { role: 'assistant', content: 'The result is 459.' } }]
+    }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#legacyProviderSettings > summary').click();
+  await selectCustomProvider(page);
+  await page.locator('#baseUrl').fill('https://api.example.test/v1');
+  await page.locator('#modelName').fill('offline-calculator-model');
+  await page.locator('#apiKey').fill('e2e-offline-calculator-key');
+  await page.locator('[data-action="save-settings"]').click();
+  await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'offline');
+  await page.locator('#userInput').fill('Calculate 17 * (23 + 4).');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('The result is 459.', { timeout: 20000 });
+  expect(calculatorResult).toBe('Result: 459');
+  expect(toolNames).toContain('calculator');
+  expect(toolNames).not.toContain('web_search');
+});
+
 test('expanded web search does not expand the quick execution budget', async ({ page }) => {
   let modelCalls = 0;
   const toolAvailability = [];
