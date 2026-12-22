@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**Last published app/test SHA:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`. New unmerged performance candidate: branch `stage1-landing-performance` from `467b19800aa12b8b5c75afafe114c467b97194b6`; latest implementation commit `bd63c5959bccc39c4419e37108dc6928bc62d38` before this checkpoint update.
+**Last published app/test SHA:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`. New unmerged performance candidate: branch `stage1-landing-performance` from `467b19800aa12b8b5c75afafe114c467b97194b6`; latest code commit `bd63c5959bccc39c4419e37108dc6928bc62d38`; latest branch HEAD after documentation reconciliation `10d050d493779ae8f0fd31c3e43fa49fcf122ea2`.
 
 **Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Working branch:** `stage1-landing-performance` · production `main` unchanged by this performance slice
 **Exact-SHA Stage 1 Quality status:** run `51011097313` is IN_PROGRESS on app/test SHA `0d6bf5a8`; root smoke, Jekyll/Lighthouse build, context, security, integrity and published Pages contract are SUCCESS; full Chromium is RUNNING. Previous run `50811843648` failed on `9adeaf69` (74 failed / 47 passed); the three test-fixture corrections are now under exact-SHA recheck.
