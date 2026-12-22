@@ -7747,6 +7747,32 @@ let agentRuntimeRefreshPromise = null;
       return sources;
     }
 
+    function evaluateBoundedArithmetic(expression) {
+      const input=String(expression??'').trim();
+      if(!input||input.length>200)throw new Error('Expression must contain 1–200 characters.');
+      let cursor=0,depth=0,operations=0;
+      const skip=()=>{while(/\s/.test(input[cursor]||''))cursor++;};
+      const peek=()=>{skip();return input[cursor]||'';};
+      const count=()=>{operations++;if(operations>100)throw new Error('Expression exceeds the operation limit.');};
+      const finite=value=>{if(!Number.isFinite(value)||Math.abs(value)>1e100)throw new Error('Result is outside the supported numeric range.');return value;};
+      function primary(){
+        skip();
+        if(input[cursor]==='('){
+          cursor++;depth++;if(depth>20)throw new Error('Expression nesting is too deep.');
+          const value=expressionValue();skip();if(input[cursor]!==')')throw new Error('Missing closing parenthesis.');
+          cursor++;depth--;return value;
+        }
+        const match=input.slice(cursor).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i);
+        if(!match)throw new Error('Expected a number or parenthesized expression.');
+        cursor+=match[0].length;return finite(Number(match[0]));
+      }
+      function power(){let value=primary();if(peek()==='^'){cursor++;count();value=finite(value**unary());}return value;}
+      function unary(){const operator=peek();if(operator==='+'||operator==='-'){cursor++;count();const value=unary();return operator==='-'?-value:value;}return power();}
+      function term(){let value=unary();while(true){const operator=peek();if(operator!=='*'&&operator!=='/'&&operator!=='%')break;cursor++;count();const right=unary();if((operator==='/'||operator==='%')&&right===0)throw new Error('Division by zero.');value=finite(operator==='*'?value*right:operator==='/'?value/right:value%right);}return value;}
+      function expressionValue(){let value=term();while(true){const operator=peek();if(operator!=='+'&&operator!=='-')break;cursor++;count();const right=term();value=finite(operator==='+'?value+right:value-right);}return value;}
+      const result=expressionValue();skip();if(cursor!==input.length)throw new Error('Unsupported token or implicit multiplication.');
+      return Number(result.toPrecision(12));
+    }
     function collectChatSearchEvidence(messages) {
       const searchNames = new Set(['web_search', 'public_knowledge_search', 'read_webpage']);
       const searchIds = new Set();
@@ -8000,6 +8026,8 @@ let agentRuntimeRefreshPromise = null;
       const agentToolEligible=selectedProvider==='alandi'&&requestImages.length===0
         &&!chat.activeAgentRunId&&!agentRuntimeActiveRun&&(mode==='deep'||agentDelegationRequested);
       if(agentToolEligible)await ensureAgentRuntimeCapability({force:agentDelegationRequested});
+      const calculatorText=String(latestUserMessage||'');
+      const calculatorToolEligible=/\d/.test(calculatorText)&&(/\d\s*[+\-*\/^%]\s*\d/.test(calculatorText)||/\b(?:calculate|compute|evaluate|what is|how much|посчитай|вычисли|рассчитай|сколько будет)\b/i.test(calculatorText));
       const toolDefinitions = useSearch ? [
         { type: 'function', function: {
           name: 'web_search',
@@ -8020,6 +8048,14 @@ let agentRuntimeRefreshPromise = null;
           parameters: { type: 'object', properties: { url: { type: 'string', description: 'Полный публичный HTTPS URL страницы' } }, required: ['url'], additionalProperties: false }
         }}
       ] : [];
+      if(calculatorToolEligible)toolDefinitions.push({
+        type:'function',
+        function:{
+          name:'calculator',
+          description:'Perform bounded local arithmetic without network access. Supports decimal numbers, parentheses, +, -, *, /, %, and ^. Use only for calculations; no variables, functions or code.',
+          parameters:{type:'object',properties:{expression:{type:'string',maxLength:200,description:'Arithmetic expression, for example 17*(23+4).'}},required:['expression'],additionalProperties:false}
+        }
+      });
       if(agentToolEligible&&agentRuntimeReady&&!agentRuntimeActiveRun)toolDefinitions.push({
         type:'function',
         function:{
@@ -8247,6 +8283,9 @@ let agentRuntimeRefreshPromise = null;
               } else if(name==='read_webpage') {
                 if (typeof args.url !== 'string' || !args.url.trim()) result = 'Ошибка инструмента: требуется полный HTTPS URL.';
                 else result = await readPublicWebpage(args.url.trim().slice(0, 1500), signal, searchResultMode);
+              } else if(name==='calculator') {
+                if(typeof args.expression!=='string')result='Calculator error: expression must be a string.';
+                else {try{result='Result: '+String(evaluateBoundedArithmetic(args.expression));}catch(error){result='Calculation error: '+String(error?.message||'Invalid expression.');}}
               } else if(name==='delegate_agent_task') {
                 result=await runChatAgentTool({task:args.task,chat,requestProjectIds,signal});
               }
