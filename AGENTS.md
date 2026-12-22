@@ -1,6 +1,6 @@
 # aLandi — Owner-Directed Engineering Contract
 
-**Version:** 8.0 · **Updated:** 2026-12-21 · **Repository:** `DorpNay/skills-github-pages` · **Default branch:** `main`
+**Version:** 8.1 · **Updated:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Default branch:** `main`
 
 ## 0. Mission: finish Landing Core
 
@@ -119,3 +119,41 @@ Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFE
 - `docs/archive/` — history only.
 
 Report in Russian using **WHERE / WHAT / CHECKS / OPEN / NEXT**. Lead with implemented results and exact evidence; distinguish implemented from verified and identify owner-only actions. Do not expose hidden reasoning.
+
+
+## 10. Long-running work, response continuity and context-limit handoff
+
+**A useful answer must survive a long task. Never make the user wait for one giant all-or-nothing response.** Apply this protocol to every substantial engineering session and any task likely to exceed one response or a practical context window.
+
+### Bounded work units
+- Break long work into independently useful vertical slices. Each slice must end in a durable result: a code change, integrated behavior, a decision needed to unblock implementation, or a concise checkpoint with exact next action.
+- Prefer small coherent commits and bounded tool batches. Do not accumulate a huge uncommitted change set or defer all user-visible output until the end.
+- Work continuously across independent slices, but keep each individual operation bounded. Avoid oversized prompts, giant tool outputs, full-file dumps and unnecessary repository-wide scans.
+- Stream or publish concise user-visible findings as soon as they are reliable. For long tasks, report after meaningful milestones rather than emitting one enormous final message. Every interim report must contain useful facts/results, not generic progress narration.
+- Keep the 95/5 rule: chunking is a delivery and reliability technique, not an excuse to replace implementation with status updates.
+
+### Durable checkpoints
+At each meaningful milestone and before a likely context/session boundary:
+- Persist code and documentation changes that are already coherent; do not leave recoverable work only in hidden reasoning or an uncommitted transient buffer.
+- Update `NOW.md` with current branch/SHA, what is actually implemented, any running/failed/blocked operation, and one exact next action. Keep it within its 100-line limit.
+- Record acceptance evidence only in `ACCEPTANCE.md`; preserve source provenance in `INTEL.md`. Do not duplicate the full backlog.
+- Record unfinished work as a short ordered continuation packet: objective, decisions already made, files/areas changed, exact commit SHA, completed results, remaining tasks, blockers/owner approvals, and the first command/tool action for resumption.
+- Never say work will continue in the background. State clearly what has and has not completed in this session.
+
+### Context and response budget
+- Track the remaining context/output budget by practical signals: growing history, large file/tool payloads, repeated truncation, or risk that the next operation will prevent a complete answer.
+- Before the response becomes unreliable or the conversation is near its usable limit, stop starting new broad work. Finish the current bounded slice, save a checkpoint, and provide the user with a concise but sufficient result and continuation packet.
+- Keep user-facing responses proportionate. Summarize large tool output; quote only the lines needed. For large artifacts, create/update the artifact and report its path/commit instead of pasting the entire content into chat.
+- If a task cannot fit in one response, explicitly say that the work is being handed off at a safe boundary. Do not silently truncate, end with an unfinished sentence, or imply that the whole task is complete.
+
+### New-chat / continuation handoff
+- When the current conversation is approaching its context or practical turn limit, proactively prepare a copy-ready continuation message for a new chat. It must include the project/repository, branch and exact SHA, the current objective, decisions/constraints, completed work, unresolved work, owner gates, and the single next action. Prefer pointing to canonical files (`NOW.md`, `AGENTS.md`, master plan, `ACCEPTANCE.md`) over reproducing long history.
+- Tell the owner plainly that a new chat is recommended and provide the handoff text in a compact copyable block. Do this before the conversation becomes unusable, not after the user reports that it is stuck.
+- Never claim that you can detect or control ChatGPT's internal context meter, force the platform to open a new chat, or display a native ChatGPT modal. The assistant can prepare the handoff and recommend the transition; only the host application controls its own limit warning and new-chat UI.
+- If the user returns in a new chat with the handoff, resume from the exact checkpoint and next action. Do not repeat the audit or ask for already-recorded information.
+
+### Failure and recovery behavior
+- If a tool call, generation or workflow fails/times out, report the failure plainly, retain all prior successful results, and retry only when the operation is safe and useful.
+- For long-running jobs, expose the real job/run identifier and state when available; distinguish queued/running/succeeded/failed/cancelled. Never wait indefinitely or invent progress.
+- If the response channel or host fails before a final answer, the next available response must first restore the latest durable checkpoint and state what was preserved versus lost.
+- A partial answer is preferable to no answer, but it must be independently useful and clearly marked as partial when more work remains.
