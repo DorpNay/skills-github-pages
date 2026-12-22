@@ -11,7 +11,7 @@
 ## Что входит в Stage 1
 
 - Быстрый, минимальный и адаптивный root app с очевидным главным чатом.
-- Основной маршрут aLandi Gateway: streaming, Stop/Cancel, Retry/Continue, история, черновики, recovery и ясные ошибки.
+- Основной маршрут aLandi Gateway: streaming, Stop/Cancel, Retry/Continue, история, черновики, recovery и ясные ошибки. Небольшой набор полезных вторичных моделей допускается только если он уже доступен через тот же Gateway без новых provider accounts, ключей и lifecycle; расширение providers не является Stage 1 release gate.
 - Независимые реальные Fast/Thorough и Internet On/Off; вызываемый моделью web search с атрибуцией источников.
 - Автоматический, но изолированный по scope контекст и память пользователя/проекта/чата.
 - Проекты, вложения, File Library, chronological backups, import/export.
