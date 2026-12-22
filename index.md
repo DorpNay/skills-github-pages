@@ -2751,7 +2751,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <option value="research" data-i18n="skillResearch">Исследование</option>
           <option value="code-review" data-i18n="skillCodeReview">Код и ревью</option>
           <option value="data-analysis" data-i18n="skillDataAnalysis">Анализ данных</option>
-          <option value="agent-systems" data-i18n="skillAgentSystems">Системы агентов</option>
+          <option value="agent-systems" data-i18n="skillAgentSystems" disabled>Системы агентов — планируется (Stage 2)</option>
           <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
           <option value="custom">Свой вариант</option>
         </select>
@@ -2761,7 +2761,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <label class="function-panel-muted block text-[11px]">Задача по ответам
-            <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="planning">Планирование</option><option value="research">Исследование</option><option value="code-review">Код и ревью</option><option value="data-analysis">Анализ данных</option><option value="agent-systems">Системы агентов</option><option value="multimodal">Мультимодальные задачи</option><option value="custom">Свой вариант</option></select>
+            <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="planning">Планирование</option><option value="research">Исследование</option><option value="code-review">Код и ревью</option><option value="data-analysis">Анализ данных</option><option value="agent-systems" data-i18n="skillAgentSystems" disabled>Системы агентов — планируется (Stage 2)</option><option value="multimodal">Мультимодальные задачи</option><option value="custom">Свой вариант</option></select>
           </label>
           <label class="function-panel-muted block text-[11px]">Формат результата
             <select id="skillOutputSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="summary">Краткое резюме</option><option value="checklist">Чек-лист</option><option value="steps">Пошагово</option><option value="table">Таблица</option><option value="report">Отчёт</option><option value="custom">Свой вариант</option></select>

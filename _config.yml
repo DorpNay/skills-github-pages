@@ -42,7 +42,8 @@ exclude:
   - project-reference
   - router
   - scripts
-  # Publish the task profiles selectable in the chat; keep non-UI specialist/coder Skills private.
+  # Publish only chat-selectable Stage 1 profiles; internal agent-system/coder Skills stay out of Pages.
+  - skills/agent-systems.txt
   - skills/coder
   - skills/diagram-design.txt
   - skills/grammar-review.txt

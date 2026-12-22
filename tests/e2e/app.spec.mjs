@@ -3030,19 +3030,52 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   expect(modelCalls).toBe(2);
 });
 
-test('all chat-selectable task Skills are served from the static app', async ({ page }) => {
+test('public Stage 1 task Skills are served while internal Agent Systems stays private', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const profiles = ['planning', 'research', 'code-review', 'data-analysis', 'agent-systems', 'multimodal'];
+  const profiles = ['planning', 'research', 'code-review', 'data-analysis', 'multimodal'];
   const responses = await Promise.all(profiles.map(async profile => {
     const url = new URL('skills/' + profile + '.txt', page.url()).toString();
     const response = await page.request.get(url);
     return { profile, status: response.status(), body: await response.text() };
   }));
   for (const result of responses) {
-    expect(result.status, result.profile + ' task Skill must be published').toBe(200);
+    expect(result.status, result.profile + ' Stage 1 task Skill must be published').toBe(200);
     expect(result.body, result.profile + ' task Skill must contain instructions')
       .toMatch(/TASK SKILL:|MULTIMODAL TASK SKILL/);
   }
+  const internalUrl = new URL('skills/agent-systems.txt', page.url()).toString();
+  const internalResponse = await page.request.get(internalUrl);
+  expect(internalResponse.status).toBe(404);
+});
+
+test('agent-system tasks use the public Research Skill without exposing internal Skills or tools', async ({ page }) => {
+  let receivedSystem = '';
+  let receivedTools = [];
+  const requestedSkills = [];
+  page.on('request', request => {
+    if (request.url().includes('/skills/')) requestedSkills.push(new URL(request.url()).pathname);
+  });
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    const body = route.request().postDataJSON();
+    receivedSystem = body.messages.filter(message => message.role === 'system')
+      .map(message => String(message.content || '')).join('\n\n');
+    receivedTools = Array.isArray(body.tools) ? body.tools.map(tool => tool.function?.name) : [];
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      model: 'effort-search-model', choices: [{ message: { role: 'assistant', content: 'Bounded agent architecture guidance completed.' } }]
+    }) });
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'effort-search-model');
+  await chooseSearchMode(page, 'offline');
+  await page.locator('#modeDeep').click();
+  await page.locator('#userInput').fill('Explain a safe multi-agent orchestration and knowledge graph approach.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Bounded agent architecture guidance completed.', { timeout: 20000 });
+  expect(receivedSystem).toContain('TASK SKILL: EVIDENCE-FIRST RESEARCH');
+  expect(receivedSystem).not.toContain('BOUNDED AGENT SYSTEMS, MEMORY GRAPH, AND KNOWLEDGE');
+  expect(requestedSkills).toContain('/skills/research.txt');
+  expect(requestedSkills).not.toContain('/skills/agent-systems.txt');
+  expect(receivedTools).toEqual([]);
 });
 
 test('user-selected Skills profile reaches the Gateway without granting Internet tools', async ({ page }) => {
@@ -3071,6 +3104,7 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
   await expect(page.locator('#skillFunctionSettings')).toBeVisible();
   await expect(page.locator('#skillFunctionSettings [data-i18n="skillPresetHelp"]'))
     .toContainText(/не включает инструменты|not tools or data access/i);
+  await expect(page.locator('#skillPresetSelect option[value="agent-systems"]')).toBeDisabled();
   await page.locator('#skillPresetSelect').selectOption('planning');
   await expect(page.locator('#skillConfigSummary')).toContainText(/planning|план/i);
   await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
