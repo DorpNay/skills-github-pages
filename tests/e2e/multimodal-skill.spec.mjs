@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('Deep multimodal skill describes the implemented Stage 1 media paths on the first-party Gateway', async ({ page }) => {
+test('Deep multimodal skill is injected and image attachments reach the first-party Gateway', async ({ page }) => {
   let receivedSystem = '';
   let receivedImageParts = 0;
   const cors = {
@@ -36,6 +36,9 @@ test('Deep multimodal skill describes the implemented Stage 1 media paths on the
       const payload = request.postDataJSON();
       receivedSystem = payload.messages.filter(message => message.role === 'system')
         .map(message => String(message.content || '')).join('\n\n');
+      const lastUserMessage = [...payload.messages].reverse().find(message => message.role === 'user');
+      receivedImageParts = Array.isArray(lastUserMessage?.content)
+        ? lastUserMessage.content.filter(part => part?.type === 'image_url').length : 0;
       return route.fulfill({
         status: 200, headers: cors, contentType: 'application/json',
         body: JSON.stringify({
