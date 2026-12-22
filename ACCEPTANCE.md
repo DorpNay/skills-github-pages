@@ -7,7 +7,7 @@ This file records evidence only. Requirement wording and canonical IDs remain in
 
 
 **Latest runtime/app-code candidate:** `ab01ddd5b501351b5c49d951281873c5b15a5882` (native deferred module bootstrap).  
-**Current app/test SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; following INTEL-only commit `8ebf6ecf4f98b6ef46e7941c39b5952993df9eb0` is documentation-only. Quality run `51011097313` applies to previous app/test SHA `0d6bf5a8`, not this newer runtime/test change.  
+**Current app/test SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; later commits are documentation-only. Quality run `51011097313` applies to previous app/test SHA `0d6bf5a8`, not this newer runtime/test change.  
 **Live Pages revision:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; Quality run `51011097313` verified this previous revision. It does not yet include the deferred module bootstrap commit.  
 **Latest SHA-bound server pack source:** `ab01ddd5b501351b5c49d951281873c5b15a5882`; artifact ID `17527032790`, 2,523,137 bytes, GitHub artifact SHA-256 `0a3f7c97175e4057b8d3aad48a7aad546850d63cd60a3e3fc6023ad08f3b5f06`. It includes the native deferred module bootstrap; pack is prepared, not installed.
 
