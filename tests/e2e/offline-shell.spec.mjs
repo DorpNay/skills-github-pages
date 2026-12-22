@@ -3,6 +3,16 @@ import { test, expect } from '@playwright/test';
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 const NOTEBOOK_PATH = process.env.LIVE_SITE_URL ? './notebook/' : '/notebook/';
 const CODER_PATH = process.env.LIVE_SITE_URL ? './workspace/' : '/workspace/';
+const openOfflineCoreSettings = async page => {
+  const primarySettings = page.locator('#additionalSettings');
+  if (!(await primarySettings.evaluate(element => element.open))) await primarySettings.locator(':scope > summary').click();
+  await expect(primarySettings).toHaveAttribute('open', '');
+  const offlineSummary = page.locator('#offlineCoreSettings > summary');
+  await offlineSummary.scrollIntoViewIfNeeded();
+  await offlineSummary.click();
+  await expect(page.locator('#offlineCoreSettings')).toHaveAttribute('open', '');
+};
+
 const markdownAssetsCached = page => page.evaluate(async () => {
   const paths = ['assets/js/vendor/marked-18.0.14.min.js', 'assets/js/vendor/purify-3.4.16.min.js'];
   const names = await caches.keys();
@@ -20,7 +30,7 @@ test('app shell is available offline after its first successful visit', async ({
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
-  await page.locator('#offlineCoreSettings > summary').click();
+  await openOfflineCoreSettings(page);
   await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
   expect(await page.locator('#offlineShellValue').getAttribute('data-cached-count')).toContain('/');
   await expect(page.locator('#chatBox')).toBeVisible();
@@ -95,6 +105,7 @@ test('Offline Core displays browser storage state and requests persistence only 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
+  await openOfflineCoreSettings(page);
   await expect(page.locator('#offlineCoreSettings')).toBeAttached();
   await expect(page.locator('#offlineNetworkValue')).not.toHaveText('');
   await expect(page.locator('#offlineStorageValue')).not.toHaveText('');
@@ -114,7 +125,7 @@ test('Offline Core lists missing shell resources and repairs them only after an 
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
-  await page.locator('#offlineCoreSettings > summary').click();
+  await openOfflineCoreSettings(page);
   await expect.poll(() => page.locator('#offlineShellValue').getAttribute('data-cache-ready')).toBe('true');
   await page.evaluate(async () => {
     const workerUrl = new URL(navigator.serviceWorker.controller.scriptURL);
