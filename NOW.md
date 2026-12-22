@@ -1,9 +1,9 @@
 # aLandi — NOW
 
 **Delivery operating mode refresh:** 2026-12-21 · RADICAL LANDING DELIVERY · implementation first; defer broad checks until Stage 1 implementation is complete. Keep only essential sanity checks during coding; run the consolidated acceptance pass afterward.
-**App/test SHA under acceptance:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`; later commits on `main` are documentation-only.
+**Last published app/test SHA:** `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`. New unmerged performance candidate: branch `stage1-landing-performance` from `467b19800aa12b8b5c75afafe114c467b97194b6`; latest implementation commit `bd63c5959bccc39c4419e37108dc6928bc62d38` before this checkpoint update.
 
-**Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
+**Reconciled:** 2026-12-22 · **Repository:** `DorpNay/skills-github-pages` · **Working branch:** `stage1-landing-performance` · production `main` unchanged by this performance slice
 **Exact-SHA Stage 1 Quality status:** run `51011097313` is IN_PROGRESS on app/test SHA `0d6bf5a8`; root smoke, Jekyll/Lighthouse build, context, security, integrity and published Pages contract are SUCCESS; full Chromium is RUNNING. Previous run `50811843648` failed on `9adeaf69` (74 failed / 47 passed); the three test-fixture corrections are now under exact-SHA recheck.
 **Latest runtime/app-code SHA:** `c0368358a21ab382129ad90f11d5f821e4e7d823`
 **Latest SHA-bound server pack:** `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab` (source SHA `9adeaf69`; artifact ID `17440634743`; 2,522,368 bytes; GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`). Runtime app code remains `c0368358`; pack is prepared, not installed.
@@ -29,12 +29,13 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - Chat/project/message timestamps survive load, export/import and project bundles. Stable project IDs are preserved on portable restore when conflict-free.
 - Local File Library renderer restored; local attachments and project-scoped remote Project Sources are presented in one view.
 - Voice capture failures now have RU/EN copy for unsupported browsers and denied microphone permission; E2E covers supported recording, editable transcript, unsupported MediaRecorder, denied microphone, unsupported SpeechRecognition and recognition error cleanup. Browser dictation/read-aloud and Gateway half-duplex flow are implemented; physical mic and real ASR/TTS remain owner/device checks.
+- **Performance implementation on `stage1-landing-performance`:** extracted the current 942,578-character root inline app script plus three trailing boot helpers into root `app.js` (944,392 characters); `index.md` now discovers it in `<head>` with `defer`, and `sw.js` precaches it. Root placement preserves existing `./assets/js/...` dynamic-import URLs. This removes the application code from the HTML response and avoids parser-blocking inline execution; new LCP/INP improvement is NOT_VERIFIED until a later consolidated Lighthouse/browser pass.
 
 ## Published Pages and exact-SHA workflow ladder
 - **Live Pages verified:** Quality run `51011097313` confirmed both cache-busted and canonical root URLs serve exact build revision `0d6bf5a8f05cf05c65b8c86ab419485b9ff290e8`. It contains runtime candidate `c0368358`; later main commits are documentation-only.
 - **Server Release Pack 50811843782:** **SUCCESS** on source SHA `9adeaf69d4e4a91624f4703f5d6444ebd98752ab`; artifact `alandi-server-release-9adeaf69d4e4a91624f4703f5d6444ebd98752ab`, ID `17440634743`, 2,522,368 bytes, GitHub artifact SHA-256 `bbbbc57d2e378716e0a355bdd8b193555a67829b475851e62977391f7eea110d`.
 - **Independent Quality Sentinels 51011097313:** **IN PROGRESS** on SHA `0d6bf5a8`; all completed sentinels and root smoke are SUCCESS, Chromium remains RUNNING. The prior `50811843648` failure on `9adeaf69` remains historical evidence, not the result for this corrected SHA.
-- **Pages build/deploy:** the published Pages contract in run `51011097313` verified live revision `0d6bf5a8` on both cache-busted and canonical URLs. Lighthouse lab baseline: Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. Performance optimization remains open.
+- **Pages build/deploy:** the published Pages contract in run `51011097313` verified live revision `0d6bf5a8` on both cache-busted and canonical URLs. Lighthouse lab baseline: Performance 69, Accessibility 100, Best Practices 92, SEO 100; median LCP 6,306 ms, CLS 0.032, TBT 292 ms, FCP 2,256 ms. Performance optimization implementation is on an unmerged branch; prior baseline remains the only measured result. Do not claim improvement before a fresh lab pass.
 - **Search Browser Regression 50755111296:** SUCCESS on previous runtime `bdd9b41`; not a substitute for current full acceptance.
 
 ## Product status
@@ -46,4 +47,4 @@ RADICAL LANDING DELIVERY remains active. P0–P8/V1/V2 remain contextual sources
 - **DEFERRED:** arbitrary code execution without genuine isolated sandbox, separate Offline Core product, deep RAG/Source Vault, full multi-agent, full-duplex voice.
 
 ## Release and owner boundaries
-No DNS/Tunnel, host, paid resources, secrets, destructive operations or production deployment performed. Owner target remains GCP e2-standard-4 / Ubuntu 24.04 / 16 GB RAM; selected primary model `huihui_ai/qwen3.5-abliterated:4B`, 4096 context, one inference at a time; optional OpenRouter key owner-managed and budget-capped. GCP free trial is not activated and no VM/model has been installed. A green Pages build or prepared pack does not mean live Gateway completion.
+No DNS/Tunnel, host, paid resources, secrets, destructive operations or production deployment performed. Performance work is isolated on a branch pending owner approval to merge/deploy. Owner target remains GCP e2-standard-4 / Ubuntu 24.04 / 16 GB RAM; selected primary model `huihui_ai/qwen3.5-abliterated:4B`, 4096 context, one inference at a time; optional OpenRouter key owner-managed and budget-capped. GCP free trial is not activated and no VM/model has been installed. A green Pages build or prepared pack does not mean live Gateway completion.
