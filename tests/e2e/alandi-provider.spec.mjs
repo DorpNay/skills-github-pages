@@ -87,6 +87,7 @@ async function prepareAlandiProviderRoute(page, language) {
   await page.locator('#uiLanguage').selectOption(language);
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
+  await page.locator('#aserviSettingsGroup').evaluate(element => { element.open = true; });
   await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
   await expect(page.locator('#providerPreset')).toBeVisible();
 }
