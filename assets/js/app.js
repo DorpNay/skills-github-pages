@@ -1,6 +1,64 @@
 (() => {
     'use strict';
 
+    // Heavy secondary workspace code is loaded only when the owner opens that feature.
+    let localDirectoryPromise = null;
+    let markdownRuntimePromise = null;
+    function ensureLocalDirectory() {
+      if (window.AlandiLocalDirectory) return Promise.resolve(window.AlandiLocalDirectory);
+      if (!localDirectoryPromise) {
+        localDirectoryPromise = import(new URL('./assets/js/local-directory.js', document.baseURI).href).then(async () => {
+          if (document.readyState === 'loading') {
+            await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+          }
+          if (!window.AlandiLocalDirectory) throw new Error('Local directory module did not initialize');
+          return window.AlandiLocalDirectory;
+        }).catch(error => {
+          localDirectoryPromise = null;
+          throw error;
+        });
+      }
+      return localDirectoryPromise;
+    }
+    function reportLocalDirectoryLoadError(error) {
+      const status = document.getElementById('alandiPortableStatus');
+      if (status) status.textContent = (document.documentElement.lang === 'en' ? 'File tools could not load: ' : 'Не удалось загрузить инструменты файлов: ') + String(error?.message || error);
+    }
+    // Opening Settings starts the lazy load before any file-picker/download gesture is needed.
+    document.addEventListener('click', event => {
+      const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (origin?.closest('.app-header [data-action="toggle-settings"]')) {
+        void ensureLocalDirectory().catch(reportLocalDirectoryLoadError);
+      }
+    }, true);
+    document.addEventListener('click', event => {
+      const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const trigger = origin?.closest('#alandiDirectoryButton,#alandiZipExportButton,#alandiZipImportButton,#alandiLocalLibraryHeading,#alandiLocalLibraryRefresh,#alandiProjectLibraryRefresh');
+      if (!trigger || window.AlandiLocalDirectory) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void ensureLocalDirectory().then(() => {
+        if (!trigger.isConnected) return;
+        const needsUserGesture = ['alandiDirectoryButton', 'alandiZipExportButton', 'alandiZipImportButton'].includes(trigger.id);
+        if (needsUserGesture) {
+          const status = document.getElementById('alandiPortableStatus');
+          if (status) status.textContent = document.documentElement.lang === 'en'
+            ? 'File tools are ready. Activate this control again.'
+            : 'Инструменты файлов готовы. Нажмите эту кнопку ещё раз.';
+        } else {
+          trigger.click();
+        }
+      }).catch(reportLocalDirectoryLoadError);
+    }, true);
+    document.addEventListener('change', event => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.id !== 'alandiPortableImportFile' || window.AlandiLocalDirectory) return;
+      event.stopImmediatePropagation();
+      void ensureLocalDirectory().then(() => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }).catch(reportLocalDirectoryLoadError);
+    }, true);
+
     const MAX_IMPORTED_MESSAGES = 50000;
     const STORAGE = {
       chats: 'ai_chats_v87', current: 'ai_current_chat_v87',
@@ -47,6 +105,44 @@
     const MAX_RESEARCH_EVIDENCE = 40;
     const CACHE_TTL_MS = 15 * 60 * 1000;
     const $ = (id) => document.getElementById(id);
+
+    // Offline Core is a Stage 2 panel; keep its controller out of the initial Landing Core load.
+    let offlineCoreUiPromise = null;
+    function ensureOfflineCoreUi() {
+      if (offlineCoreUiPromise) return offlineCoreUiPromise;
+      const persistButton = $('offlineCorePersistButton');
+      const status = $('offlineCoreStatus');
+      if (persistButton) persistButton.disabled = true;
+      if (status) status.textContent = getUiLanguage() === 'en'
+        ? 'Loading local storage tools…'
+        : 'Загружаю инструменты локального хранилища…';
+      const script = document.createElement('script');
+      script.src = new URL('assets/js/offline-core-ui.js', document.baseURI).href;
+      offlineCoreUiPromise = new Promise((resolve, reject) => {
+        script.onload = () => {
+          if (persistButton) persistButton.disabled = false;
+          resolve(true);
+        };
+        script.onerror = () => {
+          offlineCoreUiPromise = null;
+          if (persistButton) persistButton.disabled = false;
+          reject(new Error('Offline Core UI module could not load.'));
+        };
+        document.head.appendChild(script);
+      });
+      return offlineCoreUiPromise;
+    }
+    const offlineCoreSettingsSection = $('offlineCoreSettings');
+    offlineCoreSettingsSection?.addEventListener('toggle', () => {
+      if (!offlineCoreSettingsSection.open) return;
+      void ensureOfflineCoreUi().catch(error => {
+        const status = $('offlineCoreStatus');
+        if (status) status.textContent = getUiLanguage() === 'en'
+          ? 'Offline Core tools could not load: ' + String(error?.message || error)
+          : 'Не удалось загрузить инструменты Offline Core: ' + String(error?.message || error);
+      });
+    });
+    if (offlineCoreSettingsSection?.open) void ensureOfflineCoreUi().catch(() => {});
 
     let chatRecoveryWarning = false;
     let chatRecoveryBackupKey = '';
@@ -1273,11 +1369,44 @@
       window.marked.use({ renderer, breaks: true, gfm: true });
       markedRendererConfigured = true;
     }
-    configureMarkedRenderer();
-    document.getElementById('markedRuntime')?.addEventListener('load', configureMarkedRenderer, { once: true });
+    function loadMarkdownScript(id, path) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.id = id;
+        // These UMD bundles must take their browser-global branch even if a host exposes CommonJS globals.
+        script.type = 'module';
+        script.async = true;
+        script.src = new URL(path, document.baseURI).href;
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', () => {
+          script.remove();
+          reject(new Error('Could not load ' + path));
+        }, { once: true });
+        document.head.append(script);
+      });
+    }
+    function ensureMarkdownRuntime() {
+      if (window.marked && window.DOMPurify && markedRendererConfigured) return Promise.resolve(true);
+      if (markdownRuntimePromise) return markdownRuntimePromise;
+      markdownRuntimePromise = Promise.all([
+        window.marked ? Promise.resolve() : loadMarkdownScript('markedRuntime', 'assets/js/vendor/marked-18.0.14.min.js'),
+        window.DOMPurify ? Promise.resolve() : loadMarkdownScript('purifyRuntime', 'assets/js/vendor/purify-3.4.16.min.js')
+      ]).then(() => {
+        configureMarkedRenderer();
+        return true;
+      }).catch(error => {
+        markdownRuntimePromise = null;
+        console.warn('Markdown runtime unavailable; the safe fallback remains active.', error);
+        return false;
+      });
+      return markdownRuntimePromise;
+    }
     function safeMarkdown(text) {
       const source = String(text ?? '');
-      if (!window.marked || !window.DOMPurify) return safeMarkdownFallback(source);
+      if (!window.marked || !window.DOMPurify || !markedRendererConfigured) {
+        void ensureMarkdownRuntime();
+        return safeMarkdownFallback(source);
+      }
       try {
         return DOMPurify.sanitize(marked.parse(source), {
           USE_PROFILES: { html: true },
@@ -1401,7 +1530,7 @@
         kiloPrivacyNotice:'Kilo Auto Free — обычный альтернативный провайдер в общем списке API, не часть основного маршрута aLandi aServi. Запросы передаются Kilo и назначенным им моделям; они могут сохранять запросы для улучшения сервисов. Не отправляй конфиденциальные данные. Скрытого резервирования нет.',languageLabel:'Язык интерфейса',clockLabel:'Местное время',saveSettings:'Сохранить',closeSettings:'Закрыть',
          readingSettingsTitle:'Читаемость текста',readingSettingsHelp:'Настрой размер, интервалы и контраст текста сообщений. Изменения сохраняются автоматически и действуют в обеих темах.',readingFontSizeLabel:'Размер текста сообщений',readingLineHeightLabel:'Межстрочный интервал',readingContrastLabel:'Контраст цветовой схемы',readingContrastStandard:'Стандартный',readingContrastHigh:'Повышенный',readingSettingsSaved:'Настройки читаемости сохраняются на этом устройстве.',
         globalMemoryOptIn:'Разрешить общей памяти попадать в контекст.',globalMemoryHint:'Выбранные факты · внешние провайдеры получают их только при включении и разрешённой области проекта.',personalMemoryHint:'IndexedDB этого браузера · только через aLandi gateway; при использовании блокирует внешних провайдеров для всего чата.',sharedMemoryInputLabel:'Общая память (только выбранные факты)',personalMemoryInputLabel:'Личная память локальной модели',sharedMemoryPlaceholder:'Выбранный факт для общей памяти',personalMemoryPlaceholder:'Личный факт для локальной модели',saveSharedMemoryAria:'Сохранить в общую память',savePersonalMemoryAria:'Сохранить в личную память',memoryPersonalMeta:'Личная · локально · private-local',memorySharedManualMeta:'Общая · добавлено вручную · shared',memorySharedPromotedMeta:'Общая · перенесено из личной · shared',memorySavedLabel:'Сохранено',memoryPromoteAction:'В общую',memoryDeleteAction:'Удалить',memoryPromoteAria:'Перенести этот факт в общую память',memoryDeletePersonalAria:'Удалить личный факт',memoryDeleteSharedAria:'Удалить общий факт',personalMemoryEmpty:'Нет личных заметок.',sharedMemoryEmpty:'Нет общих заметок.',noProjectNav:'Без проекта',projectMemoryScopeLabel:'Режим памяти проекта',projectMemoryScopeOnly:'Память только внутри проекта',projectMemoryScopeGlobal:'Память проекта + общая память (если разрешена)',attachMediaTitle:'Фото или видео',attachMediaHelp:'Изображения и выбор кадров из ролика',attachAnyFileTitle:'Файл любого формата',attachAnyFileHelp:'Системный выбор нескольких файлов; доступность разбора зависит от формата.',requestContextTitle:'Контекст запроса',requestContextHelp:'Дополнительные проекты только для следующего сообщения.',lastContextSummaryTitle:'Состав последнего запроса',attachUnifiedAria:'Прикрепить файл, фото или видео',clearRequestContext:'Сбросить',skillsAutoHint:'Навыки: автоматический подбор по задаче; отдельный каталог выбора пока не подключён.',requestContextLimitHint:'Контекст ограничен пятью проектами и общим лимитом, чтобы не переполнять запрос.',projectsTitle:'▣ Проекты',currentProjectLabel:'Проект текущего чата',projectMemoryOptIn:'Использовать память выбранного проекта в этом чате',manageProject:'Настройки проекта',projectContextGroup:'Контекст проекта',chatContextGroup:'Контекст чата',chatContextHelp:'Выбери материалы, которые нужно добавить к текущему запросу.',openChatContext:'Настроить контекст чата',projectSettingsNoProject:'Проект для этого чата не выбран.',projectProfileGroup:'Профиль проекта',projectMemoryGroup:'Память проекта',projectDataGroup:'Данные проекта',projectNameLabel:'Название',projectInstructionsLabel:'Инструкции проекта',projectCreateTitle:'Создать проект',projectCreateClose:'Закрыть создание проекта',projectCreateNameLabel:'Название проекта',projectCreateInstructionsLabel:'Инструкции проекта',projectCreateMemoryScopeLabel:'Область памяти',projectCreateNamePlaceholder:'Название проекта',projectCreateInstructionsPlaceholder:'Цель, стиль, ограничения и критерии результата',createProject:'＋ Создать проект',saveProject:'Сохранить изменения',projectMemoryLabel:'Добавить факт в память проекта',exportProject:'Экспорт проекта',importProject:'Импорт проекта',detachChat:'Извлечь чат из проекта',deleteProject:'Удалить проект и его чаты',helperMemoryTitle:'Помощник памяти проекта',helperMemoryDescription:'Предложить короткие факты из памяти проекта. Ничего не сохраняется без твоего выбора.',helperMemoryNoProject:'Сначала выбери проект.',helperMemoryNoConfig:'Настрой URL и ключ aLandi aServi в параметрах облака.',helperMemorySuggest:'Предложить компактные факты',helperMemoryInitial:'Помощник выключен, пока не настроен ALANDI_HELPER_MODEL.',helperMemoryLoading:'Модель-помощник готовит предложения…',helperMemoryEmpty:'Помощник не нашёл новых фактов.',helperMemoryAdd:'Добавить в проект',helperMemoryAdded:'Факт добавлен в локальную память проекта.',helperMemoryNoFacts:'Сначала добавь факты в память выбранного проекта.',helperMemoryNotConfigured:'Модель-помощник не настроена. Укажи ALANDI_HELPER_MODEL и установи этот тег в Ollama.',helperMemoryTimeout:'Помощник не ответил вовремя; память не менялась.',helperMemoryFailed:'Не удалось получить предложения. Проверь gateway и Ollama.',helperMemorySkippedSensitive:'Пропущены потенциально чувствительные факты:',helperMemoryOnlySensitive:'Все факты похожи на секреты и не были отправлены помощнику.',
-        quickModelLabel:'Модель чата',browserDictationTitle:'ДИКТОВКА',browserDictationHelp:'Распознавание браузера · доступность и обработка зависят от браузера',browserDictationStop:'Остановить диктовку',browserDictationUnsupported:'В этом браузере нет поддержки диктовки через SpeechRecognition.',browserDictationListening:'Слушаю… говори, затем нажми «Остановить диктовку».',browserDictationFinished:'Диктовка завершена. Текст можно отредактировать.',browserDictationFailed:'Диктовка остановлена: ',browserSpeechStatus:'Встроенный голос браузера/ОС · доступность зависит от устройства.',voiceMenuAria:'Режимы голоса',voiceChatTitle:'ГОЛОСОВОЙ ДИАЛОГ',voiceChatHelp:'Локально · реплики по очереди',voiceMessageTitle:'ГОЛОСОВОЕ СООБЩЕНИЕ',voiceMessageHelp:'Записать → локально расшифровать → отредактировать',voiceRecordingPanelAria:'Запись голосового сообщения',voiceRecordingCancel:'Отмена',voiceRecordingStop:'Остановить и расшифровать',voiceConversationStop:'Завершить диалог',voiceStatusConnecting:'Подключаю микрофон…',voiceStatusNextTurn:'Слушаю следующую реплику…',voiceStatusTranscribing:'Расшифровываю локально…',voiceStatusSendingAudio:'Отправляю аудио в локальный ASR…',voiceStatusSendingModel:'Отправляю реплику модели…',voiceStatusSpeaking:'Озвучиваю ответ локальной моделью…',voiceStatusRecording:'● Запись… не более 2 минут · аудио не сохраняется в истории',voiceStatusReadyNext:'Готов к следующей реплике…',liveStatusCheckConnection:'Проверяю подключение…',liveStatusSearchFallback:'🔎 Tavily недоступен — переключаюсь на открытые источники…',liveStatusWebSearch:'🔎 Поиск в сети: {query}…',liveStatusPublicSource:'📚 Открытый источник: {source} · {query}',liveStatusReadPage:'📄 Читаю страницу: {host}',liveStatusModelFallback:'Модель недоступна; пробую другую модель этого провайдера…',liveStatusProviderFallback:'Провайдер недоступен; пробую разрешённый резерв…',liveStatusPrimaryStage:'Основной ответ',liveStatusToolContinuation:'Продолжение после инструмента',liveStatusModelWaiting:'🤖 Ожидание ответа модели…',liveStatusSearchProcessing:'🧠 Модель обрабатывает результаты поиска…',liveStatusAgentPreparing:'AgentRun · подготовка ограниченного контекста чата…',liveStatusAgentAccepted:'AgentRun принят; Gateway может продолжать выполнение. Открой «Агенты», чтобы возобновить наблюдение',projectSourcesTitle:'Источники проекта',projectSourcesDescription:'Добавляй документы в индекс выбранного проекта. Текст извлекается собственным aLandi Gateway.',projectSourcesStorageNotice:'Gateway хранит извлечённый текст, метаданные и оригинальные/производные файлы в приватном хранилище. Их можно скачать из карточки источника.',projectSourcesAdd:'Добавить файлы',projectSourcesRefresh:'Обновить список',projectSourcesQueueTitle:'Очередь импорта',projectSourcesQueueHelp:'Файлы остаются в памяти этой вкладки. SHA-256, размер и целевой проект проверяются до отправки. Данные не отправляются, пока ты не подтвердишь импорт.',projectSourcesImportStaged:'Импортировать выбранные файлы',projectSourcesClearStaged:'Очистить очередь',projectSourcesRemoveStaged:'Убрать из очереди',projectSourcesStagingReady:'Файлы подготовлены. Проверь список и целевой проект перед импортом.',projectSourcesQueueFull:'Очередь ограничена 12 файлами и 32 МиБ суммарно. Импортируй или очисти очередь перед добавлением.',projectSourcesQueueDifferentProject:'В очереди есть файлы для другого проекта. Вернись к нему или очисти очередь.',projectSourcesHashUnavailable:'Не удалось рассчитать SHA-256 в этом браузере. Файл не добавлен в очередь.',projectSourcesImportConfirm:'Импортировать файлы в указанный проект? Отправка на собственный Gateway начнётся только после подтверждения.',projectSourcesNoProject:'Сначала выбери проект.',projectSourcesNoConfig:'Настрой URL /v1 и ключ aLandi Gateway в параметрах облака.',projectSourcesDisabled:'На Gateway должны быть включены извлечение документов и RAG.',projectSourcesLoading:'Загружаю источники проекта…',projectSourcesEmpty:'В этом проекте пока нет источников.',projectSourcesSelectFile:'Выбери файл.',projectSourcesUnsupported:'Поддерживаются PDF, DOCX, XLSX, HTML, EPUB, TXT, Markdown, CSV и JSON.',projectSourcesTooLarge:'Файл превышает лимит 8 МиБ.',projectSourcesDuplicate:'Этот файл уже индексирован в проекте: SHA-256 совпадает.',projectSourcesExtracting:'Извлекаю текст на собственном Gateway…',projectSourcesIndexing:'Индексирую фрагменты…',projectSourcesUploaded:'Источник добавлен в индекс проекта.',projectSourcesError:'Не удалось обработать источник. Проверь подключение к собственному Gateway и его доступность.',projectSourcesTimeout:'Истёк лимит ожидания ответа Gateway.',projectSourcesDeleteError:'Не удалось удалить источник из индекса проекта. Проверь подключение к Gateway и повтори попытку.',projectSourcesDeleteConfirm:'Удалить источник и его индексированные фрагменты из этого проекта?',projectSourcesDelete:'Удалить',projectSourcesPreview:'Предпросмотр первого фрагмента',projectSourcesChunks:'фрагм.',projectSourcesParser:'Парсер',projectSourcesSize:'Размер',projectSourcesDeleteDone:'Источник и связанные файлы удалены из хранилища проекта.',projectSourcesDownloadOriginal:'Скачать оригинал',projectSourcesDownloadDerived:'Скачать PDF',projectSourcesDownloadError:'Не удалось скачать файл источника.',projectSourcesRefreshFailed:'Источник изменён, но список не удалось обновить. Нажми «Обновить список». '
+        welcomeNewChat:'Новый чат',welcomeNewChatAria:'Создать новый чат',quickModelLabel:'Модель чата',browserDictationTitle:'ДИКТОВКА',browserDictationHelp:'Распознавание браузера · доступность и обработка зависят от браузера',browserDictationStop:'Остановить диктовку',browserDictationUnsupported:'В этом браузере нет поддержки диктовки через SpeechRecognition.',browserDictationListening:'Слушаю… говори, затем нажми «Остановить диктовку».',browserDictationFinished:'Диктовка завершена. Текст можно отредактировать.',browserDictationFailed:'Диктовка остановлена: ',browserSpeechStatus:'Встроенный голос браузера/ОС · доступность зависит от устройства.',voiceMenuAria:'Режимы голоса',voiceChatTitle:'ГОЛОСОВОЙ ДИАЛОГ',voiceChatHelp:'Локально · реплики по очереди',voiceMessageTitle:'ГОЛОСОВОЕ СООБЩЕНИЕ',voiceMessageHelp:'Записать → локально расшифровать → отредактировать',voiceRecordingPanelAria:'Запись голосового сообщения',voiceRecordingCancel:'Отмена',voiceRecordingStop:'Остановить и расшифровать',voiceConversationStop:'Завершить диалог',voiceStatusConnecting:'Подключаю микрофон…',voiceStatusNextTurn:'Слушаю следующую реплику…',voiceStatusTranscribing:'Расшифровываю локально…',voiceStatusSendingAudio:'Отправляю аудио в локальный ASR…',voiceStatusSendingModel:'Отправляю реплику модели…',voiceStatusSpeaking:'Озвучиваю ответ локальной моделью…',voiceStatusRecording:'● Запись… не более 2 минут · аудио не сохраняется в истории',voiceStatusReadyNext:'Готов к следующей реплике…',liveStatusCheckConnection:'Проверяю подключение…',liveStatusSearchFallback:'🔎 Tavily недоступен — переключаюсь на открытые источники…',liveStatusWebSearch:'🔎 Поиск в сети: {query}…',liveStatusPublicSource:'📚 Открытый источник: {source} · {query}',liveStatusReadPage:'📄 Читаю страницу: {host}',liveStatusModelFallback:'Модель недоступна; пробую другую модель этого провайдера…',liveStatusProviderFallback:'Провайдер недоступен; пробую разрешённый резерв…',liveStatusPrimaryStage:'Основной ответ',liveStatusToolContinuation:'Продолжение после инструмента',liveStatusModelWaiting:'🤖 Ожидание ответа модели…',liveStatusSearchProcessing:'🧠 Модель обрабатывает результаты поиска…',liveStatusAgentPreparing:'AgentRun · подготовка ограниченного контекста чата…',liveStatusAgentAccepted:'AgentRun принят; Gateway может продолжать выполнение. Открой «Агенты», чтобы возобновить наблюдение',projectSourcesTitle:'Источники проекта',projectSourcesDescription:'Добавляй документы в индекс выбранного проекта. Текст извлекается собственным aLandi Gateway.',projectSourcesStorageNotice:'Gateway хранит извлечённый текст, метаданные и оригинальные/производные файлы в приватном хранилище. Их можно скачать из карточки источника.',projectSourcesAdd:'Добавить файлы',projectSourcesRefresh:'Обновить список',projectSourcesQueueTitle:'Очередь импорта',projectSourcesQueueHelp:'Файлы остаются в памяти этой вкладки. SHA-256, размер и целевой проект проверяются до отправки. Данные не отправляются, пока ты не подтвердишь импорт.',projectSourcesImportStaged:'Импортировать выбранные файлы',projectSourcesClearStaged:'Очистить очередь',projectSourcesRemoveStaged:'Убрать из очереди',projectSourcesStagingReady:'Файлы подготовлены. Проверь список и целевой проект перед импортом.',projectSourcesQueueFull:'Очередь ограничена 12 файлами и 32 МиБ суммарно. Импортируй или очисти очередь перед добавлением.',projectSourcesQueueDifferentProject:'В очереди есть файлы для другого проекта. Вернись к нему или очисти очередь.',projectSourcesHashUnavailable:'Не удалось рассчитать SHA-256 в этом браузере. Файл не добавлен в очередь.',projectSourcesImportConfirm:'Импортировать файлы в указанный проект? Отправка на собственный Gateway начнётся только после подтверждения.',projectSourcesNoProject:'Сначала выбери проект.',projectSourcesNoConfig:'Настрой URL /v1 и ключ aLandi Gateway в параметрах облака.',projectSourcesDisabled:'На Gateway должны быть включены извлечение документов и RAG.',projectSourcesLoading:'Загружаю источники проекта…',projectSourcesEmpty:'В этом проекте пока нет источников.',projectSourcesSelectFile:'Выбери файл.',projectSourcesUnsupported:'Поддерживаются PDF, DOCX, XLSX, HTML, EPUB, TXT, Markdown, CSV и JSON.',projectSourcesTooLarge:'Файл превышает лимит 8 МиБ.',projectSourcesDuplicate:'Этот файл уже индексирован в проекте: SHA-256 совпадает.',projectSourcesExtracting:'Извлекаю текст на собственном Gateway…',projectSourcesIndexing:'Индексирую фрагменты…',projectSourcesUploaded:'Источник добавлен в индекс проекта.',projectSourcesError:'Не удалось обработать источник. Проверь подключение к собственному Gateway и его доступность.',projectSourcesTimeout:'Истёк лимит ожидания ответа Gateway.',projectSourcesDeleteError:'Не удалось удалить источник из индекса проекта. Проверь подключение к Gateway и повтори попытку.',projectSourcesDeleteConfirm:'Удалить источник и его индексированные фрагменты из этого проекта?',projectSourcesDelete:'Удалить',projectSourcesPreview:'Предпросмотр первого фрагмента',projectSourcesChunks:'фрагм.',projectSourcesParser:'Парсер',projectSourcesSize:'Размер',projectSourcesDeleteDone:'Источник и связанные файлы удалены из хранилища проекта.',projectSourcesDownloadOriginal:'Скачать оригинал',projectSourcesDownloadDerived:'Скачать PDF',projectSourcesDownloadError:'Не удалось скачать файл источника.',projectSourcesRefreshFailed:'Источник изменён, но список не удалось обновить. Нажми «Обновить список». '
       },
       en:{
         settingsTitle:'⚙️ Settings',sidebarTitle:'💬 Projects & chats',sidebarMenuOpenAria:'Open navigation',sidebarMenuCloseAria:'Close navigation',chatsTitle:'Chats',newChat:'＋ New chat',clearChat:'🗑 Clear chat',newPersonalChat:'＋ New personal chat',
@@ -1436,7 +1565,7 @@
         kiloPrivacyNotice:'Kilo Auto Free is an ordinary alternative provider in the API list, not part of the primary aLandi aServi route. Requests go to Kilo and its selected models, which may log prompts or use them to improve services. Do not send confidential data. No silent fallback.',languageLabel:'Interface language',clockLabel:'Local time',saveSettings:'Save settings',closeSettings:'Close',
          readingSettingsTitle:'Text readability',readingSettingsHelp:'Adjust message text size, spacing and color contrast. Changes are saved automatically and apply in both themes.',readingFontSizeLabel:'Message text size',readingLineHeightLabel:'Line spacing',readingContrastLabel:'Color scheme contrast',readingContrastStandard:'Standard',readingContrastHigh:'High',readingSettingsSaved:'Readability settings are saved on this device.',
         globalMemoryOptIn:'Allow Global Memory in context.',globalMemoryHint:'Selected facts · external providers receive them only when enabled and allowed by project scope.',personalMemoryHint:'This browser’s IndexedDB · aLandi gateway only; when used, third-party providers are blocked for the whole chat.',sharedMemoryInputLabel:'Global Memory (selected facts only)',personalMemoryInputLabel:'Personal Memory for the local model',sharedMemoryPlaceholder:'Selected fact for Global Memory',personalMemoryPlaceholder:'Personal fact for the local model',saveSharedMemoryAria:'Save to Global Memory',savePersonalMemoryAria:'Save to Personal Memory',memoryPersonalMeta:'Personal · local browser · private-local',memorySharedManualMeta:'Global · added manually · shared',memorySharedPromotedMeta:'Global · promoted from Personal · shared',memorySavedLabel:'Saved',memoryPromoteAction:'Promote to Global',memoryDeleteAction:'Delete',memoryPromoteAria:'Promote this fact to Global Memory',memoryDeletePersonalAria:'Delete Personal Memory item',memoryDeleteSharedAria:'Delete Global Memory item',personalMemoryEmpty:'No Personal Memory items.',sharedMemoryEmpty:'No Global Memory items.',noProjectNav:'No project',projectMemoryScopeLabel:'Project memory scope',projectMemoryScopeOnly:'Memory inside this project only',projectMemoryScopeGlobal:'Project memory + shared memory (when enabled)',attachMediaTitle:'Photo or video',attachMediaHelp:'Images or sampled frames from a video',attachAnyFileTitle:'Any file format',attachAnyFileHelp:'Native multi-file picker; parsing depends on file type.',requestContextTitle:'Request context',requestContextHelp:'Extra projects apply only to the next message.',lastContextSummaryTitle:'Last request contents',attachUnifiedAria:'Attach a file, photo or video',clearRequestContext:'Clear selection',skillsAutoHint:'Skills: automatically selected for the task; a manual catalog is not connected yet.',requestContextLimitHint:'Context is limited to five projects and the available model context.',projectsTitle:'▣ Projects',currentProjectLabel:'Project for this chat',projectMemoryOptIn:'Use the selected project memory in this chat',manageProject:'Project settings',projectContextGroup:'Project context',chatContextGroup:'Chat context',chatContextHelp:'Choose which materials should be added to the current request.',openChatContext:'Configure chat context',projectSettingsNoProject:'No project is selected for this chat.',projectProfileGroup:'Project profile',projectMemoryGroup:'Project memory',projectDataGroup:'Project data',projectNameLabel:'Project name',projectInstructionsLabel:'Project instructions',projectCreateTitle:'Create project',projectCreateClose:'Close project creation',projectCreateNameLabel:'Project name',projectCreateInstructionsLabel:'Project instructions',projectCreateMemoryScopeLabel:'Memory scope',projectCreateNamePlaceholder:'Project name',projectCreateInstructionsPlaceholder:'Goal, style, constraints and success criteria',createProject:'＋ Create project',saveProject:'Save changes',projectMemoryLabel:'Add a project-memory fact',exportProject:'Export project',importProject:'Import project',detachChat:'Remove chat from project',deleteProject:'Delete project and its chats',helperMemoryTitle:'Project memory helper',helperMemoryDescription:'Suggest short facts from project memory. Nothing is saved until you choose.',helperMemoryNoProject:'Choose a project first.',helperMemoryNoConfig:'Configure the aLandi aServi URL and key in cloud settings.',helperMemorySuggest:'Suggest compact facts',helperMemoryInitial:'Helper is off until ALANDI_HELPER_MODEL is configured.',helperMemoryLoading:'The helper model is preparing suggestions…',helperMemoryEmpty:'The helper found no new facts.',helperMemoryAdd:'Add to project',helperMemoryAdded:'Fact added to local project memory.',helperMemoryNoFacts:'Add facts to the selected project memory first.',helperMemoryNotConfigured:'Helper model is not configured. Set ALANDI_HELPER_MODEL and install that exact Ollama tag.',helperMemoryTimeout:'The helper timed out; memory was not changed.',helperMemoryFailed:'Could not get suggestions. Check the gateway and Ollama.',helperMemorySkippedSensitive:'Potentially sensitive facts skipped:',helperMemoryOnlySensitive:'All facts looked secret-like and were not sent to the helper.',
-        quickModelLabel:'Chat model',browserDictationTitle:'DICTATION',browserDictationHelp:'Browser recognition · availability and processing depend on the browser',browserDictationStop:'Stop dictation',browserDictationUnsupported:'This browser does not support SpeechRecognition dictation.',browserDictationListening:'Listening… speak, then select “Stop dictation”.',browserDictationFinished:'Dictation finished. You can edit the text.',browserDictationFailed:'Dictation stopped: ',browserSpeechStatus:'Built-in browser/OS voice · availability depends on your device.',voiceMenuAria:'Voice modes',voiceChatTitle:'VOICE CONVERSATION',voiceChatHelp:'Local · one turn at a time',voiceMessageTitle:'VOICE MESSAGE',voiceMessageHelp:'Record → transcribe locally → edit',voiceRecordingPanelAria:'Voice recording',voiceRecordingCancel:'Cancel',voiceRecordingStop:'Stop and transcribe',voiceConversationStop:'End conversation',voiceStatusConnecting:'Connecting microphone…',voiceStatusNextTurn:'Listening for the next turn…',voiceStatusTranscribing:'Transcribing locally…',voiceStatusSendingAudio:'Sending audio to local ASR…',voiceStatusSendingModel:'Sending your turn to the model…',voiceStatusSpeaking:'Speaking the answer with the local model…',voiceStatusRecording:'● Recording… up to 2 minutes · audio is not saved to chat history',voiceStatusReadyNext:'Ready for the next turn…',liveStatusCheckConnection:'Checking connection…',liveStatusSearchFallback:'🔎 Tavily unavailable — switching to open sources…',liveStatusWebSearch:'🔎 Web search: {query}…',liveStatusPublicSource:'📚 Public source: {source} · {query}',liveStatusReadPage:'📄 Reading page: {host}',liveStatusModelFallback:'Model unavailable; trying another model from this provider…',liveStatusProviderFallback:'Provider unavailable; trying the permitted fallback…',liveStatusPrimaryStage:'Primary response',liveStatusToolContinuation:'Continuation after tool',liveStatusModelWaiting:'🤖 Waiting for the model response…',liveStatusSearchProcessing:'🧠 The model is processing search results…',liveStatusAgentPreparing:'AgentRun · preparing the bounded chat context…',liveStatusAgentAccepted:'AgentRun accepted; the Gateway may still be working. Open Agents to resume observation',projectSourcesTitle:'Project sources',projectSourcesDescription:'Add documents to the selected project index. Text is extracted by your own aLandi Gateway.',projectSourcesStorageNotice:'The Gateway stores extracted text, metadata and original/derived files in private storage. Download them from the source card.',projectSourcesAdd:'Add files',projectSourcesRefresh:'Refresh list',projectSourcesQueueTitle:'Import queue',projectSourcesQueueHelp:'Files stay in this tab memory. SHA-256, size and target project are checked before upload. Nothing is sent until you confirm the import.',projectSourcesImportStaged:'Import staged files',projectSourcesClearStaged:'Clear queue',projectSourcesRemoveStaged:'Remove from queue',projectSourcesStagingReady:'Files are staged. Review the list and target project before importing.',projectSourcesQueueFull:'The queue is limited to 12 files and 32 MiB total. Import or clear the queue before adding more.',projectSourcesQueueDifferentProject:'The queue contains files for another project. Return to that project or clear the queue.',projectSourcesHashUnavailable:'Could not calculate SHA-256 in this browser. The file was not staged.',projectSourcesImportConfirm:'Import the files into the selected project? Upload to your own Gateway starts only after confirmation.',projectSourcesNoProject:'Select a project first.',projectSourcesNoConfig:'Configure the aLandi Gateway /v1 URL and key in cloud settings.',projectSourcesDisabled:'Document extraction and RAG must both be enabled on the Gateway.',projectSourcesLoading:'Loading project sources…',projectSourcesEmpty:'This project has no sources yet.',projectSourcesSelectFile:'Choose a file.',projectSourcesUnsupported:'Supported: PDF, DOCX, XLSX, HTML, EPUB, TXT, Markdown, CSV and JSON.',projectSourcesTooLarge:'The file exceeds the 8 MiB limit.',projectSourcesDuplicate:'This file is already indexed in this project (matching SHA-256).',projectSourcesExtracting:'Extracting text on your own Gateway…',projectSourcesIndexing:'Indexing chunks…',projectSourcesUploaded:'Source added to the project index.',projectSourcesError:'Could not process the source. Check your own Gateway connection and availability.',projectSourcesTimeout:'The Gateway request timed out.',projectSourcesDeleteError:'Could not delete the source from the project index. Check the Gateway connection and try again.',projectSourcesDeleteConfirm:'Delete this source and its indexed chunks from this project?',projectSourcesDelete:'Delete',projectSourcesPreview:'First chunk preview',projectSourcesChunks:'chunks',projectSourcesParser:'Parser',projectSourcesSize:'Size',projectSourcesDeleteDone:'Source and linked files removed from project storage.',projectSourcesDownloadOriginal:'Download original',projectSourcesDownloadDerived:'Download PDF',projectSourcesDownloadError:'Could not download the source file.',projectSourcesRefreshFailed:'The source changed, but the catalog could not be refreshed. Select Refresh list.'
+        welcomeNewChat:'New chat',welcomeNewChatAria:'Create a new chat',quickModelLabel:'Chat model',browserDictationTitle:'DICTATION',browserDictationHelp:'Browser recognition · availability and processing depend on the browser',browserDictationStop:'Stop dictation',browserDictationUnsupported:'This browser does not support SpeechRecognition dictation.',browserDictationListening:'Listening… speak, then select “Stop dictation”.',browserDictationFinished:'Dictation finished. You can edit the text.',browserDictationFailed:'Dictation stopped: ',browserSpeechStatus:'Built-in browser/OS voice · availability depends on your device.',voiceMenuAria:'Voice modes',voiceChatTitle:'VOICE CONVERSATION',voiceChatHelp:'Local · one turn at a time',voiceMessageTitle:'VOICE MESSAGE',voiceMessageHelp:'Record → transcribe locally → edit',voiceRecordingPanelAria:'Voice recording',voiceRecordingCancel:'Cancel',voiceRecordingStop:'Stop and transcribe',voiceConversationStop:'End conversation',voiceStatusConnecting:'Connecting microphone…',voiceStatusNextTurn:'Listening for the next turn…',voiceStatusTranscribing:'Transcribing locally…',voiceStatusSendingAudio:'Sending audio to local ASR…',voiceStatusSendingModel:'Sending your turn to the model…',voiceStatusSpeaking:'Speaking the answer with the local model…',voiceStatusRecording:'● Recording… up to 2 minutes · audio is not saved to chat history',voiceStatusReadyNext:'Ready for the next turn…',liveStatusCheckConnection:'Checking connection…',liveStatusSearchFallback:'🔎 Tavily unavailable — switching to open sources…',liveStatusWebSearch:'🔎 Web search: {query}…',liveStatusPublicSource:'📚 Public source: {source} · {query}',liveStatusReadPage:'📄 Reading page: {host}',liveStatusModelFallback:'Model unavailable; trying another model from this provider…',liveStatusProviderFallback:'Provider unavailable; trying the permitted fallback…',liveStatusPrimaryStage:'Primary response',liveStatusToolContinuation:'Continuation after tool',liveStatusModelWaiting:'🤖 Waiting for the model response…',liveStatusSearchProcessing:'🧠 The model is processing search results…',liveStatusAgentPreparing:'AgentRun · preparing the bounded chat context…',liveStatusAgentAccepted:'AgentRun accepted; the Gateway may still be working. Open Agents to resume observation',projectSourcesTitle:'Project sources',projectSourcesDescription:'Add documents to the selected project index. Text is extracted by your own aLandi Gateway.',projectSourcesStorageNotice:'The Gateway stores extracted text, metadata and original/derived files in private storage. Download them from the source card.',projectSourcesAdd:'Add files',projectSourcesRefresh:'Refresh list',projectSourcesQueueTitle:'Import queue',projectSourcesQueueHelp:'Files stay in this tab memory. SHA-256, size and target project are checked before upload. Nothing is sent until you confirm the import.',projectSourcesImportStaged:'Import staged files',projectSourcesClearStaged:'Clear queue',projectSourcesRemoveStaged:'Remove from queue',projectSourcesStagingReady:'Files are staged. Review the list and target project before importing.',projectSourcesQueueFull:'The queue is limited to 12 files and 32 MiB total. Import or clear the queue before adding more.',projectSourcesQueueDifferentProject:'The queue contains files for another project. Return to that project or clear the queue.',projectSourcesHashUnavailable:'Could not calculate SHA-256 in this browser. The file was not staged.',projectSourcesImportConfirm:'Import the files into the selected project? Upload to your own Gateway starts only after confirmation.',projectSourcesNoProject:'Select a project first.',projectSourcesNoConfig:'Configure the aLandi Gateway /v1 URL and key in cloud settings.',projectSourcesDisabled:'Document extraction and RAG must both be enabled on the Gateway.',projectSourcesLoading:'Loading project sources…',projectSourcesEmpty:'This project has no sources yet.',projectSourcesSelectFile:'Choose a file.',projectSourcesUnsupported:'Supported: PDF, DOCX, XLSX, HTML, EPUB, TXT, Markdown, CSV and JSON.',projectSourcesTooLarge:'The file exceeds the 8 MiB limit.',projectSourcesDuplicate:'This file is already indexed in this project (matching SHA-256).',projectSourcesExtracting:'Extracting text on your own Gateway…',projectSourcesIndexing:'Indexing chunks…',projectSourcesUploaded:'Source added to the project index.',projectSourcesError:'Could not process the source. Check your own Gateway connection and availability.',projectSourcesTimeout:'The Gateway request timed out.',projectSourcesDeleteError:'Could not delete the source from the project index. Check the Gateway connection and try again.',projectSourcesDeleteConfirm:'Delete this source and its indexed chunks from this project?',projectSourcesDelete:'Delete',projectSourcesPreview:'First chunk preview',projectSourcesChunks:'chunks',projectSourcesParser:'Parser',projectSourcesSize:'Size',projectSourcesDeleteDone:'Source and linked files removed from project storage.',projectSourcesDownloadOriginal:'Download original',projectSourcesDownloadDerived:'Download PDF',projectSourcesDownloadError:'Could not download the source file.',projectSourcesRefreshFailed:'The source changed, but the catalog could not be refreshed. Select Refresh list.'
       }
     };
     function getUiLanguage(){return safeGet('ai_ui_language_v1')==='en'?'en':'ru';}
@@ -2633,8 +2762,7 @@
         const prompt = document.createElement('button');
         prompt.type = 'button';
         prompt.className = 'chat-welcome-prompt';
-        prompt.setAttribute('aria-label', english ? 'Focus the message composer' : 'Перейти к полю ввода сообщения');
-        const promptIcon = document.createElement('span');
+                const promptIcon = document.createElement('span');
         promptIcon.className = 'chat-welcome-prompt-icon';
         promptIcon.setAttribute('aria-hidden', 'true');
         promptIcon.textContent = '✦';
@@ -2653,11 +2781,11 @@
         newChatButton.type = 'button';
         newChatButton.className = 'chat-welcome-new-chat';
         newChatButton.dataset.action = 'new-chat';
-        newChatButton.setAttribute('aria-label', english ? 'Create a new chat' : 'Создать новый чат');
-        const newChatIcon = document.createElement('span');
+                        const newChatIcon = document.createElement('span');
         newChatIcon.setAttribute('aria-hidden', 'true');
         newChatIcon.textContent = '＋';
         const newChatLabel = document.createElement('span');
+        newChatLabel.dataset.i18n = 'welcomeNewChat';
         newChatLabel.textContent = english ? 'New chat' : 'Новый чат';
         newChatButton.append(newChatIcon, newChatLabel);
         hero.append(emblem, copy, prompt, newChatButton);
@@ -2744,7 +2872,7 @@
           icon.className = 'chat-welcome-feature-icon';
           icon.setAttribute('aria-hidden', 'true');
           icon.textContent = ['✦', '◈', '</>'][index];
-          const h = document.createElement('h4');
+          const h = document.createElement('h3');
           h.textContent = heading;
           const p = document.createElement('p');
           p.textContent = body;
@@ -3658,7 +3786,12 @@
         setProjectChatScope(selectedChat?.projectId||'',{expand:true});
       }
       if(!persistProjectsAndChats()){projects=previousProjects;chats=previousChats;currentChatId=previousCurrentId;setProjectChatScope(previousScope,{expand:false});renderProjectUI();renderChatList();renderActiveChat();return;}
-      if(project.kind==='coding'&&window.AlandiCodingWorkspaceStore){void window.AlandiCodingWorkspaceStore.forgetWorkspace(project.id).catch(error=>console.warn('Coding Workspace metadata cleanup failed:',error));}
+      if(project.kind==='coding'){
+        const cleanup = window.AlandiCodingWorkspaceStore
+          ? Promise.resolve(window.AlandiCodingWorkspaceStore)
+          : import(new URL('./assets/js/coding-workspace-store.js', document.baseURI).href).then(() => window.AlandiCodingWorkspaceStore);
+        void cleanup.then(store => store?.forgetWorkspace(project.id)).catch(error => console.warn('Coding Workspace metadata cleanup failed:',error));
+      }
       renderProjectUI();renderProjectNavigation();renderChatList();renderActiveChat();
       showToast(getUiLanguage()==='en'?'Project and its chats deleted.':'Проект и его чаты удалены.');
     }
@@ -5570,7 +5703,6 @@
       if (summary) {
         summary.textContent = text.searchModeSummaryPrefix + ': ' + text[modeKey] + ' ▾';
         summary.title = mode === 'offline' ? text[helpKey] : text[helpKey] + ' ' + getSearchProviderDisclosure();
-        summary.setAttribute('aria-label', summary.title);
       }
       const english = getUiLanguage() === 'en';
       const status = $('offlineToggle');
@@ -8486,6 +8618,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
 
     async function sendMessage(isRetry = false, crossTabLockHeld = false) {
       if (isGenerating || isPreparingDocumentAttachments) return;
+      void ensureMarkdownRuntime();
       const restoreChatId=currentChatId;
       await ensureComposerAttachmentsRestored(restoreChatId);
       if(currentChatId!==restoreChatId)return;
@@ -10519,7 +10652,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         const isRetryAction = action === 'retry' && control.classList.contains('retry-action');
         const isTraceAction = ['open-trace','copy-trace-link','download-trace','download-trace-json','close-trace'].includes(action);
         const isMessageAction = ['copy-message','speak-message','view-message','retry-comparison-pane','cancel-comparison-pane','continue-two-model-dialogue','two-model-directive'].includes(action);
-        if (!isCodeAction && !isRetryAction && !isTraceAction && !isMessageAction) return;
+        const isWelcomeNewChat = action === 'new-chat' && control.classList.contains('chat-welcome-new-chat');
+        if (!isCodeAction && !isRetryAction && !isTraceAction && !isMessageAction && !isWelcomeNewChat) return;
       }
       try {
         switch (action) {
@@ -11867,48 +12001,3 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       }
     });
   })();
-
-(() => {
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('sidebarOverlay');
-  const trigger = document.getElementById('appSidebarToggle');
-  if (!sidebar) return;
-  const desktop = window.matchMedia('(min-width: 1024px)');
-  const sync = () => {
-    const pinned = desktop.matches;
-    sidebar.classList.toggle('-translate-x-full', !pinned);
-    sidebar.inert = !pinned;
-    if (pinned) sidebar.removeAttribute('aria-hidden');
-    else sidebar.setAttribute('aria-hidden', 'true');
-    overlay?.classList.add('hidden');
-    trigger?.setAttribute('aria-expanded', String(pinned));
-  };
-  sync();
-  desktop.addEventListener?.('change', sync);
-})();
-
-(() => {
-  const title=document.getElementById('activeProjectTitle');
-  if(!title)return;
-  const setExpanded=value=>{
-    title.classList.toggle('is-expanded',value);
-    title.setAttribute('aria-expanded',String(value));
-  };
-  title.addEventListener('click',()=>setExpanded(title.getAttribute('aria-expanded')!=='true'));
-  title.addEventListener('keydown',event=>{
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();setExpanded(title.getAttribute('aria-expanded')!=='true');}
-    if(event.key==='Escape')setExpanded(false);
-  });
-  document.addEventListener('pointerdown',event=>{
-    if(title.getAttribute('aria-expanded')==='true'&&!title.contains(event.target))setExpanded(false);
-  });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')setExpanded(false);});
-})();
-
-(() => {
-  const panel=document.getElementById('memoryPanel');
-  const target=document.querySelector('#additionalSettings > .p-3');
-  if(!panel||!target||target.contains(panel))return;
-  panel.className='settings-group rounded-xl border border-gray-700 p-3 space-y-2';
-  target.appendChild(panel);
-})();
