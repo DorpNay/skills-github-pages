@@ -6,7 +6,9 @@
 
 **Acquisition checkpoint (2026-11-05):** the lightweight RU-only `vosk-model-small-ru-0.22` baseline is downloaded and hash-verified (`961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`, 46,236,750 bytes, Apache-2.0 per Vosk catalog). ZIP CRC and path safety checks passed. It is **not installed or benchmarked**. Keep Qwen3-ASR-0.6B as the primary multilingual RU/TH candidate; Vosk is a compact Russian baseline for the eventual same-audio bake-off, not a product/runtime decision.
 
-Не скачивать и не запускать все модели на одном сервере. Текущий продукт — статический сайт GitHub Pages AI Mobile Agent v10.0, skills по требованию и небольшой FastAPI gateway к частной Ollama. Плановый VPS имеет 8 GB RAM, а gateway ограничивает параллелизм. В текущих UI и gateway нет готовых media upload/ASR/OCR endpoints или TTS.
+**Текущая реализация Stage 1 (2026-12-22):** срез первоисточников и таблицы моделей ниже сохраняют ценность как исследовательский реестр, но описание runtime обновлено. Продукт уже поддерживает PDF/document attachments с извлечением через настроенный aLandi Gateway, запись с микрофона и Gateway ASR, браузерную диктовку при наличии SpeechRecognition, Gateway TTS с browser SpeechSynthesis fallback, а также редактируемый transcript. Универсальный image OCR/VLM, video, continuous full-duplex и multimodal RAG не входят в Stage 1. Активный `skills/multimodal.txt` описывает только подтверждённые функции.
+
+Не скачивать и не запускать все модели на одном сервере. Текущий продукт — статический сайт GitHub Pages AI Mobile Agent v10.0, skills по требованию и небольшой FastAPI gateway к частной Ollama. Плановый VPS имеет 16 GB RAM в текущем owner runbook, а gateway ограничивает параллелизм. Модели из таблиц ниже — исследовательские кандидаты, а не установленные runtime-зависимости.
 
 - **Обычный OCR:** PP-OCRv6 Tiny/Medium — первый лёгкий кандидат, но только для языков из опубликованного перечня (китайские письменности, английский, японский и преимущественно латинские языки). Не считать русский и тайский поддержанными автоматически.
 - **Сложные PDF, таблицы, формулы и формы:** сравнить GLM-OCR и PaddleOCR-VL-1.6 на одном тестовом наборе. Для многоязычного layout добавить Surya 2 после проверки лицензии весов. Выбрать одного победителя.
@@ -14,7 +16,7 @@
 - **Низкая задержка на определённых языках:** Moonshine Tiny/Small; ASR4ALL-S для английского; ZIPFORMER VI для вьетнамского; Canary 180M для английского, немецкого, французского и испанского.
 - **Сложные схемы и графики:** dots.mocr и LightOnOCR-3-4B — отдельные испытания на более мощном хосте. Вариант 4B не помещается в 8 GB RAM в обычной BF16-конфигурации: только веса приблизительно требуют объём, равный всей физической памяти.
 - **RAG:** заимствовать из RAG-Anything модель обработки «формат → структурные блоки → происхождение страницы/области → retrieval → цитата», но не устанавливать полный стек зависимостей в production.
-- **UI:** добавить специализированный skill, который загружается только в «Глубоко» / «Умное исследование» при мультимодальном запросе. Это не значит, что голосовой интерфейс или OCR endpoint уже реализованы. Дизайн сайта не переделывать.
+- **UI/Skills:** специализированный multimodal skill реализован и загружается по требованию для подходящих Deep-задач. Он обязан различать готовые Stage 1 document/audio paths и отложенные image OCR/VLM/full-duplex функции. Дизайн сайта не переделывать.
 
 ## 1. OCR / понимание документов
 
