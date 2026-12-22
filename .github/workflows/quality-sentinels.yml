@@ -327,7 +327,7 @@ jobs:
             tests/e2e/local-directory.spec.mjs \
             tests/e2e/document-attachments.spec.mjs \
             tests/e2e/audio-transcription.spec.mjs \
-            tests/e2e/multimodal-skill.spec.mjs \\
+            tests/e2e/multimodal-skill.spec.mjs \
             tests/e2e/message-edit-dialog.spec.mjs \
             tests/e2e/vendor-assets.spec.mjs \
             tests/e2e/theme-contrast.spec.mjs \
