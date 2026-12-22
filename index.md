@@ -2747,10 +2747,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <label for="skillPresetSelect" class="block text-xs font-semibold" data-i18n="skillPresetLabel">Навык этого чата</label>
         <select id="skillPresetSelect" class="function-panel-field w-full rounded-xl border p-3 text-sm">
           <option value="auto" data-i18n="skillAuto">Автоматически по задаче</option>
-          <option value="planning" data-i18n="skillPlanning">Планирование</option>
+          <option value="planning" data-i18n="skillPlanning" disabled>Планирование — планируется (Stage 2)</option>
           <option value="research" data-i18n="skillResearch">Исследование</option>
-          <option value="code-review" data-i18n="skillCodeReview">Код и ревью</option>
-          <option value="data-analysis" data-i18n="skillDataAnalysis">Анализ данных</option>
+          <option value="code-review" data-i18n="skillCodeReview" disabled>Код и ревью — планируется (Stage 2)</option>
+          <option value="data-analysis" data-i18n="skillDataAnalysis" disabled>Анализ данных — планируется (Stage 2)</option>
           <option value="agent-systems" data-i18n="skillAgentSystems" disabled>Системы агентов — планируется (Stage 2)</option>
           <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
           <option value="custom">Свой вариант</option>

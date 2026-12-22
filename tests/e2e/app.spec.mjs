@@ -3030,22 +3030,20 @@ test('thorough processing keeps standard web-search breadth', async ({ page }) =
   expect(modelCalls).toBe(2);
 });
 
-test('public Stage 1 task Skills are served while internal Agent Systems stays private', async ({ page }) => {
+test('only Research and Multimodal Skills are public in the Stage 1 Pages build', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  const profiles = ['planning', 'research', 'code-review', 'data-analysis', 'multimodal'];
-  const responses = await Promise.all(profiles.map(async profile => {
+  for (const profile of ['research', 'multimodal']) {
     const url = new URL('skills/' + profile + '.txt', page.url()).toString();
     const response = await page.request.get(url);
-    return { profile, status: response.status(), body: await response.text() };
-  }));
-  for (const result of responses) {
-    expect(result.status, result.profile + ' Stage 1 task Skill must be published').toBe(200);
-    expect(result.body, result.profile + ' task Skill must contain instructions')
-      .toMatch(/TASK SKILL:|MULTIMODAL TASK SKILL/);
+    expect(response.status(), profile + ' public Stage 1 Skill must be published').toBe(200);
+    expect(await response.text()).toMatch(/TASK SKILL:|MULTIMODAL TASK SKILL/);
   }
-  const internalUrl = new URL('skills/agent-systems.txt', page.url()).toString();
-  const internalResponse = await page.request.get(internalUrl);
-  expect(internalResponse.status).toBe(404);
+  for (const profile of ['planning', 'code-review', 'data-analysis', 'agent-systems', 'diagram-design', 'grammar-review']) {
+    const url = new URL('skills/' + profile + '.txt', page.url()).toString();
+    expect((await page.request.get(url)).status(), profile + ' internal Skill must stay private').toBe(404);
+  }
+  const coderUrl = new URL('skills/coder/security-boundaries/SKILL.md', page.url()).toString();
+  expect((await page.request.get(coderUrl)).status()).toBe(404);
 });
 
 test('agent-system tasks use the public Research Skill without exposing internal Skills or tools', async ({ page }) => {
@@ -3104,8 +3102,10 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
   await expect(page.locator('#skillFunctionSettings')).toBeVisible();
   await expect(page.locator('#skillFunctionSettings [data-i18n="skillPresetHelp"]'))
     .toContainText(/не включает инструменты|not tools or data access/i);
-  await expect(page.locator('#skillPresetSelect option[value="agent-systems"]')).toBeDisabled();
-  await page.locator('#skillPresetSelect').selectOption('planning');
+  for (const profile of ['planning', 'code-review', 'data-analysis', 'agent-systems']) {
+    await expect(page.locator('#skillPresetSelect option[value="' + profile + '"]')).toBeDisabled();
+  }
+  await page.locator('#skillPresetSelect').selectOption('research');
   await expect(page.locator('#skillConfigSummary')).toContainText(/planning|план/i);
   await skillsPanel.locator('[data-action="close-function-panel"]').first().click();
   await expect(skillsPanel).toBeHidden();
@@ -3115,7 +3115,7 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
   await page.locator('#userInput').fill('Review this small snippet: const value = 1;');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Task-profile response completed.', { timeout: 20000 });
-  expect(receivedSystem).toContain('TASK SKILL: PROPORTIONAL PLANNING');
+  expect(receivedSystem).toContain('TASK SKILL: EVIDENCE-FIRST RESEARCH');
   expect(receivedSystem).not.toContain('TASK SKILL: SAFE CODE REVIEW');
   expect(receivedTools).toEqual([]);
   expect(receivedToolChoice).toBeNull();
@@ -3126,7 +3126,7 @@ test('user-selected Skills profile reaches the Gateway without granting Internet
     const chat = chats.find(item => item.id === current);
     return { skillPreset: chat?.skillPreset, searchMode: chat?.searchMode, multiAgentEnabled: chat?.multiAgentEnabled };
   });
-  expect(settings).toEqual({ skillPreset: 'planning', searchMode: 'offline', multiAgentEnabled: false });
+  expect(settings).toEqual({ skillPreset: 'research', searchMode: 'offline', multiAgentEnabled: false });
 });
 
 test('thorough mode with web search off does not expose web tools', async ({ page }) => {

@@ -42,8 +42,11 @@ exclude:
   - project-reference
   - router
   - scripts
-  # Publish only chat-selectable Stage 1 profiles; internal agent-system/coder Skills stay out of Pages.
+  # Only Research and Multimodal are public Stage 1 Skills; other task/coder packs remain private.
   - skills/agent-systems.txt
+  - skills/code-review.txt
+  - skills/data-analysis.txt
+  - skills/planning.txt
   - skills/coder
   - skills/diagram-design.txt
   - skills/grammar-review.txt
