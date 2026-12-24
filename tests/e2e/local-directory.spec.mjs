@@ -453,9 +453,11 @@ test('portable import explains quota failures without deleting existing browser 
   await page.goto('/');
   await openTransferPanel(page);
   await page.evaluate(() => {
-    const bridge = window.AlandiPortableTransfer;
-    if (!bridge) throw new Error('Portable transfer bridge is unavailable.');
-    bridge.importSnapshot = async () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+    if (!window.AlandiPortableTransfer) throw new Error('Portable transfer bridge is unavailable.');
+    Object.defineProperty(window, 'AlandiPortableTransfer', {
+      configurable: true,
+      value: Object.freeze({ async importSnapshot() { throw new DOMException('Storage full', 'QuotaExceededError'); } })
+    });
   });
   page.on('dialog', dialog => dialog.accept());
   await page.locator('#alandiPortableImportFile').setInputFiles({
