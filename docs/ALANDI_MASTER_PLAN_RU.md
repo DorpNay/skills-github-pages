@@ -64,7 +64,7 @@ Entry points: `assets/js/app.js`, `gateway/agent_runtime/context.py`, `gateway/m
 - [x] **E1.21 Unified File Library — IMPLEMENTED / EXACT-SHA PENDING.** Browser-local attachments и project-scoped remote Project Sources/original-derived artifacts в одном view. Remote delete подтверждается; local copy не удаляет remote source.
 - [x] **E1.22 Directory / ZIP export — IMPLEMENTED / DEVICE PENDING.** User-selected folder при поддержке; unsupported picker → ZIP download. Permission/revoke/partial-write states честные.
 - [x] **E1.23 Chronological portable format — IMPLEMENTED / CLEAN-PROFILE PENDING.** v2 YYYY/MM, stable IDs/indexes, local bytes и явно экспортированные remote artifacts, size/SHA-256, v1/v2 import, timestamps preserved, no auto re-upload.
-- [ ] **E1.24 Storage/iOS resilience — PARTIAL.** Desktop permission/retry/partial-write; iOS Safari ZIP → Files save/share → file-picker import; best-effort storage, quota warning, persistent-storage grant/deny. RU/EN `QuotaExceededError` recovery message implemented and focused regression added, NOT VERIFIED. Не обещать внешний folder API там, где он отсутствует.
+- [ ] **E1.24 Storage/iOS resilience — PARTIAL.** Desktop permission/retry/partial-write; iOS Safari ZIP → Files save/share → file-picker import; best-effort storage, quota warning, persistent-storage grant/deny. RU/EN `QuotaExceededError` recovery message implemented; localized-copy syntax regression corrected in `440dd56257a8c9858fbc81d9cdb585e0997599cf`; focused regression added, NOT VERIFIED. Не обещать внешний folder API там, где он отсутствует.
 
 Entry points: `assets/js/local-directory.js`, `assets/js/portable-archive.mjs`, `assets/js/browser-local-provider.js`, `tests/e2e/local-directory.spec.mjs`, `tests/portable-archive.test.mjs`.
 
