@@ -118,7 +118,7 @@ async function openProjectSettingsForId(page, projectId) {
   }
   const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="' + projectId + '"]');
   await row.locator('summary[aria-label^="Действия проекта"]').click();
-  await rowpage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   const projectDataGroup = page.locator('#projectSettingsModal #projectDataGroup');
   if (await projectDataGroup.count() && !(await projectDataGroup.evaluate(element => element.open))) {
@@ -911,7 +911,7 @@ test('project create and edit forms announce required names and clear corrected 
   await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
-  await projectRowpage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectNameInput')).toHaveValue('Validation project');
   await page.locator('#projectNameInput').fill('');
   await page.locator('#projectSettingsModal [data-action="save-project"]').click();
@@ -937,7 +937,7 @@ test('mobile Project Settings uses a safe-area full-height sheet with compact re
   await ensureSidebarOpen(page);
   const projectRow = page.locator('#projectNavigationList .project-nav-item').first();
   await projectRow.locator('.project-row-menu summary').click();
-  await projectRowpage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   const modal = page.locator('#projectSettingsModal');
   const sheet = modal.locator(':scope > section');
   await expect(modal).toBeVisible();
@@ -1194,7 +1194,7 @@ test('chat action menu stays inside a shortened visual viewport', async ({ page 
     });
   }, triggerTop);
   await trigger.click();
-  const panel = menupage.locator('.chat-row-menu-panel[data-portal-open="true"]');
+  const panel = page.locator('.chat-row-menu-panel[data-portal-open="true"]');
   await expect(panel).toBeVisible();
   const metrics = await page.evaluate(element => {
     const rect = element.getBoundingClientRect();
@@ -2742,7 +2742,7 @@ test('project instructions, project memory, and project bundles stay scoped to t
   await ensureSidebarOpen(page);
   const alphaProjectRow=page.locator('#projectNavigationList .project-nav-item[data-project-id="'+alphaId+'"]');
   await alphaProjectRow.locator('summary').click();
-  await alphaProjectRowpage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   await expect(page.locator('#projectContextGroupTitle')).toHaveText('Chat and project context');
   await expect(page.locator('#projectProfileGroupTitle')).toHaveText('Project profile');
@@ -4208,7 +4208,7 @@ test('project memory scope edits the selected project, not the active chat proje
 
   const betaGroup = page.locator('#projectNavigationList .project-nav-item[data-project-id="project-beta"]');
   await betaGroup.locator('summary[aria-label^="Действия проекта"]').click();
-  await betaGrouppage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsStatus')).toContainText('Beta project');
   await expect(page.locator('#currentProjectSelect')).toHaveValue('project-alpha');
 
@@ -4228,7 +4228,7 @@ test('project memory scope edits the selected project, not the active chat proje
   }
   const reloadedBeta = page.locator('#projectNavigationList .project-nav-item[data-project-id="project-beta"]');
   await reloadedBeta.locator('summary[aria-label^="Действия проекта"]').click();
-  await reloadedBetapage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsStatus')).toContainText('Beta project');
   await expect(page.locator('#projectMemoryScopeSelect')).toHaveValue('project-and-global');
   await expect(page.locator('#currentProjectSelect')).toHaveValue('project-alpha');
@@ -5071,12 +5071,12 @@ test('mobile nested menu and attachment actions meet the 44px touch target', asy
 
   const projectMenu = page.locator('#projectNavigationList .project-row-menu').first();
   await projectMenu.locator('summary').click();
-  await measureTargets('project menu actions', projectMenupage.locator('.project-row-menu-panel[data-portal-open="true"] button'));
+  await measureTargets('project menu actions', page.locator('.project-row-menu-panel[data-portal-open="true"] button'));
   await page.keyboard.press('Escape');
 
   const chatMenu = page.locator('#chatList .chat-row .chat-row-menu').first();
   await chatMenu.locator('summary').click();
-  await measureTargets('chat menu actions', chatMenupage.locator('.chat-row-menu-panel[data-portal-open="true"] button'));
+  await measureTargets('chat menu actions', page.locator('.chat-row-menu-panel[data-portal-open="true"] button'));
   await page.keyboard.press('Escape');
 
   await page.locator('#functionsMenuSummary').click();
@@ -6136,7 +6136,7 @@ test('mobile settings, function and chat-action dialogs stay inside a short view
   await ensureSidebarOpen(page);
   const chatRow = page.locator('#chatList .chat-row').first();
   await chatRow.locator('.chat-row-menu summary').click();
-  await chatRowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   const chatAction = page.locator('#chatActionModal');
   await assertSurface(chatAction, chatAction.locator(':scope > .chat-action-dialog'), 'chat action');
   await chatAction.locator('[data-action="chat-action-cancel"]').first().click();
@@ -6189,7 +6189,7 @@ test('Functions and chat-action dialogs trap focus and restore their invoking co
   const chatRow = page.locator('#chatList .chat-row').first();
   const chatMenuTrigger = chatRow.locator('.chat-row-menu summary');
   await chatMenuTrigger.click();
-  await chatRowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   const chatActionModal = page.locator('#chatActionModal');
   await expect(chatActionModal).toBeVisible();
   const chatActionFocusables = chatActionModal.locator('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').filter({ visible: true });
@@ -6538,7 +6538,7 @@ test('project editing is available through the right-side three-dot action only'
   await expect(trigger).toBeVisible();
   const before = await row.boundingBox();
   await trigger.click();
-  const menu = rowpage.locator('.project-row-menu-panel[data-portal-open="true"]');
+  const menu = page.locator('.project-row-menu-panel[data-portal-open="true"]');
   await expect(menu).toBeVisible();
   await expect(menu.locator('button[data-action="select-project-filter"]')).toHaveText('Открыть проект');
   await expect(menu.locator('button[data-action="new-chat-in-project"]')).toHaveText('Новый чат в проекте');
@@ -6562,7 +6562,7 @@ test('project editing is available through the right-side three-dot action only'
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  await menupage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   await expect(page.locator('#projectSettingsModal #saveProjectSubmit')).toBeVisible();
   await expect(page.locator('#projectSettingsModal #createProjectSubmit')).toHaveCount(0);
@@ -6583,7 +6583,7 @@ test('project action menu exports the selected project without switching the act
   const beta=list.locator('[data-project-id="project-beta"]');
   await beta.locator('summary[aria-label="Действия проекта Beta export"]').click();
   const downloadPromise=page.waitForEvent('download');
-  await betapage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="export-project"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="export-project"]').click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('alandi-project-beta-export.json');
   await expect(page.locator('#activeChatTitle')).toHaveText('Alpha chat');
@@ -7486,7 +7486,7 @@ test('chat row menu supports keyboard traversal and restores focus after clone a
   await page.keyboard.press('Enter');
   await expect(row.locator('.chat-row-menu')).toHaveAttribute('open', '');
   await page.keyboard.press('Tab');
-  await expect(rowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]')).toBeFocused();
+  await expect(page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Escape');
@@ -7494,7 +7494,7 @@ test('chat row menu supports keyboard traversal and restores focus after clone a
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  await rowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-clone"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-clone"]').click();
   await expect(page.locator('#chatList .chat-row')).toHaveCount(4);
   await expect(page.locator('#chatList .chat-row[data-chat-id="e2e-menu-chat-0"] .chat-row-menu summary')).toBeFocused();
 
@@ -7523,7 +7523,7 @@ test('chat row menu renames and exports only the selected chat', async ({ page }
   const row = page.locator('#chatList .chat-row[data-chat-id="e2e-rename-export"]');
   const otherRow = page.locator('#chatList .chat-row[data-chat-id="e2e-untouched-chat"]');
   await otherRow.locator('.chat-row-menu summary').click();
-  await otherRowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   await expect(page.locator('#chatActionModal')).toBeVisible();
   await expect(page.locator('#chatActionName')).toHaveValue('Untouched chat');
   expect(await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'))).toBe('e2e-rename-export');
@@ -7532,7 +7532,7 @@ test('chat row menu renames and exports only the selected chat', async ({ page }
   expect(await page.evaluate(() => localStorage.getItem('ai_current_chat_v87'))).toBe('e2e-rename-export');
 
   await row.locator('.chat-row-menu summary').click();
-  await rowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   await expect(page.locator('#chatActionModal')).toBeVisible();
   await expect(page.locator('#chatActionName')).toBeFocused();
   await page.locator('#chatActionName').fill('Renamed safely');
@@ -7550,7 +7550,7 @@ test('chat row menu renames and exports only the selected chat', async ({ page }
 
   await row.locator('.chat-row-menu summary').click();
   const downloadPromise = page.waitForEvent('download');
-  await rowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="export-chat"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="export-chat"]').click();
   const download = await downloadPromise;
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
   expect(exported).toHaveLength(1);
@@ -7685,7 +7685,7 @@ test('live RU EN switching refreshes open runtime surfaces without losing drafts
   if (!(await chatMenu.count())) await page.locator('#chatSection [data-action="new-chat"]').click();
   const rowMenu = page.locator('#chatList .chat-row-menu').first();
   await rowMenu.locator('summary').click();
-  await rowMenupage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   await page.locator('#chatActionName').fill('Draft survives locale switch');
   await page.locator('#uiLanguage').selectOption('en');
   await expect(page.locator('#chatActionTitle')).toHaveText('Rename chat');
@@ -8090,7 +8090,7 @@ test('chat clone and imported-project fallback titles follow the active locale',
   for (const [language, expected] of [['en', 'New chat — copy'], ['ru', 'Новый чат — копия']]) {
     await page.locator('#uiLanguage').selectOption(language);
     await sourceRow.locator('.chat-row-menu summary').click();
-    await sourceRowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-clone"]').click();
+    await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-clone"]').click();
     await expect.poll(async () => page.evaluate(() => {
       const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
       return chats.find(chat => chat.id !== 'e2e-empty-title')?.title || '';
@@ -8682,7 +8682,7 @@ test('Project Settings preserves edited fields while the interface language chan
   }
   const row = page.locator('#projectNavigationList .project-nav-item[data-project-id="locale-settings-project"]');
   await row.locator('.project-row-menu summary').click();
-  await rowpage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
 
   const name = page.locator('#projectNameInput');
@@ -9777,7 +9777,7 @@ for (const language of ['ru', 'en']) {
     const firstChatRow = page.locator('#chatList .chat-row[data-chat-id="' + firstChatId + '"]');
     await firstChatRow.locator('.chat-row-menu summary').click();
     page.once('dialog', dialog => dialog.accept());
-    await firstChatRowpage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="delete-chat"]').click();
+    await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="delete-chat"]').click();
     await expect(page.locator('#chatList .chat-row[data-chat-id="' + firstChatId + '"]')).toHaveCount(0);
     await expect.poll(() => page.evaluate(async chatId => {
       const db = await new Promise((resolve, reject) => {
@@ -10618,7 +10618,7 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   await expect(projectMenu).not.toHaveAttribute('open', '');
   await projectMenu.locator('summary').click();
   await expect(projectMenu).toHaveAttribute('open', '');
-  await projectMenupage.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
+  await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
   await page.locator('#projectSettingsModal [data-action="close-project-settings"]').click();
   const currentChatMenu=page.locator('#chatList .chat-row').first().locator('.chat-row-menu');
