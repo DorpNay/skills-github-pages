@@ -6860,8 +6860,10 @@ let agentRuntimeRefreshPromise = null;
       }
       const agentDock=menu.id==='agentWorkMenu'?menu.closest('.agent-work-dock'):null;
       if(agentDock)agentDock.dataset.menuOpen=String(menu.open);
+      const hasOpenToolbarMenu=Boolean(document.querySelector('details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open]'));
       const scrim=$('toolbarMenuScrim');
-      if(scrim)scrim.classList.toggle('hidden',!document.querySelector('details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open]'));
+      if(scrim)scrim.classList.toggle('hidden',!hasOpenToolbarMenu);
+      document.body.dataset.toolbarMenuOpen=String(hasOpenToolbarMenu);
     },true);
     $('agentWorkMenu').addEventListener('keydown',event=>{
       if(event.key!=='Escape'||!$('agentWorkMenu').open)return;

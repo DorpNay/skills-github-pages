@@ -39,16 +39,19 @@ test('toolbar menus are exclusive, dim inactive areas and switch in one tap', as
   await expect(functions).toHaveAttribute('open','');
   await expect(search).not.toHaveAttribute('open','');
   await expect(scrim).toBeVisible();
-  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
-  await expect(page.locator('#functionPanelModal')).toBeVisible();
-  await expect(functions).not.toHaveAttribute('open','');
-  await expect(scrim).toBeHidden();
   await page.locator('#agentWorkSummary').click();
   await expect(page.locator('#agentWorkMenu')).toHaveAttribute('open','');
+  await expect(functions).not.toHaveAttribute('open','');
   await expect(scrim).toBeVisible();
   await expect(page.locator('.agent-work-dock')).toHaveCSS('z-index','95');
   await page.locator('#agentWorkSummary').click();
   await expect(page.locator('#agentWorkMenu')).not.toHaveAttribute('open','');
+  await expect(scrim).toBeHidden();
+  await page.locator('#functionsMenuSummary').click();
+  await expect(functions).toHaveAttribute('open','');
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+  await expect(functions).not.toHaveAttribute('open','');
   await expect(scrim).toBeHidden();
 });
 

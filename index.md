@@ -15132,6 +15132,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   #modelToolCatalog .model-tool-card strong {font:700 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--ui-text);}
   #modelToolCatalog .model-tool-card small {font-size:9px;line-height:1.35;color:var(--ui-text-muted);}
   @media(max-width:520px){#modelToolCatalog .model-tool-grid{grid-template-columns:minmax(0,1fr);}}
+
+  body[data-toolbar-menu-open="true"] .agent-work-dock {z-index:81!important;}
 </style>
 
 </body>
