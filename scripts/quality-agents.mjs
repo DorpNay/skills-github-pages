@@ -92,7 +92,7 @@ const suites = {
       includes('crossProviderConsentRequired:true', 'Run telemetry must report that cross-provider fallback requires per-request consent.');
       includes('<section id="cloudSettingsCard"', 'aLandi must have a dedicated first-party server card.');
       includes('<h3 id="cloudCardTitle"', 'The private server card must have its own heading.');
-      includes('<optgroup id="providerExternalGroup" label="Провайдеры моделей">', 'The model-provider picker must contain only external provider routes.');
+      includes('<optgroup id="providerExternalGroup" label="BYOK">', 'The visible external provider group must be limited to the two approved BYOK providers.');
       const pickerStart = source.indexOf('<select id="providerPreset"');
       const pickerClose = source.indexOf('</select>', pickerStart);
       const providerPicker = pickerStart >= 0 && pickerClose > pickerStart ? source.slice(pickerStart, pickerClose + '</select>'.length) : '';
@@ -102,6 +102,8 @@ const suites = {
         return start >= 0 && close > start ? providerPicker.slice(start, close + '</optgroup>'.length) : '';
       };
       const externalRouteGroup = extractGroup('providerExternalGroup');
+      const externalProviderOptions = [...externalRouteGroup.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+      assert.deepEqual(externalProviderOptions,['huggingface','anthropic'],'Only Hugging Face and Anthropic may be exposed as BYOK.');
       assert.equal(/value="managed_/.test(externalRouteGroup), false, 'Managed Gateway routes must stay in the managed provider group.');
       const aserviStart = source.indexOf('<details id="aserviSettingsGroup"');
       const aserviClose = source.indexOf('</details>', aserviStart);
