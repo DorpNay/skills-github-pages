@@ -6,8 +6,8 @@ const CACHE_NAME = 'alandi-shell-' + revision.slice(0, 16);
 const CACHE_META_URL = new URL('__al_cache_meta__', scopeUrl).href;
 const SHELL_PATHS = [
   './', 'notebook/', 'workspace/',
-  'assets/js/offline-shell.js', 'assets/js/offline-core-ui.js', 'assets/js/python-worker.mjs',
-  'assets/css/tailwind.generated.css',
+  'assets/js/offline-shell.js', 'assets/js/landing-app.js', 'assets/js/offline-core-ui.js', 'assets/js/python-worker.mjs',
+  'assets/css/tailwind.generated.css', 'assets/css/landing-app.css',
   'assets/js/vendor/marked-18.0.14.min.js',
   'assets/js/vendor/purify-3.4.16.min.js',
   'assets/js/anotebooki-store.js', 'assets/js/anotebooki.js', 'assets/js/coding-workspace-store.js', 'assets/js/shared-modes.js',

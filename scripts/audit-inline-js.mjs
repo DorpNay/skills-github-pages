@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { parse } from 'acorn';
 
 const SCRIPT_TAG = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
@@ -132,8 +132,9 @@ function addStringHandlerNames(value, names) {
   while ((match = callPattern.exec(value)) !== null) names.add(match[1]);
 }
 
-function auditInlineScripts(html, sourceLabel = '<memory>') {
+function auditInlineScripts(html, sourceLabel = '<memory>', externalScripts = []) {
   const extracted = extractScriptBlocks(html);
+  const scriptBlocks = [...extracted.blocks, ...externalScripts.map((script, index) => ({ index: extracted.blocks.length + index + 1, source: script.source, sourceType: script.sourceType || 'script' }))];
   const parsedBlocks = [];
   const parseErrors = [];
   let astNodeCount = 0;
@@ -146,7 +147,7 @@ function auditInlineScripts(html, sourceLabel = '<memory>') {
     dynamicReferences.get(name).add(kind);
   };
 
-  for (const block of extracted.blocks) {
+  for (const block of scriptBlocks) {
     try {
       const ast = parse(block.source, {
         ecmaVersion: 'latest',
@@ -248,6 +249,7 @@ function auditInlineScripts(html, sourceLabel = '<memory>') {
       externalScriptCount: extracted.externalScriptCount,
       nonJavaScriptScriptCount: extracted.nonJavaScriptScriptCount,
       inlineJavaScriptBytes: extracted.blocks.reduce((sum, block) => sum + Buffer.byteLength(block.source, 'utf8'), 0),
+      externalJavaScriptBytes: externalScripts.reduce((sum, script) => sum + Buffer.byteLength(script.source, 'utf8'), 0),
       astNodeCount,
       functionCount,
       candidateCount: reportCandidates.length,
@@ -267,7 +269,7 @@ function printSummary(report) {
   const lines = [
     'Report-only inline JavaScript AST audit — no code deleted.',
     'Source: ' + report.source,
-    'HTML: ' + metrics.htmlBytes + ' bytes · inline JS: ' + metrics.inlineScriptCount + ' blocks / ' + metrics.inlineJavaScriptBytes + ' bytes · AST nodes: ' + metrics.astNodeCount,
+    'HTML: ' + metrics.htmlBytes + ' bytes · inline JS: ' + metrics.inlineScriptCount + ' blocks / ' + metrics.inlineJavaScriptBytes + ' bytes · external JS: ' + metrics.externalJavaScriptBytes + ' bytes · AST nodes: ' + metrics.astNodeCount,
     'Functions: ' + metrics.functionCount + ' · possible unused candidates (low confidence): ' + metrics.candidateCount + ' · parse errors: ' + report.parseErrors.length,
     'Markup actions: ' + metrics.dataActionCount + ' (' + metrics.uniqueDataActionCount + ' unique) · inline handlers: ' + metrics.inlineHandlerCount + ' · unresolved dynamic dispatch: ' + metrics.dynamicDispatchCount
   ];
@@ -282,6 +284,27 @@ function printSummary(report) {
   return lines.join('\n');
 }
 
+function loadLocalExternalScripts(html, sourcePath) {
+  const root = dirname(sourcePath);
+  const scripts = [];
+  let match;
+  SCRIPT_TAG.lastIndex = 0;
+  while ((match = SCRIPT_TAG.exec(html)) !== null) {
+    const attributes = match[1] || '';
+    const src = attributeValue(attributes, 'src');
+    if (src === null || !isJavaScriptType(attributeValue(attributes, 'type'))) continue;
+    const url = new URL(src, 'https://alandi.invalid/');
+    if (url.origin !== 'https://alandi.invalid') continue;
+    const relativePath = decodeURIComponent(url.pathname.replace(/^\\/+/, ''));
+    const assetPath = resolve(root, relativePath);
+    const relativeAsset = relative(root, assetPath);
+    if (!relativeAsset || relativeAsset === '..' || relativeAsset.startsWith('..' + sep) || isAbsolute(relativeAsset)) throw new Error('External script escapes generated site root: ' + src);
+    if (!existsSync(assetPath)) throw new Error('Missing same-origin script asset: ' + src);
+    scripts.push({ source: readFileSync(assetPath, 'utf8'), sourceType: attributeValue(attributes, 'type')?.trim().toLowerCase() === 'module' ? 'module' : 'script' });
+  }
+  return scripts;
+}
+
 function main() {
   const input = process.argv[2];
   const format = process.argv.includes('--json') ? 'json' : 'summary';
@@ -293,7 +316,8 @@ function main() {
   try {
     const sourcePath = resolve(input);
     const html = readFileSync(sourcePath, 'utf8');
-    const report = auditInlineScripts(html, sourcePath);
+    const externalScripts = loadLocalExternalScripts(html, sourcePath);
+    const report = auditInlineScripts(html, sourcePath, externalScripts);
     process.stdout.write(format === 'json' ? JSON.stringify(report, null, 2) + '\n' : printSummary(report) + '\n');
     if (report.parseErrors.length) process.exitCode = 1;
   } catch (error) {

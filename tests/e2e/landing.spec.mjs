@@ -2,6 +2,24 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+test('root runtime and critical styles are same-origin cacheable assets', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const assets = await page.evaluate(() => ({
+    module: [...document.querySelectorAll('script[type="module"][src]')].map(node => ({ src: node.getAttribute('src'), origin: new URL(node.src).origin })),
+    stylesheet: [...document.querySelectorAll('link[rel="stylesheet"]')].map(node => ({ href: node.getAttribute('href'), origin: new URL(node.href).origin }))
+  }));
+  const origin = new URL(page.url()).origin;
+  expect(assets.module).toContainEqual({ src: 'assets/js/landing-app.js', origin });
+  expect(assets.stylesheet).toContainEqual({ href: 'assets/css/landing-app.css', origin });
+  expect((await page.request.get(new URL('assets/js/landing-app.js', page.url()).toString())).status()).toBe(200);
+  expect((await page.request.get(new URL('assets/css/landing-app.css', page.url()).toString())).status()).toBe(200);
+  const worker = await page.request.get(new URL('sw.js', page.url()).toString());
+  expect(worker.status()).toBe(200);
+  const workerSource = await worker.text();
+  expect(workerSource).toContain("'assets/js/landing-app.js'");
+  expect(workerSource).toContain("'assets/css/landing-app.css'");
+});
+
 test('root Direct Chat is ready immediately after DOMContentLoaded', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -10,13 +28,13 @@ test('root Direct Chat is ready immediately after DOMContentLoaded', async ({ pa
   await expect(page.locator('#userInput')).toBeVisible();
   await expect(page.locator('#userInput')).toBeEnabled();
   await expect(page.locator('#userInput')).toHaveAttribute('placeholder', /.+/);
-  await expect(page.locator('script[type="module"]:not([src])')).toHaveCount(1);
+  await expect(page.locator('script[type="module"][src="assets/js/landing-app.js"]')).toHaveCount(1);
 });
 
 test('empty-chat welcome exposes an explicit new-chat action without replacing composer focus', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('script[type="module"]:not([src])')).toHaveCount(1);
+  await expect(page.locator('script[type="module"][src="assets/js/landing-app.js"]')).toHaveCount(1);
   const prompt = page.locator('.chat-welcome-prompt');
   const create = page.locator('.chat-welcome-new-chat');
   await expect(prompt).toBeVisible();

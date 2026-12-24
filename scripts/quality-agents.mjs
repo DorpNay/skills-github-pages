@@ -12,10 +12,13 @@ import { dirname, resolve } from 'node:path';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = resolve(root, 'index.md');
-const source = readFileSync(sourcePath, 'utf8');
+const htmlSource = readFileSync(sourcePath, 'utf8');
+const runtimeSource = readFileSync(resolve(root, 'assets/js/landing-app.js'), 'utf8');
+const styleSource = readFileSync(resolve(root, 'assets/css/landing-app.css'), 'utf8');
+const source = htmlSource + '\\n' + runtimeSource + '\\n' + styleSource;
 const fail = (message) => { throw new Error(message); };
 const includes = (needle, message) => assert.ok(source.includes(needle), message);
-const matches = (pattern, message) => assert.match(source, pattern, message);
+const matches = (pattern, message) => assert.ok([htmlSource, runtimeSource, styleSource].some(value => { pattern.lastIndex = 0; return pattern.test(value); }), message);
 const suites = {
   integrity: [
     ['Jekyll front matter and standalone HTML', () => {
@@ -23,6 +26,7 @@ const suites = {
       matches(/<html\s+lang="ru">/i, 'Russian document language is missing.');
       matches(/<meta\s+name="viewport"[^>]*>/i, 'Mobile viewport metadata is missing.');
       matches(/<\/html>\s*$/, 'Document must close its html element.');
+      assert.ok(Buffer.byteLength(htmlSource, 'utf8') < 500_000, 'Root HTML must not embed the application runtime or critical stylesheet.');
     }],
     ['critical UI controls exist', () => {
       for (const id of ['chatBox', 'userInput', 'sendBtn', 'stopBtn', 'settingsModal', 'apiKey', 'apiKeyShell', 'apiKeyStatus', 'baseUrl', 'modelName', 'systemPromptInput', 'memoryBox', 'toggleSearch', 'toggleMultiAgent', 'modeFast', 'modeDeep', 'modeHint', 'providerPreset', 'modelPreset', 'modelSearch', 'refreshModelCatalog', 'providerHint', 'providerDocsLink', 'traceModal', 'traceContent', 'settingsProfileFile', 'toast', 'uiTheme', 'uiLanguage', 'uiMotion', 'cloudSettingsCard', 'cloudStatusDot', 'cloudStatus', 'cloudBaseUrl', 'cloudBaseUrlError', 'cloudModel', 'cloudModelError', 'cloudApiKey', 'cloudApiKeyError', 'clockDigital', 'homeThemeToggle', 'brandIdentity', 'brandMarkSymbol', 'brandWordmarkSymbol', 'brandLogoSwitch', 'projectPanel', 'projectSettingsModal', 'currentProjectSelect', 'projectMemoryToggle', 'globalMemoryToggle', 'projectManagerDetails', 'projectMemoryBox', 'importProjectFile', 'functionsMenu', 'functionsMenuSummary', 'functionPanelModal', 'skillPresetSelect', 'deepResearchMethodSelect', 'voiceMenu', 'attachTextButton', 'textAttachmentInput']) {
@@ -388,6 +392,8 @@ const suites = {
         try { new Script(block[2], { filename: 'index.md:inline-script-' + index }); } // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- vm.Script parses source; it does not create a DOM script element.
         catch (error) { console.error(error.stack || String(error)); throw error; }
       });
+      try { new Script(runtimeSource, { filename: 'assets/js/landing-app.js' }); }
+      catch (error) { console.error(error.stack || String(error)); throw error; }
     }],
     ['markdown rendering has an explicit sanitizer', () => {
       includes('DOMPurify.sanitize', 'DOMPurify sanitization is required.');
