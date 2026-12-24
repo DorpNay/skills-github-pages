@@ -7500,7 +7500,7 @@ test('chat row menu supports keyboard traversal and restores focus after clone a
 
   page.once('dialog', dialog => dialog.dismiss());
   await page.locator('#chatList .chat-row[data-chat-id="e2e-menu-chat-1"] .chat-row-menu summary').click();
-  await page.locator('#chatList .chat-row[data-chat-id="e2e-menu-chat-1"] [data-action="delete-chat"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"][data-chat-id="e2e-menu-chat-1"] [data-action="delete-chat"]').click();
   await expect(page.locator('#chatList .chat-row[data-chat-id="e2e-menu-chat-1"] .chat-row-menu summary')).toBeFocused();
   await expect(page.locator('#chatList .chat-row')).toHaveCount(4);
 });
@@ -10615,8 +10615,13 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   const projectMenu = projectRow.locator('.project-row-menu');
   await projectMenu.locator('summary').click();
   await expect(chatMenu).not.toHaveAttribute('open', '');
+  await expect(projectMenu).toHaveAttribute('open', '');
+  // Reverse direction: reopening the chat menu must close the portaled project menu.
+  await chatMenu.locator('summary').click();
   await expect(projectMenu).not.toHaveAttribute('open', '');
+  await expect(chatMenu).toHaveAttribute('open', '');
   await projectMenu.locator('summary').click();
+  await expect(chatMenu).not.toHaveAttribute('open', '');
   await expect(projectMenu).toHaveAttribute('open', '');
   await page.locator('.project-row-menu-panel[data-portal-open="true"] [data-action="open-project-settings"]').click();
   await expect(page.locator('#projectSettingsModal')).toBeVisible();
@@ -10624,7 +10629,7 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   const currentChatMenu=page.locator('#chatList .chat-row').first().locator('.chat-row-menu');
   await currentChatMenu.locator('summary').click();
   await expect(currentChatMenu).toHaveAttribute('open','');
-  await currentChatMenupage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
+  await page.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   await expect(page.locator('#chatActionModal')).toBeVisible();
   await expect(page.locator('#chatActionName')).toBeFocused();
 });

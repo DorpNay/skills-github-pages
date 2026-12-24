@@ -2073,6 +2073,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     #settingsModal details[open]>summary{position:relative;z-index:2}
     #settingsModal details[open]>:not(summary){position:relative;z-index:1}
     #composerPopoverScrim{z-index:79!important;background:rgb(2 6 14 / 56%)!important;backdrop-filter:blur(3px)}
+    /* Composer popovers live inside the sticky footer's stacking context. Raise the footer above the scrim while a popover is open so its options remain clickable. */
+    #composerFooter.composer-popover-layer{z-index:81!important}
     .composer-popover{z-index:80!important;max-height:min(68dvh,560px);overflow:auto;overscroll-behavior:contain}
     .composer-popover-option{position:relative;z-index:1}
     .toolbar-menu[open]>.toolbar-menu-panel{z-index:95;max-height:min(76dvh,640px);overflow:auto;overscroll-behavior:contain}
@@ -5078,6 +5080,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function syncComposerPopoverScrim() {
       const open = ['composerPlusMenu','attachmentMenu','requestContextMenu','voiceMenu'].some(id => !$(id).classList.contains('hidden'));
       $('composerPopoverScrim').classList.toggle('hidden', !open);
+      $('composerFooter').classList.toggle('composer-popover-layer', open);
       if(open)requestAnimationFrame(syncComposerPopoverViewport);
     }
     function closeComposerPopovers() {
@@ -6868,6 +6871,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         }else stopTrackingMenu();
       });
       trigger.addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&menu.open){event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});return;}
         if(event.key!=='Tab'||event.shiftKey||!menu.open)return;
         const first=panel.querySelector('button:not([disabled])');
         if(first){event.preventDefault();first.focus({preventScroll:true});}
