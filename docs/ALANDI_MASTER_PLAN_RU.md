@@ -53,10 +53,10 @@ Entry points: `gateway/agent_runtime/`, `gateway/contracts/agent_runtime_v1.py`,
 
 ### D. Scope-safe context, memory, projects, chat continuity — E1.16–E1.20
 - [ ] **E1.16 Context manifest — PARTIAL.** Live payload: active chat + selected project + только разрешённые memory facts/files/instructions. Scope ID не является grant.
-- [ ] **E1.17 Personal/shared memory — PARTIAL.** CRUD, provenance, explicit scope, reload, export/import, quota failure и backup/restore на clean profile; не смешивать personal/shared/project/chat.
+- [ ] **E1.17 Personal/shared memory — PARTIAL.** CRUD, provenance, explicit scope, reload, export/import, quota failure и backup/restore на clean profile; core `safeSet()` теперь различает quota failure и предупреждает о риске потери несохранённых изменений; не смешивать personal/shared/project/chat.
 - [ ] **E1.18 Project memory — PARTIAL.** Два проекта: отсутствие cross-project leakage при switch/edit/delete.
 - [ ] **E1.19 Chat continuity — PARTIAL.** Per-chat model/settings/web/draft/history сохраняются после reload/switch/recovery.
-- [ ] **E1.20 Projects/chats lifecycle — PARTIAL.** Create/rename/edit/filter/select/move/detach/clone/delete, bundles, chronological restore, partial-corruption recovery; storage failure не должен терять исходные данные.
+- [ ] **E1.20 Projects/chats lifecycle — PARTIAL.** Create/rename/edit/filter/select/move/detach/clone/delete, bundles, chronological restore, partial-corruption recovery; core storage quota failure теперь показывает export/free-space warning, но clean-profile recovery ещё не подтверждён.
 
 Entry points: `assets/js/app.js`, `gateway/agent_runtime/context.py`, `gateway/memory/`, project-state contracts, privacy/memory E2E.
 
