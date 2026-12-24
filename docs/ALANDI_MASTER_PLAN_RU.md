@@ -18,7 +18,7 @@
 
 **Stage 2 — после Stage 1:** первый приоритет — coding agent с настоящей изоляцией per-project sandbox; далее Offline Core, deep RAG/Source Vault, advanced orchestration, Notebook Studio, advanced voice, training и provider expansion. Stage 2 не задерживает Landing Core.
 
-**Не расширять Stage 1 без нового решения владельца:** third-party Provider Hub/BYOK lifecycle и новые accounts DEFERRED решением 2026-12-21; full coding agent/arbitrary execution — E2.1; Browser Local/Workspace/ZIP не являются sandbox или Offline Core; полная RU/EN/TH parity, Thai ASR/TTS, full duplex/AEC/barge-in не blockers. Planned — только честная недоступность, без фиктивных controls.
+**Не расширять Stage 1 без нового решения владельца:** новые third-party provider accounts и BYOK lifecycle остаются DEFERRED решением 2026-12-21; существующий Provider Hub — это UI «Провайдеры моделей» и должен быть доступен как взаимоисключающий режим с aServi (owner override 2026-12-25), без параллельного старого управления. Full coding agent/arbitrary execution — E2.1; Browser Local/Workspace/ZIP не являются sandbox или Offline Core; полная RU/EN/TH parity, Thai ASR/TTS, full duplex/AEC/barge-in не blockers. Planned — только честная недоступность, без фиктивных controls.
 
 ## 1.1 Уточнение владельца интерфейса — 2026-12-24
 
@@ -26,7 +26,11 @@
 - Шапка: визуальная ширина языка и темы уменьшена примерно вдвое; часы сохраняются на узких экранах; название проекта ограничено областью до часов, название чата может иметь оптическое наложение на циферблат без перекрытия цифрового времени.
 - Скрепка немедленно открывает меню вложений. Настройки и вложенные меню используют единый контрастный порядок заголовков/содержимого, затемнение фона, устойчивые слои и ограничение по видимой высоте.
 - В меню агентов/исследований сохраняется общий стиль выбора провайдеров; режимы aCodingi в Workspace и существующий трёхпозиционный selector не изменять.
-- Код UI/поведения реализован в index.md и assets/js/app.js на 4f24cc024fc9ec9f2e973098e13ab7227824e57b; это IMPLEMENTED, не VERIFIED. Exact-SHA Quality/Search Browser/Server Pack запущены на этом runtime SHA; acceptance и live owner Gateway/device checks остаются открыты.
+- Код UI/поведения: смотреть актуальный exact SHA в NOW.md. Изменения IMPLEMENTED, не VERIFIED до browser acceptance на точном SHA; live owner Gateway/device checks остаются открыты.
+
+## 1.2 Уточнение владельца Stage 1 — 2026-12-25
+
+Landing Core завершается не одним статическим root Pages экраном: Stage 1 включает выполнение утверждённых шагов с целевым сервером, установку точного SHA-bound Gateway pack, настройку сервиса и проверку всех сценариев E1.1–E1.30. Offline Core — самостоятельная часть Stage 2 и не определяет границы Landing Core. Отсутствие Offline Core не освобождает от проверки Internet Off, локального хранения, восстановления и честных offline/fallback состояний самого Landing.
 
 ## 2. Stage 1 — единый чек-лист E1.1–E1.30
 
@@ -48,7 +52,7 @@ Entry points: `index.md`, `assets/js/app.js`, `assets/css/`, `sw.js`, `docs/ALAN
 - [x] **E1.9 Fast / Thorough — IMPLEMENTED / LIVE PENDING.** Независимые budget/effort; Fast остаётся прямым чатом.
 - [x] **E1.10 Internet On / Off — IMPLEMENTED / LIVE PENDING.** Per-chat gate; Off запрещает online tools; AgentRun не обход web gate.
 - [x] **E1.11 Online Search — IMPLEMENTED / OWNER-GATED.** Private SearXNG priority, Tavily keyless fallback, Fast/Thorough depth, source links/provider attribution. Нужен live owner-Gateway smoke и доказательство запрета сети при Off.
-- [x] **E1.12 Tools / Skills — IMPLEMENTED / WALKTHROUGH NOT VERIFIED.** Реальные model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Выбранный skill fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается; regression contract добавлен, NOT VERIFIED. Skills panel теперь объясняет различие tools и per-chat Skills, Internet gate и ограниченную Gateway delegation. Осталось принять user-facing journey, source attribution, tool allowlist/scope/errors; неподключённое не показывать работающим.
+- [x] **E1.12 Tools / Skills — IMPLEMENTED / WALKTHROUGH NOT VERIFIED.** Реальные model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Skills panel показывает точный состав инструментов, Internet/Search gate, public HTTPS boundary и ограниченный AgentRun scope; RU/EN walkthrough E2E добавлен, NOT VERIFIED до exact-SHA run. Выбранный skill fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается. Неподключённые connectors не выдаются за работающие.
 
 Entry points: `assets/js/app.js`, `gateway/app.py`, `gateway/providers.py`, `gateway/routing.py`, `gateway/contracts/`, `gateway/tests/`, `tests/e2e/`.
 

@@ -5333,6 +5333,12 @@ test('Functions menu exposes four truthful independent panels with blurred backd
   await expect(modal).toBeVisible();
   await expect.poll(() => modal.evaluate(element => getComputedStyle(element).backdropFilter)).toBe('blur(4px)');
   await expect(page.locator('#skillFunctionSettings')).toBeVisible();
+  const toolCatalog=page.locator('#modelToolCatalog');
+  await expect(toolCatalog).toBeVisible();
+  await toolCatalog.locator(':scope > summary').click();
+  await expect(toolCatalog).toHaveAttribute('open','');
+  for(const name of ['web_search','public_knowledge_search','read_webpage','delegate_agent_task']) await expect(toolCatalog).toContainText(name);
+  await expect(toolCatalog).toContainText(/только публичные источники/i);
   await modal.locator('[data-action="close-function-panel"]').first().click();
   await expect(modal).toBeHidden();
 
@@ -5354,6 +5360,12 @@ test('Functions menu exposes four truthful independent panels with blurred backd
   await menu.locator('[data-function="connectors"]').click();
   await expect(page.locator('#functionPanelTitle')).toHaveText('Integrations');
   await expect(page.locator('#connectorFunctionStatus')).toBeVisible();
+  await page.locator('[data-action="close-function-panel"]').first().click();
+  await summary.click();
+  await menu.locator('[data-function="skills"]').click();
+  await expect(page.locator('#modelToolCatalog > summary')).toHaveText('Model tools');
+  await page.locator('#modelToolCatalog > summary').click();
+  await expect(page.locator('#modelToolCatalog')).toContainText('Internet + Search on');
   await page.locator('[data-action="close-function-panel"]').first().click();
   await summary.click();
   await expect(menu.locator('[data-function="agents"]')).toHaveAccessibleName(/Agents/);

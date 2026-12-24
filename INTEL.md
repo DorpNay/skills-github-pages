@@ -3693,3 +3693,8 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Decision — INSPIRE / ADAPT:** preserve the current vanilla client, provider route contracts and disclosure markup. Reuse the existing two-way route slider and provider-card language for Functions → Research/Agents choices; strengthen primary/nested settings hierarchy, focus states, viewport bounds and overlay stacking. Replace spring/scale press effects with short state transitions and opacity/translate-only menu entry. Do not import a UI framework or mass-migrate unrelated disclosures to native popovers. No new runtime dependency.
 
 **Implementation target:** `index.md`, `assets/js/app.js`, focused provider/search E2E. Status remains IMPLEMENTED until exact-SHA browser acceptance; live owner Gateway and native-device checks are separate.
+
+
+### Additional design-system sources — 2026-12-25
+- [Impeccable](https://github.com/pbakaus/impeccable) README and command model: `critique`/`audit`/`harden` separate usability, accessibility/responsive, and robustness work. **ADAPT** the deterministic review dimensions; do not install the CLI or hooks into the runtime because they add project tooling without a measurable user-facing benefit in this vanilla app.
+- [Anthropic frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design): intentional visual identity, typography hierarchy, restrained motion, responsive behavior and avoiding generic template/card-kit output. **ADAPT**: preserve aLandi's existing dark/Tiffany identity, use cards only for actual choices, keep copy short, and do not flatten all content into cards.

@@ -2815,7 +2815,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
           <option value="custom" data-i18n="skillCustom">Свой вариант</option>
         </select>
-        <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="toolSkillsDisclosure">Инструменты вызываются моделью по необходимости. Онлайн-поиск доступен только при включённом Интернете; выбранный навык добавляет инструкции только этому чату и не является отдельным агентом.</p>
+        <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="toolSkillsDisclosure">Инструменты вызываются моделью по необходимости; онлайн-доступ зависит от режимов этого чата.</p>
+        <details id="modelToolCatalog" class="function-panel-card compact-explainer p-3">
+          <summary data-i18n="modelToolCatalogTitle">Инструменты модели</summary>
+          <div class="model-tool-grid mt-2">
+            <div class="model-tool-card"><strong><span aria-hidden="true">⌕</span> web_search</strong><small data-i18n="modelToolWebSearchHelp">Интернет + Поиск · ссылки на источники</small></div>
+            <div class="model-tool-card"><strong><span aria-hidden="true">◈</span> public_knowledge_search</strong><small data-i18n="modelToolPublicSearchHelp">Wikipedia · Stack Exchange · GitHub · Hacker News · arXiv · Wayback</small></div>
+            <div class="model-tool-card"><strong><span aria-hidden="true">↗</span> read_webpage</strong><small data-i18n="modelToolReadPageHelp">Только публичные HTTPS-страницы</small></div>
+            <div class="model-tool-card"><strong><span aria-hidden="true">⤴</span> delegate_agent_task</strong><small data-i18n="modelToolDelegateHelp">aServi + готовый AgentRun · Thorough или явный запрос</small></div>
+          </div>
+          <p class="function-panel-muted text-[10px] leading-relaxed mt-2" data-i18n="modelToolScopeNote">Поиск и чтение — только публичные источники; worker не имеет веба, инструментов, shell, файлов или сети.</p>
+        </details>
         <div class="space-y-1 pt-2 border-t border-[var(--ui-border)]">
           <h3 id="skillOutputGroupTitle" class="text-xs font-bold" data-i18n="skillOutputGroupTitle">Цель и формат результата</h3>
           <p class="function-panel-muted text-[11px]" data-i18n="skillOutputGroupHelp">Настрой, на какой тип задачи и форму ответа ориентироваться.</p>
@@ -15115,6 +15125,13 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   details#languageMenu[open]>.toolbar-menu-panel {z-index:96!important;}
 
   .agent-work-dock[data-menu-open="true"] {z-index:95!important;}
+
+  #modelToolCatalog > summary {min-height:36px;padding:8px 10px;font-size:11px;font-weight:750;}
+  #modelToolCatalog .model-tool-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  #modelToolCatalog .model-tool-card {display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));}
+  #modelToolCatalog .model-tool-card strong {font:700 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--ui-text);}
+  #modelToolCatalog .model-tool-card small {font-size:9px;line-height:1.35;color:var(--ui-text-muted);}
+  @media(max-width:520px){#modelToolCatalog .model-tool-grid{grid-template-columns:minmax(0,1fr);}}
 </style>
 
 </body>
