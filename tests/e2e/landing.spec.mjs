@@ -31,6 +31,25 @@ test('empty-chat welcome exposes an explicit new-chat action without replacing c
   await expect(page.locator('.chat-welcome-new-chat')).toBeVisible();
 });
 
+test('mobile first-use layout keeps header, welcome action and composer in one viewport',async({page})=>{
+  await page.addInitScript(()=>{localStorage.clear();sessionStorage.clear();});
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  for(const viewport of [{width:320,height:740},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    const metrics=await page.evaluate(()=>{
+      const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};};
+      return {header:rect('.app-header'),toolbar:rect('#modeToolbar'),welcome:rect('.chat-welcome-new-chat'),composer:rect('#composerFooter'),scrollHeight:document.documentElement.scrollHeight,scrollWidth:document.documentElement.scrollWidth,innerHeight,innerWidth};
+    });
+    expect(metrics.header.top).toBeGreaterThanOrEqual(0);
+    expect(metrics.toolbar.top).toBeGreaterThanOrEqual(metrics.header.bottom-1);
+    expect(metrics.composer.bottom).toBeLessThanOrEqual(metrics.innerHeight+1);
+    expect(metrics.welcome.top).toBeLessThan(metrics.composer.top);
+    expect(metrics.welcome.bottom).toBeLessThanOrEqual(metrics.composer.top+1);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight+1);
+  }
+});
+
 test('welcome new-chat action localizes and fits narrow viewport', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -459,7 +478,8 @@ test('project title leads into a fixed clock while the chat title crosses beneat
     expect(Math.abs(layout.clock.left - baseline.clock.left), 'clock moved after title growth at ' + width + 'px').toBeLessThanOrEqual(1);
     expect(Math.abs(layout.clock.width - baseline.clock.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.preferences.left - baseline.preferences.left)).toBeLessThanOrEqual(1);
-    expect(Math.abs(layout.chat.left - layout.project.left), 'chat and project titles must share a start edge').toBeLessThanOrEqual(1);
+    expect(layout.chat.left, 'chat title should be a visibly indented subline').toBeGreaterThan(layout.project.left+3);
+    expect(layout.chat.left).toBeLessThanOrEqual(layout.project.left+12);
     expect(layout.project.right, 'project title must stop before the clock').toBeLessThanOrEqual(layout.clock.left + 1);
     expect(layout.chat.right, 'chat title must continue across the clock but stop before controls').toBeGreaterThan(layout.clock.left + 1);
     expect(layout.chat.right).toBeLessThanOrEqual(layout.preferences.left + 1);
@@ -469,7 +489,7 @@ test('project title leads into a fixed clock while the chat title crosses beneat
     expect(layout.projectStyle.textOverflow).toBe('ellipsis');
     expect(layout.projectStyle.textTransform).toBe('uppercase');
     expect(layout.digitalZ).toBeGreaterThan(layout.chatZ);
-    expect(layout.chatZ).toBeGreaterThan(layout.handZ);
+    expect(layout.handZ).toBeGreaterThan(layout.chatZ);
     expect(layout.faceBackground).toBe('rgba(0, 0, 0, 0)');
     expect(layout.brandDisplay).toBe('none');
     if (width === 320) {
@@ -644,13 +664,14 @@ test('navigation, chat and settings controls share a compact visual scale', asyn
     expect((await field.boundingBox()).height).toBeLessThanOrEqual(36);
   }
   await page.locator('[data-action="close-settings"]').click();
-  for (const selector of ['#inputArea .composer-tool', '#sendBtn']) {
-    const control = page.locator(selector).first();
-    const box = await control.boundingBox();
-    expect(box.width, selector + ' should be visually compact').toBeLessThanOrEqual(36);
-    expect(box.height, selector + ' should be visually compact').toBeLessThanOrEqual(36);
-    expect(box.width, selector + ' should remain visible and usable').toBeGreaterThanOrEqual(28);
-  }
+  const composerBoxes=await page.locator('#inputArea .composer-tool:visible,#sendBtn:visible').evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {id:el.id,width:r.width,height:r.height};}));
+  expect(composerBoxes.length).toBeGreaterThanOrEqual(4);
+  for(const box of composerBoxes){expect(box.width,box.id+' should match the composer control size').toBe(44);expect(box.height,box.id+' should match the composer control size').toBe(44);}
+  const language=await page.locator('#uiLanguage').boundingBox(),theme=await page.locator('#homeThemeToggle').boundingBox();
+  expect(language.width).toBeLessThanOrEqual(24);expect(theme.width).toBeLessThanOrEqual(24);
+  const languageHit=await page.locator('.app-header .header-language').evaluate(el=>parseFloat(getComputedStyle(el,'::before').width));
+  const themeHit=await page.locator('#homeThemeToggle').evaluate(el=>parseFloat(getComputedStyle(el,'::before').width));
+  expect(languageHit).toBeGreaterThanOrEqual(34);expect(themeHit).toBeGreaterThanOrEqual(34);
   const disclosures = page.locator('.compact-explainer');
   await expect(disclosures).toHaveCount(17);
   for (const disclosure of await disclosures.all()) {
@@ -731,7 +752,7 @@ test('toolbar aligns Web beside Fast/Thorough and keeps the model picker on the 
     expect(layout.web.x).toBeGreaterThan(layout.deep.right-1);
     expect(Math.abs(layout.web.y-layout.fast.y)).toBeLessThanOrEqual(3);
     expect(layout.model.y).toBeGreaterThan(layout.web.y);
-    expect(layout.functions.y).toBeGreaterThan(layout.web.y);
+    expect(Math.abs(layout.functions.y-layout.fast.y)).toBeLessThanOrEqual(3);
     expect(layout.web.right).toBeLessThanOrEqual(viewport.width);
   }
 });
