@@ -316,7 +316,7 @@ function main() {
   try {
     const sourcePath = resolve(input);
     const html = readFileSync(sourcePath, 'utf8');
-    const externalScripts = /(?:^|[\\/])index\\.md$/i.test(sourcePath) ? loadLocalExternalScripts(html, sourcePath) : [];
+    const externalScripts = (sourcePath === 'index.md' || sourcePath.endsWith('/index.md') || sourcePath.endsWith('\\index.md')) ? loadLocalExternalScripts(html, sourcePath) : [];
     const report = auditInlineScripts(html, sourcePath, externalScripts);
     process.stdout.write(format === 'json' ? JSON.stringify(report, null, 2) + '\n' : printSummary(report) + '\n');
     if (report.parseErrors.length) process.exitCode = 1;
