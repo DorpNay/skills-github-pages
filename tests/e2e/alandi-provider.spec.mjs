@@ -6,72 +6,55 @@ async function chooseSearchMode(page, mode) {
 }
 
 
-async function prepareGeminiGroqFallback(page, language) {
-  const geminiRequests = [];
-  const groqRequests = [];
+async function prepareHuggingFaceAnthropicFallback(page, language) {
+  const hfRequests=[],anthropicRequests=[],catalogRequests=[];
   await page.addInitScript(() => {
-    localStorage.setItem('ai_api_provider', 'gemini');
-    sessionStorage.setItem('ai_api_key_gemini', 'e2e-gemini-primary-secret');
-    sessionStorage.setItem('ai_api_key_groq', 'e2e-groq-alternate-secret');
-    localStorage.setItem('ai_cross_provider_fallback', 'true');
+    localStorage.setItem('ai_api_provider','huggingface');
+    localStorage.setItem('ai_cross_provider_fallback','true');
+    sessionStorage.setItem('ai_api_key_huggingface','e2e-hf-primary-secret');
+    sessionStorage.setItem('ai_api_key_anthropic','e2e-anthropic-alternate-secret');
   });
-  await page.route('https://generativelanguage.googleapis.com/**', async route => {
-    const request = route.request();
-    if (request.method() === 'OPTIONS') {
-      return route.fulfill({ status: 204, headers: {
-        'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
-        'access-control-allow-methods': 'POST, OPTIONS',
-        'access-control-allow-headers': 'authorization,content-type'
-      }, body: '' });
+  await page.route('https://router.huggingface.co/**',async route=>{
+    const request=route.request(),origin=request.headers().origin||'https://dorpnay.github.io';
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    if(request.method()==='GET'&&request.url().includes('/models')){catalogRequests.push({provider:'huggingface',authorization:request.headers().authorization||''});return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-e2e-model',object:'model'}]})});}
+    if(request.method()==='POST'&&request.url().includes('/chat/completions')){
+      const payload=request.postDataJSON?.()||{},isOwnerTurn=payload.messages?.some(message=>message.role==='user'&&JSON.stringify(message.content??'').includes('OWNER_FALLBACK_SENTINEL'));
+      if(isOwnerTurn){hfRequests.push({url:request.url(),payload,authorization:request.headers().authorization||''});return route.fulfill({status:503,headers:cors,contentType:'application/json',body:JSON.stringify({error:{message:'Primary Hugging Face model route temporarily unavailable.'}})});}
+      return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({model:'hf-e2e-model',choices:[{message:{role:'assistant',content:'OK'},finish_reason:'stop'}]})});
     }
-    const payload = request.postDataJSON?.() || {};
-    const isOwnerTurn = payload.messages?.some(message =>
-      message.role === 'user' && JSON.stringify(message.content ?? '').includes('OWNER_FALLBACK_SENTINEL')
-    );
-    if (isOwnerTurn) {
-      geminiRequests.push({ url: request.url(), payload });
-      return route.fulfill({
-        status: 503, contentType: 'application/json',
-        body: JSON.stringify({ error: { message: 'Primary Gemini route is temporarily unavailable.' } })
-      });
-    }
-    return route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ model: 'gemini-3.8-flash', choices: [{ message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }] })
-    });
+    return route.fulfill({status:404,headers:cors,contentType:'application/json',body:'{}'});
   });
-  await page.route('https://api.groq.com/**', async route => {
-    const request = route.request();
-    const cors = {
-      'access-control-allow-origin': request.headers().origin || 'https://dorpnay.github.io',
-      'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'authorization,content-type',
-      'access-control-max-age': '600'
-    };
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
-    if (request.method() === 'POST' && request.url().includes('/chat/completions')) {
-      const payload = request.postDataJSON();
-      groqRequests.push({ url: request.url(), payload, authorization: request.headers().authorization || '' });
-      return route.fulfill({
-        status: 200, headers: cors, contentType: 'application/json',
-        body: JSON.stringify({
-          id: 'groq-approved-fallback', object: 'chat.completion', model: 'openai/gpt-oss-120b',
-          choices: [{ index: 0, message: { role: 'assistant', content: 'Approved fallback answer.' }, finish_reason: 'stop' }]
-        })
-      });
+  await page.route('https://api.anthropic.com/**',async route=>{
+    const request=route.request(),origin=request.headers().origin||'https://dorpnay.github.io';
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access,x-api-key','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    if(request.method()==='GET'&&request.url().includes('/v1/models')){catalogRequests.push({provider:'anthropic',authorization:request.headers().authorization||'',browserAccess:request.headers()['anthropic-dangerous-direct-browser-access']||''});return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-e2e-model',type:'model',display_name:'Claude E2E'}],has_more:false})});}
+    if(request.method()==='POST'&&request.url().includes('/v1/messages')){
+      const payload=request.postDataJSON?.()||{};anthropicRequests.push({url:request.url(),payload,apiKey:request.headers()['x-api-key']||'',browserAccess:request.headers()['anthropic-dangerous-direct-browser-access']||''});
+      const events=[
+        ['message_start',{type:'message_start',message:{id:'msg-e2e',type:'message',role:'assistant',model:'claude-e2e-model',content:[],usage:{input_tokens:4,output_tokens:0}}}],
+        ['content_block_start',{type:'content_block_start',index:0,content_block:{type:'text',text:''}}],
+        ['content_block_delta',{type:'content_block_delta',index:0,delta:{type:'text_delta',text:'Approved fallback answer.'}}],
+        ['content_block_stop',{type:'content_block_stop',index:0}],
+        ['message_delta',{type:'message_delta',delta:{stop_reason:'end_turn',stop_sequence:null},usage:{output_tokens:5}}],
+        ['message_stop',{type:'message_stop'}]
+      ].map(([event,data])=>'event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n').join('');
+      return route.fulfill({status:200,headers:{...cors,'content-type':'text/event-stream','cache-control':'no-cache'},body:events});
     }
-    if (request.method() === 'GET' && request.url().includes('/models')) {
-      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
-    }
-    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+    return route.fulfill({status:404,headers:cors,contentType:'application/json',body:'{}'});
   });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('#uiLanguage').selectOption(language);
-  await expect(page.locator('#providerPreset')).toHaveValue('gemini');
-  await chooseSearchMode(page, 'offline');
-  return { geminiRequests, groqRequests };
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Каталог',{timeout:15000});
+  await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог',{timeout:15000});
+  await page.locator('#settingsModal [data-action="close-settings"]').click();
+  await expect(page.locator('#providerPreset')).toHaveValue('huggingface');
+  await chooseSearchMode(page,'offline');
+  return {hfRequests,anthropicRequests,catalogRequests};
 }
-
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 async function prepareAlandiProviderRoute(page, language) {
@@ -96,70 +79,76 @@ async function prepareAlandiProviderRoute(page, language) {
 
 
 
-test('aServi and external model-provider modes switch the actual route exclusively', async ({ page }) => {
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('.app-header [data-action="toggle-settings"]').click();
-  const aserviMode=page.locator('#providerManagementSwitch [data-provider-management="aservi"]');
-  const modelsMode=page.locator('#providerManagementSwitch [data-provider-management="models"]');
-  const aservi=page.locator('#aserviSettingsGroup');
-  const hub=page.locator('#providerHubPanel');
-  const legacy=page.locator('#legacyProviderSettings');
-
-  await expect.poll(()=>aserviMode.getAttribute('aria-pressed')).toBe('true');
-  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','aservi');
-  await aserviMode.click();
-  await expect(aserviMode).toHaveAttribute('aria-pressed','true');
-  await expect(modelsMode).toHaveAttribute('aria-pressed','false');
-  await expect(aservi).not.toHaveAttribute('hidden','');
-  await expect(hub).toHaveAttribute('hidden','');
-  await expect(legacy).toHaveAttribute('hidden','');
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
-
+test('aServi and external model-provider modes expose six providers plus custom and stay exclusive', async ({ page }) => {
   page.on('dialog',dialog=>dialog.accept());
-  await modelsMode.click();
-  await expect(modelsMode).toHaveAttribute('aria-pressed','true');
-  await expect(aserviMode).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','models');
-  const modelSliderTransform=await page.locator('#providerManagementSwitch').evaluate(el=>getComputedStyle(el,'::before').transform);
-  const mainGroupFont=await page.locator('#settingsAppearanceGroup > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
-  const nestedGroupFont=await page.locator('#legacyProviderSettings > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
-  expect(modelSliderTransform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
-  expect(mainGroupFont).toBeGreaterThan(nestedGroupFont);
-  await expect(aservi).toHaveAttribute('hidden','');
-  await expect(hub).not.toHaveAttribute('hidden','');
-  await expect(legacy).not.toHaveAttribute('hidden','');
-  await expect(legacy).not.toHaveAttribute('open','');
-  const visibleProviderIds=await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(nodes=>nodes.map(node=>node.dataset.provider));
-  for(const provider of ['kilo','gemini','groq','openrouter','pollinations','cloudflare','nvidia','custom','huggingface','xai']) expect(visibleProviderIds).toContain(provider);
-  expect(visibleProviderIds.length).toBeGreaterThanOrEqual(14);
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('gemini');
-  await page.locator('#providerHubPanel [data-provider="nvidia"]').click();
-  await expect(page.locator('#providerPreset')).toHaveValue('nvidia');
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  const switcher=page.locator('#providerManagementSwitch'),aservi=page.locator('#aserviSettingsGroup'),hub=page.locator('#providerHubPanel');
+  await expect(switcher).toHaveAttribute('data-active-mode','aservi');
+  await expect(aservi).toBeVisible();await expect(hub).toBeHidden();
+  const initialLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').left);
+  await switcher.locator('[data-provider-management="models"]').click();
+  await expect(switcher).toHaveAttribute('data-active-mode','models');
+  await expect(aservi).toBeHidden();await expect(hub).toBeVisible();
+  const nextLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').left);
+  expect(nextLeft).not.toBe(initialLeft);
+  const providerIds=await hub.locator('[data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
+  expect(providerIds).toEqual(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']);
+  await expect(hub.locator('[data-provider-card]')).toHaveCount(7);
+  const mainSize=await page.locator('#aserviSettingsGroup > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  const nestedSize=await page.locator('#legacyProviderSettings > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  expect(mainSize).toBeGreaterThan(nestedSize);
+  const anthropic=hub.locator('[data-provider-card][data-provider="anthropic"]');
+  await anthropic.click();
+  await expect(page.locator('#providerPreset')).toHaveValue('anthropic');
   await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open','');
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('nvidia');
-  await expect(page.locator('#providerHubPanel #legacyProviderSettings')).toHaveCount(1);
-  const selectedCardOpacity=await page.locator('#providerHubPanel [data-provider="nvidia"]').evaluate(el=>parseFloat(getComputedStyle(el).opacity));
-  const inactiveCardOpacity=await page.locator('#providerHubPanel [data-provider="managed_gemini"]').evaluate(el=>parseFloat(getComputedStyle(el).opacity));
-  expect(selectedCardOpacity).toBeGreaterThan(inactiveCardOpacity);
-
-  await aserviMode.click();
-  await expect(aservi).not.toHaveAttribute('hidden','');
-  await expect(hub).toHaveAttribute('hidden','');
+  await expect(page.locator('#anthropicBrowserNotice')).toBeVisible();
+  await expect(anthropic).toHaveAttribute('aria-pressed','true');
+  const activeOpacity=await anthropic.evaluate(el=>Number(getComputedStyle(el).opacity));
+  const inactiveOpacity=await hub.locator('[data-provider-card][data-provider="managed_gemini"]').evaluate(el=>Number(getComputedStyle(el).opacity));
+  expect(activeOpacity).toBeGreaterThan(inactiveOpacity);
+  await switcher.locator('[data-provider-management="aservi"]').click();
+  await expect(switcher).toHaveAttribute('data-active-mode','aservi');
+  await expect(hub).toBeHidden();await expect(aservi).toHaveAttribute('open','');
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
 });
 
-
-test('Pollinations OAuth session is not mislabeled as an App Key', async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem('ai_pollinations_access_token_v1','e2e-oauth-token');
-    sessionStorage.setItem('ai_pollinations_access_expires_at_v1',String(Date.now()+60_000));
+test('Anthropic BYOK checks its model catalogue before storing the key and uses native streaming only for a real chat', async ({ page }) => {
+  const catalogRequests=[],inferenceRequests=[];
+  await page.route('https://api.anthropic.com/**',async route=>{
+    const request=route.request(),origin=request.headers().origin||'https://dorpnay.github.io';
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access,x-api-key','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    if(request.method()==='GET'&&request.url().includes('/v1/models')){catalogRequests.push({authorization:request.headers().authorization||'',version:request.headers()['anthropic-version']||'',browserAccess:request.headers()['anthropic-dangerous-direct-browser-access']||''});return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-e2e-model',type:'model',display_name:'Claude E2E'}],has_more:false})});}
+    if(request.method()==='POST'&&request.url().includes('/v1/messages')){inferenceRequests.push({payload:request.postDataJSON?.()||{},apiKey:request.headers()['x-api-key']||'',version:request.headers()['anthropic-version']||'',browserAccess:request.headers()['anthropic-dangerous-direct-browser-access']||''});
+      const events=[['message_start',{type:'message_start',message:{id:'msg-native',role:'assistant',model:'claude-e2e-model',content:[],usage:{input_tokens:2,output_tokens:0}}}],['content_block_start',{type:'content_block_start',index:0,content_block:{type:'text',text:''}}],['content_block_delta',{type:'content_block_delta',index:0,delta:{type:'text_delta',text:'Anthropic adapter works.'}}],['content_block_stop',{type:'content_block_stop',index:0}],['message_delta',{type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:4}}],['message_stop',{type:'message_stop'}]].map(([event,data])=>'event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n').join('');
+      return route.fulfill({status:200,headers:{...cors,'content-type':'text/event-stream'},body:events});}
+    return route.fulfill({status:404,headers:cors,contentType:'application/json',body:'{}'});
   });
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.locator('#uiLanguage').selectOption('ru');
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toContainText('OAuth-токен есть · не проверен');
-  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toHaveAttribute('data-state','configured');
-  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toHaveAttribute('data-available','false');
+  page.on('dialog',dialog=>dialog.accept());
+  await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
+  await page.locator('#apiKey').fill('e2e-anthropic-secret');
+  await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог подтверждён',{timeout:15000});
+  expect(catalogRequests.length).toBeGreaterThan(0);
+  expect(catalogRequests.at(-1).authorization).toBe('Bearer e2e-anthropic-secret');
+  expect(catalogRequests.at(-1).version).toBe('2023-06-01');
+  expect(catalogRequests.at(-1).browserAccess).toBe('true');
+  expect(await page.evaluate(()=>sessionStorage.getItem('ai_api_key_anthropic'))).toBe('e2e-anthropic-secret');
+  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('ai_provider_connection_anthropic'))).method).toBe('model_catalog');
+  await expect(page.locator('#quickModelSelect')).toHaveValue('claude-e2e-model');
+  expect(inferenceRequests).toHaveLength(0);
+  await page.locator('#settingsModal [data-action="close-settings"]').click();
+  await page.locator('#userInput').fill('Test native Anthropic streaming.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Anthropic adapter works.',{timeout:15000});
+  expect(inferenceRequests).toHaveLength(1);
+  expect(inferenceRequests[0].apiKey).toBe('e2e-anthropic-secret');
+  expect(inferenceRequests[0].version).toBe('2023-06-01');
+  expect(inferenceRequests[0].browserAccess).toBe('true');
+  expect(inferenceRequests[0].payload.model).toBe('claude-e2e-model');
 });
 
 test('aServi route takes precedence over a stale provider selector', async ({ page }) => {
@@ -246,7 +235,7 @@ for (const language of ['ru', 'en']) {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
     await expect(page.locator('#cloudApiKey')).toHaveValue('e2e-aservi-private-key');
     expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain('Gemini');
+    expect(dialogs[0]).toContain('OpenRouter');
     expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
     expect(dialogs[0]).not.toContain('e2e-aservi-private-key');
   });
@@ -269,7 +258,7 @@ for (const language of ['ru', 'en']) {
       format: 'ai-mobile-agent-settings',
       version: 1,
       settings: {
-        provider: 'gemini',
+        provider: 'managed_gemini',
         model: 'gemini-3.8-flash',
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
         systemPrompt: '',
@@ -293,7 +282,7 @@ for (const language of ['ru', 'en']) {
     }));
     expect(after).toEqual(before);
     expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain('Gemini');
+    expect(dialogs[0]).toContain('OpenRouter');
     expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
   });
 
@@ -308,15 +297,15 @@ for (const language of ['ru', 'en']) {
     await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
     await page.locator('#legacyProviderSettings > summary').click();
 
-    await expect(page.locator('#providerPreset')).toHaveValue('gemini');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('gemini');
+    await expect(page.locator('#providerPreset')).toHaveValue('managed_openrouter');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('managed_openrouter');
     await expect(page.locator('#apiKey')).toHaveValue('');
     expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_alandi'))).toBe('e2e-aservi-private-key');
-    expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_gemini'))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_openrouter'))).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('ai_api_key_alandi'))).toBeNull();
-    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_gemini'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('ai_api_key_openrouter'))).toBeNull();
     expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain('Gemini');
+    expect(dialogs[0]).toContain('OpenRouter');
   });
 }
 
@@ -480,49 +469,28 @@ test('third-party provider fallback never switches to aServi', async ({ page }) 
 
 for (const language of ['ru', 'en']) {
   test('cross-provider fallback is not sent when exact per-request consent is declined (' + language + ')', async ({ page }) => {
-    const { geminiRequests, groqRequests } = await prepareGeminiGroqFallback(page, language);
-    const dialogs = [];
-    page.on('dialog', async dialog => {
-      dialogs.push(dialog.message());
-      await dialog.dismiss();
-    });
-
+    const {hfRequests,anthropicRequests}=await prepareHuggingFaceAnthropicFallback(page,language),dialogs=[];
+    page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.dismiss();});
     await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: keep this request on the selected provider unless I approve.');
     await page.locator('#sendBtn').click();
-    await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 15000 });
-
-    expect(geminiRequests).toHaveLength(1);
-    expect(groqRequests).toEqual([]);
-    expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain(language === 'en' ? 'Groq' : 'Groq');
-    expect(dialogs[0]).toContain(language === 'en' ? 'Cost: UNKNOWN' : 'Стоимость: НЕИЗВЕСТНА');
-    expect(dialogs[0]).toContain(language === 'en' ? 'different provider' : 'другому провайдеру');
-    expect(dialogs[0]).not.toContain('e2e-gemini-primary-secret');
-    expect(dialogs[0]).not.toContain('e2e-groq-alternate-secret');
+    await expect(page.locator('#stopBtn')).toBeHidden({timeout:15000});
+    expect(hfRequests).toHaveLength(1);expect(anthropicRequests).toEqual([]);expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('Anthropic');expect(dialogs[0]).toContain(language==='en'?'Cost: UNKNOWN':'Стоимость: НЕИЗВЕСТНА');
+    expect(dialogs[0]).toContain(language==='en'?'different provider':'другому провайдеру');
+    expect(dialogs[0]).not.toContain('e2e-hf-primary-secret');expect(dialogs[0]).not.toContain('e2e-anthropic-alternate-secret');
   });
-
   test('cross-provider fallback sends only after exact per-request consent (' + language + ')', async ({ page }) => {
-    const { geminiRequests, groqRequests } = await prepareGeminiGroqFallback(page, language);
-    const dialogs = [];
-    page.on('dialog', async dialog => {
-      dialogs.push(dialog.message());
-      await dialog.accept();
-    });
-
+    const {hfRequests,anthropicRequests}=await prepareHuggingFaceAnthropicFallback(page,language),dialogs=[];
+    page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.accept();});
     await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: approve this one transfer only.');
     await page.locator('#sendBtn').click();
-    await expect(page.locator('#chatBox')).toContainText('Approved fallback answer.', { timeout: 15000 });
-
-    expect(geminiRequests).toHaveLength(1);
-    expect(groqRequests).toHaveLength(1);
-    expect(groqRequests[0].authorization).toBe('Bearer e2e-groq-alternate-secret');
-    expect(groqRequests[0].payload.messages.some(message =>
-      message.role === 'user' && String(message.content || '').includes('OWNER_FALLBACK_SENTINEL')
-    )).toBe(true);
-    expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain(language === 'en' ? 'Cost: UNKNOWN' : 'Стоимость: НЕИЗВЕСТНА');
-    expect(dialogs[0]).not.toContain('e2e-gemini-primary-secret');
-    expect(dialogs[0]).not.toContain('e2e-groq-alternate-secret');
+    await expect(page.locator('#chatBox')).toContainText('Approved fallback answer.',{timeout:15000});
+    expect(hfRequests).toHaveLength(1);expect(anthropicRequests).toHaveLength(1);
+    expect(hfRequests[0].authorization).toBe('Bearer e2e-hf-primary-secret');
+    expect(anthropicRequests[0].apiKey).toBe('e2e-anthropic-alternate-secret');
+    expect(anthropicRequests[0].payload.messages.some(message=>message.role==='user'&&JSON.stringify(message.content||'').includes('OWNER_FALLBACK_SENTINEL'))).toBe(true);
+    expect(dialogs).toHaveLength(1);expect(dialogs[0]).toContain(language==='en'?'Cost: UNKNOWN':'Стоимость: НЕИЗВЕСТНА');
+    expect(dialogs[0]).not.toContain('e2e-hf-primary-secret');expect(dialogs[0]).not.toContain('e2e-anthropic-alternate-secret');
   });
 }
 
@@ -537,8 +505,8 @@ for (const language of ['ru', 'en']) {
     const provider = page.locator('#providerPreset');
     await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
     await thirdParty.locator(':scope > summary').click();
-    await provider.selectOption('gemini');
-    await expect(provider).toHaveValue('gemini');
+    await page.locator('#providerHubPanel [data-provider-card][data-provider="managed_gemini"]').click();
+    await expect(provider).toHaveValue('managed_gemini');
     await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await expect(aservi).toHaveAttribute('open', '');
     await expect(thirdParty).not.toHaveAttribute('open', '');
