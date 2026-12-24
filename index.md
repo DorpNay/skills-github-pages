@@ -10427,7 +10427,7 @@ let agentRuntimeRefreshPromise = null;
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
       const activeExternalFallbacks=['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom'];
-      const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true
+      const order=selectedProvider==='alandi'
         ? [selectedProvider]
         : [selectedProvider,...activeExternalFallbacks.filter(provider=>provider!==selectedProvider)];
       const candidates = [], seen = new Set();
