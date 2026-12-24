@@ -87,7 +87,8 @@ async function prepareAlandiProviderRoute(page, language) {
   await page.locator('#uiLanguage').selectOption(language);
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
-  await page.locator('#aserviSettingsGroup').evaluate(element => { element.open = true; });
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+  await expect(page.locator('#providerManagementSwitch [data-provider-management="aservi"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#cloudBaseUrl')).toBeVisible();
 }
 
@@ -104,6 +105,7 @@ test('aServi and external model-provider modes switch the actual route exclusive
   const hub=page.locator('#providerHubPanel');
   const legacy=page.locator('#legacyProviderSettings');
 
+  await expect.poll(()=>aserviMode.getAttribute('aria-pressed')).toBe('true');
   await aserviMode.click();
   await expect(aserviMode).toHaveAttribute('aria-pressed','true');
   await expect(modelsMode).toHaveAttribute('aria-pressed','false');
@@ -150,7 +152,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
-    page.once('dialog',dialog=>dialog.accept());
+    page.on('dialog',dialog=>dialog.accept());
     await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
     await page.locator('#legacyProviderSettings > summary').click();
     await page.locator('#providerPreset').selectOption('custom');
@@ -353,7 +355,8 @@ test('aServi private gateway route works, stays local, and exposes cache status'
   await expect(page.locator('#aserviSettingsGroup')).toHaveAttribute('open', '');
   await expect(page.locator('#providerPreset option[value="alandi"]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-placeholder-key-not-a-secret-0123456789');
   await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -566,7 +569,8 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
   await page.route('https://*.wikipedia.org/**', route => { externalSearchRequests.push(route.request().url()); return route.abort(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
   await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -666,7 +670,8 @@ test('aServi keyless Tavily fallback is proxied by Gateway and attributed in cha
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
   await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -747,7 +752,8 @@ test('aServi keyless search rate limit does not trigger client-side public fallb
   }
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-alandi-search-placeholder-key-0123456789');
   await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -821,6 +827,7 @@ for (const language of ['ru', 'en']) {
     });
 
     await prepareAlandiProviderRoute(page, language);
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-profile-default-placeholder-key-0123456789');
@@ -1000,6 +1007,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-durable-chat-placeholder-key-0123456789');
@@ -1127,7 +1135,8 @@ test('Direct Chat rejects a failed context digest instead of reusing a previous 
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+    await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
   await page.locator('#cloudModel').fill('qwen3.5:4b');
   await page.locator('#cloudApiKey').fill('e2e-context-digest-placeholder-key-0123456789');
   await page.locator('[data-action="connect-alandi-aservi"]').click();
@@ -1219,6 +1228,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-truncated-chat-placeholder-key-0123456789');
@@ -1312,6 +1322,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-placeholder-key-0123456789');
@@ -1442,6 +1453,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-resume-cursor-placeholder-key-0123456789');
@@ -1543,6 +1555,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-switch-placeholder-key-0123456789');
@@ -1663,6 +1676,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-recovery-guard-placeholder-key-0123456789');
@@ -1792,6 +1806,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-cross-tab-recovery-placeholder-key-0123456789');
@@ -1970,6 +1985,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-chat-partial-replay-placeholder-key-0123456789');
@@ -2084,6 +2100,7 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
     await page.locator('#cloudModel').fill('qwen3.5:4b');
     await page.locator('#cloudApiKey').fill('e2e-ambiguous-turn-placeholder-key-0123456789');

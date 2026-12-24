@@ -11286,6 +11286,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const pollinationsAuthMessage=await finishPollinationsOAuth();
       migrateLegacyChatFunctionSettings();
       initializeSettings();
+      syncProviderManagementMode();
       initializeBrandLogoFallbacks();
       syncCurrentChatFunctionSettings();
       $('chatBox').addEventListener('scroll', updateJumpToLatest, { passive: true });
