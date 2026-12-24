@@ -1,6 +1,6 @@
 # aLandi — NOW
 
-**Current main HEAD / latest implementation SHA:** `7a5c49d034d1345a4cd33f21567f6dc10e11702f` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Latest implementation SHA:** `7a5c49d034d1345a4cd33f21567f6dc10e11702f` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages` (subsequent commits are documentation-only checkpoints).  
 **Implementation:** compact header/settings/menu polish `46334e93`; full model provider cards `44f80030`; direct-provider status `ca318098` / `4dd40df7`; modal layering and inactive-area dimming `7a5c49d0`; focused tests `6838a9fe`, `3273a008`. **Docs/CI:** Gateway provider-hub status `4bba40b6`; E1.28 evidence `dd93ff48`; Graphify query disambiguation `2718de06`.  
 **Goal:** finish Stage 1 — Landing Core.
 
