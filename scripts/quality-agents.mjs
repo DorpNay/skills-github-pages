@@ -91,7 +91,8 @@ const suites = {
       includes('crossProviderConsentRequired:true', 'Run telemetry must report that cross-provider fallback requires per-request consent.');
       includes('<section id="cloudSettingsCard"', 'aLandi must have a dedicated first-party server card.');
       includes('<h3 id="cloudCardTitle"', 'The private server card must have its own heading.');
-      includes('<optgroup id="providerExternalGroup" label="Сторонние провайдеры">', 'The external provider picker must contain only third-party providers.');
+      includes('<optgroup id="providerExternalGroup" label="Провайдеры моделей">', 'The model-provider picker must contain only external provider routes.');
+      assert.equal(/value="managed_/.test(externalRouteGroup), false, 'Managed Gateway routes must stay in the managed provider group.');
       const pickerStart = source.indexOf('<select id="providerPreset"');
       const pickerClose = source.indexOf('</select>', pickerStart);
       const providerPicker = pickerStart >= 0 && pickerClose > pickerStart ? source.slice(pickerStart, pickerClose + '</select>'.length) : '';

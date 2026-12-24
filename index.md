@@ -14935,7 +14935,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     height:32px!important;min-height:32px!important;
     padding:0!important;font-size:9px!important;
   }
-  .app-header .header-preference-stack { gap:16px!important; }
+  .app-header .header-preference-stack { gap:22px!important; }
   .app-header .header-language { position:relative; }
   .app-header .header-language::before,
   .app-header #homeThemeToggle::before {
