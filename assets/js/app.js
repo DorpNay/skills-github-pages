@@ -3046,7 +3046,7 @@
               ?(english?'OAuth token saved · not verified':'OAuth-токен есть · не проверен')
               :appKey?(english?'App Key saved · not verified':'App Key задан · не проверен')
                 :(english?'OAuth PKCE or App Key':'OAuth PKCE или App Key');
-            status('direct-pollinations',message,configured?'available':'idle',configured);
+            status('direct-pollinations',message,configured?'configured':'idle',false);
             continue;
           }
           let hasKey=false;
@@ -3060,7 +3060,7 @@
           if(provider==='custom')message=hasKey
             ?(english?'API key saved · URL not verified':'API key задан · URL не проверен')
             :(english?'Custom URL + API key':'Свой URL + API key');
-          status('direct-'+provider,message,hasKey?'available':'idle',hasKey);
+          status('direct-'+provider,message,hasKey?'configured':'idle',false);
         }
       };
       refreshDirectProviderStatus();
