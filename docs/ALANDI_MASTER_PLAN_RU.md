@@ -40,13 +40,13 @@ Entry points: `index.md`, `assets/js/app.js`, `assets/css/`, `sw.js`, `docs/ALAN
 - [x] **E1.9 Fast / Thorough — IMPLEMENTED / LIVE PENDING.** Независимые budget/effort; Fast остаётся прямым чатом.
 - [x] **E1.10 Internet On / Off — IMPLEMENTED / LIVE PENDING.** Per-chat gate; Off запрещает online tools; AgentRun не обход web gate.
 - [x] **E1.11 Online Search — IMPLEMENTED / OWNER-GATED.** Private SearXNG priority, Tavily keyless fallback, Fast/Thorough depth, source links/provider attribution. Нужен live owner-Gateway smoke и доказательство запрета сети при Off.
-- [ ] **E1.12 Tools / Skills — PARTIAL.** Model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Выбранный skill теперь fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается; regression contract добавлен, NOT VERIFIED. Осталось: завершить user-facing walk-through и проверить source attribution, tool allowlist/scope/errors; неподключённое не показывать работающим.
+- [x] **E1.12 Tools / Skills — IMPLEMENTED / WALKTHROUGH NOT VERIFIED.** Реальные model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Выбранный skill fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается; regression contract добавлен, NOT VERIFIED. Осталось принять user-facing journey, source attribution, tool allowlist/scope/errors; неподключённое не показывать работающим.
 
 Entry points: `assets/js/app.js`, `gateway/app.py`, `gateway/providers.py`, `gateway/routing.py`, `gateway/contracts/`, `gateway/tests/`, `tests/e2e/`.
 
 ### C. Bounded worker inside chat — E1.13–E1.15
 - [x] **E1.13 Chat-native delegation — IMPLEMENTED / OWNER-GATED.** `delegate_agent_task` по явной просьбе/обоснованной потребности, при выбранном aLandi и подтверждённой Gateway capability. Один bounded worker, без tools/web/shell/filesystem/network; результат в исходном transcript.
-- [ ] **E1.14 Worker lifecycle — IMPLEMENTED / LIVE OWNER-GATE.** Проверить queued/running/terminal, event cursor, cancel reconciliation, reconnect/resume после navigation/reload, bounded output, отсутствие фиктивного прогресса. Нужен live worker smoke.
+- [x] **E1.14 Worker lifecycle — IMPLEMENTED / LIVE OWNER-GATE.** Проверить queued/running/terminal, event cursor, cancel reconciliation, reconnect/resume после navigation/reload, bounded output, отсутствие фиктивного прогресса. Нужен live worker smoke.
 - [x] **E1.15 Full coding agent — DEFERRED TO E2.1.** Arbitrary execution запрещён без genuine isolated per-project sandbox.
 
 Entry points: `gateway/agent_runtime/`, `gateway/contracts/agent_runtime_v1.py`, `tests/e2e/agent-chat-delegation.spec.mjs`.
@@ -76,8 +76,8 @@ Entry points: `assets/js/local-directory.js`, `assets/js/portable-archive.mjs`, 
 Entry points: `gateway/voice/`, audio tests, `evals/voice/`, `tests/e2e/audio-transcription.spec.mjs`.
 
 ### G. Server pack, handoff, acceptance — E1.28–E1.30
-- [ ] **E1.28 SHA-bound Server Pack — PREVIOUS PACK VERIFIED; FINAL SHA REQUIRED.** Точный финальный source SHA, manifest, SHA-256; без secrets/credentials/private model weights. Новый artifact после последнего implementation commit.
-- [ ] **E1.29 Owner handoff — PARTIAL / OWNER-GATED.** Quickstart + runbook. Target OS/architecture, Python, disk/RAM, model tag, env, service, liveness/readiness, authenticated model smoke не подтверждены на owner host. Host install/secrets/DNS/TLS/billing — только с прямым approval.
+- [x] **E1.28 SHA-bound Server Pack — IMPLEMENTED; PREVIOUS PACK VERIFIED; FINAL SHA REQUIRED.** Точный финальный source SHA, manifest, SHA-256; без secrets/credentials/private model weights. Новый artifact после последнего implementation commit.
+- [x] **E1.29 Owner handoff — IMPLEMENTED / OWNER-GATED.** Quickstart + runbook. Target OS/architecture, Python, disk/RAM, model tag, env, service, liveness/readiness, authenticated model smoke не подтверждены на owner host. Host install/secrets/DNS/TLS/billing — только с прямым approval.
 - [ ] **E1.30 Consolidated acceptance — OPEN.** После implementation E1.1–E1.29: exact-SHA acceptance, Pages live revision, clean-profile transfer/recovery, RU/EN, desktop/mobile/iOS, owner Gateway/model/search/worker, real voice/device gates, final SHA-bound pack. RUNNING/QUEUED/CANCELLED/SKIPPED/STALE SHA не PASS.
 
 ## 3. Очерёдность Stage 1
