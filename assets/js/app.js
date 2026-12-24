@@ -5607,7 +5607,14 @@
         sidebarToggle.title = english ? 'Toggle web tools for this chat. Cloud model APIs may still need the Internet.' : 'Переключить веб-инструменты этого чата. Облачным API моделей всё ещё может требоваться интернет.';
       }
     }
-    function toggleOfflineMode(){setSearchMode(getCurrentChat()?.searchMode==='offline'?'normal':'offline');}
+    function toggleOfflineMode(){
+      const next=getCurrentChat()?.searchMode==='offline'?'normal':'offline';
+      setSearchMode(next);
+      if(next==='offline'&&voiceConversationActive&&voiceConversationMode==='browser'){
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'?'Browser voice recognition stopped because Internet is off for this chat.':'Распознавание браузера остановлено: для этого чата выключен Интернет.','warning');
+      }
+    }
     function renderSkillConfiguration(){
       const chat=getCurrentChat();if(!chat)return;ensureChatFunctionSettings(chat);
       if($('skillPresetSelect'))$('skillPresetSelect').value=chat.skillPreset;
@@ -9823,7 +9830,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       return voiceConversationActive && currentProvider()==='alandi'
         && currentChatId===voiceConversationChatId
         && getConfiguredAlandiGatewayBaseUrl()===voiceConversationBaseUrl
-        && getConfiguredApiKey()===voiceConversationApiKey;
+        && getConfiguredApiKey()===voiceConversationApiKey
+        && (voiceConversationMode!=='browser'||getCurrentChat()?.searchMode!=='offline');
     }
 
     function startBrowserVoiceConversation(baseUrl,key) {
@@ -9833,7 +9841,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         showToast(UI_TEXT[getUiLanguage()]?.browserVoiceConversationUnsupported||UI_TEXT.ru.browserVoiceConversationUnsupported,'warning');
         return false;
       }
-      if(safeGet(STORAGE.offline)==='true'){
+      if(getCurrentChat()?.searchMode==='offline'){
         showToast(english
           ? 'Browser speech recognition may use an online service. Turn Internet on or configure local Gateway ASR/TTS.'
           : 'Распознавание браузера может использовать онлайн-сервис. Включи Интернет или настрой локальные ASR/TTS.','warning');
@@ -9936,7 +9944,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           return;
         }
         setVoiceRecordingStatus('browserVoiceConversationSpeaking');
-        const spoke=await playBrowserSpeechAndWait(answer.content);
+        let spoke=false;try{spoke=await playBrowserSpeechAndWait(answer.content);}catch(error){console.warn('Browser speech playback failed:',error);spoke=false;}
         if(!voiceConversationActive||voiceConversationMode!=='browser'||generation!==voiceConversationGeneration)return;
         if(!spoke){
           stopVoiceConversation(false);
