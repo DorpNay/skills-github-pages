@@ -8183,7 +8183,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (!safeSet(providerModelCatalogKey(provider), JSON.stringify(catalog))) throw new Error('Не удалось сохранить каталог в хранилище браузера.');
         safeSet(providerModelCatalogFingerprintKey(provider), keyFingerprint);
         safeSet(providerModelCatalogStaleKey(provider), keyWasSaved ? 'false' : 'true');
-        if(PROVIDERS[provider]?.managed===true||PROVIDERS[provider]?.byok===true){
+        if(PROVIDERS[provider]?.managed===true||(PROVIDERS[provider]?.byok===true&&keyWasSaved)){
           safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:Date.now(),method:'model_catalog'}));
           setProviderCardStatus(provider,english?'Model catalog verified · '+models.length+' models':'Каталог подтверждён · '+models.length+' моделей','connected');
         }
@@ -8565,10 +8565,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               const fingerprint=await providerKeyFingerprint(requestKey);
               safeSet(providerModelCatalogStaleKey(provider),'false');
               safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint:fingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:Date.now(),method:'model_catalog'}));
+              if(provider===currentProvider())populateModelPresets(provider,'');
               setProviderCardStatus(provider,english?'Model catalog verified · '+catalog.count+' models':'Каталог подтверждён · '+catalog.count+' моделей','connected');
               if(provider===currentProvider())updateApiKeyLamp('connected',english?'Key accepted; the provider model catalog is accessible. No inference test was sent.':'Ключ принят; каталог моделей доступен. Платный тестовый запрос не отправлялся.');
             }else{setProviderCardStatus(provider,english?'Key not verified · catalog unavailable':'Ключ не подтверждён · каталог недоступен','error');if(provider===currentProvider())updateApiKeyLamp('error',english?'Could not verify this key against the model catalog.':'Не удалось подтвердить ключ по каталогу моделей.');}
-          }catch(error){setProviderCardStatus(provider,english?'Connection check failed':'Ошибка проверки подключения','error');if(provider===currentProvider())updateApiKeyLamp('error',String(error?.message||error));}
+          }catch(error){safeSet('ai_provider_connection_'+provider,'');setProviderCardStatus(provider,english?'Connection check failed':'Ошибка проверки подключения','error');if(provider===currentProvider())updateApiKeyLamp('error',String(error?.message||error));}
           return;
         }
         if(provider!=='kilo'&&provider!=='pollinations'){try{await refreshModelCatalog({quiet:true,force:true,provider,key:requestKey});}catch(_){}}
@@ -8590,7 +8591,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(provider==='pollinations')clearPollinationsSession();
       if(provider==='cloudflare'){safeSet(STORAGE.cloudflareAccountId,'');$('cloudflareAccountId').value='';$('baseUrl').value='';}
       if(provider==='gemini')safeSessionRemove(STORAGE.apiKey);
-      safeSet('ai_provider_connection_'+provider,'');$('apiKey').value='';
+      safeSet('ai_provider_connection_'+provider,'');$('apiKey').value='';populateModelPresets(provider,'');
       const message=english?'Selected provider credential removed from this browser.':'Учётные данные выбранного провайдера удалены из этого браузера.';
       updateApiKeyLamp('empty',message);showToast(message);
     }
@@ -14021,7 +14022,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(providerModelCatalogStaleKey('cloudflare'),'true');
       safeSet('ai_provider_connection_cloudflare','');refreshApiKeyLamp();
     });
-    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
+    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');populateModelPresets(currentProvider(),'');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
     $('baseUrl').addEventListener('input',()=>{safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
     $('textAttachmentInput').addEventListener('change',handleTextAttachment);
     $('mediaAttachmentInput').addEventListener('change',handleMediaAttachment);
