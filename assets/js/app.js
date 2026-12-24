@@ -6854,6 +6854,8 @@ let agentRuntimeRefreshPromise = null;
           if(other!==menu)other.open=false;
         });
       }
+      const agentDock=menu.id==='agentWorkMenu'?menu.closest('.agent-work-dock'):null;
+      if(agentDock)agentDock.dataset.menuOpen=String(menu.open);
       const scrim=$('toolbarMenuScrim');
       if(scrim)scrim.classList.toggle('hidden',!document.querySelector('details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open]'));
     },true);

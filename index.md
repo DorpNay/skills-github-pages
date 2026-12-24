@@ -15113,6 +15113,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   details#functionsMenu[open]>.toolbar-menu-panel,
   details#agentWorkMenu[open]>.toolbar-menu-panel,
   details#languageMenu[open]>.toolbar-menu-panel {z-index:96!important;}
+
+  .agent-work-dock[data-menu-open="true"] {z-index:95!important;}
 </style>
 
 </body>
