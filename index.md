@@ -8661,7 +8661,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if(provider==='pollinations')clearPollinationsSession();
       if(provider==='cloudflare'){safeSet(STORAGE.cloudflareAccountId,'');$('cloudflareAccountId').value='';$('baseUrl').value='';}
       if(provider==='gemini')safeSessionRemove(STORAGE.apiKey);
-      safeSet('ai_provider_connection_'+provider,'');$('apiKey').value='';populateModelPresets(provider,'');
+      safeSet('ai_provider_connection_'+provider,'');safeSessionRemove(providerModelHealthKey(provider));providerModelHealthCache.delete(provider);$('apiKey').value='';populateModelPresets(provider,'');
       const message=english?'Selected provider credential removed from this browser.':'Учётные данные выбранного провайдера удалены из этого браузера.';
       updateApiKeyLamp('empty',message);showToast(message);
     }
@@ -10424,7 +10424,7 @@ let agentRuntimeRefreshPromise = null;
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
-      const activeExternalFallbacks=['huggingface','anthropic','custom'];
+      const activeExternalFallbacks=['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom'];
       const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true
         ? [selectedProvider]
         : [selectedProvider,...activeExternalFallbacks.filter(provider=>provider!==selectedProvider)];
@@ -14101,7 +14101,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       safeSet(providerModelCatalogStaleKey('cloudflare'),'true');
       safeSet('ai_provider_connection_cloudflare','');refreshApiKeyLamp();
     });
-    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');populateModelPresets(currentProvider(),'');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
+    $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');safeSessionRemove(providerModelHealthKey(currentProvider()));providerModelHealthCache.delete(currentProvider());populateModelPresets(currentProvider(),'');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
     $('baseUrl').addEventListener('input',()=>{safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
     $('textAttachmentInput').addEventListener('change',handleTextAttachment);
     $('mediaAttachmentInput').addEventListener('change',handleMediaAttachment);
