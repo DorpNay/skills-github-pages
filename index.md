@@ -6867,7 +6867,18 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           window.visualViewport?.addEventListener('resize',positionMenu);window.visualViewport?.addEventListener('scroll',positionMenu);
         }else stopTrackingMenu();
       });
-      panel.addEventListener('keydown',event=>{if(event.key!=='Escape'||!menu.open)return;event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});});
+      trigger.addEventListener('keydown',event=>{
+        if(event.key!=='Tab'||event.shiftKey||!menu.open)return;
+        const first=panel.querySelector('button:not([disabled])');
+        if(first){event.preventDefault();first.focus({preventScroll:true});}
+      });
+      panel.addEventListener('keydown',event=>{
+        if(event.key==='Tab'&&event.shiftKey&&menu.open&&panel.querySelector('button:not([disabled])')===document.activeElement){
+          event.preventDefault();trigger.focus({preventScroll:true});return;
+        }
+        if(event.key!=='Escape'||!menu.open)return;
+        event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});
+      });
     }
     function createChatRow(chat,compact=false) {
       const active=chat.id===currentChatId,item=document.createElement('div');item.dataset.chatId=chat.id;
