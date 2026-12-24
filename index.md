@@ -15551,6 +15551,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       #inputArea{align-items:flex-end!important;gap:6px!important;}
     }
     @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none!important;}.provider-management-switch button{transition:none!important;}}
+    /* Remove decorative focus/press glow; preserve a clear static selected outline. */
+    .provider-management-switch::before,.provider-management-switch[data-active-mode="models"]::before{box-shadow:none!important;}
+    #providerHubPanel .provider-choice-card{transition:background-color 140ms ease,border-color 140ms ease,opacity 140ms ease!important;}
+    #providerHubPanel .provider-choice-card:hover:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #providerHubPanel .provider-choice-card:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #providerHubPanel .provider-choice-card[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--ui-tiffany)!important;}
+    #settingsModal button:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #settingsModal button:focus:not(:focus-visible){box-shadow:none!important;filter:none!important;}
 </style>
 
 </body>
