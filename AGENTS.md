@@ -78,7 +78,7 @@ Prefer official specifications/docs and primary upstream repositories/releases. 
 
 ## 6. Execution: implement continuously and in parallel
 
-1. Read NOW.md and docs/STAGE1_EXECUTION_MAP_RU.md once; verify the exact current main HEAD. Do not reread the repository history or the whole master plan at session start.
+1. Read NOW.md once and verify the exact current main HEAD. Open only the relevant E1 section in docs/ALANDI_MASTER_PLAN_RU.md; use docs/STAGE1_EXECUTION_MAP_RU.md only as an optional index, never as a second backlog or mandatory second read.
 2. Select the highest-value unblocked Stage 1 implementation slice using this order: (a) root startup, UX and performance; (b) Direct Chat, real controls and search; (c) scoped context, memory, projects and recovery; (d) File Library and portable data; (e) independent voice and bounded-worker integration slices; (f) final acceptance and release handoff. The map is a priority guide, not a rigid queue: prefer the slice that completes a visible user journey or unblocks the most downstream work. Do not let an owner-gated or verification-only item stop independent implementation.
 3. Open only the relevant master-plan section, code/contracts/tests and matching INTEL.md entries. Split genuinely independent work into safe client, Gateway, memory/files, voice and release slices. Finish a useful vertical slice rather than touching many areas shallowly.
 4. Use connected plugins, connectors, repository tools and installed Skills proactively when they save real effort. Discover actual capabilities once, then invoke the relevant actions; do not merely name or recommend connected services. Batch independent read/search/fetch operations concurrently. Delegate only genuinely independent, bounded tasks, with one writer per file/ref and no competing updates to main. Never claim a connector or agent worked without a returned result.
@@ -113,8 +113,8 @@ Use statuses precisely: `SPECIFIED`, `IMPLEMENTED`, `VERIFIED`, `BLOCKED`, `DEFE
 - `docs/STAGE1_EXECUTION_MAP_RU.md` — compact navigation/order map for Stage 1; index only, not a second backlog or acceptance register.
 - `docs/ALANDI_MASTER_PLAN_RU.md` — sole active two-stage acceptance register.
 - docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md — canonical English ChatGPT Project instructions.
-- docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md — owner-friendly Russian paste-ready equivalent; keep its rules synchronized with the English canonical version.
-- `docs/ENGINEERING_PLAYBOOK.md` — execution method.
+- docs/archive/reference/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_RU.md — owner-friendly Russian paste-ready equivalent; keep its rules synchronized with the English canonical version.
+- `AGENTS.md` — archived; the binding execution method is in AGENTS.md.
 - `INTEL.md` — source catalogue, evidence and reuse provenance.
 - `ACCEPTANCE.md` — evidence ledger, not a separate backlog.
 - `docs/archive/` — history only.
