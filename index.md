@@ -15480,6 +15480,28 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px;transition:grid-template-columns 260ms cubic-bezier(.2,.8,.2,1);}
     .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr);}
     @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none;}.provider-management-switch::before{transition:none;}}
+    /* Header geometry: full project lane, chat title crossing only the clock, narrow visible preferences. */
+    .app-header .header-chat-title{position:relative!important;z-index:auto!important;isolation:auto!important;flex:1 1 auto!important;min-width:0!important;overflow:visible!important;padding:0!important;}
+    .app-header #activeProjectTitle{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 1px!important;padding:1px 6px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.15!important;}
+    .app-header #activeProjectTitle:empty{display:none!important;}
+    .app-header #activeChatTitle{position:absolute!important;left:8px!important;right:auto!important;top:29px!important;width:calc(100% + 42px)!important;max-width:none!important;display:block!important;margin:0!important;padding:0 2px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;text-overflow:clip!important;line-height:1.15!important;color:#fff!important;mix-blend-mode:difference!important;z-index:5!important;pointer-events:auto!important;}
+    .app-header #aLandiClock{position:relative!important;z-index:auto!important;flex:0 0 42px!important;width:42px!important;height:42px!important;margin-left:-2px!important;pointer-events:none!important;}
+    .app-header .clock-face{position:relative!important;z-index:auto!important;overflow:visible!important;background:transparent!important;}
+    .app-header .clock-digital{position:relative!important;z-index:6!important;}
+    .app-header .clock-hand{z-index:7!important;mix-blend-mode:difference!important;}
+    .app-header .clock-pin{z-index:8!important;mix-blend-mode:difference!important;}
+    .app-header .header-preference-stack{display:flex!important;align-items:center!important;gap:4px!important;}
+    .app-header .header-language{position:relative!important;display:block!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;height:32px!important;}
+    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{box-sizing:border-box!important;position:relative!important;z-index:2!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;border-radius:7px!important;}
+    .app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:44px;transform:translate(-50%,-50%);z-index:1;pointer-events:auto;}
+    @media(max-width:640px){
+      .app-header .header-chat-title{padding:0!important;}
+      .app-header #activeProjectTitle{font-size:9px!important;max-width:100%!important;}
+      .app-header #activeChatTitle{left:7px!important;top:28px!important;width:calc(100% + 38px)!important;font-size:10px!important;}
+      .app-header #aLandiClock{flex-basis:38px!important;width:38px!important;height:38px!important;margin-left:-3px!important;}
+      .app-header .clock-face{width:38px!important;height:38px!important;}
+    }
+    @media(prefers-reduced-motion:reduce){.app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{transition:none!important;}}
 </style>
 
 </body>
