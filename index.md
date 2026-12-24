@@ -10454,7 +10454,7 @@ let agentRuntimeRefreshPromise = null;
       const providerChanged = next.provider !== failed.provider;
       const previousProvider = PROVIDERS[failed.provider]?.label || failed.provider;
       const nextProvider = PROVIDERS[next.provider]?.label || next.provider;
-      const endpoint = new URL(buildApiUrl(next.baseUrl), document.baseURI);
+      const endpoint = new URL(buildProviderChatEndpoint(next.provider,next.baseUrl), document.baseURI);
       const destination = nextProvider + ' · ' + next.model + ' · ' + endpoint.host;
       const previous = previousProvider + ' · ' + failed.model;
       const transition = providerChanged
@@ -10484,6 +10484,114 @@ let agentRuntimeRefreshPromise = null;
         grantedAt:Date.now()
       });
     }
+    function anthropicContentBlocks(content) {
+      if(typeof content==='string')return content;
+      if(!Array.isArray(content))return String(content??'');
+      const blocks=[];
+      for(const item of content){
+        if(typeof item==='string'){blocks.push({type:'text',text:item});continue;}
+        if(item?.type==='text'&&typeof item.text==='string'){blocks.push({type:'text',text:item.text});continue;}
+        const imageUrl=item?.image_url?.url||item?.url;
+        if(typeof imageUrl==='string'){
+          const data=imageUrl.match(/^data:(image\/[A-Za-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/);
+          if(data)blocks.push({type:'image',source:{type:'base64',media_type:data[1],data:data[2]}});
+          else if(/^https:\/\//i.test(imageUrl))blocks.push({type:'image',source:{type:'url',url:imageUrl}});
+        }
+      }
+      return blocks.length?blocks:'';
+    }
+    function buildAnthropicRequestBody(body,model) {
+      const system=[],messages=[];
+      for(const message of Array.isArray(body.messages)?body.messages:[]){
+        if(!message||typeof message!=='object')continue;
+        if(message.role==='system'||message.role==='developer'){
+          const content=anthropicContentBlocks(message.content);
+          if(typeof content==='string'&&content)system.push({type:'text',text:content});
+          else if(Array.isArray(content))system.push(...content.filter(block=>block.type==='text'));
+          continue;
+        }
+        let role=message.role==='assistant'?'assistant':'user',content=anthropicContentBlocks(message.content);
+        if(message.role==='tool'){content=[{type:'tool_result',tool_use_id:String(message.tool_call_id||''),content:String(message.content??'')}];role='user';}
+        else if(message.role==='assistant'&&Array.isArray(message.tool_calls)){
+          content=Array.isArray(content)?content:(content?[{type:'text',text:content}]:[]);
+          for(const call of message.tool_calls){
+            const fn=call?.function||{},name=String(fn.name||'').replace(/[^A-Za-z0-9_-]/g,'_').slice(0,64);if(!name)continue;
+            let input={};try{input=JSON.parse(fn.arguments||'{}');}catch(_){}
+            content.push({type:'tool_use',id:String(call.id||('toolu_'+Date.now()+'_'+messages.length)),name,input});
+          }
+        }
+        if(!Array.isArray(content))content=[{type:'text',text:String(content||'')}];
+        if(!content.length)content=[{type:'text',text:''}];
+        const previous=messages[messages.length-1];
+        if(previous&&previous.role===role)previous.content.push(...content);else messages.push({role,content});
+      }
+      const payload={model,max_tokens:Math.max(1,Math.min(body.max_tokens||body.max_completion_tokens||4096,200000)),messages,stream:body.stream===true};
+      if(system.length)payload.system=system;
+      if(Number.isFinite(body.temperature))payload.temperature=body.temperature;
+      if(Number.isFinite(body.top_p))payload.top_p=body.top_p;
+      if(Array.isArray(body.stop))payload.stop_sequences=body.stop.map(String).slice(0,8);
+      if(Array.isArray(body.tools)&&body.tools.length&&body.tool_choice!=='none')payload.tools=body.tools.filter(tool=>tool?.type==='function'&&tool.function?.name).map(tool=>({name:String(tool.function.name).slice(0,64),description:String(tool.function.description||'').slice(0,1000),input_schema:tool.function.parameters&&typeof tool.function.parameters==='object'?tool.function.parameters:{type:'object',properties:{}}}));
+      if(body.tool_choice==='required')payload.tool_choice={type:'any'};
+      else if(body.tool_choice?.function?.name)payload.tool_choice={type:'tool',name:String(body.tool_choice.function.name)};
+      else if(body.tool_choice==='auto')payload.tool_choice={type:'auto'};
+      return payload;
+    }
+    function normalizeAnthropicResponse(payload) {
+      const blocks=Array.isArray(payload?.content)?payload.content:[],text=blocks.filter(block=>block?.type==='text').map(block=>block.text||'').join('');
+      const toolCalls=blocks.filter(block=>block?.type==='tool_use').map(block=>({id:block.id,type:'function',function:{name:block.name,arguments:JSON.stringify(block.input||{})}}));
+      const input=payload?.usage?.input_tokens||0,output=payload?.usage?.output_tokens||0;
+      return {id:payload?.id||'',object:'chat.completion',created:Math.floor(Date.now()/1000),model:payload?.model||'',usage:{prompt_tokens:input,completion_tokens:output,total_tokens:input+output},choices:[{index:0,message:{role:'assistant',content:text,...(toolCalls.length?{tool_calls:toolCalls}:{})},finish_reason:payload?.stop_reason==='tool_use'?'tool_calls':payload?.stop_reason==='max_tokens'?'length':'stop'}]};
+    }
+    async function fetchAnthropicChatCompletion(candidate,body,signal,onDelta,onStreamStart) {
+      const requestBody=buildAnthropicRequestBody(body,candidate.model);
+      const headers={'Content-Type':'application/json','x-api-key':candidate.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+      let response;
+      for(let attempt=0;attempt<2;attempt++){
+        throwIfAborted(signal);
+        try{response=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify(requestBody),credentials:'omit',cache:'no-store',redirect:'error',signal});}
+        catch(error){if(error?.name==='AbortError')throw error;throw new Error('Anthropic API недоступен из браузера: проверь сеть, CORS и разрешение direct browser access для этого workspace.');}
+        if(response.ok)break;
+        const details=(await response.text().catch(()=>'')).slice(0,500),status=response.status;
+        if(status===429&&attempt===0){const delay=parseRetryAfterMs(response.headers.get('Retry-After'));if(delay!==null&&delay<=10000){await sleep(delay,signal);continue;}}
+        const error=new Error('Anthropic HTTP '+status+(details?': '+details:''));error.status=status;error.code='anthropic_http_'+status;throw error;
+      }
+      if(!response?.ok)throw new Error('Anthropic request failed.');
+      if(requestBody.stream!==true){const payload=await response.json();const normalized=normalizeAnthropicResponse(payload);onStreamStart?.();const text=normalized.choices?.[0]?.message?.content;if(text)onDelta?.(text);return normalized;}
+      onStreamStart?.();
+      const reader=response.body?.getReader();if(!reader)throw new Error('Anthropic returned no response stream.');
+      const decoder=new TextDecoder();let buffer='',eventName='',dataLines=[],done=false,started=false;
+      const result={id:'',object:'chat.completion',created:Math.floor(Date.now()/1000),model:candidate.model,usage:{prompt_tokens:0,completion_tokens:0,total_tokens:0},choices:[{index:0,message:{role:'assistant',content:''},finish_reason:null}]};
+      const toolBlocks=new Map();
+      const processEvent=()=>{
+        if(!dataLines.length){eventName='';return;}
+        let payload;try{payload=JSON.parse(dataLines.join('\n'));}catch(_){dataLines=[];eventName='';return;}
+        const type=payload.type||eventName;
+        if(type==='error')throw new Error(String(payload.error?.message||'Anthropic stream error'));
+        if(type==='message_start'){result.id=payload.message?.id||result.id;result.model=payload.message?.model||result.model;result.usage.prompt_tokens=payload.message?.usage?.input_tokens||0;}
+        if(type==='content_block_start'&&payload.content_block?.type==='tool_use')toolBlocks.set(payload.index,{id:payload.content_block.id,name:payload.content_block.name,arguments:''});
+        if(type==='content_block_delta'){
+          const delta=payload.delta||{};
+          if(delta.type==='text_delta'&&typeof delta.text==='string'){result.choices[0].message.content+=delta.text;onDelta?.(delta.text);started=true;}
+          if(delta.type==='input_json_delta'){const block=toolBlocks.get(payload.index);if(block)block.arguments+=String(delta.partial_json||'');}
+        }
+        if(type==='message_delta'){result.usage.completion_tokens=payload.usage?.output_tokens||result.usage.completion_tokens;const reason=payload.delta?.stop_reason;result.choices[0].finish_reason=reason==='tool_use'?'tool_calls':reason==='max_tokens'?'length':'stop';}
+        if(type==='message_stop')done=true;
+        dataLines=[];eventName='';
+      };
+      try{
+        while(true){
+          throwIfAborted(signal);const {done:ended,value}=await reader.read();if(ended)break;
+          buffer+=decoder.decode(value,{stream:true});let boundary;
+          while((boundary=/\r?\n\r?\n/.exec(buffer))){const frame=buffer.slice(0,boundary.index);buffer=buffer.slice(boundary.index+boundary[0].length);for(const line of frame.split(/\r?\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))dataLines.push(line.slice(5).replace(/^ /,''));}processEvent();}
+        }
+        buffer+=decoder.decode();if(buffer.trim()){for(const line of buffer.split(/\r?\n/)){if(line.startsWith('event:'))eventName=line.slice(6).trim();else if(line.startsWith('data:'))dataLines.push(line.slice(5).replace(/^ /,''));}processEvent();}
+        for(const block of toolBlocks.values()){let args={};try{args=JSON.parse(block.arguments||'{}');}catch(_){}result.choices[0].message.tool_calls||=[];result.choices[0].message.tool_calls.push({id:block.id,type:'function',function:{name:block.name,arguments:JSON.stringify(args)}});}
+        if(!done){const error=new Error('Anthropic stream ended before message_stop.');error.streamStarted=started;error.partialContent=result.choices[0].message.content;throw error;}
+        result.usage.total_tokens=result.usage.prompt_tokens+result.usage.completion_tokens;return result;
+      }catch(error){try{await reader.cancel();}catch(_){}error.streamStarted=started;error.streamResponseStarted=true;error.partialContent=result.choices[0].message.content;throw error;}
+      finally{try{reader.releaseLock();}catch(_){}}
+    }
+    function buildProviderChatEndpoint(provider,baseUrl){return provider==='anthropic'?'https://api.anthropic.com/v1/messages':buildApiUrl(baseUrl);}
     async function requestChatCompletion(body,signal,stageName='Ответ модели',onDelta=null,onStreamStart=null){
       throwIfAborted(signal);
       const preferredProvider=safeGet(STORAGE.provider)||'alandi';
@@ -10534,7 +10642,9 @@ let agentRuntimeRefreshPromise = null;
             }
             consentGrant=grant;
           }
-          const data=await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:outgoingBody},signal,onDelta,onStreamStart);
+          const data=candidate.provider==='anthropic'
+            ? await fetchAnthropicChatCompletion(candidate,candidateBody,signal,onDelta,onStreamStart)
+            : await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:outgoingBody},signal,onDelta,onStreamStart);
           const elapsedMs=Date.now()-attemptStartedAt;
           const requestedProvider=activeRunTelemetry?.requestedProvider||preferredProvider;
           const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
