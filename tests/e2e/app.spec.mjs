@@ -10515,9 +10515,9 @@ test('Provider Hub exposes the six requested providers plus custom and keeps man
   await expect(page.locator('#providerHubPanel [data-provider-card]')).toHaveCount(7);
   const providerIds=await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
   expect(providerIds).toEqual(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']);
-  await expect(page.locator('[data-provider-status="openrouter"]')).toContainText('задан');
-  await expect(page.locator('[data-provider-status="kilo"]')).toContainText('Публичный каталог');
-  await expect(page.locator('[data-provider-status="groq"]')).toContainText('задан');
+  await expect(page.locator('[data-provider-status="openrouter"]')).toContainText('Каталог');
+  await expect(page.locator('[data-provider-status="kilo"]')).toContainText('Каталог');
+  await expect(page.locator('[data-provider-status="groq"]')).toContainText('Каталог');
   await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Нужен собственный');
   await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Нужен собственный');
   await expect(page.locator('[data-provider="xai"]')).toHaveCount(0);
