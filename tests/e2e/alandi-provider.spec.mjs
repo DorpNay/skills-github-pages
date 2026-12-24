@@ -88,8 +88,7 @@ async function prepareAlandiProviderRoute(page, language) {
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('#settingsModal')).toBeVisible();
   await page.locator('#aserviSettingsGroup').evaluate(element => { element.open = true; });
-  await page.locator('#legacyProviderSettings').evaluate(element => { element.open = true; });
-  await expect(page.locator('#providerPreset')).toBeVisible();
+  await expect(page.locator('#cloudBaseUrl')).toBeVisible();
 }
 
 
@@ -149,9 +148,9 @@ for (const language of ['ru', 'en']) {
     await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
     await page.locator('#uiLanguage').selectOption(language);
     await page.locator('.app-header [data-action="toggle-settings"]').click();
-    if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) {
-      await page.locator('#legacyProviderSettings > summary').click();
-    }
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+    await page.locator('#legacyProviderSettings > summary').click();
     await page.locator('#providerPreset').selectOption('custom');
     await page.locator('#baseUrl').fill('https://api.example.test/v1');
     await page.locator('#modelName').fill('e2e-provider-model');
@@ -189,11 +188,11 @@ for (const language of ['ru', 'en']) {
       dialogs.push(dialog.message());
       await dialog.dismiss();
     });
-    await page.locator('#providerPreset').selectOption('gemini');
+    await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
 
-    await expect(page.locator('#providerPreset')).toHaveValue('');
+    await expect(page.locator('#providerManagementSwitch [data-provider-management="aservi"]')).toHaveAttribute('aria-pressed','true');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('alandi');
-    await expect(page.locator('#apiKey')).toHaveValue('e2e-aservi-private-key');
+    await expect(page.locator('#cloudApiKey')).toHaveValue('e2e-aservi-private-key');
     expect(dialogs).toHaveLength(1);
     expect(dialogs[0]).toContain('Gemini');
     expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
@@ -254,7 +253,8 @@ for (const language of ['ru', 'en']) {
       dialogs.push(dialog.message());
       await dialog.accept();
     });
-    await page.locator('#providerPreset').selectOption('gemini');
+    await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+    await page.locator('#legacyProviderSettings > summary').click();
 
     await expect(page.locator('#providerPreset')).toHaveValue('gemini');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('gemini');
@@ -482,14 +482,11 @@ for (const language of ['ru', 'en']) {
     const aservi = page.locator('#aserviSettingsGroup');
     const thirdParty = page.locator('#legacyProviderSettings');
     const provider = page.locator('#providerPreset');
-    if (!(await thirdParty.evaluate(element => element.open))) {
-      await thirdParty.locator(':scope > summary').click();
-    }
+    await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+    await thirdParty.locator(':scope > summary').click();
     await provider.selectOption('gemini');
     await expect(provider).toHaveValue('gemini');
-    if (!(await aservi.evaluate(element => element.open))) {
-      await aservi.locator(':scope > summary').click();
-    }
+    await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
     await expect(aservi).toHaveAttribute('open', '');
     await expect(thirdParty).not.toHaveAttribute('open', '');
     await expect(provider).toHaveValue('');
@@ -504,11 +501,15 @@ test('aServi and third-party settings disclosures are mutually exclusive', async
   const thirdParty = page.locator('#legacyProviderSettings');
   const additional = page.locator('#additionalSettings');
 
-  if (!(await aservi.evaluate(element => element.open))) await aservi.locator(':scope > summary').click();
   await expect(aservi).toHaveAttribute('open', '');
+  await page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+  await expect(aservi).not.toHaveAttribute('open', '');
   await thirdParty.locator(':scope > summary').click();
   await expect(thirdParty).toHaveAttribute('open', '');
-  await expect(aservi).not.toHaveAttribute('open', '');
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+  await expect(aservi).toHaveAttribute('open', '');
+  await expect(thirdParty).not.toHaveAttribute('open', '');
 
   if (!(await additional.evaluate(element => element.open))) {
     await additional.locator(':scope > summary').click();

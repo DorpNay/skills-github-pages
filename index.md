@@ -2405,8 +2405,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
             <button type="button" id="disconnectSelectedProvider" data-action="disconnect-selected-provider" class="hidden rounded-lg border border-rose-900/70 px-3 py-2 text-[11px] font-semibold text-rose-300 hover:bg-rose-950/30">Отключить</button>
           </div>
         </div>
-      </section>
-      <details id="legacyProviderSettings" class="settings-subpanel rounded-xl border border-gray-700">
+      
+        <details id="legacyProviderSettings" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="thirdPartySettingsTitle">Сторонние провайдеры</summary>
         <div class="p-3 space-y-3"><label for="providerPreset" data-i18n="providerLabel" class="sr-only">Сторонний API</label>
        <select id="providerPreset" data-i18n-aria-label="providerLabel" aria-label="Сторонний API-провайдер" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm advanced-field"><option value="" selected disabled data-i18n="providerSelectPlaceholder">Выберите стороннего провайдера</option><optgroup id="managedProviderGroup" label="aLandi Gateway"><option value="managed_openrouter">OpenRouter · Managed</option><option value="managed_kilo">Kilo · Managed</option><option value="managed_groq">Groq · Managed</option><option value="managed_gemini">Google AI Studio · Managed</option></optgroup><optgroup id="providerExternalGroup" label="Сторонние провайдеры"><option value="kilo">Kilo</option><option value="gemini">Google AI Studio · Gemini</option><option value="groq">Groq</option><option value="xai">xAI · Grok</option><option value="pollinations">Pollinations.ai</option><option value="cloudflare">Cloudflare Workers AI</option><option value="openrouter">OpenRouter</option><option value="nvidia">NVIDIA NIM</option><option value="huggingface">Hugging Face</option><option value="custom" data-i18n="customProviderOption">Свой OpenAI-совместимый API</option></optgroup></select>
@@ -2435,6 +2435,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       <div class="flex gap-2"><button type="button" data-action="test-connection" data-i18n="testProviderConnection" aria-busy="false" class="flex-1 bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-700/50 py-2 rounded-lg text-xs text-emerald-100">Проверить соединение и модель</button><button type="button" data-action="clear-provider-key" data-i18n="clearProviderKey" class="bg-gray-700 hover:bg-gray-600 border border-gray-600 py-2 px-3 rounded-lg text-xs text-gray-300">Удалить ключ</button></div>
              <input type="text" id="modelName" data-i18n-aria-label="modelNameLabel" aria-label="Модель" autocomplete="off" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="modelNamePlaceholder" placeholder="ID модели"></div>
       </details>
+      </section>
+      
           <details id="settingsAppearanceGroup" class="settings-group rounded-xl border border-gray-700 p-3 space-y-3">
             <summary id="settingsAppearanceGroupTitle" class="text-sm font-semibold cursor-pointer" data-i18n="settingsAppearanceGroup">Внешний вид и доступность</summary>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 border-b border-gray-800 pb-3">
