@@ -1,6 +1,6 @@
 # aLandi — NOW
 
-**Current main HEAD:** `5e9f0e66e7ec3a883af41f4eae4b86b17caa6c1c` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Current main HEAD:** `772d9254cde38be3cf6f902153e49d80a87c6cfc` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
 **UI implementation commits:** `46334e93` (hierarchy/layers/header), `44f80030` (complete provider cards), `ca318098` (truthful direct-provider status); E2E `5a2a725a`, `445b1dea`; docs `dba95441`, `e26a1335`.  
 **Goal:** finish Stage 1 — Landing Core.
 
@@ -31,14 +31,18 @@
 - Prior catalogue audit: 351 unique GitHub repository URLs; separate snapshot 1,197 URL mentions. Not 1,197 unique repos or 500 fully verified repos.
 
 ## Current exact-SHA verification
-- `5e9f0e66e7ec3a883af41f4eae4b86b17caa6c1c`: GitHub combined commit status returned **no status checks**; push-event workflow lookup returned **no workflow runs**. No current-SHA test pass is claimed. GitHub integration exposed rerun operations but no workflow-dispatch operation in this session.
-- Latest UI slice is **IMPLEMENTED / NOT VERIFIED**. The new provider-card and hierarchy assertions have been committed but not executed in this session.
+- `772d9254cde38be3cf6f902153e49d80a87c6cfc`: combined commit status currently has no status checks; push workflow runs are Quality Sentinels `51642251064` (pending), Search Browser `51642251068` (pending), Graphify advisory `51642251082` (queued). No pass is claimed while they are pending.
+- Server Pack run `51642072007` was started on the immediately previous code SHA `af6fc99d98339bfe5d2680896fcce7a7f3fe0f8d`; it is not evidence for the new exact SHA.
+- The provider-card route test assertion ordering was corrected before this checkpoint. The new provider-card/hierarchy assertions are committed and awaiting exact-SHA runs.
 
 ## Stage 1 state
 - Root app, Direct Chat, Gateway routes, Fast/Thorough, Internet gate/search, scoped memory/projects, File Library/portable v1-v2, browser voice fallbacks and bounded chat-native worker: code paths exist.
 - Remaining implementation and acceptance are itemized only in [Master Plan E1.1–E1.30](docs/ALANDI_MASTER_PLAN_RU.md).
 - Partial/unverified: RU/EN accessibility sweep; user-facing tools/Skills walkthrough; live context/project/memory isolation; clean-profile chronological transfer/recovery; iOS Safari; half-duplex/local voice; exact final Server Pack; owner Gateway/model/search/worker.
 - **E1.30 OPEN.** Full Stage 1 completion is not claimed.
+
+## Parallel execution availability
+- Agent Relay shared-session search found no matching aLandi coding sessions and the workspace roster had no active coding agents. Replicas is not connected, so no isolated per-project coding agent could be launched. No fictitious parallel work is claimed.
 
 ## Owner gates
 Owner host install/configuration, credentials, local ASR/TTS installation, DNS/Tunnel/TLS, paid resources, secrets and production deployment require separate direct approval. They do not block independent implementation.
