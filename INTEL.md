@@ -3615,3 +3615,15 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 - **Google Search Central — Core Web Vitals:** https://developers.google.com/search/docs/appearance/core-web-vitals — reviewed 2026-12-22 (page indicates last update 2025-12-10). Good field experience targets at the 75th percentile are LCP ≤ 2.5 s, INP < 200 ms and CLS < 0.1. **ADAPT:** use these as Stage 1 user-experience goals; measure real field/lab evidence separately and do not substitute Lighthouse score for user journey quality.
 
 **Decision:** keep the 95/5 implementation bias; start sessions from NOW + the execution map; order the critical path as root speed → Direct Chat/search → scoped context/projects → File Library/portability; run voice and bounded-worker completion as independent secondary streams; perform consolidated exact-SHA acceptance after the implementation pass. No new runtime, dependency, provider, paid service or external resource is introduced by this process change.
+
+### 2026-12-24 — Browser storage quota failures in portable transfer
+
+**Scope:** E1.17, E1.20, E1.23–E1.24; `assets/js/local-directory.js` and `tests/e2e/local-directory.spec.mjs`.
+
+**Existing implementation reused:** IndexedDB/local attachment stores, bounded v1/v2 ZIP import, existing `withBusy()` transfer boundary and RU/EN status copy. No storage framework or dependency added.
+
+**Primary source:** MDN, [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) and [QuotaExceededError](https://developer.mozilla.org/en-US/docs/Web/API/QuotaExceededError). Browser quota policy is implementation-specific; IndexedDB/Cache/OPFS writes can fail with `QuotaExceededError`. `navigator.storage.estimate()` is an estimate, not an exact free-space guarantee. A transfer must not silently delete user data to recover space.
+
+**Decision — INSPIRE / native browser API:** detect the standard quota exception and show a RU/EN recovery message that explicitly warns a restore may be partial, states that aLandi did not auto-delete data, and tells the owner to inspect/export a backup and free space before retry. Preserve existing error detail for non-quota failures. No automatic cleanup, eviction, persistence request or storage migration.
+
+**Implementation:** `e8a7f80d9726b696b6cf8a41c3aa060c6d2fa360`; focused regression contract added in `452114870ee685e0ea4dc12218bb7f060fd3f4a2`. **IMPLEMENTED / NOT YET VERIFIED**; do not claim browser test pass until the focused regression is run on a final Stage 1 implementation SHA. Rollback: revert the two commits.
