@@ -6051,7 +6051,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           const entry=entries.find(item=>item?.id===id),configured=entry?.configured===true,selectedId=PROVIDERS[selected]?.managedProviderId===id;
           let connected=false;
           if(selectedId){try{const marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){}}
-          status(id,connected?(english?'Connected in this tab':'Подключено в этой вкладке'):configured?(english?'Server key configured · press Connect':'Ключ на сервере задан · нажми «Подключить»'):id==='kilo'?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан'):(english?'Server key not configured':'Ключ на сервере не задан'),connected?'connected':configured?'available':'idle',configured);
+          status(id,connected?(english?(marker?.method==='model_catalog'?'Model catalog verified':'Live request verified'):(marker?.method==='model_catalog'?'Каталог моделей подтверждён':'Проверен реальным запросом')):configured?(english?'Server key configured · checking catalog':'Ключ на сервере задан · проверяю каталог'):id==='kilo'?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан'):(english?'Server key not configured':'Ключ на сервере не задан'),connected?'connected':configured?'available':'idle',configured);
           if(configured||id==='kilo')catalogProviders.push('managed_'+id);
         }
         catalogProviders.push(...await refreshByokStatus());
@@ -7373,9 +7373,11 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const catalog = readProviderModelCatalog(provider, allowStale);
       return catalog?.models || [];
     }
+    const providerModelHealthCache=new Map();
     function providerModelHealthKey(provider){return 'ai_provider_model_health_v1_'+provider;}
     function readProviderModelHealth(provider){
       const fingerprint=safeGet(providerModelCatalogFingerprintKey(provider))||'';
+      const cached=providerModelHealthCache.get(provider);if(cached?.fingerprint===fingerprint)return cached;
       try{
         const parsed=JSON.parse(safeSessionGet(providerModelHealthKey(provider))||'null');
         if(!parsed||parsed.schemaVersion!==1||parsed.fingerprint!==fingerprint||!parsed.models||typeof parsed.models!=='object')return {schemaVersion:1,fingerprint,models:{}};
@@ -7386,12 +7388,12 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           const coolingUntil=Number(record.coolingUntil)||0,hiddenUntil=Number(record.hiddenUntil)||0;
           if(hard404s.length||coolingUntil>now||hiddenUntil>now)models[model]={hard404s,coolingUntil,hiddenUntil,reason:String(record.reason||''),updatedAt:Number(record.updatedAt)||now};
         }
-        return {schemaVersion:1,fingerprint,models};
-      }catch(_){return {schemaVersion:1,fingerprint,models:{}};}
+        const state={schemaVersion:1,fingerprint,models};providerModelHealthCache.set(provider,state);return state;
+      }catch(_){const state={schemaVersion:1,fingerprint,models:{}};providerModelHealthCache.set(provider,state);return state;}
     }
     function writeProviderModelHealth(provider,state){
       const entries=Object.entries(state.models||{}).sort((a,b)=>(Number(b[1]?.updatedAt)||0)-(Number(a[1]?.updatedAt)||0)).slice(0,250);
-      state.models=Object.fromEntries(entries);safeSessionSet(providerModelHealthKey(provider),JSON.stringify(state));
+      state.models=Object.fromEntries(entries);providerModelHealthCache.set(provider,state);safeSessionSet(providerModelHealthKey(provider),JSON.stringify(state));
     }
     function getProviderModelAvailability(provider,model){
       const record=readProviderModelHealth(provider).models[model];if(!record)return {state:'ready',until:0};
@@ -7451,12 +7453,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           : 'Встроенные модели · каталог не обновлён.';
         return;
       }
-      const count = catalog.models.length;
+      const count = catalog.models.length,health=getProviderModelHealthCounts(provider);
       const time = new Date(Number(catalog.fetchedAt) || Date.now()).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const stale = catalog.stale || (provider !== 'pollinations' && safeGet(providerModelCatalogStaleKey(provider)) === 'true');
       node.textContent = stale
         ? 'Кэш каталога устарел (' + time + '). Непроверенные модели скрыты до успешного обновления.'
-        : 'Каталог подтверждён: ' + count + ' текстовых моделей · ' + time + '. Фактический inference проверяется первым реальным запросом.';
+        : 'Каталог подтверждён: ' + count + ' текстовых моделей · ' + time + '. Фактический inference проверяется первым реальным запросом.'
+          +(health.cooling?' · на паузе: '+health.cooling:'')+(health.hidden?' · скрыто после 404: '+health.hidden:'');
     }
     function uniqueModelIds(values) {
       const seen = new Set();
@@ -7482,7 +7485,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const modelIsListed=model&&all.some(item=>item.id===model),modelIsVisible=model&&visible.some(item=>item.id===model);
       select.replaceChildren();
       if(catalogOnly&&!all.length){
-        const option=new Option('Нет подтверждённых моделей · подключи провайдера','__catalog_unavailable__');option.disabled=true;select.append(option);
+        const health=getProviderModelHealthCounts(provider),label=health.hidden?'Модели скрыты после повторных 404':health.cooling?'Все модели на паузе':'Нет подтверждённых моделей · подключи провайдера';
+        const option=new Option(label,'__catalog_unavailable__');option.disabled=true;select.append(option);
       }else{
         if(model&&!modelIsVisible){const option=document.createElement('option');option.value='__custom__';option.textContent=modelIsListed?'Текущая модель вне фильтра: '+model:'Текущая / ручная модель: '+model;select.appendChild(option);}
         for(const item of visible.slice(0,MODEL_CATALOG_MAX_ITEMS+4)){const option=new Option(item.label,item.id);option.disabled=item.cooling===true;select.append(option);}
@@ -7493,7 +7497,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const quick=$('quickModelSelect');
       if(quick){
         quick.replaceChildren();
-        if(catalogOnly&&!all.length){const option=new Option('Нет доступных моделей','__catalog_unavailable__');option.disabled=true;quick.append(option);}
+        if(catalogOnly&&!all.length){const health=getProviderModelHealthCounts(provider),label=health.hidden?'Модели скрыты после повторных 404':health.cooling?'Все модели на паузе':'Нет доступных моделей';const option=new Option(label,'__catalog_unavailable__');option.disabled=true;quick.append(option);}
         else{
           if(model&&!all.some(item=>item.id===model))quick.append(new Option(model+' · текущая',model));
           for(const item of all.slice(0,MODEL_CATALOG_MAX_ITEMS+4)){const option=new Option(item.label,item.id);option.disabled=item.cooling===true;quick.append(option);}
@@ -15460,6 +15464,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     .motion-active.motion-accent::after{animation:none!important;opacity:0!important;}
     #settingsModal button,#settingsModal input,#settingsModal select,#settingsModal textarea{pointer-events:auto;}
 
+    .provider-card-status[data-state="warning"]::before{background:#d7a94c;}
 </style>
 
 </body>
