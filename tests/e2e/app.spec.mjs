@@ -1346,40 +1346,47 @@ test('published app boots with aServi selected and concise navigation', async ({
 });
 
 test('provider keys, Tavily key, and model settings remain isolated across switching and reload', async ({ page }) => {
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const cors={'access-control-allow-origin':'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+  await page.route('https://router.huggingface.co/**',async route=>{
+    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-isolation-model'}]})});
+  });
+  await page.route('https://api.anthropic.com/**',async route=>{
+    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-isolation-model',type:'model'}],has_more:false})});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-
-  await page.locator('#providerPreset').selectOption('groq');
-  await expect(page.locator('#apiKey')).toHaveValue('');
-  await page.locator('#apiKey').fill('e2e-groq-placeholder-not-a-real-key');
-  await page.locator('#modelName').fill('openai/gpt-oss-120b');
-  await page.locator('[data-action="save-settings"]').click();
-  await page.locator('#apiKey').fill('');
-  await page.locator('[data-action="save-settings"]').click();
-  await expect(page.locator('#apiKey')).toHaveValue('e2e-groq-placeholder-not-a-real-key');
-
-  await page.locator('#providerPreset').selectOption('openrouter');
-  await expect(page.locator('#apiKey')).toHaveValue('');
-  await page.locator('#apiKey').fill('e2e-openrouter-placeholder-not-a-real-key');
-  await page.locator('[data-action="save-settings"]').click();
-
-  await page.locator('#providerPreset').selectOption('groq');
-  await expect(page.locator('#apiKey')).toHaveValue('e2e-groq-placeholder-not-a-real-key');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="huggingface"]').click();
+  await page.locator('#apiKey').fill('e2e-hf-placeholder-not-a-real-key');
+  await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Каталог подтверждён',{timeout:15000});
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
+  await page.locator('#apiKey').fill('e2e-anthropic-placeholder-not-a-real-key');
+  await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог подтверждён',{timeout:15000});
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="huggingface"]').click();
+  await expect(page.locator('#apiKey')).toHaveValue('e2e-hf-placeholder-not-a-real-key');
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
 
-  await page.evaluate(() => localStorage.setItem('ai_tavily_key', 'e2e-tavily-placeholder-not-a-real-key'));
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_tavily_key'))).toBe('e2e-tavily-placeholder-not-a-real-key');
-
+  await page.evaluate(()=>localStorage.setItem('ai_tavily_key','e2e-tavily-placeholder-not-a-real-key'));
   await page.reload();
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await expect(page.locator('#providerPreset')).toHaveValue('groq');
-  await expect(page.locator('#apiKey')).toHaveValue('e2e-groq-placeholder-not-a-real-key');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_tavily_key'))).toBe('e2e-tavily-placeholder-not-a-real-key');
-  await page.locator('#providerPreset').selectOption('openrouter');
-  await expect(page.locator('#apiKey')).toHaveValue('e2e-openrouter-placeholder-not-a-real-key');
+  await expect(page.locator('#providerPreset')).toHaveValue('huggingface');
+  await expect(page.locator('#apiKey')).toHaveValue('e2e-hf-placeholder-not-a-real-key');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
+  await expect(page.locator('#apiKey')).toHaveValue('e2e-anthropic-placeholder-not-a-real-key');
+  expect(await page.evaluate(()=>sessionStorage.getItem('ai_api_key_huggingface'))).toBe('e2e-hf-placeholder-not-a-real-key');
+  expect(await page.evaluate(()=>sessionStorage.getItem('ai_api_key_anthropic'))).toBe('e2e-anthropic-placeholder-not-a-real-key');
+  expect(await page.evaluate(()=>localStorage.getItem('ai_api_key_huggingface'))).toBeNull();
+  expect(await page.evaluate(()=>localStorage.getItem('ai_api_key_anthropic'))).toBeNull();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_tavily_key'))).toBe('e2e-tavily-placeholder-not-a-real-key');
 });
+
 test('chat creation persists after reload without calling a model', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await ensureSidebarOpen(page);
@@ -1564,30 +1571,31 @@ test('catalog remains usable when the saved model is missing from the live provi
 });
 
 test('refresh all catalogs updates other configured providers for cross-provider fallback', async ({ page }) => {
-  await page.route('https://api.groq.com/openai/v1/models', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ data: [{ id: 'groq-live-chat-model', name: 'Groq Live Chat' }] })
-  }));
-  await page.route(/https:\/\/openrouter\.ai\/api\/v1\/models\?.*/, route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ data: [{ id: 'openrouter/vendor-live-model', name: 'OpenRouter Live Model', architecture: { output_modalities: ['text'] } }] })
-  }));
-  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => localStorage.setItem('ai_api_key_openrouter', 'e2e-openrouter-catalog-key'));
+  const cors={'access-control-allow-origin':'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+  await page.route('https://router.huggingface.co/**',async route=>{
+    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-live-chat-model',name:'Hugging Face Live Chat'}]})});
+  });
+  await page.route('https://api.anthropic.com/**',async route=>{
+    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-live-model',type:'model',display_name:'Claude Live Model'}],has_more:false})});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>{
+    sessionStorage.setItem('ai_api_key_huggingface','e2e-hf-catalog-key');
+    sessionStorage.setItem('ai_api_key_anthropic','e2e-anthropic-catalog-key');
+  });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
-  await page.locator('#apiKey').fill('e2e-groq-catalog-key');
-  await page.locator('[data-action="save-settings"]').click();
-
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="huggingface"]').click();
   await page.locator('[data-action="refresh-model-catalog"]').click();
-  await expect.poll(() => page.evaluate(() => {
-    const groq = JSON.parse(localStorage.getItem('ai_provider_model_catalog_v1_groq') || 'null');
-    const openrouter = JSON.parse(localStorage.getItem('ai_provider_model_catalog_v1_openrouter') || 'null');
-    return Boolean(groq?.models?.some(model => model.id === 'groq-live-chat-model') &&
-      openrouter?.models?.some(model => model.id === 'openrouter/vendor-live-model'));
+  await expect.poll(()=>page.evaluate(()=>{
+    const hf=JSON.parse(localStorage.getItem('ai_provider_model_catalog_v1_huggingface')||'null');
+    const anthropic=JSON.parse(localStorage.getItem('ai_provider_model_catalog_v1_anthropic')||'null');
+    return Boolean(hf?.models?.some(model=>model.id==='hf-live-chat-model')&&anthropic?.models?.some(model=>model.id==='claude-live-model'));
   })).toBe(true);
-  await expect(page.locator('#modelPreset option[value="groq-live-chat-model"]')).toHaveCount(1);
+  await expect(page.locator('#modelPreset option[value="hf-live-chat-model"]')).toHaveCount(1);
   await expect(page.locator('#modelCatalogStatus')).toContainText('1 текстовых моделей');
 });
 
@@ -1595,7 +1603,7 @@ test('settings profile exports portable preferences but never API secrets', asyn
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectCustomProvider(page);
   await page.locator('#modelName').fill('openai/gpt-oss-120b');
   await page.locator('#apiKey').fill('e2e-private-provider-secret-value');
   await page.locator('[data-action="save-settings"]').click();
@@ -1615,7 +1623,7 @@ test('settings profile exports portable preferences but never API secrets', asyn
   const json = JSON.stringify(profile);
   expect(profile.format).toBe('ai-mobile-agent-settings');
   expect(profile.version).toBe(1);
-  expect(profile.settings.provider).toBe('groq');
+  expect(profile.settings.provider).toBe('custom');
   expect(profile.settings.model).toBe('openai/gpt-oss-120b');
   expect(profile.settings.systemPrompt).toBe('');
   expect(profile.settings.crossProviderFallback).toBe(true);
@@ -1701,7 +1709,7 @@ test('settings profile import restores preferences while preserving existing pro
   await expect(page.locator('#readingLineHeight')).toHaveValue('1.7');
   await expect(page.locator('#readingContrast')).toHaveValue('high');
   await expect(page.locator('#apiKey')).toHaveValue('e2e-preserved-provider-secret');
-  expect(await page.evaluate(() => localStorage.getItem('ai_api_key_custom'))).toBe('e2e-preserved-provider-secret');
+  expect(await page.evaluate(() => sessionStorage.getItem('ai_api_key_custom'))).toBe('e2e-preserved-provider-secret');
   expect(await page.evaluate(() => localStorage.getItem('ai_tavily_key'))).toBe('e2e-preserved-tavily-secret');
   const roundTripDownloadPromise = page.waitForEvent('download');
   await page.locator('[data-action="export-settings-profile"]').click();
