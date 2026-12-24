@@ -120,6 +120,11 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await expect(modelsMode).toHaveAttribute('aria-pressed','true');
   await expect(aserviMode).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','models');
+  const modelSliderTransform=await page.locator('#providerManagementSwitch').evaluate(el=>getComputedStyle(el,'::before').transform);
+  const mainGroupFont=await page.locator('#settingsAppearanceGroup > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  const nestedGroupFont=await page.locator('#legacyProviderSettings > summary').evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+  expect(modelSliderTransform).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+  expect(mainGroupFont).toBeGreaterThan(nestedGroupFont);
   await expect(aservi).toHaveAttribute('hidden','');
   await expect(hub).not.toHaveAttribute('hidden','');
   await expect(legacy).not.toHaveAttribute('hidden','');
