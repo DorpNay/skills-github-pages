@@ -15590,6 +15590,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     .app-header .header-language{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;}
     .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;}
     @media(max-width:640px){#composerFooter{position:sticky!important;bottom:0!important;z-index:24!important;inset:auto!important;flex:0 0 auto!important;}}
+    .provider-management-switch::before{left:3px!important;right:41px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
+    .provider-management-switch[data-active-mode="models"]::before{left:41px!important;right:3px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
 </style>
 
 </body>
