@@ -1,7 +1,7 @@
 # aLandi — NOW
 
-**Checkpoint HEAD:** `e26a1335998a2938e002967ceb9ee02792110244` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
-**Latest UI implementation commits:** `46334e93` (hierarchy/layers/header), `44f80030` (complete provider cards), `ca318098` (truthful direct-provider status); focused E2E `5a2a725a`, `445b1dea`.  
+**Current main HEAD:** `5e9f0e66e7ec3a883af41f4eae4b86b17caa6c1c` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**UI implementation commits:** `46334e93` (hierarchy/layers/header), `44f80030` (complete provider cards), `ca318098` (truthful direct-provider status); E2E `5a2a725a`, `445b1dea`; docs `dba95441`, `e26a1335`.  
 **Goal:** finish Stage 1 — Landing Core.
 
 ## One-step start
@@ -14,7 +14,7 @@
 - **E1.2 IMPLEMENTED / NOT VERIFIED:** Provider Hub now exposes all existing registry routes as selectable cards: 4 Gateway-managed routes plus direct Kilo/Gemini/Groq/OpenRouter/NVIDIA/Cloudflare, Pollinations, Hugging Face, xAI and custom API. aServi remains mutually exclusive. Direct-card status is explicitly unverified, never fake-connected. No new provider accounts or key lifecycle added.
 - **E1.2 IMPLEMENTED / NOT VERIFIED:** header preference controls are visually compact; clock remains visible on narrow screens; project title is constrained before the clock and chat title keeps the intended optical overlap. Settings disclosure hierarchy is normalized. Agent/function/composer overlays have stronger stacking and dimming.
 - **E1.2 IMPLEMENTED / NOT VERIFIED:** aServi and model-provider settings now have a mutually exclusive two-way switch; model providers are the default visible mode, and aServi is shown only when selected. Provider selection remains wired to the existing provider route. Attachment button now always opens its menu immediately (not a toggle that can leave stale state).
-- **UI changes:** commits `26584b8f`, `615ab1cc`, `4f24cc02`; exact-SHA workflows on `4f24cc02` are pending/queued: Quality `51625369936`, Search Browser `51625369924`, Server Pack `51625369994`, Graphify advisory `51625369872`.
+- **Historical UI baseline:** commits `26584b8f`, `615ab1cc`, `4f24cc02`; Quality/Search Browser/Server Pack/Graphify runs listed below belong to older SHA `4f24cc02`, not current HEAD.
 - **E1.24 IMPLEMENTED / NOT VERIFIED:** portable transfer maps browser `QuotaExceededError` to actionable RU/EN guidance. It warns restore may be partial, says aLandi did not auto-delete data, and directs the owner to inspect/backup/free space before retry. Focused regression contract added.
 - **E1.12 IMPLEMENTED / NOT VERIFIED:** selected chat Skills fail closed on HTTP/network failure; no model request is sent, draft/context/attachments are restored, localized warning is shown. Added regression contract. Code commits: `5c7259e3ec09924ec6575a6c727f3ddcfbb19d58`, `4cc2ab9cf916b2ea4675d4ac12710d07e172e46d`.
 - **Quota syntax correction:** run `51612480454` had 25 passed / 2 failed; source inspection found a missing comma in both localized COPY maps, which prevented the lazy File Library module from initializing. Corrected in `440dd56257a8c9858fbc81d9cdb585e0997599cf`. Root cause is confirmed; rerun is intentionally deferred until implementation pass is complete.
@@ -29,6 +29,10 @@
 - 58 legacy/research/snapshot documents moved intact to `docs/archive/reference/`. Eight active Markdown files remain directly under `docs/`.
 - README, AGENTS, dev skill and project instructions now point to canonical docs. Internal Markdown links across the active navigation set were checked against the repo tree: **0 broken links**.
 - Prior catalogue audit: 351 unique GitHub repository URLs; separate snapshot 1,197 URL mentions. Not 1,197 unique repos or 500 fully verified repos.
+
+## Current exact-SHA verification
+- `5e9f0e66e7ec3a883af41f4eae4b86b17caa6c1c`: GitHub combined commit status returned **no status checks**; push-event workflow lookup returned **no workflow runs**. No current-SHA test pass is claimed. GitHub integration exposed rerun operations but no workflow-dispatch operation in this session.
+- Latest UI slice is **IMPLEMENTED / NOT VERIFIED**. The new provider-card and hierarchy assertions have been committed but not executed in this session.
 
 ## Stage 1 state
 - Root app, Direct Chat, Gateway routes, Fast/Thorough, Internet gate/search, scoped memory/projects, File Library/portable v1-v2, browser voice fallbacks and bounded chat-native worker: code paths exist.
