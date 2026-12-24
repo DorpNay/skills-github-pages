@@ -2753,26 +2753,43 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <option value="data-analysis" data-i18n="skillDataAnalysis">Анализ данных</option>
           <option value="agent-systems" data-i18n="skillAgentSystems">Системы агентов</option>
           <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
-          <option value="custom">Свой вариант</option>
+          <option value="custom" data-i18n="skillCustom">Свой вариант</option>
         </select>
+        <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="toolSkillsDisclosure">Инструменты вызываются моделью по необходимости. Онлайн-поиск доступен только при включённом Интернете; выбранный навык добавляет инструкции только этому чату и не является отдельным агентом.</p>
         <div class="space-y-1 pt-2 border-t border-[var(--ui-border)]">
           <h3 id="skillOutputGroupTitle" class="text-xs font-bold" data-i18n="skillOutputGroupTitle">Цель и формат результата</h3>
           <p class="function-panel-muted text-[11px]" data-i18n="skillOutputGroupHelp">Настрой, на какой тип задачи и форму ответа ориентироваться.</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <label class="function-panel-muted block text-[11px]">Задача по ответам
-            <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="planning">Планирование</option><option value="research">Исследование</option><option value="code-review">Код и ревью</option><option value="data-analysis">Анализ данных</option><option value="agent-systems">Системы агентов</option><option value="multimodal">Мультимодальные задачи</option><option value="custom">Свой вариант</option></select>
-          </label>
-          <label class="function-panel-muted block text-[11px]">Формат результата
-            <select id="skillOutputSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border"><option value="summary">Краткое резюме</option><option value="checklist">Чек-лист</option><option value="steps">Пошагово</option><option value="table">Таблица</option><option value="report">Отчёт</option><option value="custom">Свой вариант</option></select>
-          </label>
+          <label for="skillGoalSelect" class="function-panel-muted block text-[11px]" data-i18n="skillGoalLabel">Задача по ответам</label>
+          <select id="skillGoalSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border">
+            <option value="planning" data-i18n="skillPlanning">Планирование</option>
+            <option value="research" data-i18n="skillResearch">Исследование</option>
+            <option value="code-review" data-i18n="skillCodeReview">Код и ревью</option>
+            <option value="data-analysis" data-i18n="skillDataAnalysis">Анализ данных</option>
+            <option value="agent-systems" data-i18n="skillAgentSystems">Системы агентов</option>
+            <option value="multimodal" data-i18n="skillMultimodal">Мультимодальные задачи</option>
+            <option value="custom" data-i18n="skillCustom">Свой вариант</option>
+          </select>
+          <label for="skillOutputSelect" class="function-panel-muted block text-[11px]" data-i18n="skillOutputLabel">Формат результата</label>
+          <select id="skillOutputSelect" class="advanced-control function-panel-field mt-1 w-full rounded-lg border">
+            <option value="summary" data-i18n="skillOutputSummary">Краткое резюме</option>
+            <option value="checklist" data-i18n="skillOutputChecklist">Чек-лист</option>
+            <option value="steps" data-i18n="skillOutputSteps">Пошагово</option>
+            <option value="table" data-i18n="skillOutputTable">Таблица</option>
+            <option value="report" data-i18n="skillOutputReport">Отчёт</option>
+            <option value="custom" data-i18n="skillCustom">Свой вариант</option>
+          </select>
         </div>
         <div id="skillCustomFields" class="hidden function-panel-card space-y-2 p-3">
-          <input id="customSkillName" maxlength="80" class="advanced-field function-panel-field w-full rounded-lg border" placeholder="Название своего навыка">
-          <textarea id="customSkillInstructions" rows="3" maxlength="3000" class="advanced-field function-panel-field w-full resize-y rounded-lg border" placeholder="Свои инструкции для задачи"></textarea>
-          <textarea id="customSkillOutput" rows="2" maxlength="500" class="advanced-field function-panel-field w-full resize-y rounded-lg border" placeholder="Свой формат результата (необязательно)"></textarea>
+          <label for="customSkillName" class="block text-[11px] font-semibold" data-i18n="customSkillNameLabel">Название своего навыка</label>
+          <input id="customSkillName" maxlength="80" class="advanced-field function-panel-field w-full rounded-lg border" data-i18n-placeholder="customSkillNamePlaceholder" placeholder="Название своего навыка">
+          <label for="customSkillInstructions" class="block text-[11px] font-semibold" data-i18n="customSkillInstructionsLabel">Свои инструкции</label>
+          <textarea id="customSkillInstructions" rows="3" maxlength="3000" class="advanced-field function-panel-field w-full resize-y rounded-lg border" data-i18n-placeholder="customSkillInstructionsPlaceholder" placeholder="Свои инструкции для задачи"></textarea>
+          <label for="customSkillOutput" class="block text-[11px] font-semibold" data-i18n="customSkillOutputLabel">Формат результата</label>
+          <textarea id="customSkillOutput" rows="2" maxlength="500" class="advanced-field function-panel-field w-full resize-y rounded-lg border" data-i18n-placeholder="customSkillOutputPlaceholder" placeholder="Свой формат результата (необязательно)"></textarea>
         </div>
-        <button type="button" data-action="apply-skill-quiz" class="function-panel-action function-panel-action-primary w-full">Подобрать навык</button>
+        <button type="button" data-action="apply-skill-quiz" data-i18n="applySkillQuiz" class="function-panel-action function-panel-action-primary w-full">Подобрать навык</button>
         <p id="skillConfigSummary" class="function-panel-muted text-[10px]" aria-live="polite"></p>
         <p class="function-panel-muted text-[11px] leading-relaxed" data-i18n="skillPresetHelp">Профиль добавляет инструкции, но не открывает инструменты или данные.</p>
       </section>
