@@ -15519,7 +15519,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"]{background:var(--ui-provider-aservi)!important;color:#fff!important;border-radius:10px;}
     #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"]{background:var(--ui-provider-external)!important;color:#05211e!important;border-radius:10px;}
     .provider-management-switch button:active:not(:disabled){transform:none!important;filter:none!important;}
-    .provider-management-switch button[aria-pressed="true"]:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:-3px;box-shadow:none!important;}
+    .provider-management-switch button[aria-pressed="true"]:focus-visible{outline:2px solid var(--ui-tiffany)!important;outline-offset:-3px;box-shadow:none!important;}
     /* Readability controls are a compact utility group, not a full-size settings card. */
     #readingSettings{padding:9px!important;gap:8px!important;border-radius:11px!important;}
     #readingSettings>div{display:grid;grid-template-columns:1fr;gap:2px;}
