@@ -2,6 +2,16 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+test('root Direct Chat is ready immediately after DOMContentLoaded', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox')).toBeVisible();
+  await expect(page.locator('.chat-welcome-prompt')).toBeVisible();
+  await expect(page.locator('#userInput')).toBeVisible();
+  await expect(page.locator('#userInput')).toBeEnabled();
+  await expect(page.locator('script[type="module"]:not([src])')).toHaveCount(1);
+});
+
 test('empty-chat welcome exposes an explicit new-chat action without replacing composer focus', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
