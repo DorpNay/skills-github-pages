@@ -6875,7 +6875,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const open=document.createElement('button');open.type='button';open.dataset.action='switch-chat';open.dataset.chatId=chat.id;if(active)open.setAttribute('aria-current','page');open.className='text-left truncate font-medium text-sm flex-1 min-w-0 rounded-lg px-1.5 py-2';open.textContent=chat.title||'Новый чат';open.title=open.textContent;
       const menu=document.createElement('details');menu.className='chat-row-menu shrink-0';
       const summary=document.createElement('summary');summary.textContent='⋯';summary.setAttribute('aria-label',getUiLanguage()==='en'?'Chat actions':'Действия чата');summary.title=summary.getAttribute('aria-label');
-      const panel=document.createElement('div');panel.className='chat-row-menu-panel';
+      const panel=document.createElement('div');panel.className='chat-row-menu-panel';panel.dataset.chatId=chat.id;
       const project=chat.projectId?projects.find(item=>item.id===chat.projectId):null,english=getUiLanguage()==='en';
       const exportStatus=document.createElement('p');
       exportStatus.dataset.exportStatus='true';
@@ -6921,7 +6921,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         const trigger=document.createElement('summary');trigger.className='project-nav-settings';trigger.textContent='⋯';
         trigger.setAttribute('aria-label',english?'Project actions for '+project.name:'Действия проекта '+project.name);
         trigger.title=trigger.getAttribute('aria-label');
-        const panel=document.createElement('div');panel.className='chat-row-menu-panel project-row-menu-panel';
+        const panel=document.createElement('div');panel.className='chat-row-menu-panel project-row-menu-panel';panel.dataset.projectId=project.id;
         const actions=[
           ['select-project-filter',english?'Open project':'Открыть проект'],
           ['new-chat-in-project',english?'New chat in project':'Новый чат в проекте'],
