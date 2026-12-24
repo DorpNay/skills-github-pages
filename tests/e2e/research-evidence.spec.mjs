@@ -27,7 +27,7 @@ async function openModelProviderSettings(page) {
   await expect(modal).toBeVisible();
   const models=page.locator('#providerManagementSwitch [data-provider-management="models"]');
   if(await models.getAttribute('aria-pressed')!=='true'){
-    const activeProvider=await page.evaluate(()=>document.querySelector('#providerPreset')?.value||localStorage.getItem('ai_api_provider')||'alandi');
+    const activeProvider=await page.evaluate(()=>localStorage.getItem('ai_api_provider')||'alandi');
     if(activeProvider==='alandi'){
       page.once('dialog',dialog=>{ void dialog.accept(); });
       await models.click();
