@@ -132,6 +132,9 @@ test('aServi and external model-provider modes switch the actual route exclusive
   const visibleProviderIds=await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(nodes=>nodes.map(node=>node.dataset.provider));
   for(const provider of ['kilo','gemini','groq','openrouter','pollinations','cloudflare','nvidia','custom','huggingface','xai']) expect(visibleProviderIds).toContain(provider);
   expect(visibleProviderIds.length).toBeGreaterThanOrEqual(14);
+  await page.locator('#providerHubPanel [data-provider="nvidia"]').click();
+  await expect(page.locator('#providerPreset')).toHaveValue('nvidia');
+  await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open','');
   await expect(page.locator('#providerHubPanel #legacyProviderSettings')).toHaveCount(1);
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('gemini');
 
