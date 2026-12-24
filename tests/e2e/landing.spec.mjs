@@ -404,12 +404,18 @@ test('root application has no horizontal overflow across the responsive acceptan
     expect(dimensions.headerPreferenceStackDirection, 'language and theme should be stacked vertically at ' + width + 'px').toBe('column');
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
-      expect(control.width, 'header preference controls should be half-width: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(22);
-      expect(control.width, 'header preference controls should stay compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(26);
       expect(control.height, 'header control should be visually compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(36);
       expect(control.height, 'header control must remain comfortably tappable').toBeGreaterThanOrEqual(30);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();
     }
+    const compactPreferences=dimensions.headerPreferenceControls.filter(control=>['uiLanguage','homeThemeToggle'].includes(control.id));
+    expect(compactPreferences).toHaveLength(2);
+    for(const control of compactPreferences){
+      expect(control.width, 'language and theme controls should be half-width: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(22);
+      expect(control.width, 'language and theme controls should stay compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(26);
+    }
+    const settingsControl=dimensions.headerPreferenceControls.find(control=>control.accessibleName==='Настройки'||control.accessibleName==='Settings');
+    expect(settingsControl?.width,'settings control should remain distinct from compact language/theme controls').toBeGreaterThanOrEqual(28);
   }
 });
 
