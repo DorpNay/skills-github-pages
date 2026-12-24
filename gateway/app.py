@@ -2534,19 +2534,20 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 except httpx.HTTPError:
                     pass
                 error_text = bytes(error_body).decode("utf-8", errors="ignore").lower()
-                quota_exhausted = status == 429 and any(
-                    marker in error_text for marker in ("quota", "billing", "insufficient", "credits", "balance", "payment required", "spend limit")
-                )
+                quota_exhausted = status == 402 or (status == 429 and any(
+                    marker in error_text for marker in ("quota", "billing", "insufficient", "credits", "balance", "payment required", "payment_required", "spend limit", "enforced_spend_limit")
+                ))
                 retry_after = upstream.headers.get("retry-after", "")
                 await upstream.aclose()
                 message = (
                     "Configured provider credential was rejected." if status in {401, 403}
+                    else "Provider payment or credit balance is exhausted; inspect the provider account." if status == 402
                     else "Provider quota or billing limit reached; inspect the provider account." if quota_exhausted
                     else "Provider rate limit reached; retry later." if status == 429
                     else "Provider rejected the model request; check model support and request options." if status < 500
                     else "Managed provider is temporarily unavailable."
                 )
-                safe_status = status if status in {401, 403, 429} else 400 if status < 500 else 502
+                safe_status = status if status in {401, 402, 403, 429} else 400 if status < 500 else 502
                 response_headers = {"Cache-Control": "no-store", "X-AI-Route": provider.id}
                 if retry_after and len(retry_after) <= 128 and "\r" not in retry_after and "\n" not in retry_after:
                     response_headers["Retry-After"] = retry_after
