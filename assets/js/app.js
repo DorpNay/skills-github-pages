@@ -4257,6 +4257,13 @@
     }
     installModalBackgroundInert();
 
+    function syncProviderManagementMode(mode = (currentProvider()==='alandi'?'aservi':'models')) {
+      const aservi=$('aserviSettingsGroup'),hub=$('providerHubPanel'),legacy=$('legacyProviderSettings');
+      document.querySelectorAll('[data-action="switch-provider-management"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.providerManagement===mode)));
+      if(aservi){aservi.hidden=mode!=='aservi';if(mode==='aservi')aservi.open=true;}
+      if(hub)hub.hidden=mode!=='models';
+      if(legacy){legacy.hidden=mode!=='models';if(mode==='models')legacy.open=true;}
+    }
     function toggleSettings(force) {
       const modal=$('settingsModal'),wasOpen=!modal.classList.contains('hidden'),open=typeof force==='boolean'?force:!wasOpen;
       if(open&&!wasOpen){
@@ -4265,7 +4272,7 @@
       }
       modal.classList.toggle('hidden',!open);
       syncModalBackgroundInert();
-      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
+      if(open){syncProviderManagementMode();$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
     }
     function providerModelCatalogKey(provider) { return 'ai_provider_model_catalog_v1_' + provider; }
@@ -4446,6 +4453,7 @@
         if(oldKey&&!PROVIDERS[oldProvider]?.managed)safeSessionSet(providerKeyStorage(oldProvider),oldKey);
       }
       safeSet(STORAGE.provider,provider);
+      if(provider!=='alandi')safeSet('ai_last_external_provider',provider);
       if ($('providerPreset')) $('providerPreset').value = provider === 'alandi' ? '' : provider;
       $('cloudflareAccountGroup').classList.toggle('hidden',provider!=='cloudflare');
       $('pollinationsAuthGroup').classList.toggle('hidden',provider!=='pollinations');
@@ -10965,13 +10973,20 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'toggle-settings': toggleSettings(true); break;
           case 'switch-provider-management': {
             const mode=control.dataset.providerManagement==='aservi'?'aservi':'models';
-            const aservi=$('aserviSettingsGroup'),hub=$('providerHubPanel'),legacy=$('legacyProviderSettings');
-            const buttons=document.querySelectorAll('[data-action="switch-provider-management"]');
-            buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.providerManagement===mode)));
-            if(aservi)aservi.hidden=mode!=='aservi';
-            if(hub)hub.hidden=mode!=='models';
-            if(legacy){legacy.hidden=mode!=='models';if(mode==='models')legacy.open=true;}
-            if(aservi&&mode==='aservi'){aservi.open=true;applyProviderPreset('alandi',true);}
+            if(mode==='aservi'){
+              applyProviderPreset('alandi',true);
+              syncProviderManagementMode('aservi');
+            } else {
+              const active=currentProvider();
+              const remembered=safeGet('ai_last_external_provider');
+              const next=active!=='alandi'?active:(remembered&&remembered!=='alandi'&&PROVIDERS[remembered]?remembered:'gemini');
+              if(active==='alandi'&&!confirmProviderRouteSwitch(active,next)){
+                syncProviderManagementMode('aservi');
+                break;
+              }
+              applyProviderPreset(next,true);
+              syncProviderManagementMode('models');
+            }
             break;
           }
           case 'select-provider-card': {

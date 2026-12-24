@@ -14923,5 +14923,111 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
 })();
 </script>
 
+
+
+<style id="alandi-stage1-interaction-fixes">
+  /* Compact header controls retain the WCAG AA target size without consuming header width. */
+  .app-header .header-preference-stack .header-language-select,
+  .app-header #homeThemeToggle {
+    box-sizing:border-box!important;
+    width:28px!important;min-width:28px!important;
+    height:32px!important;min-height:32px!important;
+    padding:0 1px!important;font-size:9px!important;
+  }
+  .app-header .header-preference-stack { gap:4px!important; }
+  .app-header .header-language { position:relative; }
+  .app-header .header-language::before,
+  .app-header #homeThemeToggle::before {
+    content:"";position:absolute;inset:-6px 0;pointer-events:auto;
+  }
+
+  /* The selected route is one moving segment; the two routes can never look active together. */
+  #providerManagementSwitch {
+    position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:3px;padding:3px;border:1px solid var(--ui-border);border-radius:12px;
+    background:var(--ui-surface-raised);overflow:hidden;
+  }
+  #providerManagementSwitch::before {
+    content:"";position:absolute;z-index:0;inset:3px auto 3px 3px;width:calc(50% - 3px);
+    border-radius:9px;background:#4b8fe8;transform:translateX(0);
+    transition:transform 140ms ease-out,background-color 140ms ease-out;
+  }
+  #providerManagementSwitch:has(button:last-child[aria-pressed="true"])::before {
+    transform:translateX(100%);background:var(--ui-tiffany);
+  }
+  #providerManagementSwitch button {
+    position:relative;z-index:1;min-width:0;min-height:40px;padding:7px 8px;
+    border:0;border-radius:9px;background:transparent!important;
+    color:var(--ui-text-muted);font-size:12px;font-weight:750;
+    transition:color 120ms ease-out;
+  }
+  #providerManagementSwitch button[aria-pressed="true"] {color:#06151b;box-shadow:none!important;}
+  #providerManagementSwitch button:first-child[aria-pressed="true"] {color:white;}
+  #providerManagementSwitch button:focus-visible {outline:2px solid var(--ui-tiffany);outline-offset:2px;}
+
+  /* A consistent hierarchy: main settings are visibly primary; nested disclosures are quieter. */
+  #settingsModal .settings-group>summary,
+  #functionPanelModal .settings-group>summary {
+    min-height:48px!important;padding:12px 14px!important;font-size:15px!important;font-weight:800!important;
+  }
+  #settingsModal .settings-subpanel>summary,
+  #functionPanelModal .settings-subpanel>summary {
+    min-height:40px!important;padding:10px 12px!important;font-size:12px!important;font-weight:650!important;
+  }
+  #functionsMenu .toolbar-menu-panel {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    max-height:min(72dvh,560px);overflow:auto;overscroll-behavior:contain;
+  }
+  #functionsMenu .toolbar-menu-option {
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    min-width:0;min-height:68px;padding:10px 12px!important;
+    border:1px solid var(--ui-border)!important;border-radius:12px!important;
+    background:var(--ui-surface-raised)!important;text-align:left;
+    transform:none!important;animation:none!important;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
+  #functionsMenu .toolbar-menu-option strong {font-size:13px!important;line-height:1.3!important;}
+  #functionsMenu .toolbar-menu-option small {
+    max-width:34ch;margin:4px 0 0!important;font-size:11px!important;line-height:1.35!important;text-align:left!important;
+  }
+  #functionsMenu .toolbar-menu-option:hover,
+  #functionsMenu .toolbar-menu-option:focus-visible {
+    border-color:var(--ui-tiffany)!important;background:var(--ui-surface)!important;
+  }
+
+  /* Remove the unstable breathing/scale motion from actionable menus; opening state remains clear. */
+  #inputArea #sendBtn:hover:not(:disabled),
+  #inputArea .composer-plus-trigger:hover:not(:disabled),
+  #functionsMenu>summary:hover {animation:none!important;}
+  #voiceMenu .voice-menu-option,
+  #functionsMenu .toolbar-menu-option,
+  #providerManagementSwitch button {
+    animation:none!important;transform:none!important;
+  }
+  #voiceMenu .voice-menu-option {
+    min-height:44px;border:1px solid transparent;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
+  #voiceMenu .voice-menu-option:hover,
+  #voiceMenu .voice-menu-option:focus-visible {
+    border-color:var(--ui-tiffany)!important;background:var(--ui-surface-raised)!important;
+  }
+  #voiceMenu .voice-menu-option:active {transform:none!important;}
+  #settingsModal details[open]>summary,
+  #functionPanelModal details[open]>summary {z-index:2;}
+  #settingsModal details[open]>:not(summary),
+  #functionPanelModal details[open]>:not(summary) {position:relative;z-index:1;}
+  @media(max-width:520px) {
+    #functionsMenu .toolbar-menu-panel {grid-template-columns:minmax(0,1fr);}
+    #providerManagementSwitch button {font-size:11px;padding-inline:5px;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #providerManagementSwitch::before,
+    #providerManagementSwitch button,
+    #functionsMenu .toolbar-menu-option,
+    #voiceMenu .voice-menu-option {transition:none!important;animation:none!important;}
+  }
+</style>
+
 </body>
 </html>

@@ -94,6 +94,40 @@ async function prepareAlandiProviderRoute(page, language) {
 
 
 
+
+
+test('aServi and external model-provider modes switch the actual route exclusively', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  const aserviMode=page.locator('#providerManagementSwitch [data-provider-management="aservi"]');
+  const modelsMode=page.locator('#providerManagementSwitch [data-provider-management="models"]');
+  const aservi=page.locator('#aserviSettingsGroup');
+  const hub=page.locator('#providerHubPanel');
+  const legacy=page.locator('#legacyProviderSettings');
+
+  await aserviMode.click();
+  await expect(aserviMode).toHaveAttribute('aria-pressed','true');
+  await expect(modelsMode).toHaveAttribute('aria-pressed','false');
+  await expect(aservi).not.toHaveAttribute('hidden','');
+  await expect(hub).toHaveAttribute('hidden','');
+  await expect(legacy).toHaveAttribute('hidden','');
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
+
+  page.on('dialog',dialog=>dialog.accept());
+  await modelsMode.click();
+  await expect(modelsMode).toHaveAttribute('aria-pressed','true');
+  await expect(aserviMode).toHaveAttribute('aria-pressed','false');
+  await expect(aservi).toHaveAttribute('hidden','');
+  await expect(hub).not.toHaveAttribute('hidden','');
+  await expect(legacy).not.toHaveAttribute('hidden','');
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('gemini');
+
+  await aserviMode.click();
+  await expect(aservi).not.toHaveAttribute('hidden','');
+  await expect(hub).toHaveAttribute('hidden','');
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { if (!location.search.includes('preserveStorage=1')) { localStorage.clear(); sessionStorage.clear(); } });
 });
