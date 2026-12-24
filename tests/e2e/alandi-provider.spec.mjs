@@ -48,8 +48,8 @@ async function prepareHuggingFaceAnthropicFallback(page, language) {
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('#uiLanguage').selectOption(language);
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await expect(page.locator('[data-provider-status="huggingface"]')).toContainText('Каталог',{timeout:15000});
-  await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог',{timeout:15000});
+  await expect(page.locator('[data-provider-status="huggingface"]')).toContainText(language==='en'?'Catalog':'Каталог',{timeout:15000});
+  await expect(page.locator('[data-provider-status="anthropic"]')).toContainText(language==='en'?'Catalog':'Каталог',{timeout:15000});
   await page.locator('#settingsModal [data-action="close-settings"]').click();
   await expect(page.locator('#providerPreset')).toHaveValue('huggingface');
   await chooseSearchMode(page,'offline');
@@ -141,6 +141,7 @@ test('Anthropic BYOK checks its model catalogue before storing the key and uses 
   await expect(page.locator('#quickModelSelect')).toHaveValue('claude-e2e-model');
   expect(inferenceRequests).toHaveLength(0);
   await page.locator('#settingsModal [data-action="close-settings"]').click();
+  await chooseSearchMode(page,'offline');
   await page.locator('#userInput').fill('Test native Anthropic streaming.');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Anthropic adapter works.',{timeout:15000});
@@ -282,7 +283,7 @@ for (const language of ['ru', 'en']) {
     }));
     expect(after).toEqual(before);
     expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain('OpenRouter');
+    expect(dialogs[0]).toContain('Gemini');
     expect(dialogs[0]).toContain(language === 'en' ? 'Switching itself sends nothing' : 'Само переключение ничего не отправляет');
   });
 
