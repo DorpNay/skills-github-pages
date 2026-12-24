@@ -7446,7 +7446,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const config=PROVIDERS[provider]||PROVIDERS.custom;
       const managed=config.managed===true;
       const hubProvider=managed||config.byok===true;
-      $('providerPreset')?.classList.toggle('hidden',hubProvider);
+      $('providerPreset')?.classList.toggle('hidden',hubProvider||provider==='custom');
       $('baseUrl')?.classList.toggle('hidden',hubProvider);
       $('modelName')?.classList.toggle('hidden',hubProvider);
       $('refreshModelCatalog')?.classList.toggle('hidden',hubProvider);
