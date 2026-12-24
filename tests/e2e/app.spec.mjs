@@ -10496,6 +10496,7 @@ test('Deep Research catalogue distinguishes one executable method from planned c
 
 test('Provider Hub exposes the six requested providers plus custom and keeps managed credentials on Gateway', async ({ page }) => {
   const modelRequests=[],kiloRequests=[],probeRequests=[];
+  page.on('dialog',dialog=>dialog.accept());
   await page.addInitScript(()=>{
     localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.test/v1');
     sessionStorage.setItem('ai_api_key_alandi','e2e-gateway-token-not-a-provider-key');
@@ -10524,7 +10525,6 @@ test('Provider Hub exposes the six requested providers plus custom and keeps man
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  page.on('dialog',dialog=>dialog.accept());
   await expect(page.locator('#providerHubPanel')).toBeVisible();
   await expect(page.locator('#providerHubPanel [data-provider-card]')).toHaveCount(7);
   const providerIds=await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
