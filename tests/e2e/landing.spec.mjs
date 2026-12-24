@@ -50,6 +50,20 @@ test('mobile first-use layout keeps header, welcome action and composer in one v
   }
 });
 
+test('voice menu identifies the configured Gateway as the audio processing endpoint', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#voiceUnavailableButton').click();
+  const menu = page.locator('#voiceMenu');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[data-i18n="voiceChatHelp"]')).toHaveText('Через свой aLandi Gateway · по очереди');
+  await expect(menu.locator('[data-i18n="voiceMessageHelp"]')).toHaveText('Записать → расшифровать на своём Gateway → отредактировать');
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(menu.locator('[data-i18n="voiceChatHelp"]')).toHaveText('Through your aLandi Gateway · one turn at a time');
+  await expect(menu.locator('[data-i18n="voiceMessageHelp"]')).toHaveText('Record → transcribe on your Gateway → edit');
+  await expect(menu.locator('[data-i18n="voiceStatusSendingAudio"]')).toHaveCount(0);
+});
+
 test('welcome new-chat action localizes and fits narrow viewport', async ({ page }) => {
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
