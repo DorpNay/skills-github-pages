@@ -3728,3 +3728,44 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 
 
 **Cloudflare connector review (2026-12-25):** queried official Cloudflare documentation for Pages, Workers, Python runtime and resource limits. **DEFER** moving the aLandi Gateway runtime to Workers: the existing Gateway is a long-running Python service with optional local Ollama/model access, while Workers are request/event-oriented edge execution with bounded CPU and memory. Keep GitHub Pages as the current static frontend target and the self-hosted Python Gateway as the inference/control plane. No DNS, Tunnel, Worker, account, billing or production resource was created or changed.
+
+
+## 2026-12-25 — OmniRoute resilience patterns and six-provider integration (owner override)
+
+**Question:** extract useful upstream behavior from the external-source catalogue and apply it to the existing aLandi static Pages + Python Gateway architecture, without introducing a second Gateway or leaking server credentials.
+
+### Upstream/version and license
+- **OmniRoute:** https://github.com/cheaper-inference/OmniRoute — MIT. Requested development branch: `release/v3.8.57`; research found the branch still mirrors published `v3.8.56` plus a version/changelog bump. Use published `v3.8.56` as the reproducible behavior reference, and track `release/v3.8.57` only as development. Key docs: [architecture](https://github.com/cheaper-inference/OmniRoute/blob/main/docs/architecture/ARCHITECTURE.md), [resilience guide](https://github.com/cheaper-inference/OmniRoute/blob/release/v3.8.54/docs/architecture/RESILIENCE_GUIDE.md), [provider failover](https://github.com/cheaper-inference/OmniRoute/blob/release/v3.8.56/docs/OMNIROUTE_PROVIDER_FAILOVER.md), [API reference](https://github.com/cheaper-inference/OmniRoute/blob/release/v3.8.56/docs/reference/API_REFERENCE.md), [environment/secrets](https://github.com/cheaper-inference/OmniRoute/blob/release/v3.8.56/docs/reference/ENVIRONMENT.md).
+- **License verdict:** MIT permits adapting code/patterns with license and notice retention. No OmniRoute runtime/dependency or copied code was introduced in this slice. Its TypeScript/Node implementation is not a direct fit for aLandi's Python Gateway; adapt the contracts and state machine, not the runtime.
+- **Official API references:** [OpenRouter catalog](https://openrouter.ai/docs/api_reference/models), [limits](https://openrouter.ai/docs/api_reference/limits), [provider routing](https://openrouter.ai/docs/guides/routing/provider-selection); [Kilo models/providers](https://kilo.ai/docs/gateway/models-and-providers), [auth](https://kilo.ai/docs/gateway/authentication), [API reference](https://kilo.ai/docs/gateway/api-reference); [Groq API](https://console.groq.com/docs/api-reference), [rate limits](https://console.groq.com/docs/rate-limits); [Gemini API](https://aistudio.google.com/api-reference), [rate limits](https://aistudio.google.com/docs/rate-limits), [errors](https://aistudio.google.com/docs/api-errors); [Hugging Face Messages API](https://huggingface.co/docs/inference-providers/guides/messages-api); [Anthropic API](https://platform.claude.com/docs/en/api/overview), [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [errors](https://platform.claude.com/docs/en/api/errors).
+
+### Patterns worth adapting
+1. **Provider account as a stateful connection:** provider, auth type, status, expiry, last safe error, rate-limited-until, and provider-specific metadata. Never expose credential bytes to the browser.
+2. **Three independent health scopes:** provider circuit breaker, account/connection cooldown, and model-specific lockout. One invalid model must not disable an account; one account 401 must not open a provider-wide circuit.
+3. **Typed failure classification:** retry only transient network/timeout/408/5xx; distinguish authentication/permission (401/403), rate limit (429), exhausted credits/payment (402), invalid request (400), unavailable model (404), and unknown errors. Honor provider `Retry-After` and quota headers.
+4. **Streaming boundary:** provider failover is only safe before the first response byte. Parse provider-specific SSE error events (OpenRouter/Gemini/Anthropic can emit errors after HTTP 200); never replay a partially streamed response to another provider.
+5. **Catalog as a local bounded projection:** cache normalized model metadata, filter by exact model/capability/route state, and keep catalog membership distinct from actual inference entitlement/success.
+6. **OAuth refresh:** persist access/refresh tokens only for official supported flows; refresh proactively and after an eligible auth-expiry response. Preserve a non-rotating refresh token if the provider omits a replacement; `invalid_grant` means reauthorization, not infinite retry.
+7. **Observability:** record request ID, provider/account/model, status, latency/TTFT, retry/fallback count, breaker/cooldown state; redact keys and request bodies by default. Payload capture must be explicit opt-in because prompts may contain private data.
+
+### aLandi-specific decisions and conflicts
+- **ADAPT:** provider catalog/status, bounded same-route retry, `Retry-After`, typed provider errors, model availability filtering, safe connection state and pre-stream failure boundaries.
+- **DO NOT ADAPT silently:** OmniRoute's automatic cross-provider failover. aLandi's owner contract in [PROVIDER_SETUP.md](PROVIDER_SETUP.md) and the Master Plan requires per-failure user consent before another provider receives any request. Keep personal memory first-party-only and attachments/context blocked until the exact destination and data scope are approved.
+- **Managed roster:** OpenRouter, Kilo, Groq and Google AI Studio/Gemini use the existing Python Gateway and server-only environment keys. Kilo's public model list can be read without an inference key; inference still needs its own configured credential.
+- **BYOK roster:** Hugging Face and Anthropic use tab-scoped session credentials, never persistent profile/backup export. Anthropic uses Messages API semantics and named SSE events; do not treat it as an OpenAI-compatible wire adapter.
+- **Catalog status is not Connected:** a successful `/models` response proves catalog availability only. Green Connected requires a successful real inference smoke/request.
+- **No silent account automation:** no scraping keys, account creation, CAPTCHA bypass, billing-limit bypass or third-party OAuth without explicit authorization. Auto-refresh only exists for a provider's supported, user-authorized token flow.
+
+### Provider-specific compatibility notes
+- OpenRouter: OpenAI-compatible chat; catalog can filter modalities, supported parameters, price, context and endpoints. OpenRouter may already route/fail over internally; avoid multiplying retries. Some mid-stream failures arrive as SSE events.
+- Kilo: OpenAI-compatible Gateway; public `/api/v1/models`; Bearer key for inference; OAuth 2.1 requires a separate client/redirect/consent integration. Distinguish 402/422/429/502/503.
+- Groq: OpenAI-compatible API; rate limits are organization-scoped and headers/Retry-After are more authoritative than local token estimates.
+- Gemini: OpenAI-compatible v1beta route is used by the current Gateway; rate limits are project-level and spend exhaustion can return 429 independently of RPM/TPM. Streaming errors may follow HTTP 200.
+- Hugging Face: Inference Providers Messages API supports provider suffixes such as `:fastest` and `:cheapest`; preserve exact callable model ID and required `max_tokens`.
+- Anthropic: Messages API requires `anthropic-version`; honor `x-should-retry` and `retry-after`, but spend-cap 429 without Retry-After is not retryable. Streaming uses named SSE events.
+
+### Implementation mapping
+- Existing files: `gateway/providers.py`, `gateway/app.py`, `gateway/tests/test_app.py`, `index.md`, `tests/e2e/app.spec.mjs`, `tests/e2e/alandi-provider.spec.mjs`, `PROVIDER_SETUP.md`.
+- Current code already has fixed allowlisted managed upstreams, server-only credentials, bounded catalog normalization, live model validation before completion, streaming pass-through, and UI consent gate. This research does not justify adding a second provider service or new dependency.
+- Remaining gaps to implement/verify: robust same-route transient retry (with cancellation), pass-through safe Retry-After on managed 429, catalog refresh/cache policy that still permits explicit refresh, provider-specific health/connection statuses, and exact-SHA browser tests. Real credential refresh/inference and owner-host installation remain owner-gated.
+- **Reuse verdict:** ADAPT resilience contracts; INSPIRE account/circuit model for future hardening; DEFER multi-account OAuth/key rotation database until owner provides supported account flows and secure storage. Do not claim OmniRoute features exist in aLandi until each path is implemented and tested.
