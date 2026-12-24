@@ -52,6 +52,7 @@ const COPY = {
     invalidArchive: 'Это не ZIP-архив aLandi или в нём нет Backups/backup.json.',
     sizeLimit: 'Архив превышает допустимый размер 64 МиБ.',
     entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.'
+    storageFull: 'Недостаточно места в хранилище браузера или на устройстве. Перенос остановлен; часть данных могла успеть восстановиться. aLandi ничего автоматически не удалял. Проверь данные, создай резервную копию и освободи место перед повтором.',
   },
   en: {
     libraryHeading: 'Local attachment library',
@@ -98,6 +99,7 @@ const COPY = {
     invalidArchive: 'This is not an aLandi ZIP archive or it does not contain Backups/backup.json.',
     sizeLimit: 'The archive exceeds the 64 MiB limit.',
     entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.'
+    storageFull: 'Browser or device storage is full. The transfer stopped; some data may already have been restored. aLandi did not delete anything automatically. Check your data, create a backup and free space before retrying.',
   }
 };
 
@@ -579,11 +581,17 @@ async function importFile(file) {
     + (projectSourcesRestored ? ' · ' + (language() === 'en' ? projectSourcesRestored + ' Project Source file(s) restored to local Library' : 'Восстановлено файлов Project Sources: ' + projectSourcesRestored) : ''), 'success');
 }
 
+async function isStorageQuotaError(error) {
+  return error?.name === 'QuotaExceededError' || error?.code === 22
+    || /quota(?: exceeded)?|storage (?:is )?full|disk full/i.test(String(error?.message || error || ''));
+}
+
 async function withBusy(operation) {
   setBusy(true);
   try { await operation(); }
   catch (error) {
     if (error?.name === 'AbortError') setStatus(copy('cancelled'));
+    else if (isStorageQuotaError(error)) setStatus(copy('storageFull'), 'error');
     else setStatus(copy('failed') + String(error?.message || error), 'error');
   } finally { setBusy(false); }
 }
