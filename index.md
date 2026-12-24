@@ -10197,7 +10197,7 @@ let agentRuntimeRefreshPromise = null;
         }
         const details = (await response.text().catch(() => '')).slice(0, 500);
         const retryAfterMs=parseRetryAfterMs(response.headers.get('Retry-After'));
-        const quotaExhausted=/quota|billing|insufficient|credits|balance|payment required|spend limit|usage limit/.test(details.toLowerCase());
+        const quotaExhausted=/quota|billing|insufficient|credits|balance|payment required|payment_required|spend limit|enforced_spend_limit|usage limit/.test(details.toLowerCase());
         const transientStatus=[408,500,502,503,504].includes(response.status);
         const retryable=chatCompletionPost
           ? transientStatus||(response.status===429&&!quotaExhausted&&retryAfterMs!==null)
