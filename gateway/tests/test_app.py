@@ -1687,9 +1687,32 @@ def test_managed_provider_errors_are_sanitized_and_never_echo_credentials():
             headers={"Authorization": "Bearer " + API_KEY},
             json={"model": "allowed-model", "messages": [{"role": "user", "content": "Hello"}]},
         )
-    assert response.status_code == 502
+    assert response.status_code == 401
     assert response.json()["error"]["message"] == "Configured provider credential was rejected."
     assert secret not in response.text
+
+
+def test_managed_provider_rate_limit_preserves_retry_after_and_marks_quota_exhaustion():
+    def handler(request):
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        return httpx.Response(
+            429, headers={"Retry-After": "17"},
+            json={"error": {"message": "insufficient quota; billing limit reached"}},
+        )
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    with client_for(config, handler) as client:
+        response = client.post(
+            "/v1/providers/groq/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "allowed-model", "messages": [{"role": "user", "content": "Hello"}]},
+        )
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "17"
+    assert response.json()["error"]["type"] == "quota_exceeded"
+    assert "quota or billing" in response.json()["error"]["message"].lower()
+    assert API_KEY not in response.text
 
 
 def test_managed_provider_stream_forwards_sse_and_releases_provider_slot():
