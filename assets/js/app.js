@@ -3034,6 +3034,26 @@
       const status=(id,value,state='idle',available=false)=>document.querySelectorAll('[data-provider-status="'+id+'"]').forEach(node=>{
         node.textContent=value;node.dataset.state=state;node.dataset.available=String(Boolean(available));
       });
+      const refreshDirectProviderStatus=()=>{
+        for(const provider of ['kilo','gemini','groq','openrouter','pollinations','cloudflare','nvidia','custom']){
+          let hasKey=false;
+          try{hasKey=Boolean(getProviderRequestKey(provider));}catch(_){}
+          let message=hasKey
+            ?(english?'Key saved in this tab · not verified':'Ключ сохранён в этой вкладке · не проверен')
+            :(english?'Configure in provider settings':'Настроить в карточке провайдера');
+          if(provider==='pollinations')message=hasKey
+            ?(english?'App Key available · not verified':'App Key задан · не проверен')
+            :(english?'OAuth PKCE or App Key':'OAuth PKCE или App Key');
+          if(provider==='cloudflare')message=hasKey&&safeGet(STORAGE.cloudflareAccountId)
+            ?(english?'Token and Account ID saved':'Токен и Account ID заданы')
+            :(english?'Account ID + token required':'Нужны Account ID и token');
+          if(provider==='custom')message=hasKey
+            ?(english?'API key saved · URL not verified':'API key задан · URL не проверен')
+            :(english?'Custom URL + API key':'Свой URL + API key');
+          status('direct-'+provider,message,hasKey?'available':'idle',hasKey);
+        }
+      };
+      refreshDirectProviderStatus();
       const refreshByokStatus=async()=>{
         const active=[];
         for(const provider of ['huggingface','xai']){
