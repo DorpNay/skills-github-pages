@@ -158,9 +158,9 @@ async function openAdditionalSettings(page) {
 }
 
 async function selectCustomProvider(page) {
-  page.once('dialog', dialog => dialog.accept());
-  await page.locator('#providerPreset').selectOption('custom');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_api_provider'))).toBe('custom');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="custom"]').click();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('custom');
 }
 
 async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
@@ -1283,7 +1283,8 @@ test('three-way app mode rail expands horizontally and collapses after selection
 test('Fast/Thorough and Web controls share the top toolbar row while model remains separate', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   const sameRow = await page.locator('#searchModeMenu').evaluate(element => element.parentElement.contains(document.querySelector('#modeFast')));
-  expect(sameRow).toBe(true);
+  const functionsSameRow=await page.locator('#functionsMenu').evaluate(element=>element.parentElement.contains(document.querySelector('#modeFast')));
+  expect(sameRow).toBe(true);expect(functionsSameRow).toBe(true);
   const modelRow = await page.locator('#quickModelPickerWrap').evaluate(element => element.parentElement.contains(document.querySelector('#searchModeMenu')));
   expect(modelRow).toBe(false);
   await expect(page.locator('#modeHint')).not.toContainText('Веб:');
@@ -1327,8 +1328,8 @@ test('published app boots with aServi selected and concise navigation', async ({
   await page.locator('#editSystemPrompt').click();
   await expect(page.locator('#systemPromptInput')).toHaveAttribute('readonly', '');
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('gemini');
-  await page.locator('#modelPreset').selectOption('gemini-3.6-flash');
+  await selectCustomProvider(page);
+  await page.locator('#modelName').fill('gemini-3.6-flash');
   await expect(page.locator('#modelName')).toHaveValue('gemini-3.6-flash');
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
   await chooseSearchMode(page, 'offline');
