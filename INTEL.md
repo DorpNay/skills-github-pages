@@ -3627,3 +3627,15 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Decision — INSPIRE / native browser API:** detect the standard quota exception and show a RU/EN recovery message that explicitly warns a restore may be partial, states that aLandi did not auto-delete data, and tells the owner to inspect/export a backup and free space before retry. Preserve existing error detail for non-quota failures. No automatic cleanup, eviction, persistence request or storage migration.
 
 **Implementation:** `e8a7f80d9726b696b6cf8a41c3aa060c6d2fa360`; focused regression contract added in `452114870ee685e0ea4dc12218bb7f060fd3f4a2`. **IMPLEMENTED / NOT YET VERIFIED**; do not claim browser test pass until the focused regression is run on a final Stage 1 implementation SHA. Rollback: revert the two commits.
+
+### 2026-12-24 — Fail-closed loading for selected chat Skills
+
+**Scope:** E1.12; `assets/js/app.js`, `skills/*.txt`, `tests/e2e/app.spec.mjs`.
+
+**Existing implementation reused:** per-chat `skillPreset`, repository-hosted skill text, native `fetch()` with the current turn's `AbortSignal`, existing draft recovery and localized toast. The six selectable built-in skill files exist in `skills/`; custom profiles remain bounded prompt additions. No connector, provider or package added.
+
+**Primary sources:** MDN [Response.ok](https://developer.mozilla.org/en-US/docs/Web/API/Response/ok) — HTTP 4xx/5xx responses must be checked explicitly; [Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) — failed HTTP status does not itself reject `fetch()`; [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) — explicit cancellation rejects with `AbortError`.
+
+**Decision — INSPIRE / native Fetch API:** a selected skill is part of the user's requested execution profile. A non-2xx or network failure must not silently send the turn without that profile. Fail closed, preserve the draft and selected project/attachments, show a localized warning, and do not call the model. Preserve AbortError as normal cancellation. Automatic/direct turns that do not request a skill remain lightweight.
+
+**Implementation:** commit `5c7259e3ec09924ec6575a6c727f3ddcfbb19d58`; focused regression contract `4cc2ab9cf916b2ea4675d4ac12710d07e172e46d`. **IMPLEMENTED / NOT VERIFIED**; test intentionally not run until the Stage 1 implementation pass is complete. Rollback: revert these commits.
