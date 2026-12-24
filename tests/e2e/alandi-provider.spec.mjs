@@ -503,7 +503,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: keep this request on the selected provider unless I approve.');
     await page.locator('#sendBtn').click();
     await expect(page.locator('#stopBtn')).toBeHidden({timeout:15000});
-    expect(hfRequests).toHaveLength(1);expect(anthropicRequests).toEqual([]);expect(dialogs).toHaveLength(1);
+    expect(hfRequests).toHaveLength(2);expect(hfRequests.every(item=>item.payload.model==='hf-e2e-model')).toBe(true);expect(anthropicRequests).toEqual([]);expect(dialogs).toHaveLength(1);
     expect(dialogs[0]).toContain('Anthropic');expect(dialogs[0]).toContain(language==='en'?'Cost: UNKNOWN':'Стоимость: НЕИЗВЕСТНА');
     expect(dialogs[0]).toContain(language==='en'?'different provider':'другому провайдеру');
     expect(dialogs[0]).not.toContain('e2e-hf-primary-secret');expect(dialogs[0]).not.toContain('e2e-anthropic-alternate-secret');
@@ -514,7 +514,7 @@ for (const language of ['ru', 'en']) {
     await page.locator('#userInput').fill('OWNER_FALLBACK_SENTINEL: approve this one transfer only.');
     await page.locator('#sendBtn').click();
     await expect(page.locator('#chatBox')).toContainText('Approved fallback answer.',{timeout:15000});
-    expect(hfRequests).toHaveLength(1);expect(anthropicRequests).toHaveLength(1);
+    expect(hfRequests).toHaveLength(2);expect(hfRequests.every(item=>item.payload.model==='hf-e2e-model')).toBe(true);expect(anthropicRequests).toHaveLength(1);
     expect(hfRequests[0].authorization).toBe('Bearer e2e-hf-primary-secret');
     expect(anthropicRequests[0].apiKey).toBe('e2e-anthropic-alternate-secret');
     expect(anthropicRequests[0].payload.messages.some(message=>message.role==='user'&&JSON.stringify(message.content||'').includes('OWNER_FALLBACK_SENTINEL'))).toBe(true);
