@@ -25,7 +25,7 @@
 - [ChatGPT Project Instructions (English)](docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md) — текст для Project Instructions / Sources; диалог с владельцем ведётся на русском.
 - [AGENTS.md](AGENTS.md) — инженерный контракт.
 - [AGENTS.md](AGENTS.md) — обязательный инженерный контракт и способ исполнения; требования Stage 1/2 — в [едином мастер-плане](docs/ALANDI_MASTER_PLAN_RU.md).
-- [Инструкция владельца по запуску](docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md) — подготовка первого запуска.
+- [Краткий запуск владельца](docs/OWNER_QUICKSTART_RU.md) и [подробный runbook](docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md) — подготовка первого запуска.
 - [INTEL.md](INTEL.md) — внешние компоненты, provenance, лицензии и reuse verdicts.
 
 ## Правила
