@@ -12,8 +12,11 @@ async function openModelProviderSettings(page) {
   if(await models.getAttribute('aria-pressed')!=='true'){
     const activeProvider=await page.evaluate(()=>localStorage.getItem('ai_api_provider')||'alandi');
     if(activeProvider==='alandi'){
-      page.once('dialog',dialog=>{ void dialog.accept(); });
-      await models.click();
+      const dialogPromise=page.waitForEvent('dialog');
+      const clickPromise=models.click();
+      const dialog=await dialogPromise;
+      await dialog.accept();
+      await clickPromise;
     } else await models.click();
   }
   await expect(models).toHaveAttribute('aria-pressed','true');

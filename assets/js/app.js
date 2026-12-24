@@ -260,8 +260,10 @@
     }
 
     function currentProvider() {
-      const value = $('providerPreset')?.value || safeGet(STORAGE.provider) || 'alandi';
-      return Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'alandi';
+      const stored=safeGet(STORAGE.provider);
+      if(stored&&Object.prototype.hasOwnProperty.call(PROVIDERS,stored))return stored;
+      const selected=$('providerPreset')?.value;
+      return selected&&Object.prototype.hasOwnProperty.call(PROVIDERS,selected)?selected:'alandi';
     }
     function confirmProviderRouteSwitch(previousProvider, nextProvider) {
       if (!nextProvider || nextProvider === 'alandi' || previousProvider === nextProvider) return true;

@@ -14932,11 +14932,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   .app-header .header-preference-stack .header-language-select,
   .app-header #homeThemeToggle {
     box-sizing:border-box!important;
-    width:22px!important;min-width:22px!important;max-width:22px!important;
+    width:24px!important;min-width:24px!important;max-width:24px!important;
     height:32px!important;min-height:32px!important;
     padding:0!important;font-size:9px!important;
   }
-  .app-header .header-preference-stack { gap:22px!important; }
+  .app-header .header-preference-stack { gap:4px!important; }
   .app-header .header-language { position:relative; }
   .app-header .header-language::before,
   .app-header #homeThemeToggle::before {

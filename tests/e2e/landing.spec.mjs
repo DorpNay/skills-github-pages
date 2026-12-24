@@ -404,7 +404,8 @@ test('root application has no horizontal overflow across the responsive acceptan
     expect(dimensions.headerPreferenceStackDirection, 'language and theme should be stacked vertically at ' + width + 'px').toBe('column');
     expect(dimensions.headerPreferenceControls).toHaveLength(3);
     for (const control of dimensions.headerPreferenceControls) {
-      expect(control.width, 'header control is visually too narrow: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(28);
+      expect(control.width, 'header preference controls should be half-width: ' + JSON.stringify(control)).toBeGreaterThanOrEqual(22);
+      expect(control.width, 'header preference controls should stay compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(26);
       expect(control.height, 'header control should be visually compact: ' + JSON.stringify(control)).toBeLessThanOrEqual(36);
       expect(control.height, 'header control must remain comfortably tappable').toBeGreaterThanOrEqual(30);
       expect(control.accessibleName, 'header control has no accessible name: ' + JSON.stringify(control)).toBeTruthy();

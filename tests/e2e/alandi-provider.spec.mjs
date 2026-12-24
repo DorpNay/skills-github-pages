@@ -133,6 +133,23 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
 });
 
+test('aServi route takes precedence over a stale provider selector', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('ai_api_provider','alandi');
+    const picker=document.querySelector('#providerPreset');
+    if(picker)picker.value='gemini';
+  });
+  await page.locator('#settingsModal [data-action="close-settings"]').click();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','aservi');
+  await expect(page.locator('#providerManagementSwitch [data-provider-management="aservi"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#providerHubPanel')).toHaveAttribute('hidden','');
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { if (!location.search.includes('preserveStorage=1')) { localStorage.clear(); sessionStorage.clear(); } });
 });
