@@ -1715,6 +1715,25 @@ def test_managed_provider_rate_limit_preserves_retry_after_and_marks_quota_exhau
     assert API_KEY not in response.text
 
 
+def test_managed_provider_payment_required_is_not_rewritten_as_transient_server_error():
+    def handler(request):
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        return httpx.Response(402, json={"error": {"message": "Payment Required: insufficient prepay credit balance"}})
+
+    config = settings(managed_provider_keys=(("gemini", API_KEY),))
+    with client_for(config, handler) as client:
+        response = client.post(
+            "/v1/providers/gemini/chat/completions",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"model": "allowed-model", "messages": [{"role": "user", "content": "Hello"}]},
+        )
+    assert response.status_code == 402
+    assert response.json()["error"]["type"] == "quota_exceeded"
+    assert "payment or credit" in response.json()["error"]["message"].lower()
+    assert API_KEY not in response.text
+
+
 def test_managed_provider_stream_forwards_sse_and_releases_provider_slot():
     calls = []
 
