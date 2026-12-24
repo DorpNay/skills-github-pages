@@ -64,7 +64,7 @@ async function configureTwoModelChat(page) {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -161,6 +161,20 @@ async function selectCustomProvider(page) {
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#providerHubPanel [data-provider-card][data-provider="custom"]').click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('custom');
+}
+
+// Legacy adapters remain regression-tested but are intentionally absent from the visible six-card roster.
+async function selectLegacyProvider(page,provider){
+  const modal=page.locator('#settingsModal');
+  if(!(await modal.isVisible()))await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.evaluate(()=>{window.__aLandiTestConfirm=window.confirm;window.confirm=()=>true;});
+  try{
+    if(!(await page.locator('#providerHubPanel').isVisible()))await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+    await page.locator('#providerPreset').evaluate((element,value)=>{element.value=value;element.dispatchEvent(new Event('change',{bubbles:true}));},provider);
+    await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe(provider);
+  }finally{
+    await page.evaluate(()=>{if(window.__aLandiTestConfirm){window.confirm=window.__aLandiTestConfirm;delete window.__aLandiTestConfirm;}});
+  }
 }
 
 async function configureCustomProvider(page, modelName, baseUrl = 'https://api.example.test/v1') {
@@ -803,22 +817,22 @@ test('third-party provider settings labels and controls localize in RU and EN', 
   await expect(page.locator('#providerPreset')).toHaveAttribute('aria-label', 'Сторонний API');
   await expect(page.locator('#providerPreset option[value=""]')).toHaveText('Выберите стороннего провайдера');
   await expect(page.locator('#cloudflareAccountLabel')).toHaveCount(0);
-  await page.locator('#providerPreset').selectOption('cloudflare');
+  await selectLegacyProvider(page,'cloudflare');
   await expect(page.locator('label[for="cloudflareAccountId"]')).toHaveText('Cloudflare Account ID (32 шестнадцатеричных символа)');
   await expect(page.locator('#cloudflareAccountId')).toHaveAttribute('placeholder', 'Account ID из Cloudflare Dashboard');
   await expect(page.locator('#cloudflareAccountGroup')).toContainText('Account ID не секрет');
-  await page.locator('#providerPreset').selectOption('pollinations');
+  await selectLegacyProvider(page,'pollinations');
   await expect(page.locator('[data-action="connect-pollinations"]')).toHaveText('Подключить аккаунт Pollinations · PKCE');
   await expect(page.locator('[data-action="test-connection"]')).toHaveText('Проверить соединение и модель');
 
   await page.locator('#uiLanguage').selectOption('en');
   await expect(page.locator('#providerPreset')).toHaveAttribute('aria-label', 'Third-party API');
   await expect(page.locator('#providerPreset option[value=""]')).toHaveText('Choose a third-party provider');
-  await page.locator('#providerPreset').selectOption('cloudflare');
+  await selectLegacyProvider(page,'cloudflare');
   await expect(page.locator('label[for="cloudflareAccountId"]')).toHaveText('Cloudflare Account ID (32 hexadecimal characters)');
   await expect(page.locator('#cloudflareAccountId')).toHaveAttribute('placeholder', 'Account ID from Cloudflare Dashboard');
   await expect(page.locator('#cloudflareAccountGroup')).toContainText('The Account ID is not a secret');
-  await page.locator('#providerPreset').selectOption('pollinations');
+  await selectLegacyProvider(page,'pollinations');
   await expect(page.locator('[data-action="connect-pollinations"]')).toHaveText('Connect Pollinations account · PKCE');
   await expect(page.locator('[data-action="test-connection"]')).toHaveText('Test connection and model');
   await expect(page.locator('#apiKey')).toHaveAttribute('placeholder', 'App Key · pk_…');
@@ -830,7 +844,7 @@ test('provider settings validate Cloudflare ID and model before persisting, with
   await page.locator('#uiLanguage').selectOption('en');
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('cloudflare');
+  await selectLegacyProvider(page,'cloudflare');
 
   await page.locator('#cloudflareAccountId').fill('not-a-valid-account-id');
   await page.locator('[data-action="save-settings"]').click();
@@ -2096,7 +2110,7 @@ test('401 stops after the selected provider rejects credentials', async ({ page 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -2125,7 +2139,7 @@ test('ambiguous 503 chat POST is not automatically replayed or sent to another r
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -2168,7 +2182,7 @@ test('model-specific failure tries another model on the same provider first', as
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('not-a-real-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -2424,7 +2438,7 @@ test('Pollinations catalog discovers text models and aliases without sending a t
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('pollinations');
+  await selectLegacyProvider(page,'pollinations');
   await expect(page.locator('#modelPreset option[value="publisher/available-text-model"]')).toHaveCount(1);
   await expect(page.locator('#modelPreset option[value="old-text-model"]')).toHaveCount(1);
   await expect(page.locator('#modelPreset option[value="publisher/image-generation-model"]')).toHaveCount(0);
@@ -2471,7 +2485,7 @@ test('Pollinations requests use the OAuth token, not the public App Key', async 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('pollinations');
+  await selectLegacyProvider(page,'pollinations');
   await page.locator('#apiKey').fill('pk_e2e-public-app-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.evaluate(() => {
@@ -2509,7 +2523,7 @@ test('Cloudflare endpoint is built from Account ID and HF uses the Inference Pro
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('cloudflare');
+  await selectLegacyProvider(page,'cloudflare');
   await page.locator('#cloudflareAccountId').fill(cloudflareId);
   await expect(page.locator('#baseUrl')).toHaveValue('https://api.cloudflare.com/client/v4/accounts/' + cloudflareId + '/ai/v1');
   await page.locator('#apiKey').fill('not-a-real-cloudflare-token');
@@ -2904,7 +2918,7 @@ test('xAI accepts structured text response envelopes and authenticates with the 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('xai');
+  await selectLegacyProvider(page,'xai');
   await page.locator('#apiKey').fill('e2e-xai-placeholder-key');
   await page.locator('#modelName').fill('grok-4.7');
   await page.locator('[data-action="test-connection"]').click();
@@ -9391,7 +9405,7 @@ test('cross-provider POST requires fresh per-request consent before data transfe
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -9459,7 +9473,7 @@ test('cross-provider fallback fails closed when WebCrypto request binding is una
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -9511,7 +9525,7 @@ test('cross-provider fallback fails closed when request binding changes after co
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
@@ -9550,7 +9564,7 @@ test('same-provider model fallback requires a fresh one-request approval', async
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   if (!(await page.locator('#legacyProviderSettings').evaluate(element => element.open))) await openModelProviderSettings(page);
-  await page.locator('#providerPreset').selectOption('groq');
+  await selectLegacyProvider(page,'groq');
   await page.locator('#apiKey').fill('e2e-primary-groq-key');
   await page.locator('[data-action="save-settings"]').click();
   await page.locator('#settingsModal .settings-header-actions [data-action="close-settings"]').click();
