@@ -3654,3 +3654,13 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Decision — ADAPT / existing locale pipeline:** update the sidebar close, project-settings close, project-memory add, composer send/stop and next-request-context names whenever RU/EN changes. Keep the add-memory visible label and accessible name synchronized. Focused locale regression contract added; no broad browser run.
 
 **Implementation:** `743b78947c5bb27746269c57bfe74ddaab645da0`; regression `f9bc656d558e531faa09b7343ea0641147768b8b`. **IMPLEMENTED / NOT VERIFIED** pending the consolidated acceptance pass. Rollback: revert both commits.
+
+### 2026-12-24 — Persistent-storage control: reuse existing implementation
+
+**Scope:** E1.24; `assets/js/app.js`, `index.md`.
+
+**Existing implementation confirmed:** the visible Protect local data action is wired to `requestLocalStorageProtection()`. It checks `navigator.storage.persisted()`, requests `navigator.storage.persist()` only from the user's click, and reports `navigator.storage.estimate()` as approximate usage/quota. Do not add a duplicate button or request persistence on page load.
+
+**Primary sources:** MDN [StorageManager.persist()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist), [StorageManager.persisted()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persisted), [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Browser decisions vary; persistent storage is not a backup and users can still clear site data. Usage/quota values are estimates.
+
+**Decision — REUSE / no new code:** keep the existing explicit user-gesture flow, truthful granted/denied/unsupported state and backup disclaimer. E1.24 remains PARTIAL until iOS ZIP/file-picker and actual browser acceptance are complete.
