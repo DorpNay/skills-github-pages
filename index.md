@@ -15477,6 +15477,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     .provider-card-status[data-state="warning"]::before{background:#d7a94c;}
     #settingsModal #aserviSettingsGroup>summary{font-size:13px!important;min-height:40px!important;}
     #settingsModal #legacyProviderSettings>summary{font-size:11px!important;min-height:34px!important;}
+    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px;transition:grid-template-columns 260ms cubic-bezier(.2,.8,.2,1);}
+    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr);}
+    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none;}.provider-management-switch::before{transition:none;}}
 </style>
 
 </body>
