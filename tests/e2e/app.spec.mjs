@@ -3425,6 +3425,7 @@ test('browser voice conversation uses half-duplex recognition and speaks the Gat
     return route.fulfill({status:404,headers,body:'Not found'});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#uiLanguage').selectOption('en');
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect(page.locator('#voiceRecordingStatus')).toContainText('Browser recognition');
