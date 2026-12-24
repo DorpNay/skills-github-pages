@@ -3238,8 +3238,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
 
     function currentProvider() {
-      const value = $('providerPreset')?.value || safeGet(STORAGE.provider) || 'alandi';
-      return Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'alandi';
+      const stored=safeGet(STORAGE.provider)||'alandi';
+      if(stored==='alandi')return 'alandi';
+      const value=$('providerPreset')?.value||stored;
+      return Object.prototype.hasOwnProperty.call(PROVIDERS,value)?value:'alandi';
     }
     function confirmProviderRouteSwitch(previousProvider, nextProvider) {
       if (!nextProvider || nextProvider === 'alandi' || previousProvider === nextProvider) return true;
