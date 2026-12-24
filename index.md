@@ -2034,7 +2034,61 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
   #functionsMenu .toolbar-menu-panel{width:min(94vw,440px);max-width:calc(100vw - 16px)!important}
 }
 @media(max-width:360px){.app-header #brandWordLabel{display:none!important}}
-</style>
+
+    /* Owner UX finish: compact preference controls, clear hierarchy and stable overlays. */
+    .header-preference-stack .header-language-select,#homeThemeToggle{
+      width:24px!important;min-width:24px!important;height:34px!important;min-height:34px!important;
+      padding:0!important;border-radius:8px!important;font-size:11px!important;
+    }
+    .header-preference-stack .header-language-select::before,#homeThemeToggle::before{
+      content:"";position:absolute;inset:-5px;min-width:34px;min-height:44px;
+    }
+    .header-preference-stack .header-language-select,#homeThemeToggle{position:relative}
+    .app-header .clock-shell{display:block!important;visibility:visible!important}
+    .app-header .clock-face{overflow:visible!important}
+    .app-header #activeProjectTitle{max-width:calc(100% - 48px)!important;overflow:hidden!important;text-overflow:ellipsis!important}
+    .app-header #activeChatTitle{max-width:none!important;overflow:visible!important;white-space:nowrap!important}
+    #settingsModal .settings-subpanel>summary,#settingsModal .settings-group>summary{
+      min-height:48px!important;font-size:15px!important;font-weight:800!important;line-height:1.25!important;
+      padding:12px 14px!important;background:color-mix(in srgb,var(--ui-surface-raised) 86%,transparent);
+    }
+    #settingsModal .settings-subpanel[open]>summary,#settingsModal .settings-group[open]>summary{
+      background:var(--ui-tiffany-soft);border-bottom:1px solid var(--ui-border);
+    }
+    #settingsModal .settings-subpanel .settings-group>summary,#settingsModal .settings-group .settings-subpanel>summary,
+    #settingsModal .compact-explainer>summary{min-height:36px!important;font-size:11px!important;font-weight:650!important;padding:8px 10px!important}
+    #settingsModal .settings-subpanel>div,#settingsModal .settings-group>div{font-size:12px}
+    .provider-management-switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;isolation:isolate;
+      padding:3px;border:1px solid var(--ui-border);border-radius:13px;background:var(--ui-bg);overflow:hidden}
+    .provider-management-switch button{position:relative;z-index:1;min-height:42px;padding:8px 10px;border:0;border-radius:9px;
+      color:var(--ui-text-muted);font-size:12px;font-weight:750;background:transparent}
+    .provider-management-switch button[aria-pressed="true"]{color:#06151b;background:var(--ui-tiffany);box-shadow:0 3px 12px color-mix(in srgb,var(--ui-tiffany) 28%,transparent)}
+    #providerHubPanel[hidden],#aserviSettingsGroup[hidden]{display:none!important}
+    #providerHubPanel{margin-top:8px}
+    #providerManagementSwitch button:first-child[aria-pressed="true"]{background:#4b8fe8;color:white}
+    #providerManagementSwitch button:last-child[aria-pressed="true"]{background:var(--ui-tiffany);color:#06151b}
+    #providerHubPanel .provider-choice-card{min-height:72px!important}
+    #providerHubPanel .provider-choice-card strong{font-size:13px!important}
+    #settingsModal .settings-subpanel,#settingsModal .settings-group{scroll-margin-block:12px}
+    #settingsModal details[open]>summary{position:relative;z-index:2}
+    #settingsModal details[open]>:not(summary){position:relative;z-index:1}
+    #composerPopoverScrim{z-index:79!important;background:rgb(2 6 14 / 56%)!important;backdrop-filter:blur(3px)}
+    .composer-popover{z-index:80!important;max-height:min(68dvh,560px);overflow:auto;overscroll-behavior:contain}
+    .composer-popover-option{position:relative;z-index:1}
+    .toolbar-menu[open]>.toolbar-menu-panel{z-index:95;max-height:min(76dvh,640px);overflow:auto;overscroll-behavior:contain}
+    .toolbar-menu-panel,.agent-work-menu-panel{background:color-mix(in srgb,var(--ui-surface) 97%,transparent);backdrop-filter:blur(22px) saturate(145%);box-shadow:0 22px 64px rgb(0 0 0 / 48%)}
+    #agentWorkProgressBar,#agentRunChatProgressBar,#agentRuntimeProgressBar{position:absolute;inset:auto 8px 7px;height:5px!important;pointer-events:none;opacity:.9}
+    .agent-work-state-chip{position:relative}
+    @media(max-width:640px){
+      .app-header .clock-shell{display:block!important;flex-basis:36px!important;width:36px!important}
+      .app-header .clock-face{width:36px!important;height:36px!important}
+      .app-header .header-preference-stack .header-language-select,#homeThemeToggle{width:22px!important;min-width:22px!important;height:32px!important;min-height:32px!important}
+      .provider-management-switch button{min-height:44px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .provider-management-switch button,.toolbar-menu-panel,.composer-popover{transition:none!important;animation:none!important}
+    }
+  </style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -2318,6 +2372,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 
         </div>
       </details>
+      <div id="providerManagementSwitch" class="provider-management-switch" role="group" aria-label="Выбор серверного маршрута">
+        <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="false">aLandi aServi</button>
+        <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="true">Провайдеры моделей</button>
+      </div>
       <details id="aserviSettingsGroup" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="aserviGroupTitle">aLandi aServi</summary>
         <div class="p-3"><section id="cloudSettingsCard" class="cloud-card rounded-2xl border p-4 space-y-3" aria-labelledby="cloudCardTitle">
