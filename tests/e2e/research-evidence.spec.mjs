@@ -29,13 +29,14 @@ async function openModelProviderSettings(page) {
   if(await models.getAttribute('aria-pressed')!=='true'){
     const activeProvider=await page.evaluate(()=>document.querySelector('#providerPreset')?.value||localStorage.getItem('ai_api_provider')||'alandi');
     if(activeProvider==='alandi'){
-      const accept=dialog=>dialog.accept();
-      page.on('dialog',accept);
+      page.once('dialog',dialog=>{ void dialog.accept(); });
       await models.click();
-      page.off('dialog',accept);
     } else await models.click();
   }
+  await expect(models).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#providerHubPanel')).toBeVisible();
   const legacy=page.locator('#legacyProviderSettings');
+  await expect(legacy).toBeVisible();
   if(!(await legacy.evaluate(element=>element.open))) await legacy.locator(':scope > summary').click();
   await expect(legacy).toHaveAttribute('open','');
 }
