@@ -464,7 +464,11 @@
         console.error('Не удалось сохранить localStorage:', error);
         if (!storageWarningShown) {
           storageWarningShown = true;
-          showToast(storageMessage('Не удалось сохранить данные. Экспортируйте историю и освободите место.','Could not save data. Export your chat history and free browser storage.'), 'error');
+          const quotaExceeded = error?.name === 'QuotaExceededError' || error?.code === 22 || /quota/i.test(String(error?.message || ''));
+          const warning = quotaExceeded
+            ? storageMessage('Хранилище браузера заполнено. Изменения могут не сохраниться после перезагрузки: экспортируй чаты и освободи место.','Browser storage is full. Changes may not survive a reload: export your chats and free space.')
+            : storageMessage('Не удалось сохранить данные. Экспортируй историю и проверь доступное место.','Could not save data. Export your chat history and check available storage.');
+          showToast(warning, 'error');
         }
         return false;
       }
