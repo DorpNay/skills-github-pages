@@ -1,6 +1,6 @@
 # aLandi — NOW
 
-**Checkpoint base HEAD:** `4f24cc024fc9ec9f2e973098e13ab7227824e57b`.  
+**Checkpoint base HEAD:** `90dd103c2f01f2c7872260e156fe1058f0e97569` (docs-only successor).  
 **Latest implementation SHA:** `4f24cc024fc9ec9f2e973098e13ab7227824e57b` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
 **Goal:** finish Stage 1 — Landing Core.
 
