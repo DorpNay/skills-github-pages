@@ -1,3 +1,5 @@
+> **Актуальность:** исторический systems snapshot от 2026-11-13; это не текущая карта deployment, не backlog и не evidence. Некоторые ссылки ниже ведут на retired pointer stubs, удалённые при консолидации docs. Текущие источники: `NOW.md`, `docs/STAGE1_EXECUTION_MAP_RU.md`, `docs/ALANDI_MASTER_PLAN_RU.md`, `ACCEPTANCE.md`, `INTEL.md`, `OWNER.md`. Не использовать старые task registry/triage/technique pointers как действующие.
+
 # aLandi — карта систем и подсистем
 
 **Срез:** 2026-11-13. **Статус:** main parent `1760cb0391bd0257737bf72db4ea4c5e01d2dde4`; PR queue = 0; issue #111 remains owner/environment gated. Model/runtime payload 13.78 GB and pinned Python gateway runtime cache 81,549,321 bytes are downloaded and SHA-verified in Actions, not installed on target. Python cache run #43423610986 and Pages #43423609329 succeeded; Quality #43423610395 is in progress. Four-panel Functions UI is the next bounded slice. **Назначение:** короткая карта продукта, границ и методов реализации; не backlog и не доказательство VPS/runtime deployment.

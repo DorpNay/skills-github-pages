@@ -1,3 +1,5 @@
+> **Current navigation update (2026-12-24):** this is a historical research/method snapshot, not the active task register. Current requirements/statuses live only in `docs/ALANDI_MASTER_PLAN_RU.md`; execution navigation is `docs/STAGE1_EXECUTION_MAP_RU.md`; current source provenance is `INTEL.md`; live evidence is `ACCEPTANCE.md` and `NOW.md`.
+
 > **Historical research/spec snapshot — imported 2026-11-08.** Main baseline is `c4f23e03f563d03213eb87002863da630fc8b833`. Preserve original findings/source context; runtime implementation is not inferred. Canonical active task register: `docs/MASTER_TASK_REGISTRY_RU.md` plus its addendum. Source intake/review status: `INTEL.md`.
 > **Current boundary:** Use this as a source-admission and autonomy method. The current canonical source register is INTEL.md; candidate intake is not adoption. Owner-directed policy: main-only, one active writer/PR, exact-head CI, merge immediately after all required gates pass, and record every material step in VOLLEY_LOG.
 
