@@ -7373,6 +7373,68 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const catalog = readProviderModelCatalog(provider, allowStale);
       return catalog?.models || [];
     }
+    function providerModelHealthKey(provider){return 'ai_provider_model_health_v1_'+provider;}
+    function readProviderModelHealth(provider){
+      const fingerprint=safeGet(providerModelCatalogFingerprintKey(provider))||'';
+      try{
+        const parsed=JSON.parse(safeSessionGet(providerModelHealthKey(provider))||'null');
+        if(!parsed||parsed.schemaVersion!==1||parsed.fingerprint!==fingerprint||!parsed.models||typeof parsed.models!=='object')return {schemaVersion:1,fingerprint,models:{}};
+        const now=Date.now(),models={};
+        for(const [model,record] of Object.entries(parsed.models)){
+          if(!record||typeof record!=='object')continue;
+          const hard404s=Array.isArray(record.hard404s)?record.hard404s.filter(time=>Number.isFinite(time)&&now-time<86400000):[];
+          const coolingUntil=Number(record.coolingUntil)||0,hiddenUntil=Number(record.hiddenUntil)||0;
+          if(hard404s.length||coolingUntil>now||hiddenUntil>now)models[model]={hard404s,coolingUntil,hiddenUntil,reason:String(record.reason||''),updatedAt:Number(record.updatedAt)||now};
+        }
+        return {schemaVersion:1,fingerprint,models};
+      }catch(_){return {schemaVersion:1,fingerprint,models:{}};}
+    }
+    function writeProviderModelHealth(provider,state){
+      const entries=Object.entries(state.models||{}).sort((a,b)=>(Number(b[1]?.updatedAt)||0)-(Number(a[1]?.updatedAt)||0)).slice(0,250);
+      state.models=Object.fromEntries(entries);safeSessionSet(providerModelHealthKey(provider),JSON.stringify(state));
+    }
+    function getProviderModelAvailability(provider,model){
+      const record=readProviderModelHealth(provider).models[model];if(!record)return {state:'ready',until:0};
+      const now=Date.now();if(record.hiddenUntil>now)return {state:'hidden',until:record.hiddenUntil,reason:record.reason};
+      if(record.coolingUntil>now)return {state:'cooling',until:record.coolingUntil,reason:record.reason};
+      return {state:'ready',until:0};
+    }
+    function getProviderModelHealthCounts(provider){
+      const now=Date.now(),models=readProviderModelHealth(provider).models;let cooling=0,hidden=0;
+      for(const record of Object.values(models)){if(record.hiddenUntil>now)hidden++;else if(record.coolingUntil>now)cooling++;}
+      return {cooling,hidden};
+    }
+    function syncProviderModelHealthStatus(provider){
+      const catalog=modelCatalogEntries(provider,false),counts=getProviderModelHealthCounts(provider),english=getUiLanguage()==='en';
+      let label=english?'Catalog · '+catalog.length+' models':'Каталог · '+catalog.length+' моделей';
+      if(counts.cooling)label+=english?' · paused '+counts.cooling:' · пауза '+counts.cooling;
+      if(counts.hidden)label+=english?' · unavailable '+counts.hidden:' · недоступно '+counts.hidden;
+      setProviderCardStatus(provider,label,counts.cooling||counts.hidden?'warning':'connected');
+    }
+    async function recordProviderModelFailure(candidate,error,modelError=false){
+      const provider=candidate?.provider,model=candidate?.model,status=Number(error?.status);if(!provider||!model)return;
+      if(status===401||status===403){safeSet('ai_provider_connection_'+provider,'');setProviderCardStatus(provider,getUiLanguage()==='en'?'Credentials or model access rejected':'Ключ или доступ отклонён','error');return;}
+      if(status!==429&&!(status===404&&modelError))return;
+      const fingerprint=await providerKeyFingerprint(candidate.key||'');
+      if(!fingerprint||fingerprint!==(safeGet(providerModelCatalogFingerprintKey(provider))||''))return;
+      const state=readProviderModelHealth(provider),now=Date.now(),previous=state.models[model]||{hard404s:[],coolingUntil:0,hiddenUntil:0};
+      if(status===429){const retry=parseRetryAfterMs(error.retryAfter||error.retryAfterMs),delay=retry===null?30000:Math.min(Math.max(1000,retry),300000);previous.coolingUntil=now+delay;previous.reason='rate-limit';}
+      else{
+        previous.hard404s=(Array.isArray(previous.hard404s)?previous.hard404s:[]).filter(time=>now-time<86400000);previous.hard404s.push(now);previous.reason='model-not-found';
+        if(previous.hard404s.length>=2){previous.hiddenUntil=now+30*86400000;previous.coolingUntil=0;}else previous.coolingUntil=now+30000;
+      }
+      previous.updatedAt=now;state.models[model]=previous;writeProviderModelHealth(provider,state);
+      if(provider===currentProvider()){populateModelPresets(provider,'');updateModelCatalogStatus(provider);syncProviderModelHealthStatus(provider);}
+    }
+    async function recordProviderModelSuccess(candidate){
+      const provider=candidate?.provider,model=candidate?.model;if(!provider||!model)return;
+      const fingerprint=await providerKeyFingerprint(candidate.key||'');
+      if(!fingerprint||fingerprint!==(safeGet(providerModelCatalogFingerprintKey(provider))||''))return;
+      const state=readProviderModelHealth(provider);if(!state.models[model])return;
+      delete state.models[model];writeProviderModelHealth(provider,state);
+      if(provider===currentProvider()){populateModelPresets(provider,model);updateModelCatalogStatus(provider);syncProviderModelHealthStatus(provider);}
+    }
+
     function modelLabel(entry) {
       const parts = [entry.id];
       if (entry.label && entry.label.toLowerCase() !== entry.id.toLowerCase()) parts.push(entry.label);
@@ -7402,7 +7464,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     function getProviderFallbackModelIds(provider, primary, limit = MODEL_CATALOG_FALLBACK_LIMIT) {
       const config = PROVIDERS[provider] || PROVIDERS.custom;
-      const dynamic = modelCatalogEntries(provider, false).map(item => item.id);
+      const dynamic = modelCatalogEntries(provider, false).filter(item=>getProviderModelAvailability(provider,item.id).state==='ready').map(item => item.id);
       if(config.managed===true||config.byok===true)return uniqueModelIds([...(dynamic.includes(primary)?[primary]:[]),...dynamic]).slice(0,limit);
       const curated = provider === 'custom' ? [] : config.models.map(([model]) => model);
       return uniqueModelIds([primary, ...dynamic, ...curated]).slice(0, limit);
@@ -7412,7 +7474,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const select=$('modelPreset'),config=PROVIDERS[provider]||PROVIDERS.custom,catalogOnly=config.managed===true||config.byok===true;
       const all=[],seen=new Set();
       if(!catalogOnly)for(const [value,label] of config.models){if(value==='__custom__'||value==='custom'||seen.has(value))continue;seen.add(value);all.push({id:value,label});}
-      for(const entry of modelCatalogEntries(provider,false)){if(seen.has(entry.id))continue;seen.add(entry.id);all.push({id:entry.id,label:modelLabel(entry),dynamic:true});}
+      for(const entry of modelCatalogEntries(provider,false)){if(seen.has(entry.id))continue;const availability=getProviderModelAvailability(provider,entry.id);if(availability.state==='hidden')continue;seen.add(entry.id);all.push({id:entry.id,label:modelLabel(entry)+(availability.state==='cooling'?' · временно недоступна':''),dynamic:true,cooling:availability.state==='cooling'});}
       const query=String($('modelSearch')?.value||'').trim().toLocaleLowerCase();
       const visible=query?all.filter(item=>(item.id+' '+item.label).toLocaleLowerCase().includes(query)):all;
       const requested=selectedModel||$('modelName').value||(catalogOnly?'':config.models[0]?.[0]||'');
@@ -7423,7 +7485,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         const option=new Option('Нет подтверждённых моделей · подключи провайдера','__catalog_unavailable__');option.disabled=true;select.append(option);
       }else{
         if(model&&!modelIsVisible){const option=document.createElement('option');option.value='__custom__';option.textContent=modelIsListed?'Текущая модель вне фильтра: '+model:'Текущая / ручная модель: '+model;select.appendChild(option);}
-        for(const item of visible.slice(0,MODEL_CATALOG_MAX_ITEMS+4))select.append(new Option(item.label,item.id));
+        for(const item of visible.slice(0,MODEL_CATALOG_MAX_ITEMS+4)){const option=new Option(item.label,item.id);option.disabled=item.cooling===true;select.append(option);}
         if(!select.options.length){const option=new Option(query?'Совпадений нет — введите модель вручную':'Своя модель / ввести имя вручную','__custom__');select.append(option);}
       }
       if([...select.options].some(option=>option.value===model))select.value=model;
@@ -7434,7 +7496,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if(catalogOnly&&!all.length){const option=new Option('Нет доступных моделей','__catalog_unavailable__');option.disabled=true;quick.append(option);}
         else{
           if(model&&!all.some(item=>item.id===model))quick.append(new Option(model+' · текущая',model));
-          for(const item of all.slice(0,MODEL_CATALOG_MAX_ITEMS+4))quick.append(new Option(item.label,item.id));
+          for(const item of all.slice(0,MODEL_CATALOG_MAX_ITEMS+4)){const option=new Option(item.label,item.id);option.disabled=item.cooling===true;quick.append(option);}
           if(model&&[...quick.options].some(option=>option.value===model))quick.value=model;
         }
         quick.disabled=catalogOnly&&!all.length;quick.title=model||'';
@@ -10571,7 +10633,7 @@ let agentRuntimeRefreshPromise = null;
         if(response.ok)break;
         const details=(await response.text().catch(()=>'')).slice(0,500),status=response.status;
         if(status===429&&attempt===0){const delay=parseRetryAfterMs(response.headers.get('Retry-After'));if(delay!==null&&delay<=10000){await sleep(delay,signal);continue;}}
-        const error=new Error('Anthropic HTTP '+status+(details?': '+details:''));error.status=status;error.code='anthropic_http_'+status;throw error;
+        const error=new Error('Anthropic HTTP '+status+(details?': '+details:''));error.status=status;error.details=details;error.retryAfter=response.headers.get('Retry-After');error.code='anthropic_http_'+status;throw error;
       }
       if(!response?.ok)throw new Error('Anthropic request failed.');
       if(requestBody.stream!==true){const payload=await response.json();const normalized=normalizeAnthropicResponse(payload);onStreamStart?.();const text=normalized.choices?.[0]?.message?.content;if(text)onDelta?.(text);return normalized;}
@@ -10663,6 +10725,7 @@ let agentRuntimeRefreshPromise = null;
           const data=candidate.provider==='anthropic'
             ? await fetchAnthropicChatCompletion(candidate,candidateBody,signal,onDelta,onStreamStart)
             : await fetchJson(buildApiUrl(candidate.baseUrl),{method:'POST',headers:requestHeaders,body:outgoingBody},signal,onDelta,onStreamStart);
+          try{await recordProviderModelSuccess(candidate);}catch(_){}
           const elapsedMs=Date.now()-attemptStartedAt;
           const requestedProvider=activeRunTelemetry?.requestedProvider||preferredProvider;
           const requestedProviderLabel=activeRunTelemetry?.requestedProviderLabel||PROVIDERS[requestedProvider]?.label||requestedProvider;
@@ -10675,6 +10738,7 @@ let agentRuntimeRefreshPromise = null;
         }catch(error){
           if(error?.name==='AbortError')throw error;lastError=error;
           const detail=String(error.details||error.message||'').toLowerCase(),modelError=[400,404].includes(error.status)&&/model/.test(detail)&&/not found|unknown|invalid|unsupported|does not exist|not available|not accessible|no such/.test(detail);
+          if(modelError||[401,403,429].includes(error?.status)){try{await recordProviderModelFailure(candidate,error,modelError);}catch(_){}}
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider:activeRunTelemetry.requestedProvider||preferredProvider,requestedProviderLabel:activeRunTelemetry.requestedProviderLabel||PROVIDERS[preferredProvider]?.label||preferredProvider,model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
           lastFailedCandidate=candidate;
           if(error?.streamStarted||error?.streamResponseStarted)break;
