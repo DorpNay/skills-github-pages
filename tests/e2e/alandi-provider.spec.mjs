@@ -55,6 +55,34 @@ async function prepareHuggingFaceAnthropicFallback(page, language) {
   await chooseSearchMode(page,'offline');
   return {hfRequests,anthropicRequests,catalogRequests};
 }
+test('transient provider failure retries once on the same model before streaming', async ({ page }) => {
+  const requests=[];
+  await page.addInitScript(()=>{
+    localStorage.setItem('ai_api_provider','huggingface');
+    localStorage.setItem('ai_model_name','hf-retry-e2e-model');
+    sessionStorage.setItem('ai_api_key_huggingface','e2e-hf-retry-secret');
+  });
+  await page.route('https://router.huggingface.co/**',async route=>{
+    const request=route.request(),origin=request.headers().origin||'https://dorpnay.github.io';
+    const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization,content-type','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    if(request.method()==='GET'&&request.url().includes('/models'))return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-retry-e2e-model'}]})});
+    if(request.method()==='POST'&&request.url().includes('/chat/completions')){
+      const payload=request.postDataJSON();requests.push({model:payload.model,authorization:request.headers().authorization||''});
+      if(requests.length===1)return route.fulfill({status:503,headers:cors,contentType:'application/json',body:JSON.stringify({error:{message:'Temporary upstream unavailable'}})});
+      return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({model:payload.model,choices:[{message:{role:'assistant',content:'Retry succeeded on the same route.'},finish_reason:'stop'}]})});
+    }
+    return route.fulfill({status:404,headers:cors,contentType:'application/json',body:'{}'});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#userInput').fill('Test one bounded retry.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Retry succeeded on the same route.',{timeout:15000});
+  expect(requests).toHaveLength(2);
+  expect(requests.map(item=>item.model)).toEqual(['hf-retry-e2e-model','hf-retry-e2e-model']);
+  expect(requests.every(item=>item.authorization==='Bearer e2e-hf-retry-secret')).toBe(true);
+});
+
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
 async function prepareAlandiProviderRoute(page, language) {
