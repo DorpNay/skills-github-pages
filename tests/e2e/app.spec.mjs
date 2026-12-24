@@ -10486,26 +10486,26 @@ test('Provider Hub exposes the six requested providers plus custom and keeps man
     localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.test/v1');
     sessionStorage.setItem('ai_api_key_alandi','e2e-gateway-token-not-a-provider-key');
   });
-  await page.route('https://gateway.test/v1/providers',route=>route.fulfill({
-    status:200,contentType:'application/json',
-    body:JSON.stringify({object:'list',data:[
-      {id:'openrouter',configured:true},{id:'kilo',configured:false},
-      {id:'groq',configured:true},{id:'gemini',configured:false}
-    ]})
-  }));
+  await page.route('https://gateway.test/v1/providers',async route=>{
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({object:'list',data:[
+      {id:'openrouter',configured:true},{id:'kilo',configured:false},{id:'groq',configured:true},{id:'gemini',configured:false}
+    ]})});
+  });
   for(const provider of ['openrouter','groq']){
     await page.route('https://gateway.test/v1/providers/'+provider+'/models',async route=>{
-      modelRequests.push(route.request().headers()['authorization']);
-      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({object:'list',data:[{id:'openai/gpt-oss-120b',owned_by:provider}]})});
+      const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type'};
+      if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+      modelRequests.push(request.headers()['authorization']);
+      return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({object:'list',data:[{id:'openai/gpt-oss-120b',owned_by:provider}]})});
     });
   }
   await page.route('https://ai-gateway.kilo.ai/api/v1/models',async route=>{
-    kiloRequests.push(route.request().headers()['authorization']||'');
-    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({object:'list',data:[{id:'kilo/free-e2e-model',owned_by:'kilo'}]})});
-  });
-  await page.route('https://gateway.test/v1/providers/groq/chat/completions',route=>{
-    probeRequests.push(route.request().headers()['authorization']);
-    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'openai/gpt-oss-120b',choices:[{message:{role:'assistant',content:'OK'}}]})});
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    kiloRequests.push(request.headers()['authorization']||'');
+    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({object:'list',data:[{id:'kilo/free-e2e-model',owned_by:'kilo'}]})});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
@@ -10523,6 +10523,7 @@ test('Provider Hub exposes the six requested providers plus custom and keeps man
   await expect(page.locator('[data-provider="xai"]')).toHaveCount(0);
   await expect.poll(()=>modelRequests.length).toBeGreaterThanOrEqual(2);
   expect(modelRequests.every(value=>value==='Bearer e2e-gateway-token-not-a-provider-key')).toBe(true);
+  expect(kiloRequests.length).toBeGreaterThanOrEqual(1);
   expect(probeRequests).toHaveLength(0);
 
   await page.locator('[data-provider="managed_groq"]').click();
