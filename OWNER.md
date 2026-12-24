@@ -12,8 +12,8 @@
 
 ## Before first server run
 
-- [ ] Выбрать целевую ОС, архитектуру и хост; проверить CPU/RAM/disk и наличие GPU, если нужен локальный inference.
-- [ ] Выбрать основной маршрут: локальный Ollama с конкретной установленной моделью или внешний OpenAI-compatible provider.
+- [x] Целевая платформа зафиксирована: Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM; 100 GB pd-balanced из runbook. Не создавать VM автоматически: регион, eligibility и фактическую стоимость нужно проверить перед активацией trial.
+- [ ] Подтвердить основной маршрут для первого smoke: локальный Ollama с выбранной моделью; OpenRouter — optional managed fallback через Gateway. Дополнительные provider keys не требуются для первого запуска.
 - [ ] Если используется локальная модель — отдельно установить runtime и веса после проверки лицензии, размера и ресурсов. Server Release Pack их не содержит.
 - [ ] Скачать artifact Server Release Pack, чей `SOURCE.json` совпадает с точным release SHA; выполнить `sha256sum -c SHA256SUMS` и `server_pack.py verify`.
 - [ ] Сохранить backup текущих конфигурации и данных, выполнить installer dry-run и preflight; только после этого владелец решает, применять ли установку.
