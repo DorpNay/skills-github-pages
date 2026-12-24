@@ -2376,7 +2376,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="false">aLandi aServi</button>
         <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="true">Провайдеры моделей</button>
       </div>
-      <details id="aserviSettingsGroup" class="settings-subpanel rounded-xl border border-gray-700">
+      <details id="aserviSettingsGroup" hidden class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="aserviGroupTitle">aLandi aServi</summary>
         <div class="p-3"><section id="cloudSettingsCard" class="cloud-card rounded-2xl border p-4 space-y-3" aria-labelledby="cloudCardTitle">
         <div class="flex items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-lg uppercase tracking-[.18em] text-cyan-300 font-extrabold leading-none">aLandi aServi</p><h3 id="cloudCardTitle" data-i18n="cloudCardTitle" class="text-2xl font-bold mt-2">Мой сервер</h3></div><span class="cloud-status-indicator" id="cloudStatusDot" data-state="disconnected" aria-hidden="true"></span></div>
