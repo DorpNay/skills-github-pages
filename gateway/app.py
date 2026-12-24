@@ -1798,6 +1798,46 @@ def validate_payload(payload: object, allowed: tuple[str, ...]) -> tuple[dict, b
     return payload, stream
 
 
+WEB_TOOL_NAMES = frozenset({"web_search", "public_knowledge_search", "read_webpage"})
+LOCAL_TOOL_NAMES = frozenset({"delegate_agent_task"})
+
+
+def apply_internet_request_policy(payload: dict[str, Any], internet_enabled: bool) -> dict[str, Any]:
+    """Remove Internet-capable tool affordances before inference when the user opted out."""
+    if internet_enabled:
+        return payload
+    filtered = dict(payload)
+    tools = filtered.get("tools")
+    if isinstance(tools, list):
+        permitted = [tool for tool in tools if isinstance(tool, dict)
+                     and tool.get("type") == "function" and isinstance(tool.get("function"), dict)
+                     and tool["function"].get("name") in LOCAL_TOOL_NAMES]
+        if permitted:
+            filtered["tools"] = permitted
+        else:
+            filtered.pop("tools", None)
+    functions = filtered.get("functions")
+    if isinstance(functions, list):
+        permitted = [item for item in functions if isinstance(item, dict)
+                     and item.get("name") in LOCAL_TOOL_NAMES]
+        if permitted:
+            filtered["functions"] = permitted
+        else:
+            filtered.pop("functions", None)
+    if not filtered.get("tools"):
+        for key in ("tool_choice", "parallel_tool_calls", "allowed_tools"):
+            filtered.pop(key, None)
+    else:
+        choice = filtered.get("tool_choice")
+        forced = choice.get("function", {}).get("name") if isinstance(choice, dict) and isinstance(choice.get("function"), dict) else None
+        if isinstance(forced, str) and forced not in LOCAL_TOOL_NAMES:
+            filtered["tool_choice"] = "auto"
+    if not filtered.get("functions"):
+        filtered.pop("function_call", None)
+    filtered.pop("web_search_options", None)
+    return filtered
+
+
 def upstream_error(status: int) -> JSONResponse:
     if status == 404:
         message = "Local model endpoint or model not found; verify Ollama and the exact model tag."
@@ -2330,7 +2370,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         app.add_middleware(TraceContextMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=list(config.cors_origins),
                        allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-                       allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
+                       allow_headers=["Authorization", "Content-Type", "Accept", "Cache-Control", "X-AI-Cache-Bypass", "X-AI-Trace-ID", "X-aLandi-Internet", "traceparent", "Idempotency-Key", "X-Chat-ID", "X-Turn-ID"],
                        expose_headers=["X-AI-Cache", "X-AI-Route", "X-AI-Trace-ID", "X-aLandi-Stream-Contract", "Retry-After", "Content-Disposition"], max_age=600)
 
     @app.get("/v1/contracts/openapi.json")
@@ -2501,6 +2541,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
         available_models = await fetch_managed_provider_models(request, provider, key)
         payload, stream = validate_payload(decoded, tuple(item["id"] for item in available_models))
+        internet_enabled = request.headers.get("x-alandi-internet", "").strip().casefold() == "on"
+        payload = apply_internet_request_policy(payload, internet_enabled)
         semaphore: asyncio.Semaphore = request.app.state.provider_semaphore
         try:
             await asyncio.wait_for(semaphore.acquire(), timeout=0.05)
@@ -3253,6 +3295,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
     async def search_web(request: Request, q: str, limit: int = 5, depth: str = "basic",
                          authorization: str | None = Header(default=None)) -> JSONResponse:
         authorize(config, authorization)
+        if request.headers.get("x-alandi-internet", "").strip().casefold() != "on":
+            raise HTTPException(403, "Internet access is disabled for this request")
         query = q.strip()
         if not query or len(query) > 300 or any(ord(char) < 32 for char in query):
             raise HTTPException(400, "q must contain 1 to 300 printable characters")
@@ -4300,6 +4344,8 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         try:
             payload, stream = validate_payload(json.loads(body), config.allowed_models)
             payload = apply_model_reasoning_defaults(payload)
+            internet_enabled = request.headers.get("x-alandi-internet", "").strip().casefold() == "on"
+            payload = apply_internet_request_policy(payload, internet_enabled)
         except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             raise HTTPException(400, "Request body must be valid UTF-8 JSON") from None
 

@@ -3155,6 +3155,40 @@ test('thorough mode with web search off does not expose web tools', async ({ pag
   expect(toolsAvailable).toBe(false);
 });
 
+test('model-generated web tool calls cannot execute while Internet is off', async ({ page }) => {
+  let modelCalls = 0;
+  let outboundSearchCalls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    modelCalls++;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      model: 'offline-tool-guard-model',
+      choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'call-offline-web-search', type: 'function',
+        function: { name: 'web_search', arguments: JSON.stringify({ query: 'must not leave the browser' }) }
+      }] }, finish_reason: 'tool_calls' }]
+    }) });
+  });
+  for (const pattern of [
+    'https://api.tavily.com/**', 'https://en.wikipedia.org/**',
+    'https://api.stackexchange.com/**', 'https://api.github.com/search/**',
+    'https://hn.algolia.com/**', 'https://export.arxiv.org/**',
+    'https://archive.org/wayback/**'
+  ]) {
+    await page.route(pattern, async route => {
+      outboundSearchCalls++;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+  }
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await configureCustomProvider(page, 'offline-tool-guard-model');
+  await chooseSearchMode(page, 'offline');
+  await page.locator('#userInput').fill('Do not use Internet or search tools.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Этот инструмент недоступен для текущего запроса.', { timeout: 20000 });
+  expect(modelCalls).toBe(1);
+  expect(outboundSearchCalls).toBe(0);
+});
+
 test('web_search falls back to public sources when Tavily is not configured', async ({ page }) => {
   let modelCalls = 0, tavilyCalls = 0, publicSourceCalls = 0;
   await page.route('https://api.example.test/v1/models', async route => route.fulfill({

@@ -10257,7 +10257,7 @@ let agentRuntimeRefreshPromise = null;
             const endpoint = gateway.baseUrl + '/search/web?q=' + encodeURIComponent(query.slice(0,300)) + '&limit=' + limit + '&depth=' + depth;
             response = await fetch(endpoint, {
               method: 'GET',
-              headers: { 'Authorization': 'Bearer ' + gateway.key, 'Accept': 'application/json' },
+              headers: { 'Authorization': 'Bearer ' + gateway.key, 'Accept': 'application/json', 'X-aLandi-Internet': 'on' },
               cache: 'no-store',
               signal
             });
@@ -10761,6 +10761,10 @@ let agentRuntimeRefreshPromise = null;
             /исслед|research|планировщик|синтезатор|критик|проверяющ|после инструмента/i.test(String(stageName||''));
           const requestHeaders={'Content-Type':'application/json'};
           if(candidate.key)requestHeaders.Authorization='Bearer '+candidate.key;
+          if(candidate.provider==='alandi'){
+            const internetTools=['web_search','public_knowledge_search','read_webpage'];
+            requestHeaders['X-aLandi-Internet']=Array.isArray(candidateBody.tools)&&candidateBody.tools.some(tool=>internetTools.includes(tool?.function?.name))?'on':'off';
+          }
           if(candidate.provider==='alandi'&&dynamicTurn)requestHeaders['X-AI-Cache-Bypass']='1';
           const outgoingBody=JSON.stringify({...candidateBody,model:candidate.model});
           let consentGrant=null;

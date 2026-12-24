@@ -384,11 +384,14 @@ def test_internet_off_is_default_and_strips_tool_capabilities_before_upstream():
             {"role": "user", "content": "Do not search."},
             {"role": "assistant", "content": None, "tool_calls": [{
                 "id": "call-1", "type": "function",
-                "function": {"name": "web_search", "arguments": "{\\"query\\":\\"private fixture\\"}"},
+                "function": {"name": "web_search", "arguments": json.dumps({"query": "private fixture"})},
             }]},
             {"role": "tool", "tool_call_id": "call-1", "content": "old search result"},
         ],
-        "tools": [{"type": "function", "function": {"name": "web_search", "parameters": {"type": "object"}}}],
+        "tools": [
+            {"type": "function", "function": {"name": "web_search", "parameters": {"type": "object"}}},
+            {"type": "function", "function": {"name": "delegate_agent_task", "parameters": {"type": "object"}}},
+        ],
         "tool_choice": "auto",
         "parallel_tool_calls": True,
         "functions": [{"name": "legacy_search", "parameters": {"type": "object"}}],
@@ -406,16 +409,29 @@ def test_internet_off_is_default_and_strips_tool_capabilities_before_upstream():
 
     assert default_off.status_code == explicit_off.status_code == explicit_on.status_code == 200
     for payload in forwarded[:2]:
-        assert "tools" not in payload
-        assert "tool_choice" not in payload
-        assert "parallel_tool_calls" not in payload
+        assert [tool["function"]["name"] for tool in payload["tools"]] == ["delegate_agent_task"]
+        assert payload["tool_choice"] == "auto"
+        assert payload["parallel_tool_calls"] is True
         assert "functions" not in payload
         assert "function_call" not in payload
-        assert all(message["role"] != "tool" for message in payload["messages"])
-        assert all("tool_calls" not in message and "function_call" not in message for message in payload["messages"])
-    assert forwarded[2]["tools"][0]["function"]["name"] == "web_search"
+        assert payload["messages"] == request_payload["messages"]
+    assert [tool["function"]["name"] for tool in forwarded[2]["tools"]] == [
+        "web_search", "delegate_agent_task"
+    ]
     assert forwarded[2]["tool_choice"] == "auto"
     assert any(message["role"] == "tool" for message in forwarded[2]["messages"])
+
+
+def test_gateway_web_search_requires_explicit_internet_opt_in_before_outbound_io():
+    outbound = []
+    def handler(request):
+        outbound.append((request.method, str(request.url)))
+        return httpx.Response(200, json={"results": []})
+    with client_for(settings(), handler) as client:
+        response = client.get("/v1/search/web", params={"q": "private fixture"},
+                              headers={"Authorization": f"Bearer {API_KEY}"})
+    assert response.status_code == 403
+    assert outbound == []
 
 
 def test_internet_policy_header_is_allowed_by_cors_preflight():
