@@ -3680,3 +3680,16 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 
 
 **Skill-panel localization follow-up:** goal/output selects, custom skill fields (now explicitly labelled), custom options and the apply button now use the existing RU/EN locale pipeline. Added a concise disclosure separating model-callable tools from per-chat prompt Skills and stating the Internet gate / bounded Gateway delegation. Implementation commit `3ba67300d6248d3404548bb58c42874190004000`; focused locale contract `ea11e9b07b291ab8dedd02b8700c2db221bd83b7`. **IMPLEMENTED / NOT VERIFIED**; no browser suite run.
+
+
+## UI menu and disclosure refinement — 2026-12-25
+
+**Primary sources refreshed through Exa and Context.dev:**
+- Chrome for Developers, [Build a popup menu](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/menu), published 2026-12-01. Native invoker/popover/focusgroup contracts; use the menu keyboard model only for true composite menus, not ordinary navigation. Optional motion is short opacity/translate, not scale/spring.
+- Chrome for Developers, [Responsive Site Navigation](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/navbar), published 2026-11-24. One semantic navigation tree, viewport-bounded popovers and button-driven nested disclosure.
+- W3C WAI-ARIA APG, [Disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/). Enter/Space activation, truthful `aria-expanded`, optional `aria-controls`.
+- W3C WAI-ARIA APG, [Dialog (Modal) pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). Modal content owns focus; background is inert and visually obscured.
+
+**Decision — INSPIRE / ADAPT:** preserve the current vanilla client, provider route contracts and disclosure markup. Reuse the existing two-way route slider and provider-card language for Functions → Research/Agents choices; strengthen primary/nested settings hierarchy, focus states, viewport bounds and overlay stacking. Replace spring/scale press effects with short state transitions and opacity/translate-only menu entry. Do not import a UI framework or mass-migrate unrelated disclosures to native popovers. No new runtime dependency.
+
+**Implementation target:** `index.md`, `assets/js/app.js`, focused provider/search E2E. Status remains IMPLEMENTED until exact-SHA browser acceptance; live owner Gateway and native-device checks are separate.

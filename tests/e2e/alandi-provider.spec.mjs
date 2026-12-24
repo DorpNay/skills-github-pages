@@ -106,6 +106,7 @@ test('aServi and external model-provider modes switch the actual route exclusive
   const legacy=page.locator('#legacyProviderSettings');
 
   await expect.poll(()=>aserviMode.getAttribute('aria-pressed')).toBe('true');
+  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','aservi');
   await aserviMode.click();
   await expect(aserviMode).toHaveAttribute('aria-pressed','true');
   await expect(modelsMode).toHaveAttribute('aria-pressed','false');
@@ -118,6 +119,7 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await modelsMode.click();
   await expect(modelsMode).toHaveAttribute('aria-pressed','true');
   await expect(aserviMode).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode','models');
   await expect(aservi).toHaveAttribute('hidden','');
   await expect(hub).not.toHaveAttribute('hidden','');
   await expect(legacy).not.toHaveAttribute('hidden','');
