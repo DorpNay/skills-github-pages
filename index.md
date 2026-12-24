@@ -7384,15 +7384,17 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if (!node) return;
       const catalog = readProviderModelCatalog(provider, true);
       if (!catalog) {
-        node.textContent = 'Встроенные модели · каталог не обновлён.';
+        node.textContent = (PROVIDERS[provider]?.managed===true||PROVIDERS[provider]?.byok===true)
+          ? 'Нет подтверждённого каталога. Подключи провайдера — непроверенные модели скрыты.'
+          : 'Встроенные модели · каталог не обновлён.';
         return;
       }
       const count = catalog.models.length;
       const time = new Date(Number(catalog.fetchedAt) || Date.now()).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const stale = catalog.stale || (provider !== 'pollinations' && safeGet(providerModelCatalogStaleKey(provider)) === 'true');
       node.textContent = stale
-        ? 'В кэше ' + count + ' моделей от ' + time + '. Каталог требует обновления; устаревший список не используется для автопереключения.'
-        : 'Каталог: ' + count + ' текстовых моделей · обновлён ' + time + '. Автопереключение ограничено небольшим числом кандидатов.';
+        ? 'Кэш каталога устарел (' + time + '). Непроверенные модели скрыты до успешного обновления.'
+        : 'Каталог подтверждён: ' + count + ' текстовых моделей · ' + time + '. Фактический inference проверяется первым реальным запросом.';
     }
     function uniqueModelIds(values) {
       const seen = new Set();
@@ -8199,8 +8201,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (provider === currentProvider()) {
           if (cached?.models?.length) {
             $('modelCatalogStatus').textContent = english
-              ? 'Could not refresh the model catalog ('+(timedOut?'timeout':'network/CORS')+'). Kept the cached list of '+cached.models.length+' models; verify availability before switching.'
-              : 'Не удалось обновить каталог моделей ('+(timedOut?'тайм-аут':'сеть/CORS')+'). Сохранён прежний список ('+cached.models.length+'); проверьте доступность перед переключением.';
+              ? 'Could not refresh the model catalog ('+(timedOut?'timeout':'network/CORS')+'). The stale cache is retained for recovery but hidden from model selection.'
+              : 'Не удалось обновить каталог ('+(timedOut?'тайм-аут':'сеть/CORS')+'). Старый кэш сохранён для восстановления, но скрыт из списка моделей.';
             populateModelPresets(provider, $('modelName').value);
           } else {
             $('modelCatalogStatus').textContent = english
@@ -8548,7 +8550,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function scheduleProviderAutoConnect(){
       if(providerAutoConnectTimer)clearTimeout(providerAutoConnectTimer);
       providerAutoConnectTimer=setTimeout(async()=>{
-        providerAutoConnectTimer=null;const provider=currentProvider();
+        providerAutoConnectTimer=null;const provider=currentProvider(),english=getUiLanguage()==='en';
         if(PROVIDERS[provider]?.managed===true)return;
         // A freshly pasted key is intentionally not persisted until its connection probe succeeds.
         // Read the active field for ordinary providers so paste/input can trigger the first probe.
@@ -8558,6 +8560,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if(!provider||(!requestKey&&provider!=='kilo'))return;
         if(isTestingProviderConnection){scheduleProviderAutoConnect();return;}
         if(PROVIDERS[provider]?.byok===true){
+          isTestingProviderConnection=true;
           try{
             const catalog=await refreshModelCatalog({quiet:true,force:true,provider,key:requestKey});
             if(catalog?.count>0&&!catalog.error){
@@ -8570,6 +8573,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
               if(provider===currentProvider())updateApiKeyLamp('connected',english?'Key accepted; the provider model catalog is accessible. No inference test was sent.':'Ключ принят; каталог моделей доступен. Платный тестовый запрос не отправлялся.');
             }else{setProviderCardStatus(provider,english?'Key not verified · catalog unavailable':'Ключ не подтверждён · каталог недоступен','error');if(provider===currentProvider())updateApiKeyLamp('error',english?'Could not verify this key against the model catalog.':'Не удалось подтвердить ключ по каталогу моделей.');}
           }catch(error){safeSet('ai_provider_connection_'+provider,'');setProviderCardStatus(provider,english?'Connection check failed':'Ошибка проверки подключения','error');if(provider===currentProvider())updateApiKeyLamp('error',String(error?.message||error));}
+          finally{isTestingProviderConnection=false;}
           return;
         }
         if(provider!=='kilo'&&provider!=='pollinations'){try{await refreshModelCatalog({quiet:true,force:true,provider,key:requestKey});}catch(_){}}
