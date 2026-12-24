@@ -358,11 +358,75 @@ def test_abliterated_qwen_preserves_thorough_reasoning_effort():
 
 def test_chat_forwards_tools_and_openai_body():
     with client_for() as client:
-        response = client.post("/v1/chat/completions", headers={"Authorization": f"Bearer {API_KEY}"},
-          json={"model": MODEL, "messages": [{"role": "user", "content": "say ok"}],
-                "tools": [{"type": "function", "function": {"name": "noop", "parameters": {"type": "object"}}}]})
+        response = client.post("/v1/chat/completions", headers={
+            "Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on",
+        }, json={"model": MODEL, "messages": [{"role": "user", "content": "say ok"}],
+                 "tools": [{"type": "function", "function": {"name": "noop", "parameters": {"type": "object"}}}]})
     assert response.status_code == 200
     assert response.json()["choices"][0]["message"]["content"] == "ok"
+
+
+def test_internet_off_is_default_and_strips_tool_capabilities_before_upstream():
+    forwarded = []
+
+    def handler(request):
+        if request.url.path == "/v1/chat/completions":
+            forwarded.append(json.loads(request.content))
+            return httpx.Response(200, json={
+                "model": MODEL,
+                "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+            })
+        return httpx.Response(404, json={})
+
+    request_payload = {
+        "model": MODEL,
+        "messages": [
+            {"role": "user", "content": "Do not search."},
+            {"role": "assistant", "content": None, "tool_calls": [{
+                "id": "call-1", "type": "function",
+                "function": {"name": "web_search", "arguments": "{\\"query\\":\\"private fixture\\"}"},
+            }]},
+            {"role": "tool", "tool_call_id": "call-1", "content": "old search result"},
+        ],
+        "tools": [{"type": "function", "function": {"name": "web_search", "parameters": {"type": "object"}}}],
+        "tool_choice": "auto",
+        "parallel_tool_calls": True,
+        "functions": [{"name": "legacy_search", "parameters": {"type": "object"}}],
+        "function_call": "auto",
+        "stream": False,
+    }
+
+    with client_for(handler=handler) as client:
+        headers = {"Authorization": f"Bearer {API_KEY}"}
+        default_off = client.post("/v1/chat/completions", headers=headers, json=request_payload)
+        explicit_off = client.post("/v1/chat/completions", headers={**headers, "X-aLandi-Internet": "off"},
+                                   json=request_payload)
+        explicit_on = client.post("/v1/chat/completions", headers={**headers, "X-aLandi-Internet": "on"},
+                                  json=request_payload)
+
+    assert default_off.status_code == explicit_off.status_code == explicit_on.status_code == 200
+    for payload in forwarded[:2]:
+        assert "tools" not in payload
+        assert "tool_choice" not in payload
+        assert "parallel_tool_calls" not in payload
+        assert "functions" not in payload
+        assert "function_call" not in payload
+        assert all(message["role"] != "tool" for message in payload["messages"])
+        assert all("tool_calls" not in message and "function_call" not in message for message in payload["messages"])
+    assert forwarded[2]["tools"][0]["function"]["name"] == "web_search"
+    assert forwarded[2]["tool_choice"] == "auto"
+    assert any(message["role"] == "tool" for message in forwarded[2]["messages"])
+
+
+def test_internet_policy_header_is_allowed_by_cors_preflight():
+    with client_for() as client:
+        response = client.options("/v1/chat/completions", headers={
+            "Origin": "http://localhost:4000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,x-alandi-internet",
+        })
+    assert response.status_code == 200
+    assert "x-alandi-internet" in response.headers["access-control-allow-headers"].lower()
 
 
 def test_streaming_keeps_sse_payload():
