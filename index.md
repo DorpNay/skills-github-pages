@@ -10667,11 +10667,26 @@ let agentRuntimeRefreshPromise = null;
       for(let attempt=0;attempt<2;attempt++){
         throwIfAborted(signal);
         try{response=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify(requestBody),credentials:'omit',cache:'no-store',redirect:'error',signal});}
-        catch(error){if(error?.name==='AbortError')throw error;throw new Error('Anthropic API недоступен из браузера: проверь сеть, CORS и разрешение direct browser access для этого workspace.');}
+        catch(error){
+          if(error?.name==='AbortError')throw error;
+          if(attempt===0){
+            showStatus(getUiLanguage()==='en'?'Temporary Anthropic network failure. Retrying this model once…':'Временный сбой сети Anthropic. Один повтор этой модели…','warning');
+            await sleep(350,signal);continue;
+          }
+          const networkError=new Error(getUiLanguage()==='en'?'Anthropic API is unreachable from this browser. Check network/CORS and direct browser access.':'Anthropic API недоступен из браузера: проверь сеть/CORS и разрешение direct browser access.');
+          networkError.failureType='network-or-cors';throw networkError;
+        }
         if(response.ok)break;
         const details=(await response.text().catch(()=>'')).slice(0,500),status=response.status;
-        if(status===429&&attempt===0){const delay=parseRetryAfterMs(response.headers.get('Retry-After'));if(delay!==null&&delay<=10000){await sleep(delay,signal);continue;}}
-        const error=new Error('Anthropic HTTP '+status+(details?': '+details:''));error.status=status;error.details=details;error.retryAfter=response.headers.get('Retry-After');error.code='anthropic_http_'+status;throw error;
+        const retryAfter=response.headers.get('Retry-After'),delay=parseRetryAfterMs(retryAfter);
+        const retryHint=(response.headers.get('x-should-retry')||'').toLowerCase();
+        const quotaExhausted=/enforced_spend_limit_reached|spend limit|billing|quota|insufficient|credits|balance/.test(details.toLowerCase());
+        const retryable=!quotaExhausted&&(retryHint==='true'||([408,500,502,503,504].includes(status)&&retryHint!=='false')||(status===429&&delay!==null));
+        if(attempt===0&&retryable&&(delay===null||delay<=10000)){
+          showStatus(getUiLanguage()==='en'?'Anthropic requested a safe retry on the same model…':'Anthropic разрешил безопасный повтор той же модели…','warning');
+          await sleep(delay===null?350:delay,signal);continue;
+        }
+        const error=new Error('Anthropic HTTP '+status+(details?': '+details:''));error.status=status;error.details=details;error.retryAfter=retryAfter;error.code='anthropic_http_'+status;throw error;
       }
       if(!response?.ok)throw new Error('Anthropic request failed.');
       if(requestBody.stream!==true){const payload=await response.json();const normalized=normalizeAnthropicResponse(payload);onStreamStart?.();const text=normalized.choices?.[0]?.message?.content;if(text)onDelta?.(text);return normalized;}
