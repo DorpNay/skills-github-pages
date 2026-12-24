@@ -3667,3 +3667,13 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 
 
 **Core chat-state follow-up:** `safeSet()` now distinguishes `QuotaExceededError`/code 22 and warns that unsaved changes may not survive reload, with an explicit export/free-space recovery instruction. Implemented in `a8dd8d25e83b1628638cc2865ec6a4d91d79adb0`; no automatic cleanup. NOT VERIFIED until the final focused storage regression.
+
+### 2026-12-24 — Browser half-duplex voice fallback
+
+**Scope:** E1.27; `assets/js/app.js`, `index.md`, `tests/e2e/app.spec.mjs`.
+
+**Primary sources:** MDN [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) documents limited browser availability and notes that some browsers send audio to a server-based recognition service by default; [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis) documents the browser/OS synthesis interface and its broad availability.
+
+**Decision — ADAPT / existing Web Speech APIs:** retain local Gateway ASR/TTS as preferred. If Gateway reports audio transcription/speech unavailable, use browser SpeechRecognition with `continuous=false` and SpeechSynthesis for one-turn-at-a-time listen → Gateway answer → speak → listen. This is an optional browser fallback, not an offline/on-device claim. It is allowed only when this chat's Internet mode is On; switching Internet Off stops the browser recognizer. Display a disclosure that browser recognition may be browser-managed/remote. If unsupported, fail honestly and retain separate dictation/read-aloud controls.
+
+**Implementation:** `762391abb2b9c1a9895aa1bbd7308becb98542c6` plus per-chat Internet gate `b061a52e11f026b2c09af89b579bf35f2bbae46a`. Regression contracts for half-duplex flow and Internet-Off refusal are in `bdaf72e54393174a50107d946de41dc0355479c8` and `40f6b3402474ca9b49bf3f37a461f6aa96cb86f9`. **IMPLEMENTED / NOT VERIFIED**; no browser suite run in this implementation pass. Rollback: revert these app/test commits.
