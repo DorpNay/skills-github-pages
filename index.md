@@ -2372,10 +2372,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </div>
       </details>
       <div id="providerManagementSwitch" class="provider-management-switch" role="group" aria-label="Выбор серверного маршрута">
-        <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="false">aLandi aServi</button>
-        <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="true">Провайдеры моделей</button>
+        <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="true">aLandi aServi</button>
+        <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="false">Провайдеры моделей</button>
       </div>
-      <details id="aserviSettingsGroup" hidden class="settings-subpanel rounded-xl border border-gray-700">
+      <details id="aserviSettingsGroup" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="aserviGroupTitle">aLandi aServi</summary>
         <div class="p-3"><section id="cloudSettingsCard" class="cloud-card rounded-2xl border p-4 space-y-3" aria-labelledby="cloudCardTitle">
         <div class="flex items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="text-lg uppercase tracking-[.18em] text-cyan-300 font-extrabold leading-none">aLandi aServi</p><h3 id="cloudCardTitle" data-i18n="cloudCardTitle" class="text-2xl font-bold mt-2">Мой сервер</h3></div><span class="cloud-status-indicator" id="cloudStatusDot" data-state="disconnected" aria-hidden="true"></span></div>
@@ -2388,7 +2388,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <p id="cloudStatus" class="cloud-status-copy text-[10px]" data-state="disconnected" role="status" aria-live="polite">Не подключено</p>
       </section></div>
       </details>
-      <section id="providerHubPanel" class="settings-subpanel rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="providerHubTitle">
+      <section id="providerHubPanel" hidden class="settings-subpanel rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="providerHubTitle">
         <div><h3 id="providerHubTitle" class="text-sm font-semibold">Провайдеры моделей</h3><p class="mt-1 text-[11px] leading-relaxed text-gray-400">Managed — ключи хранятся на aLandi Gateway. BYOK — собственный ключ действует только в текущей вкладке.</p></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button type="button" data-action="select-provider-card" data-provider="managed_openrouter" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">OpenRouter</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="openrouter" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
