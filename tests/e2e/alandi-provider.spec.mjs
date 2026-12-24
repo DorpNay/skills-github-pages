@@ -119,6 +119,8 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await expect(aservi).toHaveAttribute('hidden','');
   await expect(hub).not.toHaveAttribute('hidden','');
   await expect(legacy).not.toHaveAttribute('hidden','');
+  await expect(legacy).not.toHaveAttribute('open','');
+  await expect(page.locator('#providerHubPanel #legacyProviderSettings')).toHaveCount(1);
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('gemini');
 
   await aserviMode.click();

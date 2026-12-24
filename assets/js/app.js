@@ -4260,7 +4260,7 @@
     function syncProviderManagementMode(mode = (currentProvider()==='alandi'?'aservi':'models')) {
       const aservi=$('aserviSettingsGroup'),hub=$('providerHubPanel'),legacy=$('legacyProviderSettings');
       document.querySelectorAll('[data-action="switch-provider-management"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.providerManagement===mode)));
-      if(aservi){aservi.hidden=mode!=='aservi';if(mode==='aservi')aservi.open=true;}
+      if(aservi){aservi.hidden=mode!=='aservi';aservi.open=mode==='aservi';}
       if(hub)hub.hidden=mode!=='models';
       if(legacy){legacy.hidden=mode!=='models';if(mode==='aservi')legacy.open=false;}
     }
