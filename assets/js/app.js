@@ -260,10 +260,9 @@
     }
 
     function currentProvider() {
+      // The persisted route is authoritative; the hidden model picker is not a route selector.
       const stored=safeGet(STORAGE.provider);
-      if(stored&&Object.prototype.hasOwnProperty.call(PROVIDERS,stored))return stored;
-      const selected=$('providerPreset')?.value;
-      return selected&&Object.prototype.hasOwnProperty.call(PROVIDERS,selected)?selected:'alandi';
+      return stored&&Object.prototype.hasOwnProperty.call(PROVIDERS,stored)?stored:'alandi';
     }
     function confirmProviderRouteSwitch(previousProvider, nextProvider) {
       if (!nextProvider || nextProvider === 'alandi' || previousProvider === nextProvider) return true;
