@@ -1,7 +1,7 @@
 # aLandi — NOW
 
-**Current main HEAD:** `772d9254cde38be3cf6f902153e49d80a87c6cfc` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
-**UI implementation commits:** `46334e93` (hierarchy/layers/header), `44f80030` (complete provider cards), `ca318098` (truthful direct-provider status); E2E `5a2a725a`, `445b1dea`; docs `dba95441`, `e26a1335`.  
+**Current main HEAD / latest implementation SHA:** `7a5c49d034d1345a4cd33f21567f6dc10e11702f` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Implementation:** compact header/settings/menu polish `46334e93`; full model provider cards `44f80030`; direct-provider status `ca318098` / `4dd40df7`; modal layering and inactive-area dimming `7a5c49d0`; focused tests `6838a9fe`, `3273a008`. **Docs/CI:** Gateway provider-hub status `4bba40b6`; E1.28 evidence `dd93ff48`; Graphify query disambiguation `2718de06`.  
 **Goal:** finish Stage 1 — Landing Core.
 
 ## One-step start
@@ -31,9 +31,12 @@
 - Prior catalogue audit: 351 unique GitHub repository URLs; separate snapshot 1,197 URL mentions. Not 1,197 unique repos or 500 fully verified repos.
 
 ## Current exact-SHA verification
-- `772d9254cde38be3cf6f902153e49d80a87c6cfc`: combined commit status currently has no status checks; push workflow runs are Quality Sentinels `51642251064` (pending), Search Browser `51642251068` (pending), Graphify advisory `51642251082` (queued). No pass is claimed while they are pending.
-- Server Pack run `51642072007` was started on the immediately previous code SHA `af6fc99d98339bfe5d2680896fcce7a7f3fe0f8d`; it is not evidence for the new exact SHA.
-- The provider-card route test assertion ordering was corrected before this checkpoint. The new provider-card/hierarchy assertions are committed and awaiting exact-SHA runs.
+- **Latest code SHA 7a5c49d034d1345a4cd33f21567f6dc10e11702f:** no workflow runs or combined status checks returned. UI modal z-order and provider-card dimming are IMPLEMENTED; current-SHA browser verification is NOT VERIFIED.
+- **Quality Sentinels PASS on previous code SHA 4dd40df7186b5f898d217d5aeca1b141aa353029** (run 51643159008): integrity, security, context, Jekyll/Tailwind, root app smoke and Pages exact-revision contract passed. This is not a PASS for 7a5c49d0.
+- **Server Release Pack VERIFIED on previous code SHA 4dd40df7186b5f898d217d5aeca1b141aa353029** (run 51643158953): source and built-site revision matched; archive and checksum verified. Latest CSS/modal changes post-date that pack; a new exact-SHA pack is still required.
+- **Search Browser Regression on SHA 772d9254cde38be3cf6f902153e49d80a87c6cfc: 3 passed / 2 failed.** Both failures timed out waiting for the provider-mode confirmation dialog before the search scenarios reached the search assertions. Modal stacking fix and an explicit z-index regression assertion are now committed on 7a5c49d0; not rerun.
+- **Full Chromium Stage 1 suite:** SKIPPED by the normal quality run; the connector in this session exposes no workflow-dispatch action. Do not claim provider-card, modal, mobile matrix or full E1.1–E1.29 browser acceptance.
+- **Graphify advisory:** failed on ambiguous renderAgentConfiguration symbol; workflow query now uses assets/js/app.js::renderAgentConfiguration() (commit 2718de06), not rerun.
 
 ## Stage 1 state
 - Root app, Direct Chat, Gateway routes, Fast/Thorough, Internet gate/search, scoped memory/projects, File Library/portable v1-v2, browser voice fallbacks and bounded chat-native worker: code paths exist.
@@ -48,4 +51,4 @@
 Owner host install/configuration, credentials, local ASR/TTS installation, DNS/Tunnel/TLS, paid resources, secrets and production deployment require separate direct approval. They do not block independent implementation.
 
 ## Next action
-Continue the remaining independent E1.1–E1.29 implementation slices; then run exact-SHA browser, responsive/performance, Pages and Server Pack acceptance. do not call Stage 1 complete until the consolidated exact-SHA E1.30 gate passes and owner-host/device gates are explicitly resolved.
+Complete current-SHA browser/Pages/server-pack acceptance after a workflow-dispatch-capable path is available; then close the remaining owner-host, live Gateway/model/search/worker and physical voice gates.
