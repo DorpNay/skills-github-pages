@@ -2427,7 +2427,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </div>
              <input type="url" id="baseUrl" data-i18n-aria-label="baseUrlLabel" aria-label="Base URL" autocomplete="url" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="baseUrlLabel" placeholder="Base URL · https://…/v1">
        <label for="apiKey" id="apiKeyLabel" class="sr-only" data-i18n="apiKeyLabel">API Key</label>
-       <p id="managedProviderNotice" class="hidden rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2 text-[11px] leading-relaxed text-cyan-100" role="status" aria-live="polite"></p><div id="apiKeyShell" class="api-key-row" data-state="empty"><span class="key-lamp" aria-hidden="true"></span><input type="password" id="apiKey" autocomplete="off" aria-describedby="apiKeyStatus" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="apiKeyPlaceholder" placeholder="Ключ API"><button type="button" data-action="paste-provider-key" class="shrink-0 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300" data-i18n="pasteProviderKey" title="Вставить ключ">↓</button></div><p id="apiKeyStatus" class="field-error hidden" role="status" aria-live="polite"></p>
+       <p id="managedProviderNotice" class="hidden rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-2 text-[11px] leading-relaxed text-cyan-100" role="status" aria-live="polite"></p><div id="apiKeyShell" class="api-key-row" data-state="empty"><span class="key-lamp" aria-hidden="true"></span><input type="password" id="apiKey" autocomplete="off" aria-describedby="apiKeyStatus" class="w-full p-2 bg-gray-900 rounded-lg border border-gray-700 text-sm outline-none advanced-field" data-i18n-placeholder="apiKeyPlaceholder" placeholder="Ключ API"><button type="button" data-action="paste-provider-key" class="shrink-0 rounded-md border border-gray-700 px-2 py-1 text-[11px] text-gray-300" data-i18n="pasteProviderKey" title="Вставить ключ">↓</button></div><p id="apiKeyStatus" class="field-error hidden" role="status" aria-live="polite"></p><p id="anthropicBrowserNotice" class="hidden rounded-lg border border-violet-800/50 bg-violet-950/15 p-2 text-[10px] leading-relaxed text-violet-100" role="note">BYOK: ключ хранится только в sessionStorage этой вкладки и отправляется напрямую в Anthropic. Это раскрывает ключ браузеру; не используй ключи с ZDR/HIPAA ограничениями — такие workspace могут блокировать browser-origin запросы.</p>
 <div id="pollinationsAuthGroup" class="hidden rounded-lg border border-cyan-900/60 bg-cyan-950/20 p-3 space-y-2">
         <details class="compact-explainer"><summary data-i18n="compactPkceSession">PKCE; временный ключ — только в этой вкладке</summary><p class="text-[11px] leading-relaxed text-cyan-100/90" data-i18n="pollinationsAuthHelp">Используй App Key pk_ и OAuth PKCE. Временный sk_ хранится только в sessionStorage этой вкладки.</p></details>
         <button type="button" data-action="connect-pollinations" data-i18n="pollinationsConnect" class="w-full bg-cyan-900/50 hover:bg-cyan-800/70 border border-cyan-700/50 py-2 rounded-lg text-xs text-cyan-100">Подключить аккаунт Pollinations · PKCE</button>
@@ -6814,7 +6814,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     let activePositionedActionMenu=null;
     function getPositionedMenuOwner(control){
-      const panel=control?.closest?.('.chat-row-menu-panel');
+      const panel=control?.closest?.('.chat-row-menu-panel,.project-row-menu-panel');
       const menu=panel?._ownerMenu||control?.closest?.('.chat-row-menu')||null;
       const trigger=panel?._ownerTrigger||menu?.querySelector('summary')||null;
       return {menu,trigger,panel};
@@ -6857,7 +6857,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       };
       menu.addEventListener('toggle',()=>{
         if(menu.open){
-          document.querySelectorAll('#sidebar .chat-row-menu[open]').forEach(other=>{if(other!==menu)other.open=false;});
+          document.querySelectorAll('#sidebar .chat-row-menu[open],#sidebar .project-row-menu[open]').forEach(other=>{if(other!==menu)other.open=false;});
           if(panel.parentElement!==document.body)document.body.appendChild(panel);
           panel.dataset.portalOpen='true';activePositionedActionMenu={menu,trigger,panel};
           positionMenu();requestAnimationFrame(positionMenu);
@@ -6895,7 +6895,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const focusedAction=active?.dataset.action||'';
       const focusedMenuTrigger=active?.matches('.project-row-menu summary')===true;
       const previousScrollTop=list.scrollTop;
-      list.querySelectorAll('.chat-row-menu[open]').forEach(menu=>{menu.open=false;});
+      list.querySelectorAll('.chat-row-menu[open],.project-row-menu[open]').forEach(menu=>{menu.open=false;});
       list.replaceChildren();
       const english=getUiLanguage()==='en';
       const unassignedCount=chats.filter(chat=>!chat.projectId).length;
@@ -7467,6 +7467,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       if ($('providerPreset')) $('providerPreset').value = provider === 'alandi' ? '' : provider;
       $('cloudflareAccountGroup').classList.toggle('hidden',provider!=='cloudflare');
       $('pollinationsAuthGroup').classList.toggle('hidden',provider!=='pollinations');
+      $('anthropicBrowserNotice')?.classList.toggle('hidden',provider!=='anthropic');
       $('apiKeyLabel').textContent=provider==='pollinations'?'Pollinations App Key · pk_… (OAuth client ID)':'API Key · ключ провайдера';
       $('apiKey').placeholder=provider==='pollinations'?'App Key · pk_…':'Ключ API';
       if(managed){
@@ -8171,7 +8172,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const timeoutId = setTimeout(() => controller.abort(), 12000);
       try {
         const headers = { Accept: 'application/json' };
-        if(provider==='anthropic'&&key){headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';}
+        if(provider==='anthropic'&&key){headers.Authorization='Bearer '+key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';}
         else if (provider !== 'pollinations' && key) headers.Authorization = 'Bearer ' + key;
         const response = await fetch(endpoint, { method: 'GET', headers, cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -13991,9 +13992,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
        const previousProvider=safeGet(STORAGE.provider)||'alandi';
        if(!confirmProviderRouteSwitch(previousProvider,selected)){
          $('providerPreset').value=previousProvider==='alandi'?'':previousProvider;
+         setProviderManagementMode(previousProvider==='alandi'?'aservi':'models');syncProviderHubSelection();
          return;
        }
-       applyProviderPreset(selected);
+       applyProviderPreset(selected);setProviderManagementMode('models');
        $('aserviSettingsGroup').open=false;
        safeSet('ai_provider_connection_'+currentProvider(),'');
        refreshApiKeyLamp();
@@ -15351,9 +15353,9 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     .provider-card-status::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--ui-text-muted);opacity:.7;}.provider-card-status[data-state="checking"]::before{background:#d7a94c;animation:provider-status-pulse 1.2s ease-in-out infinite;}.provider-card-status[data-state="connected"]::before{background:#35b889;}.provider-card-status[data-state="error"]::before{background:#d66b78;}
     #providerHubPanel [data-provider-card]{opacity:.78;}#providerHubPanel [data-provider-card][aria-pressed="true"],#providerHubPanel [data-provider-card]:focus-visible{opacity:1;border-color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 9%,var(--ui-surface));}
     #providerHubPanel .provider-choice-card:hover,#providerHubPanel .provider-choice-card:active{transform:none!important;box-shadow:none!important;}
-    .chat-row-menu-panel{position:fixed!important;z-index:96!important;display:none;max-height:min(76dvh,560px);overscroll-behavior:contain;scrollbar-gutter:stable;}
-    .chat-row-menu-panel[data-portal-open="true"]{display:flex!important;flex-direction:column;}
-    .chat-row-menu-panel button{min-height:42px;padding:10px 11px;font-size:12px;line-height:1.25;}
+    .chat-row-menu-panel,.project-row-menu-panel{position:fixed!important;z-index:96!important;display:none;max-height:min(76dvh,560px);overscroll-behavior:contain;scrollbar-gutter:stable;}
+    .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"]{display:flex!important;flex-direction:column;}
+    .chat-row-menu-panel button,.project-row-menu-panel button{min-height:42px;padding:10px 11px;font-size:12px;line-height:1.25;}
     #sidebar{overflow-y:auto;overflow-x:visible;}#projectNavToggle{font-size:13px!important;font-weight:800!important;}.project-nav-select{font-size:11px!important;font-weight:600!important;}
     .toolbar-menu-panel .toolbar-menu-option{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:54px;margin:4px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:left;}
     .toolbar-menu-panel .toolbar-menu-option strong{font-size:12px;font-weight:800;line-height:1.2;}.toolbar-menu-panel .toolbar-menu-option small{font-size:10px;line-height:1.35;color:var(--ui-text-muted);}
@@ -15370,6 +15372,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       #modeToolbar{padding-inline:8px!important;}#modeToolbar #quickModelPickerWrap{max-width:42vw;flex-basis:42vw;}#composerFooter{padding-left:7px!important;padding-right:7px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important;}
       #inputArea{gap:5px!important;padding:6px!important;}#inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:42px;width:42px;min-width:42px;height:42px;min-height:42px;}#inputArea #sendBtn,#inputArea #stopBtn{min-width:42px;min-height:42px;width:42px;height:42px;padding:0;}}
     @media(prefers-reduced-motion:reduce){.provider-management-switch::before,.provider-mode-label{transition:none!important;animation:none!important;}}
+
+    /* Remove the decorative Tiffany sweep from ordinary button presses; keep clear focus outlines. */
+    button:active:not(:disabled){transform:none!important;animation:none!important;filter:none!important;box-shadow:none!important;}
+    .motion-active.motion-accent::after{animation:none!important;opacity:0!important;}
+    #settingsModal button,#settingsModal input,#settingsModal select,#settingsModal textarea{pointer-events:auto;}
 
 </style>
 
