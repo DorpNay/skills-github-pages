@@ -88,7 +88,7 @@ Entry points: `assets/js/local-directory.js`, `assets/js/portable-archive.mjs`, 
 Entry points: `gateway/voice/`, audio tests, `evals/voice/`, `tests/e2e/audio-transcription.spec.mjs`.
 
 ### G. Server pack, handoff, acceptance — E1.28–E1.30
-- [x] **E1.28 SHA-bound Server Pack — IMPLEMENTED; PREVIOUS PACK VERIFIED; FINAL SHA REQUIRED.** Точный финальный source SHA, manifest, SHA-256; без secrets/credentials/private model weights. Новый artifact после последнего implementation commit.
+- [x] **E1.28 SHA-bound Server Pack — IMPLEMENTED / VERIFIED on code SHA `4dd40df7186b5f898d217d5aeca1b141aa353029`.** Run `51643158953` passed; `source_commit` and `built_site_revision` both equal the code SHA; manifest and archive SHA-256 verified; no secrets/credentials/private model weights/user data; no host mutation or deployment. Newer UI code changes require a fresh pack before E1.30.
 - [x] **E1.29 Owner handoff — IMPLEMENTED / OWNER-GATED.** Quickstart + runbook. Target OS/architecture, Python, disk/RAM, model tag, env, service, liveness/readiness, authenticated model smoke не подтверждены на owner host. Host install/secrets/DNS/TLS/billing — только с прямым approval.
 - [ ] **E1.30 Consolidated acceptance — OPEN.** После implementation E1.1–E1.29: exact-SHA acceptance, Pages live revision, clean-profile transfer/recovery, RU/EN, desktop/mobile/iOS, owner Gateway/model/search/worker, real voice/device gates, final SHA-bound pack. RUNNING/QUEUED/CANCELLED/SKIPPED/STALE SHA не PASS.
 
