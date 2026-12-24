@@ -9,6 +9,7 @@ test('root Direct Chat is ready immediately after DOMContentLoaded', async ({ pa
   await expect(page.locator('.chat-welcome-prompt')).toBeVisible();
   await expect(page.locator('#userInput')).toBeVisible();
   await expect(page.locator('#userInput')).toBeEnabled();
+  await expect(page.locator('#userInput')).toHaveAttribute('placeholder', /.+/);
   await expect(page.locator('script[type="module"]:not([src])')).toHaveCount(1);
 });
 
