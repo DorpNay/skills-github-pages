@@ -18,6 +18,22 @@
 6. Разделять **SPECIFIED / IMPLEMENTED / VERIFIED / BLOCKED / DEFERRED**. Тест без результата, пропущенный workflow, мок вместо live-проверки или проверка старого SHA не являются PASS.
 7. Сохранять 95/5: подавляющая часть работы — законченные вертикальные реализации и интеграция; не тратить время на повторные широкие аудиты, если можно исправить доказанную проблему.
 
+## Зафиксированный baseline на момент подготовки брифа
+
+- **Runtime implementation SHA:** 704d526acfe393ad0b4d6cff755734623104dbf3.
+- **Документационный main HEAD перед этой записью:** 130d3b1f5ee5c9034aae6293d874839c1568b36a; коммиты после runtime SHA обновляли INTEL, NOW, Master Plan и этот экспертный документ. Это не новые runtime patches.
+- **PASS на runtime SHA 704d526:** Pages build run 51664611532; Search Browser Regression run 51664613125; Server Release Pack run 51664613177; Graphify run 51664613192 (advisory only). Server pack artifact 17799667471, 2,541,081 bytes, SHA-256 dd68f733da0f5310fa3cb146464c14740dd608a1bf84d98f719fd44112116deb.
+- **Quality Sentinels run 51664613127 — не PASS:** context, security и Jekyll/build sentinels прошли. Integrity sentinel упал на устаревшем ожидании «External providers must remain selectable»; нужно сверить assertion с утверждённым набором шести provider + Custom, а не расширять список ради старого теста.
+- **Root app boot/interaction smoke — 24 passed / 3 failed** в составе того же Quality run. Текущие конкретные ошибки:
+  1. voice mode menu one-tap: #composerPopoverScrim перехватывает pointer event и блокирует клик по следующему контролу;
+  2. chat row menu keyboard traversal: Escape не закрывает открытый portaled details menu;
+  3. project/chat menu regression: после клика по summary тест требует закрытия project menu, хотя это же действие должно его открыть; исправить тестовую последовательность/ожидание и отдельно доказать реальное взаимное закрытие chat menu.
+- **Published Pages release contract — failure на том же run:** workflow ожидал SHA 704d526, но live root отдавал более новый опубликованный SHA ea5c613b8e1e118706e7208afde59cd89625373d. Это docs-only revision поверх runtime, но exact-SHA gate всё равно не принял его. Финальную приёмку запускать на одном зафиксированном release SHA после остановки docs-only коммитов; build/runtime identity проверять дополнительно, если допускается docs-only successor.
+- **Full Chromium Stage 1 job** на последнем срезе ещё выполнялся; до получения terminal conclusion его считать NOT VERIFIED. Static analysis и Lightpanda в этом workflow были SKIPPED.
+- Реальные owner-host credentials/inference, worker round-trip, iOS/Safari, физическая voice acceptance и clean-profile transfer recovery остаются owner/device gates; PASS CI не заменяет их.
+
+Эта запись — стартовые факты для анализа, не окончательный диагноз всех трёх UI падений. Эксперт должен перепроверить их на актуальном HEAD, исправить root causes и тестовые ожидания там, где они ошибочны, затем предъявить повторный exact-SHA результат.
+
 ## 10 равных тематических частей — ровно 50 вопросов
 
 ### Часть 1 из 10. Архитектура, root app и UX — вопросы 1–5
