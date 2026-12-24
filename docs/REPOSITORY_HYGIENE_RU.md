@@ -1,3 +1,5 @@
+> **Current navigation update (2026-12-24):** this is a historical research/implementation snapshot, not the active task register. Current requirements/statuses live only in `docs/ALANDI_MASTER_PLAN_RU.md`; execution navigation is `docs/STAGE1_EXECUTION_MAP_RU.md`; current source provenance is `INTEL.md`; live evidence is `ACCEPTANCE.md` and `NOW.md`.
+
 > **Historical research snapshot — PR #131 / 2026-10-31; imported 2026-11-08.** Main baseline at this audit is `bf039f887e29137b627b06fc2bb107c2793d6b69` (PR #173 merged). This file preserves source-derived findings and requirements; it does not assert current runtime implementation. The canonical active task register is `docs/MASTER_TASK_REGISTRY_RU.md` plus its existing addendum. Current source admission/review status is tracked in `INTEL.md`.
 > **Current boundary:** Any branch/PR inventory below is a historical snapshot. Always use live GitHub state; the current owner policy is main-only, with one temporary exact-head PR at a time and immediate merge/closure after required gates pass.
 
