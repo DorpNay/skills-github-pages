@@ -9909,9 +9909,14 @@ let agentRuntimeRefreshPromise = null;
       const actionMenus = [...document.querySelectorAll('.chat-row-menu[open]')];
       if (!toolbarMenus.length && !actionMenus.length) return;
       const target=event.target instanceof Element?event.target:null;
+      const portaledActionMenu=activePositionedActionMenu;
       const clickInsideOpenMenu=target&&(
         toolbarMenus.some(menu=>menu.contains(target))
         ||actionMenus.some(menu=>menu.contains(target))
+        ||Boolean(portaledActionMenu?.menu?.open&&(
+          portaledActionMenu.panel?.contains(target)
+          ||portaledActionMenu.trigger?.contains(target)
+        ))
       );
       if(clickInsideOpenMenu)return;
       const actionMenuTrigger=actionMenus[0]?.querySelector('summary')||null;
@@ -15502,6 +15507,37 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       .app-header .clock-face{width:38px!important;height:38px!important;}
     }
     @media(prefers-reduced-motion:reduce){.app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{transition:none!important;}}
+    /* Owner correction: portaled row menus must receive their own clicks, not be mistaken for outside taps. */
+    .chat-row-menu-panel{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;scrollbar-gutter:stable;pointer-events:auto;}
+    .chat-row-menu-panel[data-portal-open="true"]{z-index:121;pointer-events:auto;}
+    /* Exclusive provider switch: selected route expands; inactive route leaves its icon visible. */
+    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px!important;transition:grid-template-columns 240ms cubic-bezier(.2,.8,.2,1)!important;}
+    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr)!important;}
+    .provider-management-switch button{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:0;overflow:hidden;padding:7px 9px!important;white-space:nowrap;box-shadow:none!important;transform:none!important;}
+    .provider-management-switch button[aria-pressed="false"] .provider-mode-label{display:none!important;opacity:0;width:0;overflow:hidden;}
+    .provider-management-switch button[aria-pressed="true"] .provider-mode-label{display:inline!important;opacity:1;width:auto;}
+    #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"]{background:var(--ui-provider-aservi)!important;color:#fff!important;border-radius:10px;}
+    #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"]{background:var(--ui-provider-external)!important;color:#05211e!important;border-radius:10px;}
+    .provider-management-switch button:active:not(:disabled){transform:none!important;filter:none!important;}
+    .provider-management-switch button[aria-pressed="true"]:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:-3px;box-shadow:none!important;}
+    /* Readability controls are a compact utility group, not a full-size settings card. */
+    #readingSettings{padding:9px!important;gap:8px!important;border-radius:11px!important;}
+    #readingSettings>div{display:grid;grid-template-columns:1fr;gap:2px;}
+    #readingSettings>div p{font-size:10px!important;line-height:1.35!important;margin-top:2px!important;}
+    #readingSettings label{font-size:10px!important;line-height:1.3!important;}
+    #readingSettings input[type="range"]{margin-top:3px!important;height:20px;accent-color:var(--ui-tiffany);}
+    #readingSettings select{min-height:34px!important;padding:5px 8px!important;font-size:11px!important;}
+    #readingSettingsStatus{font-size:9px!important;line-height:1.3!important;margin:0!important;}
+    /* Composer controls share one stable box; only the text field may grow vertically. */
+    #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn{box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;display:grid;place-items:center;align-self:flex-end;}
+    #inputArea #userInput{flex:1 1 0;min-width:0;align-self:flex-end;resize:none;overflow-y:auto;overscroll-behavior:contain;}
+    #composerFooter{position:relative!important;inset:auto!important;flex:0 0 auto!important;transform:none!important;}
+    @media(max-width:640px){
+      #readingSettings{padding:8px!important;gap:6px!important;}
+      #readingSettings label{font-size:9px!important;}
+      #inputArea{align-items:flex-end!important;gap:6px!important;}
+    }
+    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none!important;}.provider-management-switch button{transition:none!important;}}
 </style>
 
 </body>
