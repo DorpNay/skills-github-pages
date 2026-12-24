@@ -10154,7 +10154,17 @@ let agentRuntimeRefreshPromise = null;
         try { response = await fetch(url, { ...options, signal }); }
         catch (error) {
           if (error.name === 'AbortError') throw error;
-          throw new Error('Не удалось подключиться к API. Возможны сетевой сбой или ограничение CORS провайдера. Проверьте Base URL и попробуйте запрос через собственный серверный прокси.');
+          if (chatCompletionPost && attempt === 0) {
+            showStatus(getUiLanguage() === 'en'
+              ? 'Temporary network failure. Retrying the same provider and model once…'
+              : 'Временный сетевой сбой. Один повтор того же провайдера и модели…', 'warning');
+            await sleep(350, signal);
+            continue;
+          }
+          const networkError=new Error(getUiLanguage()==='en'
+            ? 'Could not connect to the selected API. Check network/CORS or the configured Gateway.'
+            : 'Не удалось подключиться к выбранному API. Проверь сеть/CORS или настройки Gateway.');
+          networkError.failureType='network-or-cors';throw networkError;
         }
         if (response.ok) {
           const contentType = response.headers.get('content-type') || '';
@@ -10175,19 +10185,22 @@ let agentRuntimeRefreshPromise = null;
           } catch (_) { throw new Error('API вернул ответ, который не удалось прочитать как JSON.'); }
         }
         const details = (await response.text().catch(() => '')).slice(0, 500);
-        const retryable = chatCompletionPost ? response.status === 429 : [500, 502, 503, 504].includes(response.status);
-        if (retryable && attempt < 1) {
-          const delay = parseRetryAfterMs(response.headers.get('Retry-After'));
-          const retryAllowed = chatCompletionPost ? delay !== null && delay <= 10000 : delay === null || delay <= 10000;
-          // Chat-completion POSTs may incur usage charges and are not generally idempotent.
-          // Retry once only for an explicit rate-limit response with a short Retry-After.
-          if (retryAllowed) {
-            if (chatCompletionPost) showStatus(getUiLanguage() === 'en'
-              ? 'Provider rate limit. Retrying the same model once after Retry-After…'
-              : 'Провайдер ограничил частоту. Один повтор той же модели после Retry-After…', 'warning');
-            await sleep(delay === null ? 500 : delay, signal);
-            continue;
-          }
+        const retryAfterMs=parseRetryAfterMs(response.headers.get('Retry-After'));
+        const quotaExhausted=/quota|billing|insufficient|credits|balance|payment required|spend limit|usage limit/.test(details.toLowerCase());
+        const transientStatus=[408,500,502,503,504].includes(response.status);
+        const retryable=chatCompletionPost
+          ? transientStatus||(response.status===429&&!quotaExhausted&&retryAfterMs!==null)
+          : [408,500,502,503,504].includes(response.status);
+        const retryAllowed=retryAfterMs===null?transientStatus:retryAfterMs<=10000;
+        // One retry only, on the exact selected route, before any streamed byte.
+        // Quota/billing 429s and long Retry-After windows are returned to the caller.
+        if(retryable&&attempt<1&&retryAllowed){
+          const delay=retryAfterMs===null?Math.min(1200,350*(attempt+1)):retryAfterMs;
+          if(chatCompletionPost)showStatus(getUiLanguage()==='en'
+            ? 'Temporary provider failure. Retrying the same provider and model once…'
+            : 'Временная ошибка провайдера. Один повтор того же провайдера и модели…','warning');
+          await sleep(delay,signal);
+          continue;
         }
         const apiError=new Error(`HTTP ${response.status}${details?`: ${details}`:''}`);apiError.status=response.status;apiError.details=details;apiError.retryAfter=response.headers.get('Retry-After');throw apiError;
       }
