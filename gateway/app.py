@@ -2525,9 +2525,17 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             ), stream=True)
             if upstream.status_code >= 400:
                 status = upstream.status_code
-                error_body = (await upstream.aread())[:8192].decode("utf-8", errors="ignore").lower()
+                error_body = bytearray()
+                try:
+                    async for chunk in upstream.aiter_bytes(chunk_size=4096):
+                        error_body.extend(chunk[: max(0, 8192 - len(error_body))])
+                        if len(error_body) >= 8192:
+                            break
+                except httpx.HTTPError:
+                    pass
+                error_text = bytes(error_body).decode("utf-8", errors="ignore").lower()
                 quota_exhausted = status == 429 and any(
-                    marker in error_body for marker in ("quota", "billing", "insufficient", "credits", "balance", "payment required", "spend limit")
+                    marker in error_text for marker in ("quota", "billing", "insufficient", "credits", "balance", "payment required", "spend limit")
                 )
                 retry_after = upstream.headers.get("retry-after", "")
                 await upstream.aclose()
