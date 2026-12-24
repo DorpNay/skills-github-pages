@@ -1719,6 +1719,22 @@
         jumpToLatest.title=lang==='en'?'Jump to latest':'В конец чата';
       }
       document.querySelectorAll('[data-i18n-aria-label]').forEach(node=>{const value=text[node.dataset.i18nAriaLabel];if(typeof value==='string')node.setAttribute('aria-label',value);});
+      const localizedControlLabels=[
+        ['[data-action="close-sidebar"]', 'Close menu', 'Закрыть меню'],
+        ['[data-action="close-project-settings"]', 'Close project settings', 'Закрыть настройки проекта'],
+        ['#sendBtn', 'Send message', 'Отправить сообщение'],
+        ['#stopBtn', 'Stop generation', 'Остановить генерацию']
+      ];
+      for(const [selector,enLabel,ruLabel] of localizedControlLabels){
+        document.querySelectorAll(selector).forEach(control=>control.setAttribute('aria-label',lang==='en'?enLabel:ruLabel));
+      }
+      const addProjectMemoryButton=document.querySelector('[data-action="add-project-memory"]');
+      if(addProjectMemoryButton){
+        const label=lang==='en'?'Add fact':'Добавить факт';
+        addProjectMemoryButton.textContent=label;
+        addProjectMemoryButton.setAttribute('aria-label',label);
+      }
+      updateRequestContextButton();
       document.querySelectorAll('[data-i18n-title]').forEach(node=>{const value=text[node.dataset.i18nTitle];if(typeof value==='string')node.title=value;});
       applyFunctionPanelLanguage(lang);
       refreshOpenFunctionPanelLanguage(lang);
