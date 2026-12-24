@@ -3698,3 +3698,18 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 ### Additional design-system sources — 2026-12-25
 - [Impeccable](https://github.com/pbakaus/impeccable) README and command model: `critique`/`audit`/`harden` separate usability, accessibility/responsive, and robustness work. **ADAPT** the deterministic review dimensions; do not install the CLI or hooks into the runtime because they add project tooling without a measurable user-facing benefit in this vanilla app.
 - [Anthropic frontend-design skill](https://github.com/anthropics/skills/tree/main/skills/frontend-design): intentional visual identity, typography hierarchy, restrained motion, responsive behavior and avoiding generic template/card-kit output. **ADAPT**: preserve aLandi's existing dark/Tiffany identity, use cards only for actual choices, keep copy short, and do not flatten all content into cards.
+
+
+### 2026-12-25 — Landing menu, hierarchy and compact header polish
+
+**Scope:** E1.2 responsive header/settings/menu interaction; no new UI framework or runtime dependency.
+
+**Primary-source review (INSPIRE / native platform):**
+- W3C WAI-ARIA APG, [Disclosure Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) — disclosure controls expose expanded/collapsed state and predictable keyboard activation.
+- W3C WAI-ARIA APG, [Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — modal content is the active interaction surface; obscured background must not remain interactive.
+- MDN, [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) and [popover global attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover) — browser top-layer behavior is a reference for future overlays; not adopted because existing native disclosures and modal contracts are already integrated.
+- Material Design 3, [Navigation drawers](https://m3.material.io/components/navigation-drawer/guidelines) — use one coherent navigation surface and adapt it to available width rather than stacking competing navigation controls.
+
+**Decision:** INSPIRE. Keep existing native HTML disclosures, the two-way aServi/model-provider switch and Tiffany tokens. Make stacking order explicit (scrim < trigger < active panel), remove decorative card translation/bounce, and make top-level settings disclosures typographically stronger than nested provider subsections. Compact language/theme controls while retaining 44px coarse-pointer width/height. No third-party UI dependency added.
+
+**Implementation:** final CSS overrides in `index.md`; focused hierarchy/segmented-switch assertions in E2E. IMPLEMENTED; exact-head browser verification pending.
