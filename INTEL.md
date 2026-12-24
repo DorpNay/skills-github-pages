@@ -3713,3 +3713,6 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Decision:** INSPIRE. Keep existing native HTML disclosures, the two-way aServi/model-provider switch and Tiffany tokens. Make stacking order explicit (scrim < trigger < active panel), remove decorative card translation/bounce, and make top-level settings disclosures typographically stronger than nested provider subsections. Compact language/theme controls while retaining 44px coarse-pointer width/height. No third-party UI dependency added.
 
 **Implementation:** final CSS overrides in `index.md`; focused hierarchy/segmented-switch assertions in E2E. IMPLEMENTED; exact-head browser verification pending.
+
+
+**Provider Hub completion detail (2026-12-25):** The existing Provider Hub now surfaces every route already present in the provider registry as a selectable card: Gateway-managed OpenRouter/Kilo/Groq/Gemini, direct model routes (Kilo/Gemini/Groq/OpenRouter/NVIDIA/Cloudflare), Pollinations PKCE/App Key, Hugging Face, xAI and custom OpenAI-compatible API. Direct-card status explicitly says key/configuration is present but not verified; no false green connection state. Existing aServi remains a separate mutually exclusive mode. This is UI exposure of existing routes, not new provider accounts or a new BYOK lifecycle.
