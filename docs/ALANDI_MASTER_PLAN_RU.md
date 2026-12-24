@@ -52,11 +52,11 @@ Entry points: `assets/js/app.js`, `gateway/app.py`, `gateway/providers.py`, `gat
 Entry points: `gateway/agent_runtime/`, `gateway/contracts/agent_runtime_v1.py`, `tests/e2e/agent-chat-delegation.spec.mjs`.
 
 ### D. Scope-safe context, memory, projects, chat continuity — E1.16–E1.20
-- [ ] **E1.16 Context manifest — PARTIAL.** Live payload: active chat + selected project + только разрешённые memory facts/files/instructions. Scope ID не является grant.
-- [ ] **E1.17 Personal/shared memory — PARTIAL.** CRUD, provenance, explicit scope, reload, export/import, quota failure и backup/restore на clean profile; core `safeSet()` теперь различает quota failure и предупреждает о риске потери несохранённых изменений; не смешивать personal/shared/project/chat.
-- [ ] **E1.18 Project memory — PARTIAL.** Два проекта: отсутствие cross-project leakage при switch/edit/delete.
-- [ ] **E1.19 Chat continuity — PARTIAL.** Per-chat model/settings/web/draft/history сохраняются после reload/switch/recovery.
-- [ ] **E1.20 Projects/chats lifecycle — PARTIAL.** Create/rename/edit/filter/select/move/detach/clone/delete, bundles, chronological restore, partial-corruption recovery; core storage quota failure теперь показывает export/free-space warning, но clean-profile recovery ещё не подтверждён.
+- [x] **E1.16 Context manifest — IMPLEMENTED / LIVE SCOPE ACCEPTANCE PENDING.** Versioned manifest, bounded source list, scope/reason/digest metadata и per-request context packet code paths существуют. Осталось проверить live payload: active chat + selected project + только разрешённые memory facts/files/instructions. Scope ID не является grant.
+- [x] **E1.17 Personal/shared memory — IMPLEMENTED / CLEAN-PROFILE ACCEPTANCE PENDING.** CRUD, provenance, explicit scope, reload, export/import и backup/restore paths существуют; core `safeSet()` различает quota failure и предупреждает о риске потери несохранённых изменений. Проверить clean-profile restore; не смешивать personal/shared/project/chat.
+- [x] **E1.18 Project memory — IMPLEMENTED / ISOLATION ACCEPTANCE PENDING.** Project instructions/memory CRUD и context inclusion paths существуют. Проверить два проекта и отсутствие cross-project leakage при switch/edit/delete.
+- [x] **E1.19 Chat continuity — IMPLEMENTED / RELOAD ACCEPTANCE PENDING.** Per-chat model/settings/web/draft/history и recovery paths существуют. Проверить reload/switch/recovery на clean profile.
+- [x] **E1.20 Projects/chats lifecycle — IMPLEMENTED / RECOVERY ACCEPTANCE PENDING.** Create/rename/edit/filter/select/move/detach/clone/delete, project bundles, chronological restore and partial-corruption recovery paths существуют; core storage quota failure показывает export/free-space warning. Clean-profile recovery ещё не подтверждён.
 
 Entry points: `assets/js/app.js`, `gateway/agent_runtime/context.py`, `gateway/memory/`, project-state contracts, privacy/memory E2E.
 
