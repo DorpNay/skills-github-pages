@@ -15026,6 +15026,49 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     #functionsMenu .toolbar-menu-option,
     #voiceMenu .voice-menu-option {transition:none!important;animation:none!important;}
   }
+
+  /* Open disclosures define the active layer; sibling choices remain visible but recede. */
+  #settingsModal:has(details[open]) details:not([open]),
+  #functionPanelModal:has(details[open]) details:not([open]) {
+    opacity:.72;filter:saturate(.72);
+  }
+  #settingsModal details:not([open]):hover,
+  #settingsModal details:not([open]):focus-within,
+  #functionPanelModal details:not([open]):hover,
+  #functionPanelModal details:not([open]):focus-within {
+    opacity:1;filter:none;
+  }
+  #settingsModal details[open],
+  #functionPanelModal details[open] {opacity:1;filter:none;}
+  #functionPanelModal .function-panel-card {
+    border:1px solid var(--ui-border);border-radius:13px;
+    background:var(--ui-surface-raised);
+  }
+  #functionPanelModal .function-panel-action {
+    min-height:40px;border:1px solid var(--ui-border);border-radius:10px;
+    background:var(--ui-surface-raised);font-size:12px;font-weight:650;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;
+  }
+  #functionPanelModal .function-panel-action:hover,
+  #functionPanelModal .function-panel-action:focus-visible {
+    border-color:var(--ui-tiffany);background:var(--ui-surface);
+  }
+  #functionPanelModal .compact-explainer>summary {
+    display:flex;align-items:center;min-height:38px;padding:8px 10px;
+    border:1px solid var(--ui-border);border-radius:10px;
+    background:var(--ui-surface);font-size:12px;font-weight:650;
+  }
+  #functionPanelModal .compact-explainer[open]>summary {
+    border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border));
+    background:var(--ui-surface-raised);
+  }
+  #functionPanelModal .compact-explainer>p {
+    padding:8px 10px;border-left:2px solid var(--ui-tiffany);
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #settingsModal details,#functionPanelModal details,
+    #functionPanelModal .function-panel-action {transition:none!important;}
+  }
 </style>
 
 </body>
