@@ -24,7 +24,7 @@
 - [Единый двухэтапный мастер-план](docs/ALANDI_MASTER_PLAN_RU.md) — единственный активный список требований и приёмки.
 - [ChatGPT Project Instructions (English)](docs/ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md) — текст для Project Instructions / Sources; диалог с владельцем ведётся на русском.
 - [AGENTS.md](AGENTS.md) — инженерный контракт.
-- [Engineering Playbook](docs/ENGINEERING_PLAYBOOK.md) — как быстро реализовывать требования.
+- [AGENTS.md](AGENTS.md) — обязательный инженерный контракт и способ исполнения; требования Stage 1/2 — в [едином мастер-плане](docs/ALANDI_MASTER_PLAN_RU.md).
 - [Инструкция владельца по запуску](docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md) — подготовка первого запуска.
 - [INTEL.md](INTEL.md) — внешние компоненты, provenance, лицензии и reuse verdicts.
 
