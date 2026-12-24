@@ -24,6 +24,24 @@ async function openModelProviderSettings(page) {
   await expect(legacy).toHaveAttribute('open','');
 }
 
+test('toolbar menus are exclusive, dim inactive areas and switch in one tap', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const search=page.locator('#searchModeMenu');
+  const functions=page.locator('#functionsMenu');
+  const scrim=page.locator('#toolbarMenuScrim');
+  await page.locator('#searchModeSummary').click();
+  await expect(search).toHaveAttribute('open','');
+  await expect(scrim).toBeVisible();
+  await page.locator('#functionsMenuSummary').click();
+  await expect(functions).toHaveAttribute('open','');
+  await expect(search).not.toHaveAttribute('open','');
+  await expect(scrim).toBeVisible();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="research"]').click();
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+  await expect(functions).not.toHaveAttribute('open','');
+  await expect(scrim).toBeHidden();
+});
+
 async function configureTwoModelChat(page) {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();

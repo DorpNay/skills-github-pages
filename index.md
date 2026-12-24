@@ -2544,6 +2544,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </div>
       </details>
     </div>
+    <div id="toolbarMenuScrim" class="hidden fixed inset-0 z-[80] bg-black/35 backdrop-blur-[2px]" aria-hidden="true"></div>
     <input type="checkbox" id="toggleSearch" class="hidden">
     <input type="checkbox" id="toggleMultiAgent" class="hidden">
     <span id="offlineToggle" class="sr-only" aria-live="polite"></span>
@@ -15103,6 +15104,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   .ambient-control:active,#modeToolbar button:active,.header-language-select:active,.composer-tool:active,.header-icon:active,.function-panel-action:active,.provider-management-switch button:active {transform:none!important;}
   .ambient-control[aria-pressed="true"],#modeToolbar button[aria-pressed="true"] {transform:none!important;}
   @media(prefers-reduced-motion:reduce) {#providerManagementSwitch::before,#voiceMenu {transition:none!important;animation:none!important;}}
+
+  /* A single toolbar menu owns the dimmed interaction layer; its trigger and panel stay above it. */
+  #toolbarMenuScrim {background:rgb(2 6 14 / 38%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+  details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary {position:relative;z-index:81;}
+  details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] {position:relative;z-index:95!important;}
+  details#searchModeMenu[open]>.toolbar-menu-panel,
+  details#functionsMenu[open]>.toolbar-menu-panel,
+  details#agentWorkMenu[open]>.toolbar-menu-panel,
+  details#languageMenu[open]>.toolbar-menu-panel {z-index:96!important;}
 </style>
 
 </body>
