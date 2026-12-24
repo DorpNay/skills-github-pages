@@ -7413,7 +7413,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     async function recordProviderModelFailure(candidate,error,modelError=false){
       const provider=candidate?.provider,model=candidate?.model,status=Number(error?.status);if(!provider||!model)return;
-      if(status===401||status===403){safeSet('ai_provider_connection_'+provider,'');setProviderCardStatus(provider,getUiLanguage()==='en'?'Credentials or model access rejected':'Ключ или доступ отклонён','error');return;}
+      if(status===401||status===403){safeSet('ai_provider_connection_'+provider,'');safeSet(providerModelCatalogStaleKey(provider),'true');if(provider===currentProvider())populateModelPresets(provider,'');setProviderCardStatus(provider,getUiLanguage()==='en'?'Credentials or model access rejected':'Ключ или доступ отклонён','error');return;}
       if(status!==429&&!(status===404&&modelError))return;
       const fingerprint=await providerKeyFingerprint(candidate.key||'');
       if(!fingerprint||fingerprint!==(safeGet(providerModelCatalogFingerprintKey(provider))||''))return;
@@ -7466,8 +7466,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const config = PROVIDERS[provider] || PROVIDERS.custom;
       const dynamic = modelCatalogEntries(provider, false).filter(item=>getProviderModelAvailability(provider,item.id).state==='ready').map(item => item.id);
       if(config.managed===true||config.byok===true)return uniqueModelIds([...(dynamic.includes(primary)?[primary]:[]),...dynamic]).slice(0,limit);
-      const curated = provider === 'custom' ? [] : config.models.map(([model]) => model);
-      return uniqueModelIds([primary, ...dynamic, ...curated]).slice(0, limit);
+      const curated = provider === 'custom' ? [] : config.models.map(([model]) => model).filter(model=>getProviderModelAvailability(provider,model).state==='ready');
+      return uniqueModelIds([primary, ...dynamic, ...curated]).filter(model=>getProviderModelAvailability(provider,model).state==='ready').slice(0, limit);
     }
 
     function populateModelPresets(provider, selectedModel = '') {
@@ -7478,7 +7478,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const query=String($('modelSearch')?.value||'').trim().toLocaleLowerCase();
       const visible=query?all.filter(item=>(item.id+' '+item.label).toLocaleLowerCase().includes(query)):all;
       const requested=selectedModel||$('modelName').value||(catalogOnly?'':config.models[0]?.[0]||'');
-      const model=catalogOnly?(all.some(item=>item.id===requested)?requested:(all[0]?.id||'')):requested;
+      const model=catalogOnly?(all.some(item=>item.id===requested&&!item.cooling)?requested:(all.find(item=>!item.cooling)?.id||'')):requested;
       const modelIsListed=model&&all.some(item=>item.id===model),modelIsVisible=model&&visible.some(item=>item.id===model);
       select.replaceChildren();
       if(catalogOnly&&!all.length){
@@ -7499,9 +7499,9 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           for(const item of all.slice(0,MODEL_CATALOG_MAX_ITEMS+4)){const option=new Option(item.label,item.id);option.disabled=item.cooling===true;quick.append(option);}
           if(model&&[...quick.options].some(option=>option.value===model))quick.value=model;
         }
-        quick.disabled=catalogOnly&&!all.length;quick.title=model||'';
+        quick.disabled=catalogOnly&&!all.some(item=>!item.cooling);quick.title=model||'';
       }
-      select.disabled=catalogOnly&&!all.length;
+      select.disabled=catalogOnly&&!all.some(item=>!item.cooling);
       if(catalogOnly&&model){$('modelName').value=model;safeSet(STORAGE.model,model);}
       else if(catalogOnly&&!model){$('modelName').value='';safeSet(STORAGE.model,'');}
       updateModelCatalogStatus(provider);
@@ -10420,9 +10420,10 @@ let agentRuntimeRefreshPromise = null;
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
+      const activeExternalFallbacks=['huggingface','anthropic','custom'];
       const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true
         ? [selectedProvider]
-        : [selectedProvider,...Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed)];
+        : [selectedProvider,...activeExternalFallbacks.filter(provider=>provider!==selectedProvider)];
       const candidates = [], seen = new Set();
       const maxRouterCandidates = 16;
       for (const provider of order) {
