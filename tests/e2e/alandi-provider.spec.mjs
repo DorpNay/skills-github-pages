@@ -145,6 +145,17 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('alandi');
 });
 
+
+test('Pollinations OAuth session is not mislabeled as an App Key', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('ai_pollinations_access_token_v1','e2e-oauth-token');
+    sessionStorage.setItem('ai_pollinations_access_expires_at_v1',String(Date.now()+60_000));
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toContainText('OAuth-токен есть · не проверен');
+});
+
 test('aServi route takes precedence over a stale provider selector', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
