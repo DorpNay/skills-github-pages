@@ -3642,3 +3642,15 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 
 
 **Follow-up correction:** Quality run `51612480454` exposed the localized copy object failing to parse: the quota-message insertion had omitted the comma after `entryLimit` in both RU/EN maps. The resulting module import left `window.AlandiLocalDirectory` undefined in two smoke paths. Corrected both separators in commit `440dd56257a8c9858fbc81d9cdb585e0997599cf`. This is a confirmed root cause and code fix, **NOT YET VERIFIED by a rerun**.
+
+### 2026-12-24 — RU/EN accessible names for core actions
+
+**Scope:** E1.3; `assets/js/app.js`, `tests/e2e/app.spec.mjs`.
+
+**Existing implementation reused:** central `applyUiLanguage()`, existing `UI_TEXT`, and per-component localized update functions. A small set of static core controls had hard-coded Russian accessible names after the language changed; no new i18n framework added.
+
+**Primary source:** W3C WAI [Providing Accessible Names and Descriptions](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/) and [WCAG 2.2 SC 2.5.3 Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html). Accessible names should identify the control; where visible text labels exist, the programmatic name should contain/match that visible label.
+
+**Decision — ADAPT / existing locale pipeline:** update the sidebar close, project-settings close, project-memory add, composer send/stop and next-request-context names whenever RU/EN changes. Keep the add-memory visible label and accessible name synchronized. Focused locale regression contract added; no broad browser run.
+
+**Implementation:** `743b78947c5bb27746269c57bfe74ddaab645da0`; regression `f9bc656d558e531faa09b7343ea0641147768b8b`. **IMPLEMENTED / NOT VERIFIED** pending the consolidated acceptance pass. Rollback: revert both commits.
