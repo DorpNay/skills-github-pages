@@ -81,6 +81,11 @@ const suites = {
       includes("const order=selectedProvider==='alandi'", 'The private aLandi Gateway must never enter the external provider candidate chain.');
       includes('function confirmAlternateRoute(next, failed, error, binding, dataScope)', 'Every cross-provider transfer must be explicitly approved for the exact failed request.');
       includes('#chatRowMenuSidebarScrim { display:none;position:absolute;inset:0;z-index:80;background:transparent;pointer-events:none; }', 'The chat-row dismiss scrim must not intercept row-menu interactions.');
+      includes('portaledActionMenu.panel?.contains(target)', 'Clicks inside a body-portaled menu must not be dismissed as outside clicks.');
+      includes("trigger.addEventListener('keydown',event=>", 'Portaled row-menu actions must remain keyboard reachable from the trigger.');
+      includes('#composerFooter{position:sticky!important;bottom:0!important;z-index:24!important;inset:auto!important;flex:0 0 auto!important;}', 'The mobile composer must stay docked at the viewport bottom.');
+      includes('.app-header .header-language{flex:0 0 24px!important;width:24px!important;', 'Header preference controls must keep compact visual width.');
+      includes('.provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr)!important;}', 'The active model-provider selector must expand while the inactive aServi option contracts.');
       includes('.chat-row-menu[open] { z-index:120; }', 'An open row menu must establish a layer above the dismiss scrim.');
       includes('.chat-row-menu-panel { position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:121;', 'Row-menu actions must remain clickable above the sidebar scrim.');
             includes('function getRequestDataScope(body, chat = null)', 'Cross-provider policy must classify the exact request data scope.');
