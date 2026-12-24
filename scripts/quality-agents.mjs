@@ -216,8 +216,8 @@ const suites = {
       includes('const quotaExhausted=', 'Quota/spend-limit responses must bypass retry loops.');
       const providerCards=[...source.matchAll(/data-action="select-provider-card" data-provider="([^"]+)" data-provider-card/g)].map(match=>match[1]);
       assert.deepEqual(providerCards,['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom'],'The visible Provider Hub must contain only the six approved providers plus Custom.');
-      const providerSelect=source.match(/<select id="providerPreset"[\\s\\S]*?<\\/select>/)?.[0]||'';
-      const visibleProviderGroups=[...providerSelect.matchAll(/<optgroup(?![^>]*hidden)[^>]*>[\\s\\S]*?<\\/optgroup>/g)].map(match=>match[0]).join('');
+      const providerSelect=source.match(/<select id="providerPreset"[\s\S]*?<\/select>/)?.[0]||'';
+      const visibleProviderGroups=[...providerSelect.matchAll(/<optgroup(?![^>]*hidden)[^>]*>[\s\S]*?<\/optgroup>/g)].map(match=>match[0]).join('');
       const visibleProviderOptions=[...visibleProviderGroups.matchAll(/<option value="([^"]+)"/g)].map(match=>match[1]);
       assert.deepEqual(visibleProviderOptions,['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom'],'The visible provider selector must not expose legacy provider adapters.');
       assert.ok(providerSelect.includes('<optgroup id="legacyProviderCompatibility"')&&/id="legacyProviderCompatibility"[^>]*hidden/.test(providerSelect),'Legacy provider values may remain only in a hidden compatibility group.');
