@@ -3664,3 +3664,6 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Primary sources:** MDN [StorageManager.persist()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist), [StorageManager.persisted()](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persisted), [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria). Browser decisions vary; persistent storage is not a backup and users can still clear site data. Usage/quota values are estimates.
 
 **Decision — REUSE / no new code:** keep the existing explicit user-gesture flow, truthful granted/denied/unsupported state and backup disclaimer. E1.24 remains PARTIAL until iOS ZIP/file-picker and actual browser acceptance are complete.
+
+
+**Core chat-state follow-up:** `safeSet()` now distinguishes `QuotaExceededError`/code 22 and warns that unsaved changes may not survive reload, with an explicit export/free-space recovery instruction. Implemented in `a8dd8d25e83b1628638cc2865ec6a4d91d79adb0`; no automatic cleanup. NOT VERIFIED until the final focused storage regression.
