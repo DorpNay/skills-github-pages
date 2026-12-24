@@ -15473,6 +15473,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     #settingsModal button,#settingsModal input,#settingsModal select,#settingsModal textarea{pointer-events:auto;}
 
     .provider-card-status[data-state="warning"]::before{background:#d7a94c;}
+    #settingsModal #aserviSettingsGroup>summary{font-size:13px!important;min-height:40px!important;}
+    #settingsModal #legacyProviderSettings>summary{font-size:11px!important;min-height:34px!important;}
 </style>
 
 </body>
