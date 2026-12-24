@@ -3036,14 +3036,24 @@
       });
       const refreshDirectProviderStatus=()=>{
         for(const provider of ['kilo','gemini','groq','openrouter','pollinations','cloudflare','nvidia','custom']){
+          if(provider==='pollinations'){
+            const oauthToken=safeSessionGet(POLLINATIONS_SESSION.token);
+            const oauthExpiry=Number(safeSessionGet(POLLINATIONS_SESSION.expiresAt)||0);
+            const oauthActive=Boolean(oauthToken&&oauthExpiry>Date.now()+15000);
+            const appKey=Boolean(safeSessionGet(providerKeyStorage(provider)));
+            const configured=oauthActive||appKey;
+            const message=oauthActive
+              ?(english?'OAuth token saved · not verified':'OAuth-токен есть · не проверен')
+              :appKey?(english?'App Key saved · not verified':'App Key задан · не проверен')
+                :(english?'OAuth PKCE or App Key':'OAuth PKCE или App Key');
+            status('direct-pollinations',message,configured?'available':'idle',configured);
+            continue;
+          }
           let hasKey=false;
           try{hasKey=Boolean(getProviderRequestKey(provider));}catch(_){}
           let message=hasKey
             ?(english?'Key saved in this tab · not verified':'Ключ сохранён в этой вкладке · не проверен')
             :(english?'Configure in provider settings':'Настроить в карточке провайдера');
-          if(provider==='pollinations')message=hasKey
-            ?(english?'App Key available · not verified':'App Key задан · не проверен')
-            :(english?'OAuth PKCE or App Key':'OAuth PKCE или App Key');
           if(provider==='cloudflare')message=hasKey&&safeGet(STORAGE.cloudflareAccountId)
             ?(english?'Token and Account ID saved':'Токен и Account ID заданы')
             :(english?'Account ID + token required':'Нужны Account ID и token');
