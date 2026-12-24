@@ -1,51 +1,60 @@
 # aLandi — NOW
 
-**Repository:** DorpNay/skills-github-pages · **Branch:** main
-**Runtime implementation SHA:** 41aad5f56ad0fb909ee8156e9f7bb558fd23258
-**Current documentation/contract HEAD before this checkpoint:** 2ce6e203bf0549e3ed174d3fac73d82aff36f43f
+**Repository:** DorpNay/skills-github-pages · **Branch:** main  
+**Latest runtime implementation SHA:** 704d526acfe393ad0b4d6cff755734623104dbf3  
+**Documentation/contract HEAD before this checkpoint:** f0a61e5bec94df726eb083093f8b05a605c72e4e  
 **Status:** Stage 1 implementation advanced; E1.30 OPEN. IMPLEMENTED is not VERIFIED.
 
-## Implemented in this pass
+## Implemented in the latest runtime slice
 
-- **Provider Hub scope:** exactly six visible providers + Custom: OpenRouter, Kilo, Groq, Google AI Studio/Gemini (Managed through the existing Gateway), Hugging Face and Anthropic (tab-scoped BYOK). The provider selector exposes the same seven choices; legacy adapters remain only in a hidden compatibility optgroup. aServi and external model mode are mutually exclusive.
-- **Provider switch and palette:** active mode expands, inactive mode contracts to its icon; aServi and external models have separate Tiffany-compatible color families. Removed decorative press/glow behavior from provider/settings controls.
-- **Header:** visual theme/language controls constrained to 24px with separate enlarged hit areas; project title occupies its lane before the clock; chat title overlays the lower clock area with hands above it. Existing title/clock intent preserved.
-- **Menus:** fixed the actual portal event-boundary bug: a click inside a body-portaled project/chat menu was treated as outside and stopped before action handlers. Added owner IDs, touch scrolling and keyboard focus traversal. Updated E2E locators to target the portal.
-- **Composer/settings:** 44×44 action controls, voice button aligned with the rest, mobile composer dock restored to sticky bottom, text area grows vertically without resizing the action row, readability controls compacted. Paperclip remains a direct menu opener.
-- **Gateway/retry:** one cancellable same-route retry for transient network/408/5xx and eligible short Retry-After before streaming; no mid-stream replay and no automatic cross-provider transfer. Anthropic honors x-should-retry/Retry-After and avoids enforced-spend-limit loops. Gateway preserves sanitized 401/402/403/429, safely forwards Retry-After, bounds inspected upstream error body to 8 KiB and never returns raw provider errors/keys.
-- **Contracts/tests:** added or updated focused provider, menu, composer, header, mobile, retry and Gateway error regressions; updated deterministic quality sentinels for the six-provider roster and explicit-consent routing.
-- **Docs:** updated PROVIDER_SETUP.md, Gateway README, Master Plan, owner runbook, OWNER.md, active project instructions and INTEL.md.
+- **Provider Hub:** exactly six visible providers + Custom: OpenRouter, Kilo, Groq, Google AI Studio/Gemini (Managed through the existing Gateway), Hugging Face and Anthropic (tab-scoped BYOK). Legacy adapters remain only in a hidden compatibility group. aServi and external model mode are mutually exclusive.
+- **Provider switch/palette:** active mode expands, inactive mode contracts to its icon; aServi and external models use separate Tiffany-compatible color families. Decorative press/glow removed.
+- **Header/navigation:** compact language/theme preferences with separate larger hit targets; clock/project/chat title geometry preserved.
+- **Project/chat menus:** implemented fix for the body-portal event-boundary bug; added portal owner IDs, touch scrolling and keyboard focus traversal; E2E locators target the portal. Latest browser run found remaining Escape/overlay behavior and a contradictory project-menu assertion; see failures below.
+- **Composer/settings:** 44×44 action controls, voice button aligned with the rest, mobile composer dock sticky at bottom, textarea grows without resizing action row, readability controls compact. Paperclip directly opens its menu.
+- **Gateway/retry:** one cancellable same-route retry for transient network/408/5xx and eligible short Retry-After before streaming; no mid-stream replay or automatic cross-provider transfer. Anthropic honors x-should-retry/Retry-After and avoids enforced-spend-limit loops. Gateway preserves sanitized 401/402/403/429, safely forwards Retry-After, bounds inspected upstream error body to 8 KiB, never returns raw provider errors/keys.
+- **Contracts/tests:** provider, menu, composer, header, mobile, retry and Gateway error regressions were added/updated. Deterministic quality sentinels now assert the six-provider roster and explicit-consent routing.
+- **Docs and expert brief:** updated PROVIDER_SETUP.md, Gateway README, Master Plan, owner runbook, OWNER.md, active project instructions, INTEL.md and the NOW handoff. Added docs/EXPERT_REVIEW_50_QUESTIONS_RU.md with exactly 50 questions in 10 equal parts of five.
 
 ## External-source reuse decisions
 
-- Read OmniRoute release/v3.8.56 reference docs (MIT) and current official OpenRouter, Kilo, Groq, Gemini, Hugging Face and Anthropic docs; checked HTTPX async streaming lifecycle via Context7.
-- ADAPT: typed provider errors, bounded same-route retries, Retry-After, model/account/provider health separation, safe catalog projection and pre-stream retry boundary.
-- DO NOT copy OmniRoute's automatic cross-provider failover: aLandi still requires per-failure user consent for the exact destination/data scope. Personal Memory remains first-party-only.
-- No second Gateway, new dependency, secret harvesting, account auto-creation, billing bypass or live provider key was introduced. Multi-account OAuth refresh/rotation and durable cooldown state are not implemented and remain separate work requiring secure owner credentials/storage.
+- Read OmniRoute release/v3.8.56 reference docs (MIT) and inspected release/v3.8.57 source at commit 087002f37f5edf0a84eef261e2973ace728c3aca. Also checked current official OpenRouter, Kilo, Groq, Gemini, Hugging Face and Anthropic docs plus HTTPX async streaming lifecycle.
+- ADAPT: typed provider errors, bounded same-route retries, Retry-After, separate model/account/provider health scopes, safe catalog projection and pre-stream retry boundary.
+- DO NOT copy automatic cross-provider failover: aLandi requires per-failure user consent for the exact alternate destination/data scope. Personal Memory remains first-party-only.
+- No second Gateway, new runtime dependency, secret harvesting, auto-created account, billing bypass or live provider key was introduced. Multi-account OAuth refresh/rotation and durable cooldown state are not implemented.
 
-## Exact-SHA evidence
+## Exact-SHA evidence — runtime SHA 704d526acfe393ad0b4d6cff755734623104dbf3
 
-- **Search Browser Regression:** PASS, 5 passed, run 51663595448, SHA 41aad5f56ad0fb909ee8156e9f7bb558fd23258. This is the focused search/source-attribution suite, not the full Stage 1 browser suite.
-- **Server Release Pack:** PASS, run 51663595569, same SHA 41aad5f56ad0fb909ee8156e9f7bb558fd23258. Source/build revision matched; artifact 17799202684, 2,540,856 bytes, SHA-256 fa52ef242b1851edcdd79f92a165b4979a32d1452c9b8fc40e2d788df8d25fce.
-- **Pages build:** PASS, run 51663782862, SHA e5a8c1516dc722941e76182878e9b9b2a7ea4461; later changes were docs/quality-contract changes, not runtime UI changes.
-- **Quality Sentinels:** an earlier run 51663696085 on 0c8add0dc2a01b2638452b630f88eca2baa0040e failed one integrity assertion because its provider-route expectation was stale. Updated the assertion and added exact six-provider roster checks in a3ddbcd80a415167353f25a18f6a99f2c3468e38; the rerun was cancelled by a newer documentation push. Current Quality status is NOT VERIFIED.
-- **Full Chromium Stage 1:** NOT YET VERIFIED. A focused five-test search regression is not a substitute.
-- **Graphify:** advisory run 51663696012 passed on 0c8add0dc2a01b2638452b630f88eca2baa0040e; advisory only.
-- No live provider smoke was dispatched; no provider credentials or inference entitlement are assumed.
+- **Pages build:** PASS, run 51664611532.
+- **Search Browser Regression:** PASS, run 51664613125. This is the focused search/source-attribution suite, not full Stage 1 E2E.
+- **Server Release Pack:** PASS, run 51664613177. Source/build revision matched. Artifact 17799667471, 2,541,081 bytes, SHA-256 dd68f733da0f5310fa3cb146464c14740dd608a1bf84d98f719fd44112116deb.
+- **Graphify:** PASS, run 51664613192; advisory only, not acceptance.
+- **Quality Sentinels:** run 51664613127 is NOT PASS. Context, security and Jekyll/build sentinels passed. Integrity failed on stale assertion "External providers must remain selectable." Root app boot/interaction smoke: 24 passed / 3 failed. Published Pages exact-SHA contract failed due a newer docs-only published SHA. Full Chromium job was still running at last inspection; no final conclusion is claimed. Static analysis and Lightpanda were skipped.
+- **Specific root app failures from run 51664613127:**
+  1. "voice mode menu opens with one tap": #composerPopoverScrim intercepts pointer events and blocks the next click.
+  2. "chat row menu supports keyboard traversal": Escape does not close the open portaled details menu.
+  3. "opening a project menu closes the chat menu": after clicking the project menu summary, the test expects the project menu to be closed, which contradicts the intended opening action. Correct the test sequence/assertion and independently prove the chat menu closes and project actions are clickable.
+- **Published Pages SHA mismatch:** Quality run expected 704d526 while the live page served docs-only SHA ea5c613b8e1e118706e7208afde59cd89625373d. The runtime did not change in that docs-only commit, but the strict SHA gate correctly refused to call it a match. Final acceptance needs one frozen release SHA and no intervening docs commits while the check runs, or an explicit tested policy for documentation-only successors.
+- Do not use earlier PASS runs from older SHAs to claim the current runtime is accepted.
+
+## Expert review handoff
+
+- **Canonical independent brief:** docs/EXPERT_REVIEW_50_QUESTIONS_RU.md — 10 equal parts × 5 questions. It asks for source-verified decisions, concrete patches/code/contracts, tests, acceptance evidence, risks and Top-10 patch queue using current stable technology/source context through 2026-12-25.
+- The brief records the exact known failure snapshot above; the expert must re-check everything against the current main HEAD and not assume the old runtime SHA is current.
+- Canonical task register remains docs/ALANDI_MASTER_PLAN_RU.md; source/reuse decisions remain in INTEL.md.
 
 ## Owner/environment gates
 
-- Target host is already documented in OWNER.md: Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS, x86_64, 4 vCPU / 16 GB RAM, 100 GB pd-balanced. No VM was created.
-- GCP free trial is not activated. Region/eligibility/cost and trial activation are owner-controlled; no billing, VM, DNS, Tunnel, secret or production mutation was performed.
-- Managed provider credentials remain absent until configured on the private Gateway host. BYOK is tab-scoped. Real authenticated model/search smoke, worker round-trip and Gateway host install remain NOT VERIFIED.
-- Physical iOS/Safari, device voice/ASR/TTS and real keyboard viewport checks remain NOT VERIFIED.
+- Target host is recorded in OWNER.md: Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, 100 GB pd-balanced. No VM was created.
+- GCP free trial is not activated. Region/eligibility/cost and trial activation remain owner-controlled; no billing, VM, DNS, Tunnel, secret or production mutation was performed.
+- Managed provider credentials remain absent until configured on the private Gateway host. BYOK is tab-scoped. Real authenticated model/search smoke, worker round-trip and Gateway host installation are NOT VERIFIED.
+- Physical iOS/Safari, device voice/ASR/TTS, real keyboard viewport and clean-profile transfer/recovery remain NOT VERIFIED.
 
 ## Stage 1 state
 
-- Root app, Direct Chat, Gateway paths, search, memory/projects, File Library/transfer, browser voice fallbacks and bounded worker have code paths, but this pass does not prove end-to-end release acceptance.
-- The canonical task register is docs/ALANDI_MASTER_PLAN_RU.md; source/reuse decisions are in INTEL.md.
+- Root app, Direct Chat, Gateway paths, search, memory/projects, File Library/transfer, browser voice fallbacks and bounded worker have code paths; exact end-to-end acceptance remains incomplete.
 - **E1.30 OPEN. Stage 1 is not declared complete.**
 
 ## Next action
 
-Run the consolidated Quality Sentinels and full Chromium suite on the final exact SHA; fix any regressions found, rebuild the SHA-bound server pack, then close the owner-host/live-provider/physical-device gates without inventing PASS results.
+Fix the three root app regressions and the stale integrity expectation; rerun focused tests and Quality Sentinels on one frozen exact SHA; finish the full Chromium and live Pages checks; rebuild/verify the SHA-bound Server Pack; then close owner-host, live-provider, clean-profile and physical-device gates.
