@@ -7410,7 +7410,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const select=$('modelPreset'),config=PROVIDERS[provider]||PROVIDERS.custom,catalogOnly=config.managed===true||config.byok===true;
       const all=[],seen=new Set();
       if(!catalogOnly)for(const [value,label] of config.models){if(value==='__custom__'||value==='custom'||seen.has(value))continue;seen.add(value);all.push({id:value,label});}
-      for(const entry of modelCatalogEntries(provider,true)){if(seen.has(entry.id))continue;seen.add(entry.id);all.push({id:entry.id,label:modelLabel(entry),dynamic:true});}
+      for(const entry of modelCatalogEntries(provider,false)){if(seen.has(entry.id))continue;seen.add(entry.id);all.push({id:entry.id,label:modelLabel(entry),dynamic:true});}
       const query=String($('modelSearch')?.value||'').trim().toLocaleLowerCase();
       const visible=query?all.filter(item=>(item.id+' '+item.label).toLocaleLowerCase().includes(query)):all;
       const requested=selectedModel||$('modelName').value||(catalogOnly?'':config.models[0]?.[0]||'');
@@ -8141,6 +8141,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const quiet = options.quiet === true, force = options.force === true;
       const current = readProviderModelCatalog(provider, true);
       if (!force && current && !current.stale && Date.now() - Number(current.fetchedAt || 0) < MODEL_CATALOG_TTL_MS) {
+        if((PROVIDERS[provider]?.managed===true||PROVIDERS[provider]?.byok===true)&&key){const fingerprint=await providerKeyFingerprint(key);if(current.keyFingerprint===fingerprint){safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint:fingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:current.fetchedAt,method:'model_catalog'}));setProviderCardStatus(provider,'Каталог подтверждён · '+current.models.length+' моделей','connected');}}
         if (provider === currentProvider()) { populateModelPresets(provider, $('modelName').value); updateModelCatalogStatus(provider); }
         return { count: current.models.length, cached: true };
       }
@@ -8182,7 +8183,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (!safeSet(providerModelCatalogKey(provider), JSON.stringify(catalog))) throw new Error('Не удалось сохранить каталог в хранилище браузера.');
         safeSet(providerModelCatalogFingerprintKey(provider), keyFingerprint);
         safeSet(providerModelCatalogStaleKey(provider), keyWasSaved ? 'false' : 'true');
-        if(PROVIDERS[provider]?.byok===true&&keyWasSaved){
+        if(PROVIDERS[provider]?.managed===true||PROVIDERS[provider]?.byok===true){
           safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:Date.now(),method:'model_catalog'}));
           setProviderCardStatus(provider,english?'Model catalog verified · '+models.length+' models':'Каталог подтверждён · '+models.length+' моделей','connected');
         }
@@ -13931,7 +13932,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             }
             break;
           }
-          case 'connect-selected-provider': if(PROVIDERS[currentProvider()]?.managed===true)await testProviderConnection(); break;
+          case 'connect-selected-provider': if(PROVIDERS[currentProvider()]?.managed===true)await refreshModelCatalog({quiet:false,force:true,provider:currentProvider()}); break;
           case 'disconnect-selected-provider': disconnectSelectedProvider(); break;
           case 'test-connection': await testProviderConnection(); break;
           case 'refresh-model-catalog': await refreshConnectedModelCatalogs({ quiet: false, force: true }); break;
