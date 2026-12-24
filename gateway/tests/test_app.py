@@ -1730,6 +1730,43 @@ def test_managed_provider_chat_uses_allowlisted_live_models_and_server_auth():
     ]
 
 
+def test_managed_provider_chat_filters_web_tools_when_internet_is_off():
+    forwarded = []
+
+    def handler(request):
+        if request.url.path.endswith("/models"):
+            return httpx.Response(200, json={"data": [{"id": "allowed-model"}]})
+        if request.url.path.endswith("/chat/completions"):
+            forwarded.append(json.loads(request.content))
+            return httpx.Response(200, json={"model": "allowed-model", "choices": [
+                {"message": {"role": "assistant", "content": "OK"}}
+            ]})
+        return httpx.Response(404)
+
+    config = settings(managed_provider_keys=(("groq", API_KEY),))
+    body = {
+        "model": "allowed-model",
+        "messages": [{"role": "user", "content": "Say OK"}],
+        "tools": [
+            {"type": "function", "function": {"name": "web_search", "parameters": {"type": "object"}}},
+            {"type": "function", "function": {"name": "delegate_agent_task", "parameters": {"type": "object"}}},
+        ],
+        "tool_choice": "auto",
+    }
+    with client_for(config, handler) as client:
+        off = client.post("/v1/providers/groq/chat/completions",
+                          headers={"Authorization": f"Bearer {API_KEY}"}, json=body)
+        on = client.post("/v1/providers/groq/chat/completions",
+                         headers={"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"}, json=body)
+
+    assert off.status_code == on.status_code == 200
+    assert [tool["function"]["name"] for tool in forwarded[0]["tools"]] == ["delegate_agent_task"]
+    assert forwarded[0]["tool_choice"] == "auto"
+    assert [tool["function"]["name"] for tool in forwarded[1]["tools"]] == [
+        "web_search", "delegate_agent_task"
+    ]
+
+
 def test_managed_provider_chat_rejects_unknown_models_before_completion():
     completion_calls = 0
 

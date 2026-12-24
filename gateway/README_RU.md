@@ -168,3 +168,11 @@ The route accepts text-only direct turns without tools. Research/tool/AgentRun r
 - Включение: `ALANDI_KIWIX_ENABLED=true`, `ALANDI_KIWIX_BASE_URL=http://127.0.0.1:8080`; предел результатов — `ALANDI_KIWIX_MAX_RESULTS` (1–25). По умолчанию функция выключена.
 - Оператор отдельно устанавливает и запускает `kiwix-serve` на loopback с выбранными локальными ZIM-файлами. Gateway не запускает процессы, не скачивает и не распаковывает архивы. Kiwix — отдельный GPL-3.0 процесс.
 - Ответ содержит corpus-level лицензию, дату снимка, языки и локаторы `kiwix://`. Реальное извлечение статей, SourceRecord/BlockRef, RAG/chat и per-item attribution пока не подключены; CI использует MockTransport.
+
+
+## Request-scoped Internet policy
+
+- The browser sends `X-aLandi-Internet: on` only when the user explicitly enables Internet search for the current request; missing or any other value is Off.
+- `POST /v1/chat/completions` and managed-provider chat routes filter Internet tool definitions and provider-native `web_search_options` before inference while preserving the bounded local `delegate_agent_task` tool and historical tool messages.
+- `GET /v1/search/web` requires the same explicit `on` header and returns HTTP 403 before any outbound search request when Off. The header is included in the Gateway CORS allowlist.
+- The browser also rejects unexpected model-generated web tool calls when search is Off. This is a request-level web/search gate, not a claim of zero network egress: selected remote model inference and provider catalog requests still use the Internet by design.

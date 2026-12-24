@@ -10761,7 +10761,7 @@ let agentRuntimeRefreshPromise = null;
             /исслед|research|планировщик|синтезатор|критик|проверяющ|после инструмента/i.test(String(stageName||''));
           const requestHeaders={'Content-Type':'application/json'};
           if(candidate.key)requestHeaders.Authorization='Bearer '+candidate.key;
-          if(candidate.provider==='alandi'){
+          if(candidate.provider==='alandi'||candidate.provider.startsWith('managed_')){
             const internetTools=['web_search','public_knowledge_search','read_webpage'];
             requestHeaders['X-aLandi-Internet']=Array.isArray(candidateBody.tools)&&candidateBody.tools.some(tool=>internetTools.includes(tool?.function?.name))?'on':'off';
           }
