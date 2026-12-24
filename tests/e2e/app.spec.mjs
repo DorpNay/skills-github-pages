@@ -53,6 +53,11 @@ test('toolbar menus are exclusive, dim inactive areas and switch in one tap', as
   await expect(page.locator('#functionPanelModal')).toBeVisible();
   await expect(functions).not.toHaveAttribute('open','');
   await expect(scrim).toBeHidden();
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  const modalZ=await page.locator('#settingsModal').evaluate(el=>Number(getComputedStyle(el).zIndex));
+  const scrimZ=await scrim.evaluate(el=>Number(getComputedStyle(el).zIndex));
+  expect(modalZ).toBeGreaterThan(scrimZ);
 });
 
 async function configureTwoModelChat(page) {
