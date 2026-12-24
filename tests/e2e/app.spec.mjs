@@ -6896,6 +6896,37 @@ test('selected task skill failure preserves the draft and blocks model submissio
   await expect.poll(() => modelRequests).toBe(0);
 });
 
+test('core action accessible names and visible labels follow RU/EN locale', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  for (const [language, expected] of [
+    ['ru', {
+      closeSidebar: 'Закрыть меню',
+      closeProject: 'Закрыть настройки проекта',
+      addMemory: 'Добавить факт',
+      send: 'Отправить сообщение',
+      stop: 'Остановить генерацию',
+      context: 'Выбрать контекст для следующего запроса'
+    }],
+    ['en', {
+      closeSidebar: 'Close menu',
+      closeProject: 'Close project settings',
+      addMemory: 'Add fact',
+      send: 'Send message',
+      stop: 'Stop generation',
+      context: 'Choose context for the next request'
+    }]
+  ]) {
+    await page.locator('#uiLanguage').selectOption(language);
+    await expect(page.locator('[data-action="close-sidebar"]')).toHaveAttribute('aria-label', expected.closeSidebar);
+    await expect(page.locator('[data-action="close-project-settings"]')).toHaveAttribute('aria-label', expected.closeProject);
+    await expect(page.locator('[data-action="add-project-memory"]')).toHaveText(expected.addMemory);
+    await expect(page.locator('[data-action="add-project-memory"]')).toHaveAttribute('aria-label', expected.addMemory);
+    await expect(page.locator('#sendBtn')).toHaveAttribute('aria-label', expected.send);
+    await expect(page.locator('#stopBtn')).toHaveAttribute('aria-label', expected.stop);
+    await expect(page.locator('#contextPickerButton')).toHaveAttribute('aria-label', expected.context);
+  }
+});
+
 test('Connectors panel truthfully reports an unconfigured registry in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenu > summary').click();
