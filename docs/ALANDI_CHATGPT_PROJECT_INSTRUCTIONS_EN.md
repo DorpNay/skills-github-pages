@@ -17,7 +17,7 @@ Landing Core includes:
 - Bounded chat-native worker only when genuinely available; return its result to the originating chat.
 - SHA-bound server pack, safe configuration template and concise first-run handoff.
 
-Small secondary models are acceptable only if already exposed through the same Gateway without new provider accounts, keys or lifecycle work. Third-party provider/BYOK expansion is not a Stage 1 blocker.
+Stage 1 includes the owner-approved fixed Provider Hub roster: OpenRouter, Kilo, Groq and Google AI Studio/Gemini as server-managed routes through the existing aLandi Gateway; Hugging Face and Anthropic as tab-scoped BYOK; plus one Custom OpenAI-compatible route. No additional visible provider adapters or multi-account OAuth/key-rotation lifecycle are in Stage 1. Provider requests stay on the selected route unless the user gives per-failure consent to a specific alternate destination; personal memory and attachments never move silently.
 
 **Critical path by value/dependencies:**
 1. Root startup, first paint/interaction, responsive UX, recovery and speed.
