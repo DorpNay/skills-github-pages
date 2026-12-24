@@ -77,8 +77,9 @@ const suites = {
       includes('const MAX_RESEARCH_EVIDENCE = 40;', 'Research evidence must have a deterministic size cap.');
       includes('const PROVIDERS = {', 'Provider/model presets must be available.');
       includes("alandi: { label: 'aServi'", 'The aLandi private gateway must be a first-class provider.');
-      includes("const order=selectedProvider==='alandi'||PROVIDERS[selectedProvider]?.managed===true", 'Selecting aLandi and managed routes must stay on one provider.');
-      includes("Object.keys(PROVIDERS).filter(provider=>provider!==selectedProvider&&provider!=='custom'&&provider!=='alandi'&&!PROVIDERS[provider]?.managed)", 'Cross-provider fallback must exclude the private aLandi Gateway and managed aliases.');
+      includes("const activeExternalFallbacks=['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']", 'Cross-provider candidates must be limited to the six approved providers plus Custom.');
+      includes("const order=selectedProvider==='alandi'\n        ? [selectedProvider]", 'The private aLandi Gateway must never enter the external provider candidate chain.');
+      includes('confirmAlternateRoute(next,failed,error,binding,dataScope)', 'Every cross-provider transfer must be explicitly approved for the exact failed request.');
       includes('#chatRowMenuSidebarScrim { display:none;position:absolute;inset:0;z-index:80;background:transparent;pointer-events:none; }', 'The chat-row dismiss scrim must not intercept row-menu interactions.');
       includes('.chat-row-menu[open] { z-index:120; }', 'An open row menu must establish a layer above the dismiss scrim.');
       includes('.chat-row-menu-panel { position:fixed;left:0;top:0;right:auto;bottom:auto;z-index:121;', 'Row-menu actions must remain clickable above the sidebar scrim.');
