@@ -590,7 +590,7 @@ This review is scoped to the aLandi Projects/Chats sidebar and project-row actio
 
 This is the single navigational inventory for external upstreams referenced by the curated project source lists. The original catalogs remain the evidence/context records; this table deduplicates exact URLs and records where each reference was found. A link is **not** an adoption, license approval, verified current state, or download authorization. Recheck upstream version, exact artifact/model/voice license, checksum, redistribution terms and relevance before obtaining or shipping files.
 
-**Catalog coverage:** `INTEL.md`; `docs/OPEN_SOURCE_TRIAGE_RU.md`; `docs/TECHNIQUE_REGISTER_RU.md`; `docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md`; `docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md`; research catalogs in PR #125 (Agent Studio), #128 (Agent Workforce/VERT), #129 (Voice 2.0), #130 (Deep Research 2.0), plus open-source feature extraction and multimodal research branches. Source docs are not merged into main by this register.
+**Catalog coverage:** `INTEL.md`; `INTEL.md`; `INTEL.md`; `docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md`; `docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md`; research catalogs in PR #125 (Agent Studio), #128 (Agent Workforce/VERT), #129 (Voice 2.0), #130 (Deep Research 2.0), plus open-source feature extraction and multimodal research branches. Source docs are not merged into main by this register.
 
 **Snapshot extraction:** 257 distinct URLs, deduplicated from curated Markdown links and raw URLs in INTEL; provenance column records catalog(s). This is a link inventory, not a claim that every referenced upstream has been independently revalidated today.
 
@@ -644,37 +644,37 @@ This is the single navigational inventory for external upstreams referenced by t
 | AG-UI spec | <https://docs.ag-ui.com/> | PR #128 · Agent Workforce research |
 | AG2 | <https://github.com/ag2ai/ag2> | PR #125 · Agent Studio research |
 | Agent Skills | <https://agentskills.io/> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
-| Agent Skills specification | <https://agentskills.io/specification> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research; PR #128 · Agent Workforce research; PR #130 · Deep Research research |
-| Agent-Reach | <https://github.com/Panniantong/Agent-Reach> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| Agent Skills specification | <https://agentskills.io/specification> | INTEL.md; PR #125 · Agent Studio research; PR #128 · Agent Workforce research; PR #130 · Deep Research research |
+| Agent-Reach | <https://github.com/Panniantong/Agent-Reach> | INTEL.md; PR #125 · Agent Studio research |
 | AgentScope | <https://github.com/agentscope-ai/agentscope> | PR #125 · Agent Studio research |
 | AgentTeams | <https://github.com/agentscope-ai/AgentTeams> | PR #128 · Agent Workforce research |
-| AI Engineering from Scratch | <https://github.com/rohitg00/ai-engineering-from-scratch> | docs/TECHNIQUE_REGISTER_RU.md |
-| AirLLM | <https://github.com/lyogavin/airllm> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
-| Alertmanager | <https://github.com/prometheus/alertmanager> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| AI Engineering from Scratch | <https://github.com/rohitg00/ai-engineering-from-scratch> | INTEL.md |
+| AirLLM | <https://github.com/lyogavin/airllm> | INTEL.md; PR #125 · Agent Studio research |
+| Alertmanager | <https://github.com/prometheus/alertmanager> | INTEL.md |
 | Anything-to-Skill | <https://github.com/asale-ai/anything-to-skill> | PR #125 · Agent Studio research |
-| AppFlowy | <https://github.com/AppFlowy-IO/AppFlowy> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Argo CD | <https://github.com/argoproj/argo-cd> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| AppFlowy | <https://github.com/AppFlowy-IO/AppFlowy> | INTEL.md |
+| Argo CD | <https://github.com/argoproj/argo-cd> | INTEL.md |
 | ASR4ALL-L | <https://huggingface.co/futo-org/asr4all-l> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | ASR4ALL-S | <https://huggingface.co/futo-org/asr4all-s> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | AutoGen → Microsoft Agent Framework migration | <https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/> | PR #125 · Agent Studio research |
-| AutoGPT | <https://github.com/Significant-Gravitas/AutoGPT> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| AutoGPT | <https://github.com/Significant-Gravitas/AutoGPT> | INTEL.md |
 | Awesome Agentic Patterns | <https://github.com/nibzard/awesome-agentic-patterns> | PR #125 · Agent Studio research |
 | Awesome Agentic Patterns | <https://agentic-patterns.com/> | PR #125 · Agent Studio research |
 | Awesome Agents | <https://github.com/kyrolabs/awesome-agents> | PR #125 · Agent Studio research |
-| Awesome Compose | <https://github.com/docker/awesome-compose> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Awesome Compose | <https://github.com/docker/awesome-compose> | INTEL.md |
 | Awesome Harness Engineering | <https://github.com/ai-boost/awesome-harness-engineering> | PR #125 · Agent Studio research |
 | Berkeley Function-Calling Leaderboard | <https://gorilla.cs.berkeley.edu/leaderboard.html> | PR #125 · Agent Studio research |
 | Book-to-Skill | <https://github.com/virgiliojr94/book-to-skill> | PR #125 · Agent Studio research |
 | book-to-skill v1.3.0 | <https://github.com/virgiliojr94/book-to-skill/releases/tag/v1.3.0> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | Browser Use | <https://github.com/browser-use/browser-use> | PR #125 · Agent Studio research |
-| Bruno | <https://github.com/usebruno/bruno> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Cactus Needle | <https://github.com/cactus-compute/needle> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| Bruno | <https://github.com/usebruno/bruno> | INTEL.md |
+| Cactus Needle | <https://github.com/cactus-compute/needle> | INTEL.md; PR #125 · Agent Studio research |
 | CAMEL-AI | <https://github.com/camel-ai/camel> | PR #125 · Agent Studio research |
 | Canary 180M Flash | <https://huggingface.co/nvidia/canary-180m-flash> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | Cedar | <https://docs.cedarpolicy.com/> | PR #125 · Agent Studio research |
 | checkpointers | <https://docs.langchain.com/oss/python/langgraph/checkpointers> | PR #125 · Agent Studio research |
-| Claudex Loop | <https://github.com/chaseai-yt/claudex-loop> | docs/TECHNIQUE_REGISTER_RU.md |
-| CLI-Anything | <https://github.com/HKUDS/CLI-Anything> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| Claudex Loop | <https://github.com/chaseai-yt/claudex-loop> | INTEL.md |
+| CLI-Anything | <https://github.com/HKUDS/CLI-Anything> | INTEL.md; PR #125 · Agent Studio research |
 | Colibri | <https://github.com/JustVugg/colibri> | PR #128 · Agent Workforce research |
 | Comfy API v2 | <https://docs.comfy.org/api-reference/v2/overview> | PR #130 · Deep Research research |
 | Coucou | <https://github.com/Louis-CFM/coucou> | PR #125 · Agent Studio research |
@@ -684,54 +684,54 @@ This is the single navigational inventory for external upstreams referenced by t
 | DBX | <https://github.com/t8y2/dbx> | PR #125 · Agent Studio research |
 | DeepSeek-OCR / DeepSeek-OCR2 | <https://github.com/deepseek-ai/DeepSeek-OCR> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | DeerFlow 2.0 | <https://github.com/bytedance/deer-flow> | PR #128 · Agent Workforce research |
-| Developer Roadmap | <https://github.com/kamranahmedse/developer-roadmap> | docs/TECHNIQUE_REGISTER_RU.md |
-| DevOps Exercises | <https://github.com/bregman-arie/devops-exercises> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Developer Roadmap | <https://github.com/kamranahmedse/developer-roadmap> | INTEL.md |
+| DevOps Exercises | <https://github.com/bregman-arie/devops-exercises> | INTEL.md |
 | Distil-Whisper | <https://github.com/huggingface/distil-whisper> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | Docker sandbox | <https://docs.openhands.dev/openhands/usage/sandboxes/docker> | PR #125 · Agent Studio research |
 | Docling supported formats | <https://docling-project.github.io/docling/usage/supported_formats/> | PR #130 · Deep Research research |
 | dots.ocr → dots.mocr | <https://github.com/studio-dots-ai/dots.ocr> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
-| DrawDB | <https://github.com/drawdb-io/drawdb> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| dsh-our-free-model | <https://github.com/ebony-vinyl/dsh-our-free-model> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| DrawDB | <https://github.com/drawdb-io/drawdb> | INTEL.md |
+| dsh-our-free-model | <https://github.com/ebony-vinyl/dsh-our-free-model> | INTEL.md; PR #125 · Agent Studio research |
 | dsh-our-free-model | <https://github.com/Ebony-Vinyl/dsh-our-free-model> | PR #128 · Agent Workforce research |
 | EoT Bench | <https://github.com/livekit/eot-bench> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
-| Every App | <https://github.com/every-app/every-app> | docs/TECHNIQUE_REGISTER_RU.md |
-| Everything Claude Code / ECC | <https://github.com/affaan-m/ECC> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research; PR #128 · Agent Workforce research |
+| Every App | <https://github.com/every-app/every-app> | INTEL.md |
+| Everything Claude Code / ECC | <https://github.com/affaan-m/ECC> | INTEL.md; PR #125 · Agent Studio research; PR #128 · Agent Workforce research |
 | File System Access API draft | <https://wicg.github.io/file-system-access/> | PR #130 · Deep Research research |
 | Firecracker jailer | <https://github.com/firecracker-microvm/firecracker/blob/master/docs/jailer.md> | PR #125 · Agent Studio research |
-| Free Programming Books | <https://github.com/EbookFoundation/free-programming-books> | docs/TECHNIQUE_REGISTER_RU.md |
+| Free Programming Books | <https://github.com/EbookFoundation/free-programming-books> | INTEL.md |
 | GAIA | <https://huggingface.co/gaia-benchmark> | PR #125 · Agent Studio research |
 | garak | <https://docs.garak.ai/garak/> | PR #125 · Agent Studio research |
-| GitIngest | <https://github.com/coderamp-labs/gitingest> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| GitMCP | <https://github.com/idosal/git-mcp> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| GitReverse | <https://github.com/filiksyos/gitreverse> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| GitIngest | <https://github.com/coderamp-labs/gitingest> | INTEL.md |
+| GitMCP | <https://github.com/idosal/git-mcp> | INTEL.md |
+| GitReverse | <https://github.com/filiksyos/gitreverse> | INTEL.md |
 | GLM-OCR | <https://github.com/zai-org/glm-ocr> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | Google ADK | <https://google.github.io/adk-docs/> | PR #125 · Agent Studio research |
-| Google Online Boutique | <https://github.com/GoogleCloudPlatform/microservices-demo> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Google Online Boutique | <https://github.com/GoogleCloudPlatform/microservices-demo> | INTEL.md |
 | google/adk-python | <https://github.com/google/adk-python> | PR #125 · Agent Studio research |
 | Goose | <https://github.com/block/goose> | PR #128 · Agent Workforce research |
 | GOT-OCR 2.0 | <https://github.com/Ucas-HaoranWei/GOT-OCR2.0> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | GPT Pilot | <https://github.com/Pythagora-io/gpt-pilot> | PR #128 · Agent Workforce research |
-| Graphify | <https://github.com/Graphify-Labs/graphify> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Graphify | <https://github.com/Graphify-Labs/graphify> | INTEL.md |
 | Graphiti | <https://github.com/getzep/graphiti> | PR #125 · Agent Studio research |
 | Grok Register | <https://github.com/AaronL725/grok-register> | PR #125 · Agent Studio research |
 | gVisor security model | <https://gvisor.dev/docs/architecture_guide/security/> | PR #125 · Agent Studio research |
-| Harness² | <https://github.com/google-research/harness2> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
-| Harper | <https://github.com/Automattic/harper> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Harness² | <https://github.com/google-research/harness2> | INTEL.md; PR #125 · Agent Studio research |
+| Harper | <https://github.com/Automattic/harper> | INTEL.md |
 | Hatchet durable tasks | <https://docs.hatchet.run/v1/durable-tasks> | PR #125 · Agent Studio research |
 | Hermes Agent | <https://github.com/NousResearch/hermes-agent> | PR #125 · Agent Studio research |
 | Hive | <https://github.com/aden-hive/hive> | PR #128 · Agent Workforce research |
 | Hive Apache-2.0 license | <https://github.com/aden-hive/hive/blob/main/LICENSE> | PR #128 · Agent Workforce research |
-| Hono | <https://github.com/honojs/hono> | docs/TECHNIQUE_REGISTER_RU.md |
+| Hono | <https://github.com/honojs/hono> | INTEL.md |
 | Hugging Face smolagents | <https://huggingface.co/docs/smolagents/examples/multiagents> | PR #125 · Agent Studio research |
-| Hugging Face Transformers | <https://github.com/huggingface/transformers> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Hugging Face Transformers | <https://github.com/huggingface/transformers> | INTEL.md |
 | HunyuanOCR-1.5 | <https://github.com/Tencent-Hunyuan/HunyuanOCR> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | HyperFrames | <https://github.com/heygen-com/hyperframes> | PR #125 · Agent Studio research |
 | Impeccable | <https://github.com/pbakaus/impeccable> | PR #125 · Agent Studio research |
 | Inspect AI | <https://inspect.aisi.org.uk/> | PR #125 · Agent Studio research |
 | Jev Ultrafast | <https://github.com/browser-use/jev-ultrafast> | PR #125 · Agent Studio research |
 | josstei/maestro-orchestrate | <https://github.com/josstei/maestro-orchestrate> | PR #125 · Agent Studio research |
-| Kev-4B | <https://benchlm.ai/compare/glm-5-3-flash-vs-kev-4b> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Kubernetes Examples | <https://github.com/kubernetes/examples> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Kev-4B | <https://benchlm.ai/compare/glm-5-3-flash-vs-kev-4b> | INTEL.md |
+| Kubernetes Examples | <https://github.com/kubernetes/examples> | INTEL.md |
 | Langfuse tracing | <https://langfuse.com/docs/observability/get-started> | PR #125 · Agent Studio research |
 | LangGraph | <https://docs.langchain.com/oss/python/langgraph/graph-api> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | LangGraph docs | <https://docs.langchain.com/oss/python/langgraph/overview> | PR #125 · Agent Studio research; PR #128 · Agent Workforce research |
@@ -749,34 +749,34 @@ This is the single navigational inventory for external upstreams referenced by t
 | MCP-Scan | <https://invariantlabs-ai.github.io/docs/mcp-scan/> | PR #125 · Agent Studio research |
 | MDN OPFS | <https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system> | PR #130 · Deep Research research |
 | Mem0 | <https://docs.mem0.ai/> | PR #125 · Agent Studio research |
-| memvid | <https://github.com/memvid/memvid> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| memvid | <https://github.com/memvid/memvid> | INTEL.md |
 | MetaGPT | <https://github.com/FoundationAgents/MetaGPT> | PR #125 · Agent Studio research |
 | Microsoft Agensh | <https://github.com/microsoft/Agensh> | PR #128 · Agent Workforce research |
 | Microsoft Agent Framework | <https://github.com/microsoft/agent-framework> | PR #125 · Agent Studio research |
 | Microsoft Research project | <https://aka.ms/magentic-one> | PR #125 · Agent Studio research |
-| Minikube | <https://github.com/kubernetes/minikube> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Minikube | <https://github.com/kubernetes/minikube> | INTEL.md |
 | MIT license | <https://github.com/bytedance/deer-flow/blob/main/LICENSE> | PR #128 · Agent Workforce research |
-| Moonshine Voice | <https://github.com/moonshine-ai/moonshine> | docs/TECHNIQUE_REGISTER_RU.md; docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
+| Moonshine Voice | <https://github.com/moonshine-ai/moonshine> | INTEL.md; docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | multi-agent routing | <https://docs.openclaw.ai/concepts/multi-agent/> | PR #125 · Agent Studio research |
-| NaiboWang/EasySpider | <https://github.com/NaiboWang/EasySpider> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| NaiboWang/EasySpider | <https://github.com/NaiboWang/EasySpider> | INTEL.md |
 | Nanochat | <https://github.com/karpathy/nanochat> | PR #128 · Agent Workforce research |
 | Nemotron 3.5 ASR 0.6B | <https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md; PR #129 · Voice research |
 | NemotronLabs VoiceChat 11B | <https://huggingface.co/nvidia/NVIDIA-NemotronLabs-VoiceChat-11B> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md; PR #129 · Voice research |
 | NVIDIA Nemotron Streaming ASR | <https://build.nvidia.com/nvidia/nemotron-asr-streaming/modelcard> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | NVIDIA OpenShell | <https://github.com/NVIDIA/OpenShell> | PR #125 · Agent Studio research |
-| obra/superpowers | <https://github.com/obra/superpowers> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| obra/superpowers | <https://github.com/obra/superpowers> | INTEL.md |
 | Octos | <https://github.com/octos-org/octos> | PR #128 · Agent Workforce research |
 | official notice | <https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | Official runtime | <https://github.com/NVIDIA/NeMo-Speech.cpp> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | Open Multi-Agent (OMA) | <https://github.com/open-multi-agent/open-multi-agent> | PR #128 · Agent Workforce research |
-| Open Notebook | <https://github.com/lfnovo/open-notebook> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Open Notebook | <https://github.com/lfnovo/open-notebook> | INTEL.md |
 | Open Policy Agent | <https://openpolicyagent.org/docs> | PR #125 · Agent Studio research |
-| Open-Generative-AI | <https://github.com/Anil-matcha/Open-Generative-AI> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| Open-Generative-AI | <https://github.com/Anil-matcha/Open-Generative-AI> | INTEL.md; PR #125 · Agent Studio research |
 | OpenAI Agents SDK | <https://openai.github.io/openai-agents-python/> | PR #125 · Agent Studio research; PR #128 · Agent Workforce research |
 | OpenClaw skills and channels | <https://docs.openclaw.ai/concepts/features> | PR #125 · Agent Studio research |
 | OpenClaw subagents | <https://docs.openclaw.ai/subagents> | PR #125 · Agent Studio research |
 | OpenHands SDK | <https://docs.openhands.dev/sdk/arch/overview> | PR #125 · Agent Studio research |
-| OpenMAIC | <https://github.com/THU-MAIC/OpenMAIC> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| OpenMAIC | <https://github.com/THU-MAIC/OpenMAIC> | INTEL.md; PR #125 · Agent Studio research |
 | OpenTelemetry GenAI conventions | <https://opentelemetry.io/docs/specs/semconv/gen-ai/> | PR #125 · Agent Studio research |
 | OpenWOP v2 | <https://openwop.dev/spec/v2/> | PR #125 · Agent Studio research |
 | orchestration guide | <https://developers.openai.com/api/docs/guides/agents/orchestration> | PR #125 · Agent Studio research |
@@ -785,30 +785,30 @@ This is the single navigational inventory for external upstreams referenced by t
 | paper | <https://arxiv.org/pdf/2609.21967.pdf> | PR #129 · Voice research |
 | paper arXiv:2609.26781 | <https://arxiv.org/abs/2609.26781> | PR #128 · Agent Workforce research |
 | Paperclip | <https://github.com/paperclipai/paperclip> | PR #125 · Agent Studio research |
-| PentAGI | <https://github.com/vxcontrol/pentagi> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| PentAGI | <https://github.com/vxcontrol/pentagi> | INTEL.md |
 | PinchTab | <https://github.com/pinchtab/pinchtab> | PR #125 · Agent Studio research |
 | Pipecat | <https://github.com/pipecat-ai/pipecat> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md; PR #129 · Voice research |
 | Pipecat documentation | <https://docs.pipecat.ai/> | PR #129 · Voice research; PR #130 · Deep Research research |
 | Plandex | <https://github.com/plandex-ai/plandex> | PR #128 · Agent Workforce research |
-| Pliny / L1B3RT4S | <https://github.com/elder-plinius/L1B3RT4S> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| Pliny / L1B3RT4S | <https://github.com/elder-plinius/L1B3RT4S> | INTEL.md; PR #125 · Agent Studio research |
 | policy schema | <https://docs.nvidia.com/openshell/how-it-works/policies/schema> | PR #125 · Agent Studio research |
-| Ponytail | <https://github.com/DietrichGebert/ponytail> | docs/TECHNIQUE_REGISTER_RU.md |
+| Ponytail | <https://github.com/DietrichGebert/ponytail> | INTEL.md |
 | PP-OCRv6 Tiny / Medium | <https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/algorithm/PP-OCRv6/PP-OCRv6.en.md> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | Promptfoo eval guides | <https://www.promptfoo.dev/docs/guides/> | PR #125 · Agent Studio research |
-| public-api сервер | <https://github.com/davemachado/public-api> | docs/TECHNIQUE_REGISTER_RU.md |
-| public-apis/public-apis | <https://github.com/public-apis/public-apis> | docs/OPEN_SOURCE_TRIAGE_RU.md; docs/TECHNIQUE_REGISTER_RU.md |
-| punkpeye/awesome-mcp-servers | <https://github.com/punkpeye/awesome-mcp-servers> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| public-api сервер | <https://github.com/davemachado/public-api> | INTEL.md |
+| public-apis/public-apis | <https://github.com/public-apis/public-apis> | INTEL.md; INTEL.md |
+| punkpeye/awesome-mcp-servers | <https://github.com/punkpeye/awesome-mcp-servers> | INTEL.md |
 | PydanticAI multi-agent | <https://pydantic.dev/docs/ai/guides/multi-agent-applications> | PR #125 · Agent Studio research |
-| pyproject.toml | <https://github.com/Graphify-Labs/graphify/blob/v8/pyproject.toml> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| pyproject.toml | <https://github.com/Graphify-Labs/graphify/blob/v8/pyproject.toml> | INTEL.md |
 | PyThaiNLP romanize | <https://pythainlp.org/dev-docs/api/transliterate.html> | PR #129 · Voice research |
-| quickstart | <https://docs.graphify.com/quickstart> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| quickstart | <https://docs.graphify.com/quickstart> | INTEL.md |
 | Qwen3-ASR-0.6B | <https://github.com/QwenLM/Qwen3-ASR> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; PR #129 · Voice research; Multimodal stack research branch |
-| RAG-Anything | <https://github.com/HKUDS/RAG-Anything> | docs/TECHNIQUE_REGISTER_RU.md; PR #125 · Agent Studio research |
+| RAG-Anything | <https://github.com/HKUDS/RAG-Anything> | INTEL.md; PR #125 · Agent Studio research |
 | reproduction guide | <https://github.com/microsoft/Agensh/blob/main/REPRODUCE.md> | PR #128 · Agent Workforce research |
 | research repo | <https://github.com/warit-s/typhoon-asr-streaming> | PR #129 · Voice research |
 | Restate actions | <https://docs.restate.dev/foundations/actions> | PR #125 · Agent Studio research |
-| ripienaar/free-for-dev | <https://github.com/ripienaar/free-for-dev> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| roadmap.sh | <https://roadmap.sh> | docs/TECHNIQUE_REGISTER_RU.md |
+| ripienaar/free-for-dev | <https://github.com/ripienaar/free-for-dev> | INTEL.md |
+| roadmap.sh | <https://roadmap.sh> | INTEL.md |
 | Roo Code | <https://github.com/RooCodeInc/Roo-Code> | PR #128 · Agent Workforce research |
 | RuFlo | <https://github.com/ruvnet/ruflo> | PR #125 · Agent Studio research |
 | RunMaestro/Maestro | <https://github.com/RunMaestro/Maestro> | PR #125 · Agent Studio research |
@@ -816,20 +816,20 @@ This is the single navigational inventory for external upstreams referenced by t
 | screenshot-to-code | <https://github.com/abi/screenshot-to-code> | PR #130 · Deep Research research |
 | security | <https://docs.openclaw.ai/security/> | PR #125 · Agent Studio research |
 | sherpa-onnx streaming T-One Russian | <https://github.com/k2-fsa/sherpa-onnx/blob/master/docs/source/onnx/pretrained_models/online-ctc/t-one-ctc-models.rst> | PR #129 · Voice research |
-| slee-persis/GVS5H | <https://github.com/slee-persis/GVS5H> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| slvDev/esp32-ai | <https://github.com/slvDev/esp32-ai> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Starter Workflows | <https://github.com/actions/starter-workflows> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Strix | <https://github.com/usestrix/strix> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| slee-persis/GVS5H | <https://github.com/slee-persis/GVS5H> | INTEL.md |
+| slvDev/esp32-ai | <https://github.com/slvDev/esp32-ai> | INTEL.md |
+| Starter Workflows | <https://github.com/actions/starter-workflows> | INTEL.md |
+| Strix | <https://github.com/usestrix/strix> | INTEL.md |
 | Surya 2 | <https://github.com/datalab-to/surya> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | SWE-agent | <https://github.com/SWE-agent/SWE-agent> | PR #128 · Agent Workforce research |
 | SWE-bench | <https://www.swebench.com/> | PR #125 · Agent Studio research |
 | Tabby | <https://github.com/TabbyML/tabby> | PR #128 · Agent Workforce research |
-| taste-skill | <https://github.com/Leonxlnx/taste-skill> | docs/TECHNIQUE_REGISTER_RU.md |
+| taste-skill | <https://github.com/Leonxlnx/taste-skill> | INTEL.md |
 | Temporal | <https://docs.temporal.io/ai> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md; PR #125 · Agent Studio research |
 | TensorFlow | <https://github.com/tensorflow/tensorflow> | PR #128 · Agent Workforce research |
-| Trail-Code | <https://github.com/trailhq/Trail-Code> | docs/TECHNIQUE_REGISTER_RU.md |
+| Trail-Code | <https://github.com/trailhq/Trail-Code> | INTEL.md |
 | TurnBench | <https://github.com/SesameAILabs/turnbench> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
-| Turnitout-Humanizer | <https://github.com/AhmadHassan-BTed/Turnitout-Humanizer> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| Turnitout-Humanizer | <https://github.com/AhmadHassan-BTed/Turnitout-Humanizer> | INTEL.md |
 | Typhoon ASR Real-time paper | <https://arxiv.org/html/2601.13044> | PR #129 · Voice research |
 | Typhoon ASR Streaming 115M | <https://huggingface.co/typhoon-ai/typhoon-asr-streaming-115m> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md; PR #129 · Voice research |
 | Unicode CLDR transliteration guidelines | <https://cldr.unicode.org/index/cldr-spec/transliteration-guidelines> | PR #129 · Voice research |
@@ -839,17 +839,17 @@ This is the single navigational inventory for external upstreams referenced by t
 | upstream | <https://github.com/openwop/openwop> | PR #125 · Agent Studio research |
 | uroman | <https://github.com/isi-nlp/uroman> | PR #129 · Voice research |
 | Utopia OS | <https://github.com/0xUrsanomics/utopia-os> | PR #125 · Agent Studio research |
-| UVR5 / Ultimate Vocal Remover GUI | <https://github.com/Anjok07/ultimatevocalremovergui> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| UVR5 / Ultimate Vocal Remover GUI | <https://github.com/Anjok07/ultimatevocalremovergui> | INTEL.md |
 | VibeVoice ASR Streaming 1.5B | <https://huggingface.co/microsoft/VibeVoice-ASR-Streaming-1.5B> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | voicebench | <https://pypi.org/project/voicebench/> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | VoxCPM2 | <https://huggingface.co/openbmb/VoxCPM2> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | whisper.cpp | <https://github.com/ggml-org/whisper.cpp> | docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md |
 | witr | <https://github.com/pranshuparmar/witr> | PR #125 · Agent Studio research |
 | Worktrunk | <https://github.com/max-sixty/worktrunk> | PR #128 · Agent Workforce research |
-| xerj-org/xerj | <https://github.com/xerj-org/xerj> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| xerj-org/xerj | <https://github.com/xerj-org/xerj> | INTEL.md |
 | Xiryn | <https://github.com/SouravBeraAkaSpeed/xiryn> | PR #128 · Agent Workforce research |
-| xtool-org/xtool | <https://github.com/xtool-org/xtool> | docs/OPEN_SOURCE_TRIAGE_RU.md |
-| Zagitta/gpu-unlock | <https://github.com/Zagitta/gpu-unlock> | docs/OPEN_SOURCE_TRIAGE_RU.md |
+| xtool-org/xtool | <https://github.com/xtool-org/xtool> | INTEL.md |
+| Zagitta/gpu-unlock | <https://github.com/Zagitta/gpu-unlock> | INTEL.md |
 | ZIPFORMER VI / sherpa-onnx | <https://github.com/k2-fsa/sherpa/blob/master/docs/source/onnx/pretrained_models/offline-transducer/zipformer-transducer-models.rst> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
 | τ-bench | <https://github.com/sierra-research/tau-bench> | PR #125 · Agent Studio research |
 | веса dots.mocr | <https://huggingface.co/dots-studio/dots.mocr> | docs/archive/reference/MULTIMODAL_MODEL_STACK_RU.md; Multimodal stack research branch |
@@ -1720,7 +1720,7 @@ No external runtime, UI framework, model, agent platform or new package was inst
 
 The following catalogues were merged here so INTEL.md is the single source/technique list. They are retained as historical research records, not implementation authorization. Candidate status, stale release notes, licenses and benchmarks must be rechecked before adoption.
 
-## Technique and architecture register — migrated from docs/TECHNIQUE_REGISTER_RU.md
+## Technique and architecture register — migrated from INTEL.md
 
 # Реестр проектов, техник и инженерных решений aLandi
 
@@ -1728,7 +1728,7 @@ The following catalogues were merged here so INTEL.md is the single source/techn
 
 ## Базовый принцип
 
-Рабочая архитектура остаётся: статический AI Mobile Agent / GitHub Pages → авторизованный aLandi Lite Gateway → Ollama → одна активная модель на VPS с 8 GB RAM. Инструкции развёртывания находятся в [ALANDI_IMPLEMENTATION_GUIDE_RU.md](ALANDI_IMPLEMENTATION_GUIDE_RU.md). UI и существующий код не переписываются на новый framework без измеримого основания.
+Рабочая архитектура остаётся: статический AI Mobile Agent / GitHub Pages → авторизованный aLandi Lite Gateway → Ollama → одна активная модель на VPS с 8 GB RAM. Инструкции развёртывания находятся в [архивная инструкция](docs/archive/reference/ALANDI_IMPLEMENTATION_GUIDE_RU.md). UI и существующий код не переписываются на новый framework без измеримого основания.
 
 ## Реестр решений
 
@@ -1777,15 +1777,15 @@ The following catalogues were merged here so INTEL.md is the single source/techn
 
 ## Дополнение 2026-10-21: память-граф и bounded agent teams
 
-- [64 роли, память, проекты, документы и RAG](ALANDI_AGENT_MEMORY_KNOWLEDGE_RU.md)
-- [Аудит OpenMAIC, Paperclip, HyperFrames, RuFlo, Coucou, OpenShell, Impeccable, DBX, Grok Register, Jev Ultrafast, Utopia, FreeDomain, witr, PinchTab и Vert](TECHNOLOGY_AUDIT_2026-10-21_RU.md)
+- [архивный обзор памяти и знаний](docs/archive/reference/ALANDI_AGENT_MEMORY_KNOWLEDGE_RU.md)
+- [архивный технологический аудит](docs/archive/reference/TECHNOLOGY_AUDIT_2026-10-21_RU.md)
 - Взяты принципы: bounded fan-out, role/task registry, budgets, approval/review gates, eval-gated learning, temporal facts, indexed browser actions, deterministic video rendering и provenance-aware RAG.
 - Полные сторонние runtime не добавляются в базовый 8-GB stack. Vert не интегрируется без точного upstream; Grok Register отклонён по причине массовой регистрации и обхода anti-abuse.
 
 
 ## Дополнительный аудит источников (2026-10-27)
 
-Построчные решения по списку пользователя находятся в [OPEN_SOURCE_TRIAGE_RU.md](OPEN_SOURCE_TRIAGE_RU.md). Основные технические выводы:
+Построчные решения по списку пользователя находятся в [текущий реестр источников](INTEL.md). Основные технические выводы:
 
 - **Graphify — пилот для разработки:** построить локальный graph/report и проверить, сокращает ли он время поиска связей в клиенте, gateway, memory, tests и конфигурации; generated output не добавлять в runtime до измерения пользы.
 - **GitIngest — инструмент контекстного снимка:** полезен для ограниченного текстового обзора репозитория; не передавать secrets/private source без проверки обработки данных.
@@ -1981,7 +1981,7 @@ No external package, runtime, model weights or UI framework was installed in thi
 **Граница:** prompt delimiter не является security boundary. Даже после этого среза у AgentRun нет tools/browser/filesystem/shell/network; AgentRun остаётся feature-off.
 
 
-## Open-source candidate triage — migrated from docs/OPEN_SOURCE_TRIAGE_RU.md
+## Open-source candidate triage — migrated from INTEL.md
 
 # aLandi — аудит open-source-кандидатов
 
