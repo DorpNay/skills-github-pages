@@ -561,3 +561,38 @@ Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DN
 - [ ] **E1.30:** остаётся OPEN до завершения применимых exact-SHA/browser/performance/data-integrity checks и owner-host gates.
 
 **Docs cleanup decision:** единственный active register — этот файл; execution map — только навигация; `INTEL.md` — единый каталог источников. Исторические исследования, `docs/archive/` и `docs/upstream-archive/` сохраняются. Устаревшие compatibility stubs не считаются активной документацией; не удалять их, пока не проверены и не перенесены все входящие ссылки.
+
+
+## 1.20 Аудит документации и checkpoint Stage 1 — 2026-12-24
+
+**Назначение:** закрыть обнаруженные противоречия документации без расширения Stage 1 scope и без ложного объявления E1.30.
+
+### Актуальные источники истины
+- Требования и статусы задач: только этот файл.
+- Порядок работ и точки входа: `docs/STAGE1_EXECUTION_MAP_RU.md`.
+- Фактические CI/release evidence: `ACCEPTANCE.md`.
+- Upstream/source provenance: `INTEL.md`.
+- Текущая операционная точка: `NOW.md`.
+- Owner-only действия: `OWNER.md`, `docs/OWNER_QUICKSTART_RU.md`, `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md`.
+
+### Что выявлено в docs
+- 20 удалённых в commit `29175e2` файлов были трёхстрочными retired pointer stubs, а не самостоятельными действующими спецификациями. Полные архивные исследования сохранены. Не восстанавливать stub-файлы как новые active plans.
+- В исторических документах остались ссылки на прежние `MASTER_TASK_REGISTRY`, `OPEN_SOURCE_TRIAGE`, `TECHNIQUE_REGISTER` и старые operational snapshots. Эти ссылки отражают историческую структуру и не являются текущим backlog. `docs/ALANDI_SYSTEMS_MAP_RU.md` — историческая карта; текущая навигация ведёт через Execution Map.
+- `docs/ALANDI_DESIGN_SYSTEM_RU.md` присутствует и остаётся действующим design reference.
+- Метрики `INTEL.md` ранее описывали разные множества: URL mentions, GitHub URL occurrences и unique repository URLs. Их нельзя смешивать или называть количеством уникальных репозиториев.
+- `NOW.md`, `ACCEPTANCE.md` и owner quickstart синхронизируются с актуальными SHA и release evidence.
+
+### Текущий delivery evidence
+- Pages deployment SUCCESS: run [51023435233](https://github.com/DorpNay/skills-github-pages/actions/runs/51023435233) на docs-only SHA `f6f55e5b294029cb48a579ff91a9525d7089a08a`, включающем app/test SHA `6d5c6bec0befac945565ec406d70f28029cc4c79`.
+- Server Release Pack SUCCESS: run [51608198010](https://github.com/DorpNay/skills-github-pages/actions/runs/51608198010) на exact source SHA `362f51ec29edb4c04bf3a7047ba2d430e15721be`; artifact `17775564583`, 2,524,379 bytes, SHA-256 `62f6767709e1eb6aaaa93daf9365d9b702230a43a569f11d960422a92eeae7ec`. Пакет подготовлен, но не установлен.
+- Quality run [51013122527](https://github.com/DorpNay/skills-github-pages/actions/runs/51013122527) не является PASS: required root smoke, Jekyll, integrity, context и security завершились SUCCESS; опубликованный Pages contract сначала FAILURE и был повторён; full Chromium, static analysis и Lightpanda пропущены. До полного exact-SHA run E1.30 остаётся OPEN.
+
+### Незакрытые пункты Stage 1
+1. Exact-SHA Quality с `run_chromium=true` и `verify_live_pages=true`; исправлять только воспроизводимые ошибки, не ослабляя assertions.
+2. Clean-profile chronological ZIP/directory export-import round-trip, stable IDs, drafts/memory/attachments, conflict and quota/failure recovery.
+3. Responsive RU/EN desktop/mobile, accessibility и актуальный Lighthouse/Core Web Vitals measurement.
+4. Owner Gateway authenticated completion, live attributed search и один реальный bounded worker task — после owner host/config/credentials.
+5. iOS Safari ZIP/file-picker и физический browser/device voice; локальные Gateway ASR/TTS остаются owner-host gated.
+6. Пересобрать Server Pack на финальном принятом SHA. Только после применимых gates обновить E1.30.
+
+**Статус:** документационная сверка IMPLEMENTED; release acceptance NOT VERIFIED; E1.30 OPEN. Никакие DNS/Tunnel, billing, secrets, production host или destructive actions не выполнялись.

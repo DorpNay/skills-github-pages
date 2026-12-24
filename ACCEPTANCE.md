@@ -1,8 +1,22 @@
 # Landing Core — acceptance evidence ledger
 
+## Latest exact-SHA checkpoint — 2026-12-24 (base main 362f51ec29edb4c04bf3a7047ba2d430e15721be)
+
+**App/test SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; runtime bootstrap `ab01ddd5b501351b5c49d951281873c5b15a5882`.
+**Pages:** run [51023435233](https://github.com/DorpNay/skills-github-pages/actions/runs/51023435233) SUCCESS on docs-only SHA `f6f55e5b294029cb48a579ff91a9525d7089a08a`, which contains the same app/test code SHA.
+**Server Release Pack:** run [51608198010](https://github.com/DorpNay/skills-github-pages/actions/runs/51608198010) SUCCESS on exact source SHA `362f51ec29edb4c04bf3a7047ba2d430e15721be`; artifact ID `17775564583`, size `2,524,379` bytes, SHA-256 `62f6767709e1eb6aaaa93daf9365d9b702230a43a569f11d960422a92eeae7ec`. Prepared only; no host install.
+**Quality:** run [51013122527](https://github.com/DorpNay/skills-github-pages/actions/runs/51013122527) on `6d5c6bec`: integrity, context, security, Jekyll and required root smoke SUCCESS; published Pages release contract initially FAILURE and was re-run (IN PROGRESS at this checkpoint); full Chromium, static analysis and Lightpanda SKIPPED. This is not a Quality pass and does not verify E1.30.
+**Owner/device gates:** authenticated owner Gateway model/search/worker, clean-profile full portability recovery, iOS Safari and physical voice remain NOT VERIFIED / OWNER-GATED.
+**E1.30:** OPEN.
+
+The older evidence matrix and 2026-12-22 checkpoint below are historical snapshots. Keep their earlier artifacts as historical evidence, but use this checkpoint and the live workflow results for current release decisions.
+
+---
+
+
 This file records evidence only. Requirement wording and canonical IDs remain in `docs/ALANDI_MASTER_PLAN_RU.md`; do not create a competing backlog. Statuses distinguish implementation from verification.
 
-## Current exact-SHA checkpoint — 2026-12-22
+## Historical exact-SHA checkpoint — 2026-12-22 (superseded)
 **New runtime change (2026-12-22):** main 942,578-character inline Landing bootstrap changed from classic script to `type="module"`, which defers execution until parsing completes (MDN module-script semantics). Focused E2E assertion added. Runtime commit `ab01ddd5`; test commit `6d5c6bec`. **IMPLEMENTED / NOT VERIFIED** on the new SHA. Existing published revision and server pack predate this change; refresh only after implementation is complete.
 
 
