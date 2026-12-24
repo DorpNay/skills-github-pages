@@ -13,6 +13,8 @@
 
 **Баланс:** ~95% — код, интеграция, reuse, UX, debugging, performance и release preparation; максимум 5% — повторные аудиты, планирование и проверки. Финальная приёмка обязательна, но проводится после implementation pass.
 
+**Root runtime source of truth:** root route is implemented in index.md (inline application module) and loads assets/js/offline-shell.js plus assets/js/shared-modes.js. assets/js/app.js is not loaded by the root page; do not edit it as the Landing Core runtime.
+
 ## 1. Границы продукта
 **Stage 1 — Landing Core:** Root GitHub Pages app; русский-first и английский на ключевых/common surfaces; Direct Chat — главный путь. Нужны реальный aLandi Gateway, streaming/Stop/Retry/Continue, история/черновики/recovery/ошибки, независимые Fast/Thorough и Internet On/Off, model-callable online search с attribution, scope-safe context/memory/projects, attachments/File Library, chronological backup/export/import, browser voice paths, bounded chat-native worker, SHA-bound server pack и owner handoff.
 
@@ -51,7 +53,7 @@ Landing Core завершается не одним статическим root 
 - [x] **E1.4 Planned affordances — IMPLEMENTED.** Недоступные функции честно обозначаются Planned/Недоступно; завершить inventory видимых controls.
 - [x] **E1.5 Startup / Pages performance — IMPLEMENTED, IMPACT UNVERIFIED.** Deferred module bootstrap, lazy secondary modules, versioned SW shell, repair/status и explicit Apply Update. Не добавлять framework/bundler без измеримого выигрыша. Field p75 goals: LCP ≤2.5s, INP <200ms, CLS <0.1; это цели, не результаты.
 
-Entry points: `index.md`, `assets/js/app.js`, `assets/css/`, `sw.js`, `docs/ALANDI_DESIGN_SYSTEM_RU.md`, root smoke/E2E.
+Entry points: `index.md`, `index.md`, `assets/css/`, `sw.js`, `docs/ALANDI_DESIGN_SYSTEM_RU.md`, root smoke/E2E.
 
 ### B. Direct Chat, Gateway, modes, search, tools — E1.6–E1.12
 - [x] **E1.6 aLandi Gateway — IMPLEMENTED / OWNER-GATED.** Authenticated completion на owner host не подтверждён; нужны visible model/route, stream, stop, ясные ошибки/retry.
@@ -62,7 +64,7 @@ Entry points: `index.md`, `assets/js/app.js`, `assets/css/`, `sw.js`, `docs/ALAN
 - [x] **E1.11 Online Search — IMPLEMENTED / OWNER-GATED.** Private SearXNG priority, Tavily keyless fallback, Fast/Thorough depth, source links/provider attribution. Нужен live owner-Gateway smoke и доказательство запрета сети при Off.
 - [x] **E1.12 Tools / Skills — IMPLEMENTED / WALKTHROUGH NOT VERIFIED.** Реальные model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Skills panel показывает точный состав инструментов, Internet/Search gate, public HTTPS boundary и ограниченный AgentRun scope; RU/EN walkthrough E2E добавлен, NOT VERIFIED до exact-SHA run. Выбранный skill fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается. Неподключённые connectors не выдаются за работающие.
 
-Entry points: `assets/js/app.js`, `gateway/app.py`, `gateway/providers.py`, `gateway/routing.py`, `gateway/contracts/`, `gateway/tests/`, `tests/e2e/`.
+Entry points: `index.md`, `gateway/app.py`, `gateway/providers.py`, `gateway/routing.py`, `gateway/contracts/`, `gateway/tests/`, `tests/e2e/`.
 
 ### C. Bounded worker inside chat — E1.13–E1.15
 - [x] **E1.13 Chat-native delegation — IMPLEMENTED / OWNER-GATED.** `delegate_agent_task` по явной просьбе/обоснованной потребности, при выбранном aLandi и подтверждённой Gateway capability. Один bounded worker, без tools/web/shell/filesystem/network; результат в исходном transcript.
@@ -78,7 +80,7 @@ Entry points: `gateway/agent_runtime/`, `gateway/contracts/agent_runtime_v1.py`,
 - [x] **E1.19 Chat continuity — IMPLEMENTED / RELOAD ACCEPTANCE PENDING.** Per-chat model/settings/web/draft/history и recovery paths существуют. Проверить reload/switch/recovery на clean profile.
 - [x] **E1.20 Projects/chats lifecycle — IMPLEMENTED / RECOVERY ACCEPTANCE PENDING.** Create/rename/edit/filter/select/move/detach/clone/delete, project bundles, chronological restore and partial-corruption recovery paths существуют; core storage quota failure показывает export/free-space warning. Clean-profile recovery ещё не подтверждён.
 
-Entry points: `assets/js/app.js`, `gateway/agent_runtime/context.py`, `gateway/memory/`, project-state contracts, privacy/memory E2E.
+Entry points: `index.md`, `gateway/agent_runtime/context.py`, `gateway/memory/`, project-state contracts, privacy/memory E2E.
 
 ### E. Attachments, File Library, portable data — E1.21–E1.24
 - [x] **E1.21 Unified File Library — IMPLEMENTED / EXACT-SHA PENDING.** Browser-local attachments и project-scoped remote Project Sources/original-derived artifacts в одном view. Remote delete подтверждается; local copy не удаляет remote source.
@@ -139,4 +141,4 @@ Entry points: `gateway/voice/`, audio tests, `evals/voice/`, `tests/e2e/audio-tr
 **SPECIFIED** documented · **IMPLEMENTED** code exists, not necessarily verified · **VERIFIED** exact-SHA acceptance in the relevant environment · **PARTIAL** behavior/code missing · **OWNER-GATED** owner credential/host/device/approval needed · **DEFERRED** postponed · **OPEN** acceptance incomplete.
 
 ## 7. Active documents
-[NOW.md](../NOW.md) — one-step start · [ACCEPTANCE.md](../ACCEPTANCE.md) — evidence only · [INTEL.md](../INTEL.md) — upstream/reuse decisions · [50 expert questions](EXPERT_REVIEW_50_QUESTIONS_RU.md) — independent Stage 1 finalization directive · [AGENTS.md](../AGENTS.md) — engineering/safety · [OWNER.md](../OWNER.md), [Quickstart](OWNER_QUICKSTART_RU.md), [Runbook](OWNER_DEPLOYMENT_RUNBOOK_RU.md) · [Design](ALANDI_DESIGN_SYSTEM_RU.md) · [Privacy](PRIVACY_MEMORY_BOUNDARIES_RU.md) · [Worker safety](AGENT_WORKER_CAPABILITY_AND_SKILL_SAFETY_RU.md) · [Project instructions](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md). Historical material is in `docs/archive/reference/`, not active backlog.
+[NOW.md](../NOW.md) — one-step start · [ACCEPTANCE.md](../ACCEPTANCE.md) — evidence only · [INTEL.md](../INTEL.md) — upstream/reuse decisions · [50 expert questions](EXPERT_REVIEW_50_QUESTIONS_RU.md) — independent Stage 1 finalization directive · [Principal review decisions](reviews/2026-12-25-principal-review-decisions.md) · [Incoming review source](reviews/incoming/2026-12-25-principal-review-source.md) · [AGENTS.md](../AGENTS.md) — engineering/safety · [OWNER.md](../OWNER.md), [Quickstart](OWNER_QUICKSTART_RU.md), [Runbook](OWNER_DEPLOYMENT_RUNBOOK_RU.md) · [Design](ALANDI_DESIGN_SYSTEM_RU.md) · [Privacy](PRIVACY_MEMORY_BOUNDARIES_RU.md) · [Worker safety](AGENT_WORKER_CAPABILITY_AND_SKILL_SAFETY_RU.md) · [Project instructions](ALANDI_CHATGPT_PROJECT_INSTRUCTIONS_EN.md). Historical material is in `docs/archive/reference/`, not active backlog.
