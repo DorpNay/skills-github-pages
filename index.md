@@ -6029,7 +6029,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           const fingerprint=await providerKeyFingerprint(key);
           let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_'+provider)||'null');}catch(_){}
           const connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(provider));
-          status(provider,connected?(english?'Verified in this tab':'Проверено в этой вкладке'):(english?'Key set · verifying model access':'Ключ задан · проверяю доступ к моделям'),connected?'connected':'checking',true);
+          status(provider,connected?(english?'Model catalog verified':'Каталог моделей подтверждён'):(english?'Key set · checking model catalog':'Ключ задан · проверяю каталог моделей'),connected?'connected':'checking',true);
           active.push(provider);
         }
         return active;
@@ -7401,52 +7401,45 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     function getProviderFallbackModelIds(provider, primary, limit = MODEL_CATALOG_FALLBACK_LIMIT) {
       const config = PROVIDERS[provider] || PROVIDERS.custom;
       const dynamic = modelCatalogEntries(provider, false).map(item => item.id);
+      if(config.managed===true||config.byok===true)return uniqueModelIds([...(dynamic.includes(primary)?[primary]:[]),...dynamic]).slice(0,limit);
       const curated = provider === 'custom' ? [] : config.models.map(([model]) => model);
       return uniqueModelIds([primary, ...dynamic, ...curated]).slice(0, limit);
     }
 
     function populateModelPresets(provider, selectedModel = '') {
-      const select = $('modelPreset'), config = PROVIDERS[provider] || PROVIDERS.custom;
-      const all = [];
-      const seen = new Set();
-      for (const [value, label] of config.models) {
-        if (value === '__custom__' || value === 'custom' || seen.has(value)) continue;
-        seen.add(value); all.push({ id: value, label });
-      }
-      for (const entry of modelCatalogEntries(provider, true)) {
-        if (seen.has(entry.id)) continue;
-        seen.add(entry.id); all.push({ id: entry.id, label: modelLabel(entry), dynamic: true });
-      }
-      const query = String($('modelSearch')?.value || '').trim().toLocaleLowerCase();
-      let visible = query ? all.filter(item => (item.id + ' ' + item.label).toLocaleLowerCase().includes(query)) : all;
-      const model = selectedModel || $('modelName').value || config.models[0][0];
-      const modelIsListed = model && all.some(item => item.id === model);
-      const modelIsVisible = model && visible.some(item => item.id === model);
+      const select=$('modelPreset'),config=PROVIDERS[provider]||PROVIDERS.custom,catalogOnly=config.managed===true||config.byok===true;
+      const all=[],seen=new Set();
+      if(!catalogOnly)for(const [value,label] of config.models){if(value==='__custom__'||value==='custom'||seen.has(value))continue;seen.add(value);all.push({id:value,label});}
+      for(const entry of modelCatalogEntries(provider,true)){if(seen.has(entry.id))continue;seen.add(entry.id);all.push({id:entry.id,label:modelLabel(entry),dynamic:true});}
+      const query=String($('modelSearch')?.value||'').trim().toLocaleLowerCase();
+      const visible=query?all.filter(item=>(item.id+' '+item.label).toLocaleLowerCase().includes(query)):all;
+      const requested=selectedModel||$('modelName').value||(catalogOnly?'':config.models[0]?.[0]||'');
+      const model=catalogOnly?(all.some(item=>item.id===requested)?requested:(all[0]?.id||'')):requested;
+      const modelIsListed=model&&all.some(item=>item.id===model),modelIsVisible=model&&visible.some(item=>item.id===model);
       select.replaceChildren();
-      if (model && !modelIsVisible) {
-        const option = document.createElement('option');
-        option.value = '__custom__';
-        option.textContent = modelIsListed
-          ? 'Текущая модель вне фильтра: ' + model
-          : 'Текущая / ручная модель: ' + model;
-        select.appendChild(option);
+      if(catalogOnly&&!all.length){
+        const option=new Option('Нет подтверждённых моделей · подключи провайдера','__catalog_unavailable__');option.disabled=true;select.append(option);
+      }else{
+        if(model&&!modelIsVisible){const option=document.createElement('option');option.value='__custom__';option.textContent=modelIsListed?'Текущая модель вне фильтра: '+model:'Текущая / ручная модель: '+model;select.appendChild(option);}
+        for(const item of visible.slice(0,MODEL_CATALOG_MAX_ITEMS+4))select.append(new Option(item.label,item.id));
+        if(!select.options.length){const option=new Option(query?'Совпадений нет — введите модель вручную':'Своя модель / ввести имя вручную','__custom__');select.append(option);}
       }
-      for (const item of visible.slice(0, MODEL_CATALOG_MAX_ITEMS + 4)) {
-        const option = document.createElement('option'); option.value = item.id; option.textContent = item.label; select.appendChild(option);
-      }
-      if (!select.options.length) {
-        const option = document.createElement('option'); option.value = '__custom__'; option.textContent = query ? 'Совпадений нет — введите модель вручную' : 'Своя модель / ввести имя вручную'; select.appendChild(option);
-      }
-      if ([...select.options].some(option => option.value === model)) select.value = model;
-      else if ([...select.options].some(option => option.value === '__custom__')) select.value = '__custom__';
-      const quick = $('quickModelSelect');
-      if (quick) {
+      if([...select.options].some(option=>option.value===model))select.value=model;
+      else if([...select.options].some(option=>option.value==='__custom__'))select.value='__custom__';
+      const quick=$('quickModelSelect');
+      if(quick){
         quick.replaceChildren();
-        if (model && !all.some(item => item.id === model)) quick.append(new Option(model + ' · текущая', model));
-        for (const item of all.slice(0, MODEL_CATALOG_MAX_ITEMS + 4)) quick.append(new Option(item.label, item.id));
-        if (model && [...quick.options].some(option => option.value === model)) quick.value = model;
-        quick.title = model || '';
+        if(catalogOnly&&!all.length){const option=new Option('Нет доступных моделей','__catalog_unavailable__');option.disabled=true;quick.append(option);}
+        else{
+          if(model&&!all.some(item=>item.id===model))quick.append(new Option(model+' · текущая',model));
+          for(const item of all.slice(0,MODEL_CATALOG_MAX_ITEMS+4))quick.append(new Option(item.label,item.id));
+          if(model&&[...quick.options].some(option=>option.value===model))quick.value=model;
+        }
+        quick.disabled=catalogOnly&&!all.length;quick.title=model||'';
       }
+      select.disabled=catalogOnly&&!all.length;
+      if(catalogOnly&&model){$('modelName').value=model;safeSet(STORAGE.model,model);}
+      else if(catalogOnly&&!model){$('modelName').value='';safeSet(STORAGE.model,'');}
       updateModelCatalogStatus(provider);
     }
     function applyProviderPreset(provider, initial = false) {
@@ -7472,14 +7465,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       $('apiKey').placeholder=provider==='pollinations'?'App Key · pk_…':'Ключ API';
       if(managed){
         $('baseUrl').value=getProviderBaseUrl(provider);
-        if(!initial)$('modelName').value=config.models[0][0];
+        if(!initial)$('modelName').value='';
       } else if(provider==='cloudflare'){
         $('cloudflareAccountId').value=safeGet(STORAGE.cloudflareAccountId)||'';
         $('baseUrl').value=getProviderBaseUrl('cloudflare');
         if(!initial)$('modelName').value=config.models[0][0];
       } else if(!initial&&provider!=='custom'){
         $('baseUrl').value=config.baseUrl;
-        $('modelName').value=config.models[0][0];
+        $('modelName').value=config.byok===true?'':config.models[0][0];
       } else if(initial&&!safeGet(STORAGE.baseUrl)) $('baseUrl').value=config.baseUrl;
       $('baseUrl').readOnly=managed;
       $('apiKeyShell').classList.toggle('hidden',managed);
@@ -8189,6 +8182,10 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         if (!safeSet(providerModelCatalogKey(provider), JSON.stringify(catalog))) throw new Error('Не удалось сохранить каталог в хранилище браузера.');
         safeSet(providerModelCatalogFingerprintKey(provider), keyFingerprint);
         safeSet(providerModelCatalogStaleKey(provider), keyWasSaved ? 'false' : 'true');
+        if(PROVIDERS[provider]?.byok===true&&keyWasSaved){
+          safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:Date.now(),method:'model_catalog'}));
+          setProviderCardStatus(provider,english?'Model catalog verified · '+models.length+' models':'Каталог подтверждён · '+models.length+' моделей','connected');
+        }
         if (provider === currentProvider()) {
           populateModelPresets(provider, $('modelName').value);
           updateModelCatalogStatus(provider);
@@ -8559,6 +8556,20 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           : (($('apiKey')?.value||'').trim()||getProviderRequestKey(provider));
         if(!provider||(!requestKey&&provider!=='kilo'))return;
         if(isTestingProviderConnection){scheduleProviderAutoConnect();return;}
+        if(PROVIDERS[provider]?.byok===true){
+          try{
+            const catalog=await refreshModelCatalog({quiet:true,force:true,provider,key:requestKey});
+            if(catalog?.count>0&&!catalog.error){
+              if(!safeSessionSet(providerKeyStorage(provider),requestKey))throw new Error('session_storage_unavailable');
+              const fingerprint=await providerKeyFingerprint(requestKey);
+              safeSet(providerModelCatalogStaleKey(provider),'false');
+              safeSet('ai_provider_connection_'+provider,JSON.stringify({ok:true,keyFingerprint:fingerprint,baseUrl:getProviderBaseUrl(provider),verifiedAt:Date.now(),method:'model_catalog'}));
+              setProviderCardStatus(provider,english?'Model catalog verified · '+catalog.count+' models':'Каталог подтверждён · '+catalog.count+' моделей','connected');
+              if(provider===currentProvider())updateApiKeyLamp('connected',english?'Key accepted; the provider model catalog is accessible. No inference test was sent.':'Ключ принят; каталог моделей доступен. Платный тестовый запрос не отправлялся.');
+            }else{setProviderCardStatus(provider,english?'Key not verified · catalog unavailable':'Ключ не подтверждён · каталог недоступен','error');if(provider===currentProvider())updateApiKeyLamp('error',english?'Could not verify this key against the model catalog.':'Не удалось подтвердить ключ по каталогу моделей.');}
+          }catch(error){setProviderCardStatus(provider,english?'Connection check failed':'Ошибка проверки подключения','error');if(provider===currentProvider())updateApiKeyLamp('error',String(error?.message||error));}
+          return;
+        }
         if(provider!=='kilo'&&provider!=='pollinations'){try{await refreshModelCatalog({quiet:true,force:true,provider,key:requestKey});}catch(_){}}
         await testProviderConnection();
       },850);
