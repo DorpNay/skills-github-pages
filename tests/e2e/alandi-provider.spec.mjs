@@ -138,6 +138,9 @@ test('aServi and external model-provider modes switch the actual route exclusive
   await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open','');
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('ai_api_provider'))).toBe('nvidia');
   await expect(page.locator('#providerHubPanel #legacyProviderSettings')).toHaveCount(1);
+  const selectedCardOpacity=await page.locator('#providerHubPanel [data-provider="nvidia"]').evaluate(el=>parseFloat(getComputedStyle(el).opacity));
+  const inactiveCardOpacity=await page.locator('#providerHubPanel [data-provider="managed_gemini"]').evaluate(el=>parseFloat(getComputedStyle(el).opacity));
+  expect(selectedCardOpacity).toBeGreaterThan(inactiveCardOpacity);
 
   await aserviMode.click();
   await expect(aservi).not.toHaveAttribute('hidden','');
@@ -152,6 +155,7 @@ test('Pollinations OAuth session is not mislabeled as an App Key', async ({ page
     sessionStorage.setItem('ai_pollinations_access_expires_at_v1',String(Date.now()+60_000));
   });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#uiLanguage').selectOption('ru');
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('[data-provider-status="direct-pollinations"]')).toContainText('OAuth-токен есть · не проверен');
   await expect(page.locator('[data-provider-status="direct-pollinations"]')).toHaveAttribute('data-state','configured');
