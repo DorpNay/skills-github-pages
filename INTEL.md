@@ -3783,3 +3783,17 @@ Full-page reads were performed for the pinned OmniRoute failover/environment/res
 - HTTPX manual async streaming requires explicit Response.aclose(); aread() consumes the full response, while aiter_bytes(chunk_size=...) permits bounded inspection. Gateway error classification reads at most 8 KiB of an upstream error body, then closes the response, and never returns raw provider error text or credentials.
 - **Current implementation changes:** browser same-route retry is limited to one pre-stream attempt for network/transient 408/5xx and eligible short Retry-After; cancellation interrupts delay. Gateway preserves sanitized 401/402/403/429 and safe Retry-After. No mid-stream replay or implicit provider switch.
 - **Remaining:** model/account/provider health state machine and durable cooldowns are still not implemented; don't imply OmniRoute-equivalent account rotation or OAuth refresh exists. Those require real owner credentials, official provider authorization flows, durable secret storage and separate acceptance.
+
+
+### Pinned upstream source inspection — OmniRoute commit 087002f37f5edf0a84eef261e2973ace728c3aca
+
+The live GitHub source was inspected at the current release/v3.8.57 branch commit, not just its prose docs. Exact reusable reference points:
+
+- src/shared/utils/circuitBreaker.ts — CLOSED/DEGRADED/OPEN/HALF_OPEN; failure-kind thresholds; adaptive cooldown; local abort/stream-lifecycle errors excluded from provider health.
+- open-sse/services/accountFallback.ts — typed upstream error classification, distinct provider/connection/model scopes, Retry-After/quota parsing and route fallback.
+- open-sse/handlers/chatCore/keyHealth.ts — per-key health persisted with merge semantics, without overwriting sibling key state or request-local credentials.
+- src/lib/resilience/cooldownManager.ts — explicit terminal vs transient states; terminal credentials/credits are not cleared as if they were a temporary cooldown.
+- src/lib/monitoring/providerHealthMatrix.ts — separate provider, connection and model health; catalog/model availability is not collapsed into one Boolean.
+- open-sse/services/tokenRefresh.ts and open-sse/services/tokenRefresh/casGuard.ts — serialized refresh, hashed rotation deduplication, compare-and-swap protection against late writes and refresh-token family invalidation. This complexity is not safe to approximate with a generic refresh loop.
+
+**aLandi reuse decision:** the small pieces now implemented (same-route retry, sanitized typed HTTP statuses, quota detection, safe Retry-After and abort-aware waits) are the appropriate Stage 1 subset. Do not port the upstream Node/SQLite runtime or its multi-account accountFallback into the Python Gateway. A future durable health state machine should use typed failure scopes and terminal-vs-transient semantics; it must explicitly exclude caller aborts, local transport lifecycle faults and model-only overload from provider-wide health. OAuth refresh must be provider-specific, serialized and protected against stale token writes; otherwise defer it.
