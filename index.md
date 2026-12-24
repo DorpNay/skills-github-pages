@@ -2372,8 +2372,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         </div>
       </details>
       <div id="providerManagementSwitch" class="provider-management-switch" data-active-mode="aservi" role="group" aria-label="Выбор серверного маршрута">
-        <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="true">aLandi aServi</button>
-        <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="false">Провайдеры моделей</button>
+        <button type="button" data-action="switch-provider-management" data-provider-management="aservi" aria-pressed="true"><span class="provider-mode-icon" aria-hidden="true">◈</span><span class="provider-mode-label">aServi</span></button>
+        <button type="button" data-action="switch-provider-management" data-provider-management="models" aria-pressed="false"><span class="provider-mode-icon" aria-hidden="true">✳</span><span class="provider-mode-label">Модели</span></button>
       </div>
       <details id="aserviSettingsGroup" class="settings-subpanel rounded-xl border border-gray-700">
         <summary class="px-3 py-3 text-sm font-semibold cursor-pointer select-none" data-i18n="aserviGroupTitle">aLandi aServi</summary>
@@ -2390,21 +2390,14 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       </details>
       <section id="providerHubPanel" hidden class="settings-subpanel rounded-xl border border-gray-700 p-3 space-y-3" aria-labelledby="providerHubTitle">
         <div><h3 id="providerHubTitle" class="text-sm font-semibold">Провайдеры моделей</h3><p class="mt-1 text-[11px] leading-relaxed text-gray-400">Managed — ключи хранятся на aLandi Gateway. BYOK — собственный ключ действует только в текущей вкладке.</p></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" data-action="select-provider-card" data-provider="managed_openrouter" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">OpenRouter</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="openrouter" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="managed_kilo" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Kilo AI Gateway</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="kilo" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="managed_groq" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Groq</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="groq" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="managed_gemini" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Google AI Studio</strong><span class="text-[9px] uppercase tracking-wide text-cyan-300">Managed</span></span><span data-provider-status="gemini" class="mt-1 block text-[10px] text-gray-400">Проверяю Gateway…</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="huggingface" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Hugging Face</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="huggingface" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="xai" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">xAI · Grok</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="xai" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="kilo" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Kilo AI Gateway</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-kilo" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="gemini" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Google AI Studio · Gemini</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-gemini" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="groq" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Groq</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-groq" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="openrouter" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">OpenRouter</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-openrouter" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="pollinations" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Pollinations.ai</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">PKCE / BYOK</span></span><span data-provider-status="direct-pollinations" class="mt-1 block text-[10px] text-gray-400">OAuth PKCE или App Key</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="cloudflare" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Cloudflare Workers AI</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-cloudflare" class="mt-1 block text-[10px] text-gray-400">Account ID + token</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="nvidia" data-provider-card class="provider-choice-card rounded-xl border border-violet-900/70 bg-violet-950/15 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">NVIDIA NIM</strong><span class="text-[9px] uppercase tracking-wide text-violet-300">BYOK</span></span><span data-provider-status="direct-nvidia" class="mt-1 block text-[10px] text-gray-400">Нужен собственный ключ</span></button>
-          <button type="button" data-action="select-provider-card" data-provider="custom" data-provider-card class="provider-choice-card rounded-xl border border-gray-700 p-3 text-left" aria-pressed="false"><span class="flex items-center justify-between gap-2"><strong class="text-sm">Свой OpenAI API</strong><span class="text-[9px] uppercase tracking-wide text-gray-300">Custom</span></span><span data-provider-status="direct-custom" class="mt-1 block text-[10px] text-gray-400">URL + API key</span></button>
+        <div class="provider-choice-grid">
+          <button type="button" data-action="select-provider-card" data-provider="managed_openrouter" data-provider-card class="provider-choice-card provider-managed" aria-pressed="false"><span class="provider-card-heading"><strong>OpenRouter</strong><span class="provider-kind">Managed</span></span><span data-provider-status="openrouter" class="provider-card-status">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_kilo" data-provider-card class="provider-choice-card provider-managed" aria-pressed="false"><span class="provider-card-heading"><strong>Kilo AI</strong><span class="provider-kind">Managed</span></span><span data-provider-status="kilo" class="provider-card-status">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_groq" data-provider-card class="provider-choice-card provider-managed" aria-pressed="false"><span class="provider-card-heading"><strong>Groq</strong><span class="provider-kind">Managed</span></span><span data-provider-status="groq" class="provider-card-status">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="managed_gemini" data-provider-card class="provider-choice-card provider-managed" aria-pressed="false"><span class="provider-card-heading"><strong>Google Gemini</strong><span class="provider-kind">Managed</span></span><span data-provider-status="gemini" class="provider-card-status">Проверяю Gateway…</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="huggingface" data-provider-card class="provider-choice-card provider-byok" aria-pressed="false"><span class="provider-card-heading"><strong>Hugging Face</strong><span class="provider-kind">BYOK</span></span><span data-provider-status="huggingface" class="provider-card-status">Нужен собственный ключ</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="anthropic" data-provider-card class="provider-choice-card provider-byok" aria-pressed="false"><span class="provider-card-heading"><strong>Anthropic · Claude</strong><span class="provider-kind">BYOK</span></span><span data-provider-status="anthropic" class="provider-card-status">Нужен собственный ключ</span></button>
+          <button type="button" data-action="select-provider-card" data-provider="custom" data-provider-card class="provider-choice-card provider-custom" aria-pressed="false"><span class="provider-card-heading"><strong>Свой провайдер</strong><span class="provider-kind">Custom</span></span><span data-provider-status="direct-custom" class="provider-card-status">OpenAI-compatible · URL + key</span></button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-700/70 pt-3">
           <p id="providerDisconnectHint" class="min-w-0 flex-1 text-[10px] text-gray-400">Подключение управляется для выбранного провайдера.</p>
@@ -2530,6 +2523,15 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         <button type="button" id="modeFast" data-i18n="modeFast" aria-pressed="true" class="flex-1 min-w-0 rounded-md px-2 py-1 bg-blue-600 font-semibold">⚡ Быстро</button>
         <button type="button" id="modeDeep" data-i18n="modeDeep" aria-pressed="false" class="flex-1 min-w-0 rounded-md px-2 py-1 text-gray-300">🔬 Тщательно</button>
       </div>
+      <details id="functionsMenu" class="toolbar-menu shrink-0">
+        <summary id="functionsMenuSummary" class="toolbar-menu-summary" data-i18n="functionsMenuLabel">Функции ▾</summary>
+        <div class="toolbar-menu-panel toolbar-menu-panel-right">
+          <button type="button" data-action="open-function-panel" data-function="research" class="toolbar-menu-option"><strong data-i18n="functionDeepResearch">🔬 Исследования</strong><small data-i18n="functionResearchHelp">Deep Research · тщательность и веб-поиск отдельно</small></button>
+          <button type="button" data-action="open-function-panel" data-function="agents" class="toolbar-menu-option"><strong data-i18n="functionAgents">🧭 Агенты</strong><small data-i18n="functionAgentsHelp">AgentRun · ограниченное выполнение через Gateway</small></button>
+          <button type="button" data-action="open-function-panel" data-function="skills" class="toolbar-menu-option"><strong data-i18n="functionSkills">🧩 Скиллы</strong><small data-i18n="functionSkillsHelp">Профиль задачи · инструкции только для этого чата</small></button>
+          <button type="button" data-action="open-function-panel" data-function="connectors" class="toolbar-menu-option"><strong data-i18n="functionConnectors">🔌 Интеграции</strong><small data-i18n="functionConnectorsHelp">Подключения появятся после регистрации реальных интеграций</small></button>
+        </div>
+      </details>
       <details id="searchModeMenu" class="toolbar-menu shrink-0">
         <summary id="searchModeSummary" class="toolbar-menu-summary whitespace-nowrap text-[11px]">🌐 Веб: выкл. ▾</summary>
         <div class="toolbar-menu-panel">
@@ -2542,15 +2544,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     <div class="flex items-center gap-2 text-xs">
       <label id="quickModelPickerWrap" class="toolbar-model-picker flex-1 min-w-0"><span class="sr-only" data-i18n="quickModelLabel">Модель чата</span><select id="quickModelSelect" aria-label="Модель чата" data-i18n-aria-label="quickModelLabel"></select></label>
       
-      <details id="functionsMenu" class="toolbar-menu flex-1 min-w-0">
-        <summary id="functionsMenuSummary" class="toolbar-menu-summary" data-i18n="functionsMenuLabel">Функции ▾</summary>
-        <div class="toolbar-menu-panel toolbar-menu-panel-right">
-          <button type="button" data-action="open-function-panel" data-function="research" class="toolbar-menu-option"><strong data-i18n="functionDeepResearch">🔬 Исследования</strong><small data-i18n="functionResearchHelp">Deep Research · тщательность и веб-поиск отдельно</small></button>
-          <button type="button" data-action="open-function-panel" data-function="agents" class="toolbar-menu-option"><strong data-i18n="functionAgents">🧭 Агенты</strong><small data-i18n="functionAgentsHelp">AgentRun · ограниченное выполнение через Gateway</small></button>
-          <button type="button" data-action="open-function-panel" data-function="skills" class="toolbar-menu-option"><strong data-i18n="functionSkills">🧩 Скиллы</strong><small data-i18n="functionSkillsHelp">Профиль задачи · инструкции только для этого чата</small></button>
-          <button type="button" data-action="open-function-panel" data-function="connectors" class="toolbar-menu-option"><strong data-i18n="functionConnectors">🔌 Интеграции</strong><small data-i18n="functionConnectorsHelp">Подключения появятся после регистрации реальных интеграций</small></button>
-        </div>
-      </details>
+
     </div>
     <div id="toolbarMenuScrim" class="hidden fixed inset-0 z-[80] bg-black/35 backdrop-blur-[2px]" aria-hidden="true"></div>
     <input type="checkbox" id="toggleSearch" class="hidden">
@@ -2980,6 +2974,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       cloudflare: { label: 'Cloudflare Workers AI', docsUrl: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/', baseUrl: '', models: [['@cf/openai/gpt-oss-120b','GPT-OSS 120B · reasoning'], ['@cf/openai/gpt-oss-20b','GPT-OSS 20B · lighter'], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B · fast']] },
       nvidia: { label: 'NVIDIA NIM', docsUrl: 'https://build.nvidia.com/settings', baseUrl: 'https://integrate.api.nvidia.com/v1', models: [['z-ai/glm-5.3','GLM-5.3 · reasoning/coding'], ['openai/gpt-oss-20b','GPT-OSS 20B · reasoning']] },
       huggingface: { byok: true, label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
+      anthropic: { byok: true, nativeApi: 'anthropic-messages', label: 'Anthropic · Claude', docsUrl: 'https://console.anthropic.com/settings/keys', baseUrl: 'https://api.anthropic.com/v1', models: [['claude-sonnet-5-5','Claude Sonnet · latest catalog'], ['claude-opus-5-5','Claude Opus · latest catalog']] },
       alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['huihui_ai/qwen3.5-abliterated:4B','Qwen3.5 4B · локальный сервер']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
@@ -6028,13 +6023,13 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       });
       const refreshByokStatus=async()=>{
         const active=[];
-        for(const provider of ['huggingface','xai']){
+        for(const provider of ['huggingface','anthropic']){
           const key=getProviderRequestKey(provider);
           if(!key){status(provider,english?'API key required':'Нужен собственный ключ','idle',false);continue;}
           const fingerprint=await providerKeyFingerprint(key);
           let marker=null;try{marker=JSON.parse(safeGet('ai_provider_connection_'+provider)||'null');}catch(_){}
           const connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(provider));
-          status(provider,connected?(english?'Connected in this tab':'Подключено в этой вкладке'):(english?'Key active · check automatically':'Ключ задан · проверяется автоматически'),connected?'connected':'available',true);
+          status(provider,connected?(english?'Verified in this tab':'Проверено в этой вкладке'):(english?'Key set · verifying model access':'Ключ задан · проверяю доступ к моделям'),connected?'connected':'checking',true);
           active.push(provider);
         }
         return active;
@@ -6067,7 +6062,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         const byok=await refreshByokStatus();
         if(byok.length)await refreshConnectedModelCatalogs({quiet:true,force:false,providers:byok});
       }
-      syncProviderHubDisconnectControl();
+      syncProviderHubSelection();syncProviderHubDisconnectControl();
     }
     function getAlandiGatewayConfig(){
       const raw=String(safeGet('ai_alandi_cloud_base_url')||$('cloudBaseUrl')?.value||(safeGet(STORAGE.provider)==='alandi'?safeGet(STORAGE.baseUrl):'')||'').trim().replace(/\/+$/,'').replace(/\/chat\/completions$/i,'');
@@ -6817,62 +6812,60 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
         showToast((en?'Project import failed: ':'Импорт проекта не выполнен: ')+(copy[code]||copy.failed),'error');
       }
     }
+    let activePositionedActionMenu=null;
+    function getPositionedMenuOwner(control){
+      const panel=control?.closest?.('.chat-row-menu-panel');
+      const menu=panel?._ownerMenu||control?.closest?.('.chat-row-menu')||null;
+      const trigger=panel?._ownerTrigger||menu?.querySelector('summary')||null;
+      return {menu,trigger,panel};
+    }
+    function closePositionedActionMenu(control,restoreFocus=false){
+      const owner=getPositionedMenuOwner(control);if(owner.menu)owner.menu.open=false;
+      if(restoreFocus)owner.trigger?.focus({preventScroll:true});return owner;
+    }
+    document.addEventListener('pointerdown',event=>{
+      const active=activePositionedActionMenu;if(!active)return;
+      if(active.panel.contains(event.target)||active.trigger.contains(event.target))return;
+      active.menu.open=false;
+    },true);
     function bindPositionedActionMenu(menu,trigger,panel) {
+      const homeParent=panel.parentElement,homeNext=panel.nextSibling;
+      panel._ownerMenu=menu;panel._ownerTrigger=trigger;
       const positionMenu=()=>{
         if(!menu.open)return;
         const anchor=trigger.getBoundingClientRect(),viewport=window.visualViewport;
         const documentWidth=document.documentElement.clientWidth||window.innerWidth||320;
         const viewportWidth=Math.max(0,Math.min(viewport?.width||documentWidth,documentWidth));
-        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,documentWidth-viewportWidth)),viewportTop=Math.max(0,viewport?.offsetTop||0);
+        const viewportLeft=Math.max(0,Math.min(viewport?.offsetLeft||0,documentWidth-viewportWidth));
+        const viewportTop=Math.max(0,viewport?.offsetTop||0);
         const viewportHeight=Math.max(0,Math.min(window.innerHeight||viewport?.height||0,viewport?.height||window.innerHeight||0));
-        const margin=8,gap=5;
-        const availableBelow=Math.max(0,viewportTop+viewportHeight-margin-(anchor.bottom+gap));
-        const availableAbove=Math.max(0,anchor.top-gap-(viewportTop+margin));
-        const placeBelow=availableBelow>=availableAbove;
-        const availableSpace=Math.min(Math.max(availableBelow,availableAbove),Math.max(0,viewportHeight-margin*2));
-        panel.style.maxHeight=availableSpace+'px';
-        panel.style.maxWidth=Math.max(0,viewportWidth-margin*2)+'px';
+        const margin=8,gap=5,below=Math.max(0,viewportTop+viewportHeight-margin-(anchor.bottom+gap));
+        const above=Math.max(0,anchor.top-gap-(viewportTop+margin)),placeBelow=below>=above;
+        const available=Math.min(Math.max(below,above),Math.max(0,viewportHeight-margin*2));
+        panel.style.maxHeight=available+'px';panel.style.maxWidth=Math.max(0,viewportWidth-margin*2)+'px';
         const width=panel.offsetWidth||190,height=panel.offsetHeight;
         const left=Math.max(viewportLeft+margin,Math.min(anchor.right-width,viewportLeft+viewportWidth-width-margin));
-        const top=placeBelow
-          ?Math.min(anchor.bottom+gap,viewportTop+viewportHeight-margin-height)
-          :Math.max(viewportTop+margin,anchor.top-height-gap);
-        // A transformed sidebar becomes the containing block for fixed descendants.
-        // Convert viewport coordinates into that containing block's padding-box space.
-        let containingBlock=null;
-        for(let ancestor=panel.parentElement;ancestor&&ancestor!==document.documentElement;ancestor=ancestor.parentElement){
-          const style=getComputedStyle(ancestor);
-          if(style.transform!=='none'||style.perspective!=='none'||style.filter!=='none'||style.backdropFilter!=='none'
-              ||/layout|paint|strict|content/.test(style.contain)||/transform|perspective|filter/.test(style.willChange)){
-            containingBlock=ancestor;break;
-          }
-        }
-        const blockRect=containingBlock?.getBoundingClientRect();
-        const originLeft=blockRect?blockRect.left+containingBlock.clientLeft-containingBlock.scrollLeft:0;
-        const originTop=blockRect?blockRect.top+containingBlock.clientTop-containingBlock.scrollTop:0;
-        panel.style.left=(left-originLeft)+'px';panel.style.top=(top-originTop)+'px';menu.dataset.placement=placeBelow?'below':'above';
+        const top=placeBelow?Math.min(anchor.bottom+gap,viewportTop+viewportHeight-margin-height):Math.max(viewportTop+margin,anchor.top-height-gap);
+        panel.style.left=left+'px';panel.style.top=top+'px';menu.dataset.placement=placeBelow?'below':'above';
       };
       const stopTrackingMenu=()=>{
-        window.removeEventListener('resize',positionMenu);
-        window.removeEventListener('scroll',positionMenu,true);
-        window.visualViewport?.removeEventListener('resize',positionMenu);
-        window.visualViewport?.removeEventListener('scroll',positionMenu);
-        panel.style.left='';panel.style.top='';panel.style.maxHeight='';panel.style.maxWidth='';delete menu.dataset.placement;
+        window.removeEventListener('resize',positionMenu);window.removeEventListener('scroll',positionMenu,true);
+        window.visualViewport?.removeEventListener('resize',positionMenu);window.visualViewport?.removeEventListener('scroll',positionMenu);
+        panel.style.left='';panel.style.top='';panel.style.maxHeight='';panel.style.maxWidth='';delete menu.dataset.placement;delete panel.dataset.portalOpen;
+        if(panel.parentElement===document.body&&homeParent){if(homeNext?.parentNode===homeParent)homeParent.insertBefore(panel,homeNext);else homeParent.appendChild(panel);}
+        if(activePositionedActionMenu?.menu===menu)activePositionedActionMenu=null;
       };
       menu.addEventListener('toggle',()=>{
         if(menu.open){
           document.querySelectorAll('#sidebar .chat-row-menu[open]').forEach(other=>{if(other!==menu)other.open=false;});
+          if(panel.parentElement!==document.body)document.body.appendChild(panel);
+          panel.dataset.portalOpen='true';activePositionedActionMenu={menu,trigger,panel};
           positionMenu();requestAnimationFrame(positionMenu);
-          window.addEventListener('resize',positionMenu);
-          window.addEventListener('scroll',positionMenu,true);
-          window.visualViewport?.addEventListener('resize',positionMenu);
-          window.visualViewport?.addEventListener('scroll',positionMenu);
+          window.addEventListener('resize',positionMenu);window.addEventListener('scroll',positionMenu,true);
+          window.visualViewport?.addEventListener('resize',positionMenu);window.visualViewport?.addEventListener('scroll',positionMenu);
         }else stopTrackingMenu();
       });
-      menu.addEventListener('keydown',event=>{
-        if(event.key !== 'Escape'||!menu.open)return;
-        event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});
-      });
+      panel.addEventListener('keydown',event=>{if(event.key!=='Escape'||!menu.open)return;event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});});
     }
     function createChatRow(chat,compact=false) {
       const active=chat.id===currentChatId,item=document.createElement('div');item.dataset.chatId=chat.id;
@@ -6902,6 +6895,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const focusedAction=active?.dataset.action||'';
       const focusedMenuTrigger=active?.matches('.project-row-menu summary')===true;
       const previousScrollTop=list.scrollTop;
+      list.querySelectorAll('.chat-row-menu[open]').forEach(menu=>{menu.open=false;});
       list.replaceChildren();
       const english=getUiLanguage()==='en';
       const unassignedCount=chats.filter(chat=>!chat.projectId).length;
@@ -6962,6 +6956,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const focusedInMenuPanel=Boolean(focusedControl?.closest('.chat-row-menu-panel'));
       const hadFocusWithinList=Boolean(focusedControl);
       const previousScrollTop=list.scrollTop;
+      list.querySelectorAll('.chat-row-menu[open]').forEach(menu=>{menu.open=false;});
       list.replaceChildren();
       if(selectedProjectFilterId!==null&&selectedProjectFilterId!==''&&!projects.some(project=>project.id===selectedProjectFilterId))selectedProjectFilterId=null;
       const visibleChats=selectedProjectFilterId===null
@@ -7265,8 +7260,30 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       }
       modal.classList.toggle('hidden',!open);
       syncModalBackgroundInert();
-      if(open){$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
+      if(open){setProviderManagementMode(currentProvider()==='alandi'?'aservi':'models');$('systemPromptInput').readOnly=true;$('editSystemPrompt').setAttribute('aria-pressed','false');$('editSystemPrompt').classList.remove('is-editing');$('editSystemPrompt').textContent='✎';$('promptEditHint').textContent='';refreshApiKeyLamp();syncProviderHubDisconnectControl();void refreshProviderHubStatus();modal.querySelector('[data-action="close-settings"]')?.focus({preventScroll:true});}
       else if(wasOpen)restoreSettingsModalFocus();
+    }
+    function setProviderManagementMode(mode) {
+      const active=mode==='models'?'models':'aservi';
+      const switcher=$('providerManagementSwitch'),aservi=$('aserviSettingsGroup'),hub=$('providerHubPanel');
+      if(!switcher||!aservi||!hub)return active;
+      switcher.dataset.activeMode=active;
+      switcher.querySelectorAll('[data-provider-management]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.providerManagement===active)));
+      aservi.hidden=active!=='aservi';hub.hidden=active!=='models';
+      if(active==='aservi'){aservi.open=true;if(typeof peerSettingsGroups!=='undefined')peerSettingsGroups.forEach(group=>{if(group)group.open=false;});}
+      else aservi.open=false;
+      syncProviderHubSelection();return active;
+    }
+    function changeProviderManagementMode(mode) {
+      const active=mode==='models'?'models':'aservi',previous=currentProvider();
+      const next=active==='aservi'?'alandi':(previous==='alandi'?'managed_openrouter':previous);
+      if(next!==previous&&!confirmProviderRouteSwitch(previous,next))return false;
+      if(next!==previous){applyProviderPreset(next);safeSet('ai_provider_connection_'+next,'');refreshApiKeyLamp();syncProviderHubDisconnectControl();if(PROVIDERS[next]?.managed===true||getProviderRequestKey(next))void refreshModelCatalog({quiet:true,force:false,provider:next});}
+      setProviderManagementMode(active);return true;
+    }
+    function syncProviderHubSelection(){
+      const selected=currentProvider();
+      document.querySelectorAll('#providerHubPanel [data-provider-card]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.provider===selected)));
     }
     function providerModelCatalogKey(provider) { return 'ai_provider_model_catalog_v1_' + provider; }
     function providerModelCatalogStaleKey(provider) { return 'ai_provider_model_catalog_stale_v1_' + provider; }
@@ -7283,6 +7300,7 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
     }
     function getModelCatalogEndpoint(provider, baseUrl) {
       if (PROVIDERS[provider]?.managed === true) return baseUrl ? buildModelsUrl(baseUrl) : '';
+      if (provider === 'anthropic') return 'https://api.anthropic.com/v1/models';
       if (provider === 'pollinations') return 'https://gen.pollinations.ai/text/models';
       if (provider === 'kilo') return (baseUrl || PROVIDERS.kilo.baseUrl) + '/models';
       if (provider === 'cloudflare') {
@@ -8153,7 +8171,8 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
       const timeoutId = setTimeout(() => controller.abort(), 12000);
       try {
         const headers = { Accept: 'application/json' };
-        if (provider !== 'pollinations' && key) headers.Authorization = 'Bearer ' + key;
+        if(provider==='anthropic'&&key){headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';}
+        else if (provider !== 'pollinations' && key) headers.Authorization = 'Bearer ' + key;
         const response = await fetch(endpoint, { method: 'GET', headers, cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const payload = await response.json();
@@ -13597,7 +13616,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           }
           case 'create-project': createProject();break;
           case 'select-project-filter': {
-            control.closest('.chat-row-menu')?.removeAttribute('open');
+            closePositionedActionMenu(control);
             setProjectChatScope(control.dataset.projectId||null,{expand:true});renderProjectNavigation();renderChatList();
             const selectedFilter=Array.from($('projectNavigationList').querySelectorAll('[data-action="select-project-filter"]')).find(item=>item.dataset.projectId===selectedProjectFilterId);
             selectedFilter?.focus({preventScroll:true});event.preventDefault();break;
@@ -13623,9 +13642,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             $('chatSection').scrollIntoView({block:'nearest',behavior:'smooth'});$('chatNavToggle').focus();break;
           }
           case 'open-project-settings': {
-            const projectMenu=control.closest('.project-row-menu');
-            projectSettingsOpener=projectMenu?.querySelector('summary')||control;
-            projectMenu?.removeAttribute('open');
+            projectSettingsOpener=getPositionedMenuOwner(control).trigger||control;
+            closePositionedActionMenu(control);
             creatingProject=false;selectedProjectForSettingsId=projects.some(project=>project.id===control.dataset.projectId)?control.dataset.projectId:null;
             $('projectManagerDetails').open=true;renderProjectUI();$('projectSettingsModal').classList.remove('hidden');toggleSidebar(false);requestAnimationFrame(()=>$('projectNameInput').focus({preventScroll:true}));break;
           }
@@ -13643,7 +13661,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'delete-project-source': await deleteProjectSource(control.dataset.documentId);break;
           case 'download-project-source-artifact': await downloadProjectSourceArtifact(control.dataset.documentId,control.dataset.artifactId);break;
           case 'add-helper-memory-suggestion': addHelperMemorySuggestion(Number(control.dataset.suggestionIndex));break;
-           case 'export-project': control.closest('.chat-row-menu')?.removeAttribute('open');exportProjectBundle(control.dataset.projectId||null);break;
+           case 'export-project': closePositionedActionMenu(control);exportProjectBundle(control.dataset.projectId||null);break;
           case 'import-project': $('importProjectFile').click();break;
           case 'voice-chat-preview': await startVoiceConversation(); break;
           case 'voice-message-preview': await startVoiceMessageRecording(); break;
@@ -13688,45 +13706,45 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'toggle-sidebar': toggleSidebar(); break;
           case 'close-sidebar': toggleSidebar(false); break;
           case 'new-chat': if(voiceConversationActive)stopVoiceConversation(false);createNewChat(); break;
-          case 'new-chat-in-project': control.closest('.chat-row-menu')?.removeAttribute('open');createNewChatInProject(control.dataset.projectId);break;
+          case 'new-chat-in-project': closePositionedActionMenu(control);createNewChatInProject(control.dataset.projectId);break;
           case 'chat-clear': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             clearChatById(chatId);focusChatRowMenu(chatId);break;
           }
           case 'clear-chat': clearCurrentChat(); break;
           case 'switch-chat': if(voiceConversationActive)stopVoiceConversation(false);switchChat(control.dataset.chatId); break;
           case 'chat-rename': {
-            const menu=control.closest('.chat-row-menu'),returnFocus=menu?.querySelector('summary');
-            menu?.removeAttribute('open');openChatActionDialog('rename',control.dataset.chatId,returnFocus);break;
+            const returnFocus=getPositionedMenuOwner(control).trigger;
+            closePositionedActionMenu(control);openChatActionDialog('rename',control.dataset.chatId,returnFocus);break;
           }
           case 'chat-clone': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             cloneChat(chatId);focusChatRowMenu(chatId);break;
           }
           case 'chat-action-cancel': closeChatActionDialog();break;
           case 'chat-project': {
-            const menu=control.closest('.chat-row-menu'),returnFocus=menu?.querySelector('summary');
-            menu?.removeAttribute('open');openChatActionDialog('project',control.dataset.chatId,returnFocus);break;
+            const returnFocus=getPositionedMenuOwner(control).trigger;
+            closePositionedActionMenu(control);openChatActionDialog('project',control.dataset.chatId,returnFocus);break;
           }
           case 'delete-chat': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             if(confirm(getUiLanguage()==='en'?'Delete this chat?':'Удалить этот чат?'))deleteChat(chatId);
             focusChatRowMenu(chatId);break;
           }
-          case 'export-chat': control.closest('.chat-row-menu')?.removeAttribute('open');exportChatById(control.dataset.chatId);break;
+          case 'export-chat': closePositionedActionMenu(control);exportChatById(control.dataset.chatId);break;
           case 'select-chat-export-folder': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             await selectChatExportDirectory();focusChatRowMenu(chatId);break;
           }
           case 'export-chat-folder': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             await exportChatToDirectory(chatId);focusChatRowMenu(chatId);break;
           }
           case 'revoke-chat-export-folder': {
-            const chatId=control.dataset.chatId;control.closest('.chat-row-menu')?.removeAttribute('open');
+            const chatId=control.dataset.chatId;closePositionedActionMenu(control);
             revokeChatExportDirectory();focusChatRowMenu(chatId);break;
           }
-          case 'import-chats': control.closest('.chat-row-menu')?.removeAttribute('open');$('importFile').click();break;
+          case 'import-chats': closePositionedActionMenu(control);$('importFile').click();break;
           case 'protect-local-storage': await requestLocalStorageProtection(); break;
           case 'export-settings-profile': exportSettingsProfile(); break;
           case 'import-settings-profile': $('settingsProfileFile').click(); break;
@@ -13779,12 +13797,15 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             break;
           }
           case 'toggle-settings': toggleSettings(true); break;
+          case 'switch-provider-management': changeProviderManagementMode(control.dataset.providerManagement); break;
           case 'select-provider-card': {
             const select=$('providerPreset'),next=control.dataset.provider;
             if(select&&PROVIDERS[next]){
               select.value=next;
               $('legacyProviderSettings').open=true;
-              select.dispatchEvent(new Event('change',{bubbles:true}));
+              setProviderManagementMode('models');
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+          syncProviderHubSelection();
             }
             break;
           }
@@ -15196,7 +15217,51 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       #providerHubPanel .provider-choice-card { transition:none!important; }
     }
 
-  </style>
+      /* aLandi Stage 1 owner UX pass — compact geometry, accessible targets, stable overlays. */
+    :root{--ui-provider-aservi:#6f9eff;--ui-provider-external:#63d4c4;--ui-provider-byok:#b49af7;--ui-provider-managed-bg:rgba(111,158,255,.12);--ui-provider-byok-bg:rgba(180,154,247,.12);}
+    html[data-theme="light"]{--ui-provider-aservi:#315fae;--ui-provider-external:#08776b;--ui-provider-byok:#7653bd;--ui-provider-managed-bg:rgba(49,95,174,.09);--ui-provider-byok-bg:rgba(118,83,189,.09);}
+    #settingsModal{z-index:160!important;pointer-events:auto;}#settingsModal>.settings-surface{pointer-events:auto;}
+    #settingsModal .settings-group>summary{font-size:13px!important;min-height:40px!important;}#settingsModal .settings-subpanel>summary{font-size:11px!important;min-height:34px!important;}
+    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{width:24px!important;min-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;}
+    @media(pointer:coarse){.app-header .header-preference-stack .header-language{position:relative;flex:0 0 24px;width:24px;}.app-header .header-preference-stack .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;inset:-8px;z-index:3;}.app-header .header-preference-stack #homeThemeToggle{position:relative;}}
+    .provider-management-switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;isolation:isolate;overflow:hidden;min-height:48px;padding:3px;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-bg);}
+    .provider-management-switch::before{content:"";position:absolute;z-index:0;top:3px;bottom:3px;left:3px;right:41px;border-radius:11px;background:var(--ui-provider-aservi);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-aservi) 22%,transparent);transition:left 260ms cubic-bezier(.2,.8,.2,1),right 260ms cubic-bezier(.2,.8,.2,1),background 180ms ease;}
+    .provider-management-switch[data-active-mode="models"]::before{left:41px;right:3px;background:var(--ui-provider-external);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-external) 22%,transparent);}
+    .provider-management-switch button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:7px 8px;border:0;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--ui-text-muted);font-size:12px;font-weight:750;white-space:nowrap;}
+    .provider-management-switch button[aria-pressed="true"]{color:#071b1c!important;}.provider-management-switch button[aria-pressed="false"]{opacity:.82;}
+    .provider-mode-icon{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:17px;}.provider-mode-label{overflow:hidden;max-width:180px;opacity:1;transition:max-width 180ms ease,opacity 120ms ease;}
+    .provider-management-switch[data-active-mode="aservi"] [data-provider-management="models"] .provider-mode-label,.provider-management-switch[data-active-mode="models"] [data-provider-management="aservi"] .provider-mode-label{max-width:0;opacity:0;}
+    #providerHubPanel[hidden],#aserviSettingsGroup[hidden]{display:none!important;}#providerHubPanel{margin-top:9px;}
+    .provider-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .provider-choice-card{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:center;gap:7px;padding:10px;border:1px solid var(--ui-border);border-radius:13px;text-align:left;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));transition:border-color 140ms ease,background 140ms ease,opacity 140ms ease;}
+    .provider-card-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}.provider-card-heading strong{min-width:0;font-size:12px;line-height:1.2;font-weight:800;color:var(--ui-text);}
+    .provider-kind{flex:0 0 auto;padding:3px 6px;border-radius:7px;font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
+    .provider-managed .provider-kind{color:var(--ui-provider-aservi);background:var(--ui-provider-managed-bg);}.provider-byok .provider-kind{color:var(--ui-provider-byok);background:var(--ui-provider-byok-bg);}.provider-custom .provider-kind{color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 12%,transparent);}
+    .provider-card-status{display:flex;align-items:center;gap:6px;min-height:14px;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.25;color:var(--ui-text-muted);}
+    .provider-card-status::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--ui-text-muted);opacity:.7;}.provider-card-status[data-state="checking"]::before{background:#d7a94c;animation:provider-status-pulse 1.2s ease-in-out infinite;}.provider-card-status[data-state="connected"]::before{background:#35b889;}.provider-card-status[data-state="error"]::before{background:#d66b78;}
+    #providerHubPanel [data-provider-card]{opacity:.78;}#providerHubPanel [data-provider-card][aria-pressed="true"],#providerHubPanel [data-provider-card]:focus-visible{opacity:1;border-color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 9%,var(--ui-surface));}
+    #providerHubPanel .provider-choice-card:hover,#providerHubPanel .provider-choice-card:active{transform:none!important;box-shadow:none!important;}
+    .chat-row-menu-panel{position:fixed!important;z-index:96!important;display:none;max-height:min(76dvh,560px);overscroll-behavior:contain;scrollbar-gutter:stable;}
+    .chat-row-menu-panel[data-portal-open="true"]{display:flex!important;flex-direction:column;}
+    .chat-row-menu-panel button{min-height:42px;padding:10px 11px;font-size:12px;line-height:1.25;}
+    #sidebar{overflow-y:auto;overflow-x:visible;}#projectNavToggle{font-size:13px!important;font-weight:800!important;}.project-nav-select{font-size:11px!important;font-weight:600!important;}
+    .toolbar-menu-panel .toolbar-menu-option{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:54px;margin:4px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:left;}
+    .toolbar-menu-panel .toolbar-menu-option strong{font-size:12px;font-weight:800;line-height:1.2;}.toolbar-menu-panel .toolbar-menu-option small{font-size:10px;line-height:1.35;color:var(--ui-text-muted);}
+    #modeToolbar{position:relative;gap:4px!important;padding-top:7px!important;padding-bottom:6px!important;}#modeToolbar .mode-hint-row{position:absolute;z-index:3;top:2px;right:10px;max-width:42%;height:0;overflow:visible;pointer-events:none;}
+    #modeToolbar #modeHint{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:9px;opacity:.72;}#modeToolbar #pyStatus{display:none!important;}
+    #modeToolbar #quickModelPickerWrap{flex:0 1 210px;max-width:clamp(116px,38vw,230px);}#modeToolbar #quickModelSelect{min-height:34px;height:34px;padding:5px 8px;font-size:10px;}
+    #modeToolbar #functionsMenu{flex:0 0 auto;min-width:82px;}#modeToolbar #functionsMenu>summary{min-width:82px;min-height:34px;padding:7px 9px;font-size:10px;}
+    #composerFooter{position:sticky;bottom:0;z-index:24;flex:0 0 auto;width:100%;background:color-mix(in srgb,var(--ui-bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+    #composerFooter #inputArea{align-items:center;gap:7px;}#inputArea .composer-tool{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;line-height:1;}
+    #inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px;}#inputArea #userInput{align-self:stretch;min-width:0;min-height:44px;max-height:min(30dvh,220px);resize:none;line-height:1.45;}
+    #readingSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;padding:10px!important;}#readingSettings>div:first-child,#readingSettingsStatus{grid-column:1/-1;}#readingSettings>div:first-child p{display:none;}
+    #readingSettings label{min-width:0;padding:8px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);}#readingSettings label[for="readingContrast"]{grid-column:1/-1;}#readingSettings input[type="range"]{margin-top:5px!important;}#readingSettingsStatus{font-size:9px!important;line-height:1.3;}
+    @media(max-width:640px){.app-header{gap:5px!important;padding:6px 8px!important;}.header-chat-title{min-width:0;flex:1 1 auto;}#activeProjectTitle{font-size:11px!important;line-height:1.15;}#activeChatTitle{font-size:10px!important;line-height:1.15;}#aLandiClock{flex:0 0 auto;}
+      #modeToolbar{padding-inline:8px!important;}#modeToolbar #quickModelPickerWrap{max-width:42vw;flex-basis:42vw;}#composerFooter{padding-left:7px!important;padding-right:7px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important;}
+      #inputArea{gap:5px!important;padding:6px!important;}#inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:42px;width:42px;min-width:42px;height:42px;min-height:42px;}#inputArea #sendBtn,#inputArea #stopBtn{min-width:42px;min-height:42px;width:42px;height:42px;padding:0;}}
+    @media(prefers-reduced-motion:reduce){.provider-management-switch::before,.provider-mode-label{transition:none!important;animation:none!important;}}
+
+</style>
 
 </body>
 </html>
