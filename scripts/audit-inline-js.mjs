@@ -295,7 +295,7 @@ function loadLocalExternalScripts(html, sourcePath) {
     if (src === null || !isJavaScriptType(attributeValue(attributes, 'type'))) continue;
     const url = new URL(src, 'https://alandi.invalid/');
     if (url.origin !== 'https://alandi.invalid') continue;
-    const relativePath = decodeURIComponent(url.pathname.replace(/^\\/+/, ''));
+    const relativePath = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
     const assetPath = resolve(root, relativePath);
     const relativeAsset = relative(root, assetPath);
     if (!relativeAsset || relativeAsset === '..' || relativeAsset.startsWith('..' + sep) || isAbsolute(relativeAsset)) throw new Error('External script escapes generated site root: ' + src);
