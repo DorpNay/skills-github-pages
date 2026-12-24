@@ -154,6 +154,8 @@ test('Pollinations OAuth session is not mislabeled as an App Key', async ({ page
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await expect(page.locator('[data-provider-status="direct-pollinations"]')).toContainText('OAuth-токен есть · не проверен');
+  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toHaveAttribute('data-state','configured');
+  await expect(page.locator('[data-provider-status="direct-pollinations"]')).toHaveAttribute('data-available','false');
 });
 
 test('aServi route takes precedence over a stale provider selector', async ({ page }) => {
