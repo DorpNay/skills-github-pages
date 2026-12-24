@@ -20,6 +20,7 @@
 - **Graphify run 51612480541:** FAILURE (advisory, not Stage 1 acceptance).
 - **Pages run 51610734120:** SUCCESS on older SHA `cc6cb30e1fdda21959355e541c38b57e6466e00e`; stale for later code.
 - **Server Pack 51610246418:** SUCCESS on `20a23f9f3424ce0c7fc766037a2df755e60260ee`; artifact `17778296066`, 2,525,137 bytes, SHA-256 `9df0c088628b617d80148a6aebc1d26a44f8da4562013013720297b990c2afe6`. Not final-SHA pack.
+- **Latest Server Pack 51625369994:** SUCCESS on exact runtime SHA `4f24cc024fc9ec9f2e973098e13ab7227824e57b`; verified `source_commit` and `built_site_revision` match. Release tar SHA-256 `42a6c5710384ee68c060131da7315df8e8b1fb6ffc1eebb3594c64a6ff6db08f`; uploaded artifact `17785015084`, 2,524,020 bytes; uploaded ZIP digest `31719758951e1ba0afd5ac724257933c3b60079d3a930103fca330efcb5ae3b4`.
 
 ## Documentation consolidation
 - Sole active requirements checklist: `docs/ALANDI_MASTER_PLAN_RU.md`; `ACCEPTANCE.md` is evidence-only; `INTEL.md` is source/reuse catalogue.
