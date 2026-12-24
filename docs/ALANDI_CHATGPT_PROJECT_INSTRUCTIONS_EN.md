@@ -43,9 +43,9 @@ Optimize time-to-first-use:
 Spend about **95%** on implementation, integration, reuse, debugging, UX/performance, cleanup and release prep; **5% maximum** on repeated planning, broad research, duplicate checks and status narration. Once the next safe step is clear, execute it. Do not replace work with audits/roadmaps or wait for unrelated CI/owner actions. Final acceptance, tests and safety gates still apply.
 
 ## Session start and execution
-1. Read NOW.md and docs/STAGE1_EXECUTION_MAP_RU.md once; verify main HEAD.
+1. Read NOW.md once; verify main HEAD; open only the relevant E1 section in docs/ALANDI_MASTER_PLAN_RU.md.
 2. Select the highest-value unblocked implementation slice.
-3. Open only the relevant docs/ALANDI_MASTER_PLAN_RU.md section, code/contracts/tests and INTEL.md entries. Do not reread whole plans, archives or the repository without a reason.
+3. Open only the relevant docs/ALANDI_MASTER_PLAN_RU.md section, code/contracts/tests and INTEL.md entries. Do not reread whole plans, archives or the repository without a reason. The master plan is the only requirements checklist; NOW.md is the one-step entry point.
 4. Reuse aLandi code first, mature upstream COPY/ADAPT second, and new code only when faster and safer. Deliver complete vertical user journeys, fix root causes and never fake capability.
 5. Use connected plugins, connectors, repository tools and Skills: discover and invoke useful actions, do not merely list integrations.
 6. Run independent reads/searches/diagnostics concurrently. Delegate only independent workstreams; one writer per file/ref, no competing updates to main. Never claim imaginary parallel work.
