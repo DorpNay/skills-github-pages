@@ -10505,9 +10505,10 @@ test('Provider Hub exposes the six requested providers plus custom and keeps man
     probeRequests.push(route.request().headers()['authorization']);
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'openai/gpt-oss-120b',choices:[{message:{role:'assistant',content:'OK'}}]})});
   });
-  page.on('dialog',dialog=>dialog.accept());
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
   await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await openModelProviderSettings(page);
+  page.on('dialog',dialog=>dialog.accept());
   await expect(page.locator('#providerHubPanel')).toBeVisible();
   await expect(page.locator('#providerHubPanel [data-provider-card]')).toHaveCount(7);
   const providerIds=await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
