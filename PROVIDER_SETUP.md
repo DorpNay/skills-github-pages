@@ -34,7 +34,7 @@ Kilo: публичный `GET /api/v1/models` не требует ключа; in
 Hugging Face и Anthropic принимают личный ключ непосредственно в настройках приложения. Секрет хранится только в `sessionStorage` текущей вкладки и исключён из profile/ZIP exports. Закрытие вкладки может потребовать повторного ввода. Для чувствительных данных предпочтителен aLandi Gateway: BYOK отправляет запрос напрямую выбранному внешнему сервису.
 
 - Hugging Face: создайте fine-grained token с разрешением **Make calls to Inference Providers**. Base URL: `https://router.huggingface.co/v1`. Точный model ID и provider suffix сохраняются при выборе.
-- Anthropic: используйте API key из Anthropic Console. API использует `/v1/messages`, `anthropic-version` и provider-specific streaming events; это не OpenAI-compatible wire format. Адаптер нормализует ответ для чата.
+- Anthropic: используйте API key из Anthropic Console. API использует `/v1/messages`, `anthropic-version` и provider-specific streaming events; это не OpenAI-compatible wire format. Адаптер нормализует ответ для чата. Учитываются `x-should-retry` и `retry-after`; `enforced_spend_limit_reached` без `Retry-After` не повторяется.
 
 Не вставляйте ключи в URL, project files, чаты, логи или резервные копии. Не используйте ключ из одного провайдера для другого.
 
@@ -54,7 +54,7 @@ OAuth refresh выполняется только там, где официал�
 
 1. Сначала используется выбранный provider + model.
 2. Сетевые/timeout/5xx ошибки могут получить один ограниченный повтор того же запроса на том же маршруте до начала streaming.
-3. Для 429 соблюдается `Retry-After`; quota/billing/credits exhaustion не зацикливается повтором.
+3. Для 429 соблюдается `Retry-After`; quota/billing/credits exhaustion не зацикливается повтором. `402 Payment Required` — исчерпанный баланс, а не временная ошибка: повтор запрещён до пополнения.
 4. При model-specific unavailable разрешено предложить другую доступную модель того же провайдера с видимым статусом.
 5. Другой провайдер — только после отдельного подтверждения для конкретного сбоя, с указанием назначения, причины, data scope и ценового статуса. До подтверждения запрос, память и вложения не отправляются.
 
