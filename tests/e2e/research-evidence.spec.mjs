@@ -21,6 +21,25 @@ async function chooseSearchMode(page, mode) {
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+async function openModelProviderSettings(page) {
+  const modal=page.locator('#settingsModal');
+  if(!(await modal.isVisible())) await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await expect(modal).toBeVisible();
+  const models=page.locator('#providerManagementSwitch [data-provider-management="models"]');
+  if(await models.getAttribute('aria-pressed')!=='true'){
+    const activeProvider=await page.evaluate(()=>document.querySelector('#providerPreset')?.value||localStorage.getItem('ai_api_provider')||'alandi');
+    if(activeProvider==='alandi'){
+      const accept=dialog=>dialog.accept();
+      page.on('dialog',accept);
+      await models.click();
+      page.off('dialog',accept);
+    } else await models.click();
+  }
+  const legacy=page.locator('#legacyProviderSettings');
+  if(!(await legacy.evaluate(element=>element.open))) await legacy.locator(':scope > summary').click();
+  await expect(legacy).toHaveAttribute('open','');
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('__alandie2e_cleaned') !== '1') {
@@ -74,7 +93,7 @@ test('research trace captures a source returned by the webpage tool', async ({ p
 
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#legacyProviderSettings > summary').click();
+  await openModelProviderSettings(page);
   await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-evidence-model');
@@ -178,7 +197,7 @@ test('ordinary chat appends verified links for sources returned by web_search', 
   await page.route('**/assets/js/vendor/purify-3.4.16.min.js', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('.app-header [data-action="toggle-settings"]').click();
-  await page.locator('#legacyProviderSettings > summary').click();
+  await openModelProviderSettings(page);
   await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-search-model');
@@ -283,7 +302,7 @@ test('research trace explicitly persists source quotes, claims and contradiction
     document.getElementById('cloudBaseUrl').value = 'https://gateway.example.test/v1';
     document.getElementById('cloudApiKey').value = 'gateway-test-key';
   });
-  await page.locator('#legacyProviderSettings > summary').click();
+  await openModelProviderSettings(page);
   await selectCustomProvider(page);
   await page.locator('#baseUrl').fill('https://api.example.test/v1');
   await page.locator('#modelName').fill('e2e-evidence-model');
