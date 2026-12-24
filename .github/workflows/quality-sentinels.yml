@@ -234,7 +234,7 @@ jobs:
               firstRunOpportunities: opportunities,
               firstRunAccessibilityIssues: accessibilityIssues,
               firstRunLcpDiagnostics: lcpDiagnostics,
-              firstRunClsDiagnostics: (first.audits['layout-shift-elements']?.details?.items || []).slice(0, 8).map(item => ({ score: item.score ?? null, selector: item.node?.selector ?? item.selector ?? null, snippet: item.node?.snippet ?? item.node?.nodeLabel ?? null })),
+              firstRunClsDiagnostics: (first.audits["layout-shift-elements"]?.details?.items || []).slice(0, 8).map(item => ({ score: item.score ?? null, selector: item.node?.selector ?? item.selector ?? null, snippet: item.node?.snippet ?? item.node?.nodeLabel ?? null })),
               firstRunUnusedJavaScriptDetails: unusedJavaScriptDetails
             }));
           '
