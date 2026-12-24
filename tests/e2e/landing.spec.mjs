@@ -208,7 +208,8 @@ test('Workspace is a collapsed tile after Projects and Chats; project sources li
   await workspace.locator('summary').click();
   await expect(workspace).toHaveAttribute('open','');
   await expect(workspace.locator('[data-action="open-function-panel"][data-function="agents"]')).toBeVisible();
-  await expect(workspace.locator('.coding-workspace-link')).toBeVisible();
+  await expect(workspace.locator('.coding-workspace-link')).toHaveCount(0);
+  await expect(page.locator('#modeToolbar')).toBeVisible();
   await expect(workspace.locator('#sidebarOfflineToggle')).toBeVisible();
   await workspace.locator('summary').click();
   await expect(workspace).not.toHaveAttribute('open','');

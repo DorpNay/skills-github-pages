@@ -2144,7 +2144,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
           <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="connectors"><span class="alandi-nav-icon" aria-hidden="true">⌘</span><span data-i18n="functionConnectors">Интеграции</span></button>
           <button type="button" class="alandi-sidebar-link" data-action="toggle-settings"><span class="alandi-nav-icon" aria-hidden="true">⚙</span><span data-i18n="settingsTitle">Настройки</span></button>
         </nav>
-        <a href="{{ '/workspace/' | relative_url }}" data-i18n-aria-label="codingStudioOpenAria" aria-label="Открыть aCodingi" class="alandi-sidebar-link coding-workspace-link"><span class="alandi-nav-icon" aria-hidden="true">⌘</span><span>aCodingi</span><span data-i18n="codingStudioLinkDescriptor" class="ml-auto text-[10px] font-normal">Код</span></a>
         <div class="alandi-sidebar-offline">
           <div><span id="sidebarOfflineLabel">Офлайн-режим</span><small id="sidebarOfflineStatus" aria-live="polite">Веб-инструменты включены</small></div>
           <button type="button" id="sidebarOfflineToggle" data-action="toggle-offline" aria-pressed="false" aria-describedby="sidebarOfflineStatus" aria-label="Офлайн-режим: веб-инструменты включены"><span id="sidebarOfflineSwitch" aria-hidden="true"></span></button>
