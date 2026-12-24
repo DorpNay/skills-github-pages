@@ -10747,7 +10747,13 @@ let agentRuntimeRefreshPromise = null;
           if(activeRunTelemetry)activeRunTelemetry.attempts.push({provider:candidate.provider,providerLabel:PROVIDERS[candidate.provider]?.label||candidate.provider,requestedProvider:activeRunTelemetry.requestedProvider||preferredProvider,requestedProviderLabel:activeRunTelemetry.requestedProviderLabel||PROVIDERS[preferredProvider]?.label||preferredProvider,model:candidate.model,requestedModel:preferredModel,stage:stageName,attemptIndex:i+1,startedAt:attemptStartedIso,at:new Date().toISOString(),elapsedMs:Date.now()-attemptStartedAt,success:false,status:Number.isFinite(error?.status)?error.status:null,failureType:classifyRouteFailure(error,modelError)});
           lastFailedCandidate=candidate;
           if(error?.streamStarted||error?.streamResponseStarted)break;
-          if([401,403,429].includes(error?.status))break;
+          if([401,403].includes(error?.status))break;
+          if(error?.status===429){
+            const quotaError=/quota|billing|insufficient|credits|balance|payment required/.test(detail);
+            const nextRateLimitModel=!quotaError?candidates.slice(i+1).find(item=>item.provider===candidate.provider):null;
+            if(nextRateLimitModel){showStatus(getUiLanguage()==='en'?'Model rate-limited; trying another model on the same provider.':'Лимит модели; пробую другую модель того же провайдера.','warning');continue;}
+            break;
+          }
           if(modelError){
             const next=candidates[i+1];
             if(next&&next.provider===candidate.provider){showLocalizedStatus('liveStatusModelFallback',{},'warning');continue;}
