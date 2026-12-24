@@ -51,7 +51,7 @@ const COPY = {
     confirmImport: 'Импортировать {chats} чатов, {projects} проектов и {memory} фактов памяти? Существующие данные не будут перезаписаны.',
     invalidArchive: 'Это не ZIP-архив aLandi или в нём нет Backups/backup.json.',
     sizeLimit: 'Архив превышает допустимый размер 64 МиБ.',
-    entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.'
+    entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.',
     storageFull: 'Недостаточно места в хранилище браузера или на устройстве. Перенос остановлен; часть данных могла успеть восстановиться. aLandi ничего автоматически не удалял. Проверь данные, создай резервную копию и освободи место перед повтором.',
   },
   en: {
@@ -98,7 +98,7 @@ const COPY = {
     confirmImport: 'Import {chats} chats, {projects} projects and {memory} memory facts? Existing data will not be overwritten.',
     invalidArchive: 'This is not an aLandi ZIP archive or it does not contain Backups/backup.json.',
     sizeLimit: 'The archive exceeds the 64 MiB limit.',
-    entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.'
+    entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.',
     storageFull: 'Browser or device storage is full. The transfer stopped; some data may already have been restored. aLandi did not delete anything automatically. Check your data, create a backup and free space before retrying.',
   }
 };
