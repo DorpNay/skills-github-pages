@@ -15134,7 +15134,41 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
   @media(max-width:520px){#modelToolCatalog .model-tool-grid{grid-template-columns:minmax(0,1fr);}}
 
   body[data-toolbar-menu-open="true"] .agent-work-dock {z-index:81!important;}
-</style>
+
+    /* Owner-directed final hierarchy and menu layering: one active surface, no decorative button bounce. */
+    #toolbarMenuScrim { z-index:80!important; }
+    details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary { z-index:81!important; }
+    details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] { z-index:95!important; }
+    details#searchModeMenu[open]>.toolbar-menu-panel,details#functionsMenu[open]>.toolbar-menu-panel,
+    details#agentWorkMenu[open]>.toolbar-menu-panel,details#languageMenu[open]>.toolbar-menu-panel { z-index:96!important; }
+    #providerManagementSwitch button[aria-pressed="true"] { background:transparent!important;box-shadow:none!important; }
+    #providerManagementSwitch::before { pointer-events:none; }
+    #providerHubPanel .provider-choice-card:hover:not(:disabled),
+    #providerHubPanel .provider-choice-card:active:not(:disabled),
+    .toolbar-menu-panel button:hover,.toolbar-menu-panel button:active { transform:none!important; }
+    #providerHubPanel .provider-choice-card { transition:border-color 120ms ease-out,background-color 120ms ease-out,box-shadow 120ms ease-out!important; }
+    #settingsModal .settings-group>summary {
+      min-height:40px!important;padding:8px 10px!important;font-size:13px!important;
+      line-height:1.3!important;font-weight:800!important;letter-spacing:.01em!important;
+    }
+    #settingsModal .settings-subpanel>summary {
+      min-height:34px!important;padding:7px 9px!important;font-size:11px!important;
+      line-height:1.25!important;font-weight:650!important;
+    }
+    .app-header .header-preference-stack .header-language-select,
+    .app-header .header-preference-stack #homeThemeToggle {
+      width:24px!important;min-width:24px!important;height:32px!important;min-height:32px!important;
+      padding:0!important;font-size:9px!important;
+    }
+    @media (pointer:coarse) {
+      .app-header .header-preference-stack .header-language-select,
+      .app-header .header-preference-stack #homeThemeToggle { width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #providerManagementSwitch::before,#providerHubPanel .provider-choice-card { transition:none!important; }
+    }
+
+  </style>
 
 </body>
 </html>
