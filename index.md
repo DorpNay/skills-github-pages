@@ -15071,6 +15071,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     #settingsModal details,#functionPanelModal details,
     #functionPanelModal .function-panel-action {transition:none!important;}
   }
+
+  /* Voice chooser must sit above the shared composer backdrop, not beneath it. */
+  #voiceMenu {z-index:90!important;pointer-events:auto;}
+  #voiceMenu .voice-menu-option {position:relative;z-index:1;pointer-events:auto;}
 </style>
 
 </body>
