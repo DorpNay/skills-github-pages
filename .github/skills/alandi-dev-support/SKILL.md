@@ -5,7 +5,7 @@ description: Implement, integrate, debug and finish authorized aLandi work packa
 
 # aLandi Development Support
 
-The root `AGENTS.md` is the binding authority contract. The active requirements and acceptance register is `docs/ALANDI_MASTER_PLAN_RU.md`; `NOW.md` is the operational checkpoint; `ACCEPTANCE.md` is evidence-only; `INTEL.md` is the source/reuse register; `docs/ENGINEERING_PLAYBOOK.md` defines the execution loop.
+The root `AGENTS.md` is the binding authority contract. The active requirements and acceptance register is `docs/ALANDI_MASTER_PLAN_RU.md`; `NOW.md` is the operational checkpoint; `ACCEPTANCE.md` is evidence-only; `INTEL.md` is the source/reuse register; `AGENTS.md` defines the execution loop.
 
 **Owner dialogue and reports are in Russian.** Keep code, identifiers, API contracts, paths and commands in English. Project-wide language direction includes Russian, English and Thai across text/voice capabilities over time. Stage 1 is Russian-first with English in key/common surfaces; full Thai UI and Thai ASR/TTS are not Stage 1 gates.
 
@@ -17,7 +17,7 @@ Aim for roughly 95% of effort on implementation, integration, debugging, reuse, 
 
 ## Operating rules
 
-- Start with `NOW.md`, the current main SHA and exact active acceptance slice. Trust the latest owner instruction over older docs; update canonical records when a later correction changes direction.
+- Start with `NOW.md` and the current main SHA; open only the relevant E1 section in `docs/ALANDI_MASTER_PLAN_RU.md`. Trust the latest owner instruction over older docs; update canonical records when a later correction changes direction.
 - Prefer existing aLandi modules/contracts/data over rewrites or new frameworks, services, databases and orchestrators.
 - Work across relevant layers: UX/accessibility, browser client, API/contracts, Gateway/backend, model/provider routing, search, memory, files, voice, localization, CI and release.
 - Split independent slices and use actually connected tools/plugins/Skills in parallel where they materially help. Discover capabilities first. Continue other independent work while workflows are queued/running. Do not invent agents, parallel work or background progress.
