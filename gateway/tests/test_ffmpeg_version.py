@@ -1,12 +1,6 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from verify_ffmpeg_version import matches_pinned_ffmpeg_version
+from scripts.verify_ffmpeg_version import matches_pinned_ffmpeg_version
 
 
 PINNED_VERSION = "9.1"

@@ -93,7 +93,6 @@ def test_merge_is_idempotent_and_accepts_only_a_direct_revision_successor():
 
 
 def test_merge_reports_divergent_branches_without_overwriting_either_side():
-    first = seal_record(record())
     left = seal_record(record(revision=2, base_revision=1, payload={"facts": ["left"]}))
     right = seal_record(record(revision=2, base_revision=1, payload={"facts": ["right"]}))
     records, conflicts = merge_records([left], [right])

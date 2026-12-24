@@ -1,12 +1,6 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from verify_ffmpeg_license import has_lgpl_21_or_later_banner
+from scripts.verify_ffmpeg_license import has_lgpl_21_or_later_banner
 
 
 def test_accepts_ffmpeg_lgpl_21_or_later_banner_across_line_wraps() -> None:

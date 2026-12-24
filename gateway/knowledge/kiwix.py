@@ -98,12 +98,16 @@ def list_knowledge_packs() -> list[dict[str, Any]]:
             "source_catalog_url": pack["source_catalog_url"],
             "availability": "not_verified",
         })
-    priority = lambda item: (
-        0 if "rus" in item["language_codes"] else
-        1 if "eng" in item["language_codes"] else
-        2 if "tha" in item["language_codes"] else 3,
-        item["title"].casefold(),
-    )
+    def priority(item: dict[str, Any]) -> tuple[int, str]:
+        if "rus" in item["language_codes"]:
+            language_priority = 0
+        elif "eng" in item["language_codes"]:
+            language_priority = 1
+        elif "tha" in item["language_codes"]:
+            language_priority = 2
+        else:
+            language_priority = 3
+        return language_priority, item["title"].casefold()
     return sorted(result, key=priority)
 
 
