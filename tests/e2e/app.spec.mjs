@@ -3384,6 +3384,93 @@ test('browser dictation appends editable text and stops without sending', async 
   await expect(page.locator('#sendBtn')).toBeVisible();
 });
 
+test('browser voice conversation uses half-duplex recognition and speaks the Gateway answer', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.example.test/v1');
+    localStorage.setItem('ai_base_url','https://gateway.example.test/v1');
+    localStorage.setItem('ai_api_key_alandi','e2e-voice-key');
+    localStorage.setItem('ai_api_provider','alandi');
+    localStorage.setItem('ai_model_name','qwen3.5:4b');
+    localStorage.setItem('ai_offline_mode','false');
+    localStorage.setItem('ai_web_search','true');
+    class FakeSpeechRecognition {
+      constructor(){window.__voiceRecognition=this;}
+      start(){this.onstart?.();}
+      stop(){this.onend?.();}
+    }
+    class FakeUtterance { constructor(text){this.text=text;} }
+    Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:FakeSpeechRecognition});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:FakeUtterance});
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+      getVoices:()=>[],cancel(){},pause(){},resume(){},
+      speak(utterance){window.__spokenVoiceText=utterance.text;setTimeout(()=>utterance.onend?.(),0);}
+    }});
+  });
+  await page.route('https://gateway.example.test/v1/**', async route => {
+    const request=route.request();
+    const headers={
+      'access-control-allow-origin':'http://127.0.0.1:4173',
+      'access-control-allow-headers':'authorization,content-type',
+      'access-control-allow-methods':'GET,POST,OPTIONS'
+    };
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(new URL(request.url()).pathname.endsWith('/capabilities'))return route.fulfill({
+      status:200,headers,contentType:'application/json',
+      body:JSON.stringify({audio:{transcription:false,speech:false}})
+    });
+    if(new URL(request.url()).pathname.endsWith('/chat/completions'))return route.fulfill({
+      status:200,headers,contentType:'application/json',
+      body:JSON.stringify({model:'qwen3.5:4b',choices:[{message:{role:'assistant',content:'Hello from the aLandi Gateway.'},finish_reason:'stop'}]})
+    });
+    return route.fulfill({status:404,headers,body:'Not found'});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect(page.locator('#voiceRecordingStatus')).toContainText('Browser recognition');
+  const firstTurn=await page.evaluate(async()=>{
+    const recognition=window.__voiceRecognition;
+    const alternative={transcript:'Say hello to me'};
+    const result=Object.assign([alternative],{isFinal:true});
+    recognition.onresult?.({resultIndex:0,results:[result]});
+    await recognition.onend?.();
+    return {spoken:window.__spokenVoiceText,hasNextRecognition:!!window.__voiceRecognition};
+  });
+  expect(firstTurn.spoken).toContain('Hello from the aLandi Gateway.');
+  expect(firstTurn.hasNextRecognition).toBe(true);
+  await page.locator('#stopVoiceConversationBtn').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('browser voice fallback does not start while Internet is off for the chat', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.example.test/v1');
+    localStorage.setItem('ai_base_url','https://gateway.example.test/v1');
+    localStorage.setItem('ai_api_key_alandi','e2e-voice-key');
+    localStorage.setItem('ai_api_provider','alandi');
+    localStorage.setItem('ai_model_name','qwen3.5:4b');
+    localStorage.setItem('ai_offline_mode','true');
+    localStorage.setItem('ai_web_search','false');
+    class FakeSpeechRecognition { constructor(){window.__voiceRecognition=this;} start(){this.onstart?.();} stop(){this.onend?.();} }
+    class FakeUtterance { constructor(text){this.text=text;} }
+    Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:FakeSpeechRecognition});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:FakeUtterance});
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],cancel(){},speak(utterance){setTimeout(()=>utterance.onend?.(),0);}}});
+  });
+  await page.route('https://gateway.example.test/v1/**', async route => {
+    const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify({audio:{transcription:false,speech:false}})});
+  });
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect(page.locator('#toast')).toContainText('Интернет');
+  const started=await page.evaluate(()=>!!window.__voiceRecognition);
+  expect(started).toBe(false);
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
 test('active voice recording status localizes without stopping capture', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ai_alandi_cloud_base_url','https://gateway.example.test/v1');
