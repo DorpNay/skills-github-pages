@@ -4344,6 +4344,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         try:
             payload, stream = validate_payload(json.loads(body), config.allowed_models)
             payload = apply_model_reasoning_defaults(payload)
+            cache_payload = payload
             internet_enabled = request.headers.get("x-alandi-internet", "").strip().casefold() == "on"
             payload = apply_internet_request_policy(payload, internet_enabled)
         except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
@@ -4363,7 +4364,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 })
 
         cache_key: str | None = None
-        if not should_bypass_cache(config, payload, method=request.method,
+        if not should_bypass_cache(config, cache_payload, method=request.method,
                                    path="chat/completions", headers=request.headers):
             cache_key = canonical_cache_key(config, payload, method=request.method,
                                             path="chat/completions", query=request.url.query)

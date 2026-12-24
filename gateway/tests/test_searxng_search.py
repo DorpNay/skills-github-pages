@@ -45,7 +45,7 @@ def test_tavily_keyless_search_is_available_by_default_and_requires_authenticati
     with app_client(config(), handler) as client:
         assert client.get("/v1/search/web", params={"q": "safe search"}).status_code == 401
         response = client.get("/v1/search/web", params={"q": "safe search", "limit": 3},
-                              headers={"Authorization": f"Bearer {API_KEY}"})
+                              headers={"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"})
     assert response.status_code == 200, response.text
     assert response.headers["cache-control"] == "no-store"
     assert response.json() == {
@@ -67,7 +67,7 @@ def test_tavily_keyless_search_supports_advanced_depth_and_can_be_disabled():
         requested.append(request)
         return httpx.Response(200, json={"results": []})
 
-    auth = {"Authorization": f"Bearer {API_KEY}"}
+    auth = {"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"}
     with app_client(config(), handler) as client:
         advanced = client.get("/v1/search/web", params={"q": "thorough", "limit": 6, "depth": "advanced"}, headers=auth)
         invalid_depth = client.get("/v1/search/web", params={"q": "thorough", "depth": "unbounded"}, headers=auth)
@@ -92,7 +92,7 @@ def test_tavily_keyless_rate_limit_returns_retryable_status_and_retry_after():
 
     with app_client(config(), handler) as client:
         response = client.get("/v1/search/web", params={"q": "rate limited"},
-                              headers={"Authorization": f"Bearer {API_KEY}"})
+                              headers={"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"})
     assert response.status_code == 429
     assert response.headers["retry-after"] == "17"
     assert response.json()["detail"] == "Tavily keyless search limit reached"
@@ -111,7 +111,7 @@ def test_tavily_keyless_rate_limit_uses_retry_after_seconds_from_error_envelope(
 
     with app_client(config(), handler) as client:
         response = client.get("/v1/search/web", params={"q": "rate limited"},
-                              headers={"Authorization": f"Bearer {API_KEY}"})
+                              headers={"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"})
     assert response.status_code == 429
     assert response.headers["retry-after"] == "37"
     assert response.json()["detail"] == "Tavily keyless search limit reached"
@@ -140,7 +140,7 @@ def test_searxng_normalizes_deduplicates_and_rejects_non_https_results():
                  searxng_max_results=3)
     with app_client(cfg, handler) as client:
         response = client.get("/v1/search/web", params={"q": "zero trust", "limit": 3},
-                              headers={"Authorization": f"Bearer {API_KEY}"})
+                              headers={"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"})
     assert response.status_code == 200, response.text
     assert response.headers["cache-control"] == "no-store"
     payload = response.json()
@@ -165,7 +165,7 @@ def test_searxng_query_and_result_limit_are_bounded():
 
     cfg = config(searxng_enabled=True, searxng_base_url="http://searxng.internal:8080",
                  searxng_max_results=4)
-    auth = {"Authorization": f"Bearer {API_KEY}"}
+    auth = {"Authorization": f"Bearer {API_KEY}", "X-aLandi-Internet": "on"}
     with app_client(cfg, handler) as client:
         assert client.get("/v1/search/web", params={"q": "   "}, headers=auth).status_code == 400
         assert client.get("/v1/search/web", params={"q": "x" * 301}, headers=auth).status_code == 400
