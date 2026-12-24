@@ -15176,6 +15176,26 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       #providerManagementSwitch::before,#providerHubPanel .provider-choice-card { transition:none!important; }
     }
 
+  
+    /* Keep modal interaction surfaces above the toolbar scrim and every non-modal menu. */
+    #settingsModal,#projectCreateModal,#messageViewerModal,#chatActionModal,#functionPanelModal,#traceModal { z-index:120!important; }
+    #providerHubPanel .provider-choice-card:not([aria-pressed="true"]) { opacity:.72;filter:saturate(.78); }
+    #providerHubPanel .provider-choice-card[aria-pressed="true"],
+    #providerHubPanel .provider-choice-card:focus-visible { opacity:1;filter:none;border-color:var(--ui-tiffany)!important; }
+    @supports selector(:has(*)) {
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-group:not([open]),
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel:not([open]) {
+        opacity:.58;filter:saturate(.75);
+      }
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-group[open],
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel[open] {
+        opacity:1;filter:none;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #providerHubPanel .provider-choice-card { transition:none!important; }
+    }
+
   </style>
 
 </body>
