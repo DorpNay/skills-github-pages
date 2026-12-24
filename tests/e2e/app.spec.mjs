@@ -10624,7 +10624,7 @@ test('opening a project menu closes the chat menu and keeps project actions clic
   const currentChatMenu=page.locator('#chatList .chat-row').first().locator('.chat-row-menu');
   await currentChatMenu.locator('summary').click();
   await expect(currentChatMenu).toHaveAttribute('open','');
-  await currentChatMenu.locator('.chat-row-menu-panel [data-action="chat-rename"]').click();
+  await currentChatMenupage.locator('.chat-row-menu-panel[data-portal-open="true"] [data-action="chat-rename"]').click();
   await expect(page.locator('#chatActionModal')).toBeVisible();
   await expect(page.locator('#chatActionName')).toBeFocused();
 });
