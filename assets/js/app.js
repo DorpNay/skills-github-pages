@@ -7296,9 +7296,15 @@ let agentRuntimeRefreshPromise = null;
       }
       try {
         const response = await fetch(new URL('skills/' + selectedSkill + '.txt', document.baseURI), { cache: 'force-cache', signal });
-        if (!response.ok) return '';
+        if (!response.ok) throw new Error('task-skill-unavailable');
         return (await response.text()).slice(0, 5000);
-      } catch (error) { console.warn('Не удалось загрузить навык из репозитория:', selectedSkill, error); return ''; }
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error;
+        console.warn('Не удалось загрузить навык из репозитория:', selectedSkill, error);
+        const unavailable = new Error('task-skill-unavailable');
+        unavailable.failureType = 'skill-unavailable';
+        throw unavailable;
+      }
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
@@ -8744,7 +8750,19 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           selectedRequestProjectIds.clear();requestProjectIds.forEach(id=>selectedRequestProjectIds.add(id));
           pendingComposerAttachments=chosenAttachments.slice();saveRequestContextForActiveChat();renderDraftAttachments();renderRequestProjectChoices();
         }
-        if (['consent-denied','consent-unavailable','local-only-data'].includes(error?.failureType)) {
+        if (error?.failureType === 'skill-unavailable') {
+          if (!isRetry) {
+            const lastMessage=chat.messages[chat.messages.length-1];
+            if(lastMessage?.role==='user'&&lastMessage.content===userContent)chat.messages.pop();
+            chat.draft=text;
+            if(currentChatId===chat.id){input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));}
+            updateState([...chats]);
+          }
+          const english=getUiLanguage()==='en';
+          showToast(english
+            ? 'The selected task skill could not be loaded. The request was not sent; your draft was preserved.'
+            : 'Не удалось загрузить выбранный навык. Запрос не отправлен; черновик сохранён.','warning');
+        } else if (['consent-denied','consent-unavailable','local-only-data'].includes(error?.failureType)) {
           if (!isRetry) {
             const lastMessage=chat.messages[chat.messages.length-1];
             if(lastMessage?.role==='user'&&lastMessage.content===userContent)chat.messages.pop();
