@@ -1,7 +1,7 @@
 # aLandi — NOW
 
-**Checkpoint base HEAD:** `21bab63546628bbb52093b9247460a2a49d766ec` (this NOW refresh is a docs-only successor).  
-**Latest implementation SHA:** `440dd56257a8c9858fbc81d9cdb585e0997599cf` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Checkpoint base HEAD:** `4f24cc024fc9ec9f2e973098e13ab7227824e57b`.  
+**Latest implementation SHA:** `4f24cc024fc9ec9f2e973098e13ab7227824e57b` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
 **Goal:** finish Stage 1 — Landing Core.
 
 ## One-step start
@@ -10,6 +10,9 @@
 3. Check only the matching source entry in [INTEL.md](INTEL.md), then implement.
 
 ## Latest implementation slices
+- **E1.2 IMPLEMENTED / NOT VERIFIED:** header preference controls are visually compact; clock remains visible on narrow screens; project title is constrained before the clock and chat title keeps the intended optical overlap. Settings disclosure hierarchy is normalized. Agent/function/composer overlays have stronger stacking and dimming.
+- **E1.2 IMPLEMENTED / NOT VERIFIED:** aServi and model-provider settings now have a mutually exclusive two-way switch; model providers are the default visible mode, and aServi is shown only when selected. Provider selection remains wired to the existing provider route. Attachment button now always opens its menu immediately (not a toggle that can leave stale state).
+- **UI changes:** commits `26584b8f`, `615ab1cc`, `4f24cc02`; exact-SHA workflows on `4f24cc02` are pending/queued: Quality `51625369936`, Search Browser `51625369924`, Server Pack `51625369994`, Graphify advisory `51625369872`.
 - **E1.24 IMPLEMENTED / NOT VERIFIED:** portable transfer maps browser `QuotaExceededError` to actionable RU/EN guidance. It warns restore may be partial, says aLandi did not auto-delete data, and directs the owner to inspect/backup/free space before retry. Focused regression contract added.
 - **E1.12 IMPLEMENTED / NOT VERIFIED:** selected chat Skills fail closed on HTTP/network failure; no model request is sent, draft/context/attachments are restored, localized warning is shown. Added regression contract. Code commits: `5c7259e3ec09924ec6575a6c727f3ddcfbb19d58`, `4cc2ab9cf916b2ea4675d4ac12710d07e172e46d`.
 - **Quota syntax correction:** run `51612480454` had 25 passed / 2 failed; source inspection found a missing comma in both localized COPY maps, which prevented the lazy File Library module from initializing. Corrected in `440dd56257a8c9858fbc81d9cdb585e0997599cf`. Root cause is confirmed; rerun is intentionally deferred until implementation pass is complete.
@@ -34,4 +37,4 @@
 Owner host install/configuration, credentials, local ASR/TTS installation, DNS/Tunnel/TLS, paid resources, secrets and production deployment require separate direct approval. They do not block independent implementation.
 
 ## Next action
-Continue E1.3 RU/EN accessibility/copy implementation and E1.12 Tools/Skills user journey. No broad browser/performance suites until implementation pass E1.1–E1.29 is complete.
+Continue implementation on E1.2/E1.3 and the remaining independent E1.1–E1.29 journeys; do not call Stage 1 complete until the consolidated exact-SHA E1.30 gate passes and owner-host/device gates are explicitly resolved.
