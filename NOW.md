@@ -1,34 +1,34 @@
 # aLandi — NOW
 
-**Checkpoint date:** 2026-12-24 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Checkpoint base HEAD:** `806d205544393aad91ceb5c79ddec5376d84877b`. This update is documentation-only; read live `main` for the resulting HEAD.
-**Latest app/test SHA:** `806d205544393aad91ceb5c79ddec5376d84877b`; the app runtime itself remains `6d5c6bec0befac945565ec406d70f28029cc4c79` with deferred-module bootstrap `ab01ddd5b501351b5c49d951281873c5b15a5882`. The new commit adds a focused root Direct Chat first-interaction E2E assertion.
-**Pages:** dynamic Pages build/deploy run [51609827912](https://github.com/DorpNay/skills-github-pages/actions/runs/51609827912) SUCCESS on exact SHA `806d205544393aad91ceb5c79ddec5376d84877b`; build, report and deploy completed.
-**Quality:** run [51609829847](https://github.com/DorpNay/skills-github-pages/actions/runs/51609829847) on exact SHA `806d205544393aad91ceb5c79ddec5376d84877b`. Integrity, security, context, Jekyll, required root interaction smoke and published Pages release contract SUCCESS; full Chromium is IN PROGRESS at checkpoint. Static analysis and Lightpanda were SKIPPED, not passed.
-**Latest Server Release Pack:** run [51609575588](https://github.com/DorpNay/skills-github-pages/actions/runs/51609575588) SUCCESS on server-source SHA `c77e0a88ecad6e7582aa84ffbd9b5a655ebfc136`; artifact `alandi-server-release-c77e0a88ecad6e7582aa84ffbd9b5a655ebfc136`, ID `17778107209`, 2,524,361 bytes, SHA-256 `e51840f122899f261baf72520393cb6f77e5058a639066a120889a5dfd8d4d1e`. The later app/test change is E2E-only; server runtime payload is unchanged. Prepared package only; not installed.
-**Docs audit:** `docs/` has 69 entries (down from 89). The 20 removed files were three-line retired pointer stubs, not full requirements. Historical research and archive trees remain. `docs/ALANDI_DESIGN_SYSTEM_RU.md` exists. Historical maps and older research docs are explicitly marked as snapshots, not active backlogs.
-**Source catalogue:** `INTEL.md` is the single catalogue. Recorded measures are distinct: 729 GitHub URL occurrences and 351 unique GitHub repository URLs in the prior audit; a separate catalogue snapshot recorded 1,197 total URL mentions. Do not describe these as 1,197 unique repositories.
+**Implementation base SHA:** `452114870ee685e0ea4dc12218bb7f060fd3f4a2`.  
+**Requirements register refreshed:** `3f2b9632a4cc606ceafda0982547c3207c274b59`. This checkpoint edit is a later docs-only commit; read live `main` for the resulting HEAD.  
+**Repository:** `DorpNay/skills-github-pages` · **Branch:** `main` · **Goal:** finish Stage 1 Landing Core.
 
-## Mission and scope
+## One-step start
+1. Read this file.
+2. Open only the relevant E1 section in [the single requirements register](docs/ALANDI_MASTER_PLAN_RU.md).
+3. Check only the matching source entry in [INTEL.md](INTEL.md), then implement. No separate backlog.
 
-Stage 1 is Russian-first online Landing Core on root GitHub Pages, with English in key/common surfaces. Third-party provider/BYOK lifecycle is deferred by owner override. Full coding sandbox (E2.1), Offline Core and deep RAG remain Stage 2. Consult relevant `INTEL.md` entries at every implementation slice and record material decisions.
+## Latest implementation slice
+- **IMPLEMENTED:** portable transfer maps browser `QuotaExceededError` to actionable RU/EN guidance. It warns restore may be partial, says aLandi did not auto-delete data, and directs the owner to inspect/backup/free space before retry.
+- **Regression added, NOT VERIFIED:** `tests/e2e/local-directory.spec.mjs` includes a quota-failure contract. Code/test commits: `e8a7f80d9726b696b6cf8a41c3aa060c6d2fa360`, `bc57c8ceaf340254cca8bb0fba170d803add0a3c`, `452114870ee685e0ea4dc12218bb7f060fd3f4a2`.
+- **Source decision recorded:** `INTEL.md`, commit `cf0e4c4f81c9603fe5b4096fc3a8b0e3cb8a28f3`; MDN quota guidance reused, no dependency added.
+- **Automatic Quality on implementation SHA:** run `51612480454` FAILURE. Root smoke: 25 passed, 2 existing local-directory tests failed waiting for `window.AlandiLocalDirectory` initialization. Security, integrity, published Pages contract, Jekyll and context sentinels passed. Chromium, Lightpanda and static analysis were SKIPPED. Root cause OPEN; no product-wide regression claim.
+- **Graphify run `51612480541`:** FAILURE (advisory, not Stage 1 acceptance).
+- **Pages run `51610734120`:** SUCCESS on older SHA `cc6cb30e1fdda21959355e541c38b57e6466e00e`; stale for later code.
+- **Server Pack `51610246418`:** SUCCESS on `20a23f9f3424ce0c7fc766037a2df755e60260ee`; artifact `17778296066`, 2,525,137 bytes, SHA-256 `9df0c088628b617d80148a6aebc1d26a44f8da4562013013720297b990c2afe6`. Not final-SHA pack.
 
-## Delivery status
+## Stage 1 state
+- Root app, Direct Chat, Gateway routes, Fast/Thorough, Internet gate/search, scoped memory/projects, File Library/portable v1-v2, browser voice fallbacks and bounded chat-native worker: code paths exist.
+- Remaining implementation and acceptance are itemized only in [Master Plan E1.1–E1.30](docs/ALANDI_MASTER_PLAN_RU.md).
+- Known partial/unverified: RU/EN accessibility sweep; user-facing tools/Skills; live context/project/memory isolation; clean-profile chronological transfer/recovery; iOS Safari; half-duplex/local voice; exact final Server Pack; owner Gateway/model/search/worker.
+- **E1.30 OPEN.** Full Stage 1 completion is not claimed.
 
-- **IMPLEMENTED:** Direct Chat, Gateway route, Fast/Thorough, Internet gate/search, scoped memory/projects, Library/portability, browser voice fallbacks and bounded chat-native delegation remain implemented code paths.
-- **VERIFIED:** exact-SHA Pages deploy on `806d205544393aad91ceb5c79ddec5376d84877b`; Quality sentinels listed above; Server Release Pack on `c77e0a88`.
-- **IN PROGRESS:** full Stage 1 Chromium suite on `806d205544393aad91ceb5c79ddec5376d84877b`.
-- **NOT VERIFIED:** clean-profile chronological export/import and quota/failure recovery; iOS Safari ZIP/file-picker; owner Gateway authenticated completion/search/worker; physical browser/device voice and local ASR/TTS; final consolidated E1.30.
-- **OWNER-GATED:** host installation/configuration, credentials, DNS/Tunnel, billing, secrets, production host actions and local Gateway ASR/TTS. No owner-only action was performed.
+## Owner gates
+Owner host install/configuration, credentials, local ASR/TTS installation, DNS/Tunnel/TLS, paid resources, secrets and production deployment require separate direct approval. They do not block independent implementation.
 
-## Current sources of truth
-
-- `docs/ALANDI_MASTER_PLAN_RU.md` — only active requirements/acceptance register.
-- `docs/STAGE1_EXECUTION_MAP_RU.md` — navigation and implementation order.
-- `ACCEPTANCE.md` — evidence ledger; `INTEL.md` — source provenance and reuse decisions.
-- `OWNER.md`, `docs/OWNER_QUICKSTART_RU.md`, `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` — owner gates and handoff.
-- `docs/ALANDI_SYSTEMS_MAP_RU.md` and older research files are historical snapshots.
+## External-source catalogue
+`INTEL.md` is the single source catalogue. Prior audit: 351 unique GitHub repository URLs; separate snapshot: 1,197 total URL mentions. Neither means 1,197 unique repositories or 500 fully verified repositories.
 
 ## Next action
-
-Let exact-SHA Chromium finish; fix only confirmed failures. Then complete clean-profile portability acceptance and available owner Gateway/device checks. Rebuild the Server Pack on the final accepted SHA before marking E1.30 VERIFIED. Do not wait for owner-gated work to continue independent implementation.
+Continue implementation with the next unblocked incomplete slice: E1.3 RU/EN accessibility/copy sweep, then E1.12 chat-connected tools/Skills. Do not start broad browser/performance suites until implementation pass E1.1–E1.29 is complete.
