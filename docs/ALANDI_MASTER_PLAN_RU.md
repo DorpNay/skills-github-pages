@@ -27,7 +27,7 @@
 ### A. Root app, UX, language, speed — E1.1–E1.5
 - [x] **E1.1 Root Landing / Pages — IMPLEMENTED.** Root app и Direct Chat доступны без onboarding. Публикацию проверить после последнего code SHA; прежний exact-SHA Pages deploy не покрывает поздние изменения.
 - [x] **E1.2 Responsive design — IMPLEMENTED.** Tokens, keyboard/focus, reduced motion, responsive layout. Осталось: desktop/mobile, ширины 320/360/390/768/1024/1440 px, safe areas, длинные имена/сообщения, touch targets.
-- [ ] **E1.3 RU/EN accessibility — PARTIAL.** RU основной. Проверить labels, aria-label/title/placeholder, dialogs, errors, empty/recovery states, переключение RU/EN; исправить пустые accessible names. Thai parity не требуется.
+- [ ] **E1.3 RU/EN accessibility — PARTIAL.** RU основной. Core action names/visible labels (sidebar/project close, add memory, send/stop, request context) теперь обновляются при RU/EN; focused regression добавлен, NOT VERIFIED. Осталось проверить остальные labels, title/placeholder, dialogs, errors, empty/recovery states и переключение RU/EN; исправить пустые accessible names. Thai parity не требуется.
 - [x] **E1.4 Planned affordances — IMPLEMENTED.** Недоступные функции честно обозначаются Planned/Недоступно; завершить inventory видимых controls.
 - [x] **E1.5 Startup / Pages performance — IMPLEMENTED, IMPACT UNVERIFIED.** Deferred module bootstrap, lazy secondary modules, versioned SW shell, repair/status и explicit Apply Update. Не добавлять framework/bundler без измеримого выигрыша. Field p75 goals: LCP ≤2.5s, INP <200ms, CLS <0.1; это цели, не результаты.
 
