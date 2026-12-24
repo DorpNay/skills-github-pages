@@ -1346,13 +1346,14 @@ test('published app boots with aServi selected and concise navigation', async ({
 });
 
 test('provider keys, Tavily key, and model settings remain isolated across switching and reload', async ({ page }) => {
-  const cors={'access-control-allow-origin':'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
   await page.route('https://router.huggingface.co/**',async route=>{
-    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-isolation-model'}]})});
   });
   await page.route('https://api.anthropic.com/**',async route=>{
-    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-isolation-model',type:'model'}],has_more:false})});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
@@ -1571,13 +1572,14 @@ test('catalog remains usable when the saved model is missing from the live provi
 });
 
 test('refresh all catalogs updates other configured providers for cross-provider fallback', async ({ page }) => {
-  const cors={'access-control-allow-origin':'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
   await page.route('https://router.huggingface.co/**',async route=>{
-    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'hf-live-chat-model',name:'Hugging Face Live Chat'}]})});
   });
   await page.route('https://api.anthropic.com/**',async route=>{
-    const request=route.request();if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    const request=route.request(),cors={'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'authorization,content-type,anthropic-version,anthropic-dangerous-direct-browser-access','access-control-max-age':'600'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'claude-live-model',type:'model',display_name:'Claude Live Model'}],has_more:false})});
   });
   await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
