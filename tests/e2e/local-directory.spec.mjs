@@ -449,6 +449,24 @@ test('ZIP fallback round-trips chat and project data idempotently without creden
   await targetContext.close();
 });
 
+test('portable import explains quota failures without deleting existing browser data', async ({ page }) => {
+  await page.goto('/');
+  await openTransferPanel(page);
+  await page.evaluate(() => {
+    const bridge = window.AlandiPortableTransfer;
+    if (!bridge) throw new Error('Portable transfer bridge is unavailable.');
+    bridge.importSnapshot = async () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+  });
+  page.on('dialog', dialog => dialog.accept());
+  await page.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ chats: [], projects: [], memory: { records: [] } }))
+  });
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Недостаточно места в хранилище');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('ничего автоматически не удалял');
+  await expect(page.locator('#alandiZipImportButton')).toBeEnabled();
+});
+
 test('local File Library lists, downloads and deletes attachment bytes without changing chat history', async ({ page }) => {
   await seedPortableData(page);
   await page.goto('/');
