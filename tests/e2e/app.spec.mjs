@@ -7015,6 +7015,30 @@ test('core action accessible names and visible labels follow RU/EN locale', asyn
   }
 });
 
+test('skill panel goals, output formats and custom fields localize in RU/EN', async ({ page }) => {
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('#functionsMenu > summary').click();
+  await page.locator('[data-action="open-function-panel"][data-function="skills"]').click();
+  const disclosure=page.locator('[data-i18n="toolSkillsDisclosure"]');
+  await expect(disclosure).toContainText('web_search');
+  await expect(page.locator('label[for="skillGoalSelect"]')).toHaveText('Задача по ответам');
+  await expect(page.locator('label[for="skillOutputSelect"]')).toHaveText('Формат результата');
+  await expect(page.locator('button[data-action="apply-skill-quiz"]')).toHaveText('Подобрать навык');
+  await page.locator('#skillPresetSelect').selectOption('custom');
+  await expect(page.locator('label[for="customSkillName"]')).toHaveText('Название своего навыка');
+  await expect(page.locator('#customSkillInstructions')).toHaveAttribute('placeholder','Свои инструкции для задачи');
+  await setUiLanguageInPlace(page,'en');
+  await expect(disclosure).toContainText('When Internet is on');
+  await expect(page.locator('label[for="skillGoalSelect"]')).toHaveText('Task focus');
+  await expect(page.locator('label[for="skillOutputSelect"]')).toHaveText('Output format');
+  await expect(page.locator('button[data-action="apply-skill-quiz"]')).toHaveText('Suggest a skill');
+  await expect(page.locator('#skillPresetSelect option[value="custom"]')).toHaveText('Custom');
+  await expect(page.locator('label[for="customSkillName"]')).toHaveText('Custom skill name');
+  await expect(page.locator('#customSkillName')).toHaveAttribute('placeholder','Name your custom skill');
+  await expect(page.locator('#customSkillInstructions')).toHaveAttribute('placeholder','Instructions for this task');
+  await expect(page.locator('#customSkillOutput')).toHaveAttribute('placeholder','Optional custom output format');
+});
+
 test('Connectors panel truthfully reports an unconfigured registry in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenu > summary').click();
