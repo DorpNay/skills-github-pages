@@ -1,5 +1,19 @@
 # Landing Core — acceptance evidence ledger
 
+## Latest exact-SHA checkpoint — 2026-12-24 (base main 806d205544393aad91ceb5c79ddec5376d84877b)
+
+**App/test SHA:** `806d205544393aad91ceb5c79ddec5376d84877b`; runtime app SHA `6d5c6bec0befac945565ec406d70f28029cc4c79`.
+**Pages:** run [51609827912](https://github.com/DorpNay/skills-github-pages/actions/runs/51609827912) SUCCESS on exact SHA `806d205544393aad91ceb5c79ddec5376d84877b`.
+**Quality:** run [51609829847](https://github.com/DorpNay/skills-github-pages/actions/runs/51609829847): integrity, security, context, Jekyll, root interaction smoke and published Pages contract SUCCESS; full Chromium IN PROGRESS at checkpoint; static analysis and Lightpanda SKIPPED. Do not call the entire run PASS until Chromium finishes.
+**Server Release Pack:** run [51609575588](https://github.com/DorpNay/skills-github-pages/actions/runs/51609575588) SUCCESS on source SHA `c77e0a88ecad6e7582aa84ffbd9b5a655ebfc136`; artifact ID `17778107209`, 2,524,361 bytes, SHA-256 `e51840f122899f261baf72520393cb6f77e5058a639066a120889a5dfd8d4d1e`. Server runtime code did not change in the later E2E-only commit. Prepared only; no host install.
+**Owner/device gates:** authenticated owner Gateway model/search/worker, clean-profile full portability recovery, iOS Safari and physical voice remain NOT VERIFIED / OWNER-GATED.
+**E1.30:** OPEN pending Chromium and remaining applicable data/device/owner checks.
+
+The earlier 2026-12-22 evidence matrix and previous 2026-12-24 checkpoint are historical snapshots. Preserve earlier artifacts as historical evidence; use this checkpoint and live run results for current release decisions.
+
+---
+
+
 This file records evidence only. Requirement wording and canonical IDs remain in `docs/ALANDI_MASTER_PLAN_RU.md`; do not create a competing backlog. Statuses distinguish implementation from verification.
 
 ## Current exact-SHA checkpoint — 2026-12-22

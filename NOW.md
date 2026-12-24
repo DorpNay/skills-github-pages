@@ -1,31 +1,34 @@
 # aLandi — NOW
 
-**Checkpoint:** 2026-12-24 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
-**Checkpoint base HEAD:** `f6f55e5b294029cb48a579ff91a9525d7089a08a`. This file update creates a new documentation commit; read the live `main` ref for the resulting HEAD rather than treating this base SHA as the post-update HEAD.
-**Latest app/test code SHA:** `6d5c6bec0befac945565ec406d70f28029cc4c79`; runtime bootstrap change `ab01ddd5b501351b5c49d951281873c5b15a5882`. Later commits in this checkpoint are documentation-only.
-**Pages:** deployment run [51023435233](https://github.com/DorpNay/skills-github-pages/actions/runs/51023435233) SUCCESS on exact SHA `f6f55e5b294029cb48a579ff91a9525d7089a08a`; build, deploy and report-build-status jobs all SUCCESS.
-**Server Release Pack:** run [51023349045](https://github.com/DorpNay/skills-github-pages/actions/runs/51023349045) SUCCESS on exact SHA `29175e20684502c6085cbcbc4dc12af247ed637c`; artifact `alandi-server-release-29175e20684502c6085cbcbc4dc12af247ed637c`, ID `17531464926`, 2,524,386 bytes, SHA-256 `62029669ff25aa56f1e7e8fff575fa14de40cb6c2a23dca028da8891b2074b57`. Prepared package only; not installed. This pack predates the latest docs-only commit `f6f55e5…`.
-**Quality / full Chromium:** NOT VERIFIED on the latest app/test SHA. Do not mark E1.30 VERIFIED.
-**Docs cleanup:** 20 retired stub files deleted; docs entries reduced from 89 to 69. Historical archives retained. `INTEL.md` remains the source catalogue (729 GitHub URLs counted; 351 unique GitHub repository URLs).
-**Session map:** `docs/STAGE1_EXECUTION_MAP_RU.md` · **Active register:** `docs/ALANDI_MASTER_PLAN_RU.md` · **Evidence:** `ACCEPTANCE.md` · **Sources:** `INTEL.md` · **Owner gates:** `OWNER.md`
+**Checkpoint date:** 2026-12-24 · **Repository:** `DorpNay/skills-github-pages` · **Branch:** `main`
+**Checkpoint base HEAD:** `806d205544393aad91ceb5c79ddec5376d84877b`. This update is documentation-only; read live `main` for the resulting HEAD.
+**Latest app/test SHA:** `806d205544393aad91ceb5c79ddec5376d84877b`; the app runtime itself remains `6d5c6bec0befac945565ec406d70f28029cc4c79` with deferred-module bootstrap `ab01ddd5b501351b5c49d951281873c5b15a5882`. The new commit adds a focused root Direct Chat first-interaction E2E assertion.
+**Pages:** dynamic Pages build/deploy run [51609827912](https://github.com/DorpNay/skills-github-pages/actions/runs/51609827912) SUCCESS on exact SHA `806d205544393aad91ceb5c79ddec5376d84877b`; build, report and deploy completed.
+**Quality:** run [51609829847](https://github.com/DorpNay/skills-github-pages/actions/runs/51609829847) on exact SHA `806d205544393aad91ceb5c79ddec5376d84877b`. Integrity, security, context, Jekyll, required root interaction smoke and published Pages release contract SUCCESS; full Chromium is IN PROGRESS at checkpoint. Static analysis and Lightpanda were SKIPPED, not passed.
+**Latest Server Release Pack:** run [51609575588](https://github.com/DorpNay/skills-github-pages/actions/runs/51609575588) SUCCESS on server-source SHA `c77e0a88ecad6e7582aa84ffbd9b5a655ebfc136`; artifact `alandi-server-release-c77e0a88ecad6e7582aa84ffbd9b5a655ebfc136`, ID `17778107209`, 2,524,361 bytes, SHA-256 `e51840f122899f261baf72520393cb6f77e5058a639066a120889a5dfd8d4d1e`. The later app/test change is E2E-only; server runtime payload is unchanged. Prepared package only; not installed.
+**Docs audit:** `docs/` has 69 entries (down from 89). The 20 removed files were three-line retired pointer stubs, not full requirements. Historical research and archive trees remain. `docs/ALANDI_DESIGN_SYSTEM_RU.md` exists. Historical maps and older research docs are explicitly marked as snapshots, not active backlogs.
+**Source catalogue:** `INTEL.md` is the single catalogue. Recorded measures are distinct: 729 GitHub URL occurrences and 351 unique GitHub repository URLs in the prior audit; a separate catalogue snapshot recorded 1,197 total URL mentions. Do not describe these as 1,197 unique repositories.
 
 ## Mission and scope
 
-Stage 1 is the Russian-first online Landing Core on root GitHub Pages, with English in key/common surfaces. Third-party provider/BYOK lifecycle is deferred by owner override. Full coding sandbox (E2.1), Offline Core and deep RAG remain Stage 2. Consult relevant entries in `INTEL.md` for each implementation slice and record material upstream decisions there.
+Stage 1 is Russian-first online Landing Core on root GitHub Pages, with English in key/common surfaces. Third-party provider/BYOK lifecycle is deferred by owner override. Full coding sandbox (E2.1), Offline Core and deep RAG remain Stage 2. Consult relevant `INTEL.md` entries at every implementation slice and record material decisions.
 
 ## Delivery status
 
-- **IMPLEMENTED (code):** latest app/test implementation is `6d5c6bec0befac945565ec406d70f28029cc4c79`; runtime bootstrap update is `ab01ddd5b501351b5c49d951281873c5b15a5882`. Features listed in the active master plan remain implementation claims until their applicable acceptance evidence passes.
-- **VERIFIED:** Pages deployment on `f6f55e5b294029cb48a579ff91a9525d7089a08a`; portable server pack build, install/rollback, checksum and portability tests on `29175e20684502c6085cbcbc4dc12af247ed637c`.
-- **NOT VERIFIED:** exact-SHA full Quality/Chromium, root browser smoke, responsive/accessibility/localization sweep and Lighthouse/Core Web Vitals; clean-profile chronological export/import round-trip, quota/failure recovery and iOS Safari ZIP/file-picker; authenticated live model completion, Gateway search and a real bounded worker task on the owner Gateway; real browser/device voice.
-- **OWNER-GATED:** owner-host installation/configuration, live credentials, DNS/Tunnel, billing, secrets, production host actions and local Gateway ASR/TTS. These require the owner's direct action/approval.
+- **IMPLEMENTED:** Direct Chat, Gateway route, Fast/Thorough, Internet gate/search, scoped memory/projects, Library/portability, browser voice fallbacks and bounded chat-native delegation remain implemented code paths.
+- **VERIFIED:** exact-SHA Pages deploy on `806d205544393aad91ceb5c79ddec5376d84877b`; Quality sentinels listed above; Server Release Pack on `c77e0a88`.
+- **IN PROGRESS:** full Stage 1 Chromium suite on `806d205544393aad91ceb5c79ddec5376d84877b`.
+- **NOT VERIFIED:** clean-profile chronological export/import and quota/failure recovery; iOS Safari ZIP/file-picker; owner Gateway authenticated completion/search/worker; physical browser/device voice and local ASR/TTS; final consolidated E1.30.
+- **OWNER-GATED:** host installation/configuration, credentials, DNS/Tunnel, billing, secrets, production host actions and local Gateway ASR/TTS. No owner-only action was performed.
 
-## Documentation state
+## Current sources of truth
 
-- `docs/ALANDI_MASTER_PLAN_RU.md` is the active requirements and acceptance register; `docs/STAGE1_EXECUTION_MAP_RU.md` is navigation.
-- `INTEL.md` is the curated upstream/source catalogue.
-- Retired duplicate stubs were removed in commit `29175e20684502c6085cbcbc4dc12af247ed637c`; historical research and `docs/archive/` / `docs/upstream-archive/` were retained. The docs tree now has 69 entries (down from 89).
+- `docs/ALANDI_MASTER_PLAN_RU.md` — only active requirements/acceptance register.
+- `docs/STAGE1_EXECUTION_MAP_RU.md` — navigation and implementation order.
+- `ACCEPTANCE.md` — evidence ledger; `INTEL.md` — source provenance and reuse decisions.
+- `OWNER.md`, `docs/OWNER_QUICKSTART_RU.md`, `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` — owner gates and handoff.
+- `docs/ALANDI_SYSTEMS_MAP_RU.md` and older research files are historical snapshots.
 
 ## Next action
 
-Run Independent Quality Sentinels on the latest app/test SHA with full Chromium and live Pages verification enabled. Fix only confirmed regressions, then complete the clean-profile portability round-trip and live Gateway/device checks. Rebuild the server pack on the final accepted SHA before declaring E1.30 complete. Keep owner-host/device gates explicit.
+Let exact-SHA Chromium finish; fix only confirmed failures. Then complete clean-profile portability acceptance and available owner Gateway/device checks. Rebuild the Server Pack on the final accepted SHA before marking E1.30 VERIFIED. Do not wait for owner-gated work to continue independent implementation.

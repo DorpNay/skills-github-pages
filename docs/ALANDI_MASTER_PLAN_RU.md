@@ -561,3 +561,13 @@ Google Cloud trial activation, VM creation, billing upgrade, domain purchase, DN
 - [ ] **E1.30:** остаётся OPEN до завершения применимых exact-SHA/browser/performance/data-integrity checks и owner-host gates.
 
 **Docs cleanup decision:** единственный active register — этот файл; execution map — только навигация; `INTEL.md` — единый каталог источников. Исторические исследования, `docs/archive/` и `docs/upstream-archive/` сохраняются. Устаревшие compatibility stubs не считаются активной документацией; не удалять их, пока не проверены и не перенесены все входящие ссылки.
+
+
+## 1.21 Exact-SHA browser checkpoint — 2026-12-24
+
+- App runtime remains `6d5c6bec0befac945565ec406d70f28029cc4c79`; latest app/test SHA is `806d205544393aad91ceb5c79ddec5376d84877b`.
+- Added a focused E2E assertion that the root Direct Chat composer and welcome prompt are visible/enabled immediately after `DOMContentLoaded`, alongside the inline module bootstrap contract. This covers first-interaction readiness without timing-sensitive performance assertions.
+- Pages build/deploy [51609827912](https://github.com/DorpNay/skills-github-pages/actions/runs/51609827912) SUCCESS on exact app/test SHA.
+- Quality [51609829847](https://github.com/DorpNay/skills-github-pages/actions/runs/51609829847): integrity/security/context/Jekyll/root smoke/published release contract SUCCESS; full Chromium still running at the time of this note; static analysis and Lightpanda were skipped.
+- Latest Server Release Pack [51609575588](https://github.com/DorpNay/skills-github-pages/actions/runs/51609575588) SUCCESS on `c77e0a88`, artifact `17778107209`, SHA-256 `e51840f122899f261baf72520393cb6f77e5058a639066a120889a5dfd8d4d1e`. The subsequent app/test commit changed only E2E coverage, not the server runtime payload.
+- **E1.30 remains OPEN.** Remaining checks: full Chromium result; clean-profile portability round-trip and quota/failure recovery; iOS Safari ZIP/file-picker; authenticated live Gateway model/search/worker; real device voice; final pack after acceptance.
