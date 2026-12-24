@@ -450,7 +450,7 @@ jobs:
 
 
   static-analysis:
-    if: ${{ inputs.run_static_analysis }}
+    if: ${{ inputs.run_static_analysis || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[static-analysis]')) }}
     name: Independent static analysis (Ruff gate; Bandit/Semgrep advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 25
