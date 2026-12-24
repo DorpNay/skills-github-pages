@@ -2525,15 +2525,28 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             ), stream=True)
             if upstream.status_code >= 400:
                 status = upstream.status_code
+                error_body = (await upstream.aread())[:8192].decode("utf-8", errors="ignore").lower()
+                quota_exhausted = status == 429 and any(
+                    marker in error_body for marker in ("quota", "billing", "insufficient", "credits", "balance", "payment required", "spend limit")
+                )
+                retry_after = upstream.headers.get("retry-after", "")
                 await upstream.aclose()
                 message = (
                     "Configured provider credential was rejected." if status in {401, 403}
+                    else "Provider quota or billing limit reached; inspect the provider account." if quota_exhausted
                     else "Provider rate limit reached; retry later." if status == 429
                     else "Provider rejected the model request; check model support and request options." if status < 500
                     else "Managed provider is temporarily unavailable."
                 )
-                safe_status = 429 if status == 429 else 400 if status < 500 and status not in {401, 403} else 502
-                return JSONResponse(status_code=safe_status, content={"error": {"message": message, "type": "upstream_error"}}, headers={"Cache-Control": "no-store", "X-AI-Route": provider.id})
+                safe_status = status if status in {401, 403, 429} else 400 if status < 500 else 502
+                response_headers = {"Cache-Control": "no-store", "X-AI-Route": provider.id}
+                if retry_after and len(retry_after) <= 128 and "\r" not in retry_after and "\n" not in retry_after:
+                    response_headers["Retry-After"] = retry_after
+                return JSONResponse(
+                    status_code=safe_status,
+                    content={"error": {"message": message, "type": "quota_exceeded" if quota_exhausted else "upstream_error"}},
+                    headers=response_headers,
+                )
             if stream:
                 async def forward_provider_stream():
                     try:
