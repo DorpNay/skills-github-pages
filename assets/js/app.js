@@ -10754,7 +10754,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'show-request-projects': { const box=$('requestProjectChecks');box.classList.remove('hidden');renderRequestProjectChoices();box.querySelector('input:not([disabled])')?.focus({preventScroll:true});break; }
           case 'remove-request-project-context': { selectedRequestProjectIds.delete(control.dataset.projectId);saveRequestContextForActiveChat();updateRequestContextButton();renderRequestProjectChoices();break; }
           case 'attach-text-file': {
-            const menu=$('attachmentMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('attachTextButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled])')?.focus({preventScroll:true});});}break;
+            const menu=$('attachmentMenu');hideVoiceMenu();closeComposerPopovers();menu.classList.remove('hidden');$('attachTextButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled])')?.focus({preventScroll:true});});break;
           }
           case 'choose-media': closeComposerPopovers();$('mediaAttachmentInput').click();break;
           case 'choose-any-file': closeComposerPopovers();$('textAttachmentInput').click();break;
@@ -10963,6 +10963,17 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             break;
           }
           case 'toggle-settings': toggleSettings(true); break;
+          case 'switch-provider-management': {
+            const mode=control.dataset.providerManagement==='aservi'?'aservi':'models';
+            const aservi=$('aserviSettingsGroup'),hub=$('providerHubPanel'),legacy=$('legacyProviderSettings');
+            const buttons=document.querySelectorAll('[data-action="switch-provider-management"]');
+            buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.providerManagement===mode)));
+            if(aservi)aservi.hidden=mode!=='aservi';
+            if(hub)hub.hidden=mode!=='models';
+            if(legacy){legacy.hidden=mode!=='models';if(mode==='models')legacy.open=true;}
+            if(aservi&&mode==='aservi'){aservi.open=true;applyProviderPreset('alandi',true);}
+            break;
+          }
           case 'select-provider-card': {
             const select=$('providerPreset'),next=control.dataset.provider;
             if(select&&PROVIDERS[next]){
