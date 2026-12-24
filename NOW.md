@@ -1,7 +1,7 @@
 # aLandi — NOW
 
-**Checkpoint base HEAD:** `90dd103c2f01f2c7872260e156fe1058f0e97569` (docs-only successor).  
-**Latest implementation SHA:** `4f24cc024fc9ec9f2e973098e13ab7227824e57b` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Checkpoint HEAD:** `e26a1335998a2938e002967ceb9ee02792110244` · **Branch:** `main` · **Repository:** `DorpNay/skills-github-pages`.  
+**Latest UI implementation commits:** `46334e93` (hierarchy/layers/header), `44f80030` (complete provider cards), `ca318098` (truthful direct-provider status); focused E2E `5a2a725a`, `445b1dea`.  
 **Goal:** finish Stage 1 — Landing Core.
 
 ## One-step start
@@ -10,6 +10,8 @@
 3. Check only the matching source entry in [INTEL.md](INTEL.md), then implement.
 
 ## Latest implementation slices
+- **E1.2 IMPLEMENTED / NOT VERIFIED (2026-12-25):** compact header language/theme controls; clock/title/project overlap preserved; main settings disclosures larger than nested provider settings; scrim/trigger/panel stacking clarified; decorative provider/menu bounce removed; coarse-pointer targets retain 44px width/height.
+- **E1.2 IMPLEMENTED / NOT VERIFIED:** Provider Hub now exposes all existing registry routes as selectable cards: 4 Gateway-managed routes plus direct Kilo/Gemini/Groq/OpenRouter/NVIDIA/Cloudflare, Pollinations, Hugging Face, xAI and custom API. aServi remains mutually exclusive. Direct-card status is explicitly unverified, never fake-connected. No new provider accounts or key lifecycle added.
 - **E1.2 IMPLEMENTED / NOT VERIFIED:** header preference controls are visually compact; clock remains visible on narrow screens; project title is constrained before the clock and chat title keeps the intended optical overlap. Settings disclosure hierarchy is normalized. Agent/function/composer overlays have stronger stacking and dimming.
 - **E1.2 IMPLEMENTED / NOT VERIFIED:** aServi and model-provider settings now have a mutually exclusive two-way switch; model providers are the default visible mode, and aServi is shown only when selected. Provider selection remains wired to the existing provider route. Attachment button now always opens its menu immediately (not a toggle that can leave stale state).
 - **UI changes:** commits `26584b8f`, `615ab1cc`, `4f24cc02`; exact-SHA workflows on `4f24cc02` are pending/queued: Quality `51625369936`, Search Browser `51625369924`, Server Pack `51625369994`, Graphify advisory `51625369872`.
@@ -38,4 +40,4 @@
 Owner host install/configuration, credentials, local ASR/TTS installation, DNS/Tunnel/TLS, paid resources, secrets and production deployment require separate direct approval. They do not block independent implementation.
 
 ## Next action
-Continue implementation on E1.2/E1.3 and the remaining independent E1.1–E1.29 journeys; do not call Stage 1 complete until the consolidated exact-SHA E1.30 gate passes and owner-host/device gates are explicitly resolved.
+Continue the remaining independent E1.1–E1.29 implementation slices; then run exact-SHA browser, responsive/performance, Pages and Server Pack acceptance. do not call Stage 1 complete until the consolidated exact-SHA E1.30 gate passes and owner-host/device gates are explicitly resolved.
