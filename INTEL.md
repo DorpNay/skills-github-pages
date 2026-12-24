@@ -3639,3 +3639,6 @@ This update informs the engineering cadence and Stage 1 UX targets. It is guidan
 **Decision — INSPIRE / native Fetch API:** a selected skill is part of the user's requested execution profile. A non-2xx or network failure must not silently send the turn without that profile. Fail closed, preserve the draft and selected project/attachments, show a localized warning, and do not call the model. Preserve AbortError as normal cancellation. Automatic/direct turns that do not request a skill remain lightweight.
 
 **Implementation:** commit `5c7259e3ec09924ec6575a6c727f3ddcfbb19d58`; focused regression contract `4cc2ab9cf916b2ea4675d4ac12710d07e172e46d`. **IMPLEMENTED / NOT VERIFIED**; test intentionally not run until the Stage 1 implementation pass is complete. Rollback: revert these commits.
+
+
+**Follow-up correction:** Quality run `51612480454` exposed the localized copy object failing to parse: the quota-message insertion had omitted the comma after `entryLimit` in both RU/EN maps. The resulting module import left `window.AlandiLocalDirectory` undefined in two smoke paths. Corrected both separators in commit `440dd56257a8c9858fbc81d9cdb585e0997599cf`. This is a confirmed root cause and code fix, **NOT YET VERIFIED by a rerun**.
