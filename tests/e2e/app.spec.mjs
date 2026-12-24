@@ -6877,6 +6877,25 @@ test('custom Skill profile persists its bounded fields to the active chat', asyn
   await expect(page.locator('#skillConfigSummary')).toContainText('Release reviewer');
 });
 
+test('selected task skill failure preserves the draft and blocks model submission', async ({ page }) => {
+  let modelRequests = 0;
+  await page.route('**/skills/research.txt', route => route.fulfill({ status: 503, body: 'Skill unavailable' }));
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname;
+    if (/\/(?:chat\/completions|responses)$/.test(pathname)) modelRequests += 1;
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#functionsMenu > summary').click();
+  await page.locator('[data-action="open-function-panel"][data-function="skills"]').click();
+  await setSkillPreset(page, 'research');
+  await page.locator('#functionPanelModal .function-panel-close').click();
+  const prompt = 'Find and compare current primary sources about this topic.';
+  await page.locator('#userInput').fill(prompt);
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#userInput')).toHaveValue(prompt);
+  await expect.poll(() => modelRequests).toBe(0);
+});
+
 test('Connectors panel truthfully reports an unconfigured registry in RU and EN', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#functionsMenu > summary').click();
