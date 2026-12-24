@@ -40,7 +40,7 @@ Entry points: `index.md`, `assets/js/app.js`, `assets/css/`, `sw.js`, `docs/ALAN
 - [x] **E1.9 Fast / Thorough — IMPLEMENTED / LIVE PENDING.** Независимые budget/effort; Fast остаётся прямым чатом.
 - [x] **E1.10 Internet On / Off — IMPLEMENTED / LIVE PENDING.** Per-chat gate; Off запрещает online tools; AgentRun не обход web gate.
 - [x] **E1.11 Online Search — IMPLEMENTED / OWNER-GATED.** Private SearXNG priority, Tavily keyless fallback, Fast/Thorough depth, source links/provider attribution. Нужен live owner-Gateway smoke и доказательство запрета сети при Off.
-- [ ] **E1.12 Tools / Skills — PARTIAL.** Компактный набор реальных tools: web search, чтение выбранных вложений/project sources/context, ограниченные internal operations. Для каждого — description, allowlist, scope, errors, attribution; неподключённое не показывать работающим.
+- [ ] **E1.12 Tools / Skills — PARTIAL.** Model-callable web_search/public_knowledge_search/read_webpage и bounded delegation; chat Skills выбираются per-chat и подмешиваются к prompt. Выбранный skill теперь fail-closed при HTTP/network failure: черновик сохраняется, модель не вызывается; regression contract добавлен, NOT VERIFIED. Осталось: завершить user-facing walk-through и проверить source attribution, tool allowlist/scope/errors; неподключённое не показывать работающим.
 
 Entry points: `assets/js/app.js`, `gateway/app.py`, `gateway/providers.py`, `gateway/routing.py`, `gateway/contracts/`, `gateway/tests/`, `tests/e2e/`.
 
