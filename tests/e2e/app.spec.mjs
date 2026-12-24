@@ -1,3 +1,4 @@
+// Consolidated Stage 1 exact-SHA acceptance: root UX, scope, tools/skills, storage recovery and voice.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
