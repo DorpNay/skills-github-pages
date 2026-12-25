@@ -457,6 +457,11 @@ permalink: /
     }
 
 
+  /* The mode hint is an overlay in existing toolbar padding, not a separate layout row. */
+  #modeToolbar{position:relative!important;padding-top:10px!important;}
+  #modeToolbar>.mode-hint-row{position:absolute!important;top:0!important;left:12px!important;right:12px!important;z-index:3;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;height:10px!important;margin:0!important;padding:0!important;pointer-events:none!important;}
+  #modeToolbar>.mode-hint-row p,#modeToolbar>.mode-hint-row span{margin:0!important;font-size:9px!important;line-height:10px!important;white-space:nowrap;}
+  #modeToolbar>.mode-hint-row+div{margin-top:0!important;}
   /* First paint: apply owner overrides before body layout to avoid the measured #chatBox shift. */
   html[data-initial-chat-state="existing"] [data-static-welcome]{display:none!important;}
   html[data-initial-chat-state="existing"] [data-static-chat-skeleton]{display:flex!important;}
