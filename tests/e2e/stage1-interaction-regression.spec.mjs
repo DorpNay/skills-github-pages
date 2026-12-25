@@ -117,13 +117,7 @@ test('first paint exposes a compact Direct Chat before the app module hydrates',
 
 test('existing chats do not flash the empty welcome screen before hydration', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('ai_chats_v87', JSON.stringify([{
-      id: 'existing-chat',
-      title: 'Existing chat',
-      projectId: null,
-      messages: [{ role: 'user', content: 'Existing conversation' }]
-    }]));
-    localStorage.setItem('ai_current_chat_v87', 'existing-chat');
+    localStorage.setItem('ai_current_chat_state_v1', 'existing');
   });
   await page.route('**/assets/js/landing-app.js*', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
