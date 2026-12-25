@@ -3889,15 +3889,28 @@
           window.visualViewport?.addEventListener('resize',positionMenu);window.visualViewport?.addEventListener('scroll',positionMenu);
         }else stopTrackingMenu();
       });
+      const panelFocusables=()=>Array.from(panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter(element=>element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden'&&!element.closest('[hidden],.hidden,[inert]'));
       trigger.addEventListener('keydown',event=>{
         if(event.key==='Escape'&&menu.open){event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});return;}
+        if(event.key==='Tab'&&event.shiftKey&&menu.open){menu.open=false;return;}
         if(event.key!=='Tab'||event.shiftKey||!menu.open)return;
-        const first=panel.querySelector('button:not([disabled])');
+        const first=panelFocusables()[0];
         if(first){event.preventDefault();first.focus({preventScroll:true});}
       });
       panel.addEventListener('keydown',event=>{
-        if(event.key==='Tab'&&event.shiftKey&&menu.open&&panel.querySelector('button:not([disabled])')===document.activeElement){
+        if(event.key==='Tab'&&event.shiftKey&&menu.open&&document.activeElement===panelFocusables()[0]){
           event.preventDefault();trigger.focus({preventScroll:true});return;
+        }
+        if(event.key==='Tab'&&!event.shiftKey&&menu.open){
+          const items=panelFocusables();
+          if(document.activeElement===items[items.length-1]){
+            const selector='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+            const outside=Array.from(document.querySelectorAll(selector)).filter(element=>
+              !panel.contains(element)&&element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden'&&!element.closest('[hidden],.hidden,[inert]'));
+            const triggerIndex=outside.indexOf(trigger),next=outside[triggerIndex+1]||outside[0]||trigger;
+            event.preventDefault();menu.open=false;requestAnimationFrame(()=>next.focus({preventScroll:true}));return;
+          }
         }
         if(event.key!=='Escape'||!menu.open)return;
         event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});
