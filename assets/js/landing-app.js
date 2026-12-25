@@ -2723,6 +2723,7 @@
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
+      try { localStorage.setItem('ai_current_chat_state_v1', Array.isArray(chat.messages) && chat.messages.length ? 'existing' : 'empty'); } catch (_) {}
       if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
       const chatTitle=String(chat.title||'Новый чат').trim();
