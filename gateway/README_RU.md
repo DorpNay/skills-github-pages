@@ -176,3 +176,11 @@ The route accepts text-only direct turns without tools. Research/tool/AgentRun r
 - `POST /v1/chat/completions` and managed-provider chat routes filter Internet tool definitions and provider-native `web_search_options` before inference while preserving the bounded local `delegate_agent_task` tool and historical tool messages.
 - `GET /v1/search/web` requires the same explicit `on` header and returns HTTP 403 before any outbound search request when Off. The header is included in the Gateway CORS allowlist.
 - The browser also rejects unexpected model-generated web tool calls when search is Off. This is a request-level web/search gate, not a claim of zero network egress: selected remote model inference and provider catalog requests still use the Internet by design.
+
+## Stage 1: граница CI-проверки и установки на хост владельца
+
+- `.github/workflows/arm64-model-smoke.yml` запускает нативный `ubuntu-24.04-arm` runner: проверяет `aarch64`, locked dependencies, Gateway tests, deploy/model manifests и preflight, устанавливает Ollama, скачивает закреплённую `huihui_ai/qwen3.5-abliterated:4B` и выполняет реальный локальный completion с ограниченным контекстом. Это реальный inference smoke, но **одноразовая CI-машина**, не VPS владельца и не live Pages→Gateway acceptance.
+- Этот CI smoke не использует ключи внешних провайдеров, не сохраняет пользовательские данные и не создаёт постоянный endpoint. Он не доказывает доступность Gateway из браузера владельца, Cloudflare Tunnel, домена, backup/restore или работы на его устройстве.
+- SHA-bound Server Release Pack содержит код Gateway, service template, `.env.example`, manifests и runbook. Он намеренно не содержит model weights, secrets и user data. На пакете обязательны `server_pack.py verify` и installer dry-run; `--apply` — только после отдельного решения владельца и проверки целевого хоста.
+- Зафиксированная стартовая конфигурация хоста — GCP Compute Engine `e2-standard-4`, Ubuntu 24.04 LTS x86_64, CPU-only. В подключённых Cloudflare/Railway/Render аккаунтах готового Gateway host/domain/tunnel сейчас нет. Активация trial/billing, создание VM, firewall, секреты, домен/DNS и Tunnel не выполняются автоматически.
+
