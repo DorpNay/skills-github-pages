@@ -133,6 +133,38 @@ test('first paint exposes a compact Direct Chat before the app module hydrates',
   }
 });
 
+test('narrow-phone composer keeps the textarea anchored above equal-size controls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  const input = page.locator('#userInput');
+  const before = await input.boundingBox();
+  expect(before).not.toBeNull();
+  expect(await page.locator('#inputArea').evaluate(el => getComputedStyle(el).display)).toBe('grid');
+
+  const controls = await Promise.all([
+    '#contextPickerButton', '#attachTextButton', '#voiceUnavailableButton', '#sendBtn'
+  ].map(selector => page.locator(selector).boundingBox()));
+  for (const rect of controls) {
+    expect(rect).not.toBeNull();
+    expect(Math.round(rect.width)).toBe(44);
+    expect(Math.round(rect.height)).toBe(44);
+    expect(Math.abs(rect.y - controls[0].y)).toBeLessThanOrEqual(1);
+  }
+  expect(controls[0].y).toBeGreaterThanOrEqual(before.y + before.height + 4);
+
+  await input.click();
+  const after = await input.boundingBox();
+  expect(after).not.toBeNull();
+  expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+
+  const footer = await page.locator('#composerFooter').boundingBox();
+  expect(footer).not.toBeNull();
+  expect(footer.y + footer.height).toBeLessThanOrEqual(700);
+});
+
 test('existing chats do not flash the empty welcome screen before hydration', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ai_current_chat_state_v1', 'existing');
