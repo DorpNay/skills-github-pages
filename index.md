@@ -104,11 +104,11 @@ permalink: /
   #providerManagementSwitch button[aria-pressed="false"] {gap:0;padding:0!important;}
   #providerManagementSwitch .provider-mode-icon {flex:0 0 18px;width:18px;text-align:center;}
   .provider-management-switch button .provider-mode-label {
-    display:inline!important;max-width:84px;width:auto;opacity:1;overflow:hidden;
+    display:inline-block!important;max-width:84px;width:auto;opacity:1;overflow:hidden;
     white-space:nowrap;transition:max-width 140ms ease,opacity 120ms ease;
   }
-  .provider-management-switch button[aria-pressed="false"] .provider-mode-label {max-width:0;width:0;opacity:0;}
-  .provider-management-switch button[aria-pressed="true"] .provider-mode-label {max-width:84px;width:auto;opacity:1;}
+  .provider-management-switch button[aria-pressed="false"] .provider-mode-label {display:inline-block!important;max-width:0;width:0;opacity:0;}
+  .provider-management-switch button[aria-pressed="true"] .provider-mode-label {display:inline-block!important;max-width:84px;width:auto;opacity:1;}
   @media(prefers-reduced-motion:reduce) {
     #providerManagementSwitch,#providerManagementSwitch::before,
     #providerManagementSwitch button,.provider-management-switch .provider-mode-label {transition:none!important;}
