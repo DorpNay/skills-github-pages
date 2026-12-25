@@ -277,6 +277,9 @@ const suites = {
       assert.ok(providerSmoke.includes("const ANTHROPIC_API_VERSION = '2026-10-21'"), 'Anthropic BYOK smoke must pin the current Messages API version.');
       const landingApp = readFileSync(resolve(root, 'assets/js/landing-app.js'), 'utf8');
       assert.ok(landingApp.includes("'2026-10-21'"), 'Anthropic browser BYOK must use the current Messages API version.');
+      for (const model of ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5', 'claude-fable-5-2']) {
+        assert.ok(landingApp.includes(model), `Anthropic fallback catalog is missing current official model ID: ${model}`);
+      }
       includes("const DEFAULT_MODEL = 'gemini-3.8-flash'", 'Default Gemini model must match the current official catalogue.');
       includes('function exportSettingsProfile()', 'Portable settings profile export must remain available.');
       includes('async function importSettingsProfile(event)', 'Portable settings profile import must remain available.');
