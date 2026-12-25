@@ -114,12 +114,23 @@ test('aServi and external model-provider modes expose six providers plus custom 
   const switcher=page.locator('#providerManagementSwitch'),aservi=page.locator('#aserviSettingsGroup'),hub=page.locator('#providerHubPanel');
   await expect(switcher).toHaveAttribute('data-active-mode','aservi');
   await expect(aservi).toBeVisible();await expect(hub).toBeHidden();
-  const initialLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').left);
-  await switcher.locator('[data-provider-management="models"]').click();
+  const aserviButton=switcher.locator('[data-provider-management="aservi"]');
+  const modelsButton=switcher.locator('[data-provider-management="models"]');
+  const initialTransform=await switcher.evaluate(el=>getComputedStyle(el,'::before').transform);
+  const initialWidths=await Promise.all([aserviButton,modelsButton].map(button=>button.evaluate(el=>el.getBoundingClientRect().width)));
+  expect(initialWidths[0]).toBeGreaterThan(initialWidths[1]*2);
+  await expect(modelsButton.locator('.provider-mode-label')).toHaveCSS('opacity','0');
+  await modelsButton.click();
   await expect(switcher).toHaveAttribute('data-active-mode','models');
   await expect(aservi).toBeHidden();await expect(hub).toBeVisible();
-  const nextLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').left);
-  expect(nextLeft).not.toBe(initialLeft);
+  const nextTransform=await switcher.evaluate(el=>getComputedStyle(el,'::before').transform);
+  expect(nextTransform).not.toBe(initialTransform);
+  await expect.poll(async()=>{
+    const [left,right]=await Promise.all([aserviButton,modelsButton].map(button=>button.evaluate(el=>el.getBoundingClientRect().width)));
+    return right/left;
+  }).toBeGreaterThan(2);
+  await expect(aserviButton.locator('.provider-mode-label')).toHaveCSS('opacity','0');
+  await expect(modelsButton.locator('.provider-mode-label')).toHaveCSS('opacity','1');
   const providerIds=await hub.locator('[data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
   expect(providerIds).toEqual(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']);
   await expect(hub.locator('[data-provider-card]')).toHaveCount(7);
@@ -162,7 +173,7 @@ test('Anthropic BYOK checks its model catalogue before storing the key and uses 
   await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог подтверждён',{timeout:15000});
   expect(catalogRequests.length).toBeGreaterThan(0);
   expect(catalogRequests.at(-1).authorization).toBe('Bearer e2e-anthropic-secret');
-  expect(catalogRequests.at(-1).version).toBe('2023-06-01');
+  expect(catalogRequests.at(-1).version).toBe('2026-10-21');
   expect(catalogRequests.at(-1).browserAccess).toBe('true');
   expect(await page.evaluate(()=>sessionStorage.getItem('ai_api_key_anthropic'))).toBe('e2e-anthropic-secret');
   expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('ai_provider_connection_anthropic'))).method).toBe('model_catalog');
@@ -175,7 +186,7 @@ test('Anthropic BYOK checks its model catalogue before storing the key and uses 
   await expect(page.locator('#chatBox')).toContainText('Anthropic adapter works.',{timeout:15000});
   expect(inferenceRequests).toHaveLength(1);
   expect(inferenceRequests[0].apiKey).toBe('e2e-anthropic-secret');
-  expect(inferenceRequests[0].version).toBe('2023-06-01');
+  expect(inferenceRequests[0].version).toBe('2026-10-21');
   expect(inferenceRequests[0].browserAccess).toBe('true');
   expect(inferenceRequests[0].payload.model).toBe('claude-e2e-model');
 });

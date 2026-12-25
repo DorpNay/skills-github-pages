@@ -25,6 +25,548 @@ permalink: /
   <script src="assets/js/shared-modes.js" defer></script>
   <link rel="modulepreload" href="assets/js/landing-app.js" fetchpriority="high">
   <link rel="stylesheet" href="assets/css/landing-app.css">
+  <script>
+    (() => {
+      try {
+        document.documentElement.dataset.initialChatState =
+          localStorage.getItem('ai_current_chat_state_v1') === 'existing' ? 'existing' : 'empty';
+      } catch (_) {
+        document.documentElement.dataset.initialChatState = 'empty';
+      }
+    })();
+  </script>
+<style id="alandi-stage1-interaction-fixes">
+  /* Compact header controls retain the WCAG AA target size without consuming header width. */
+  .app-header .header-preference-stack .header-language-select,
+  .app-header #homeThemeToggle {
+    box-sizing:border-box!important;
+    width:24px!important;min-width:24px!important;max-width:24px!important;
+    height:32px!important;min-height:32px!important;
+    padding:0!important;font-size:9px!important;
+  }
+  .app-header .header-preference-stack { gap:4px!important; }
+  .app-header .header-language { position:relative; }
+  .app-header .header-language::before,
+  .app-header #homeThemeToggle::before {
+    content:"";position:absolute;inset:-6px -11px;pointer-events:auto;
+  }
+
+  /* The selected route is one moving segment; the two routes can never look active together. */
+  #providerManagementSwitch {
+    position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:3px;padding:3px;border:1px solid var(--ui-border);border-radius:12px;
+    background:var(--ui-surface-raised);overflow:hidden;
+  }
+  #providerManagementSwitch::before {
+    content:"";position:absolute;z-index:0;inset:3px auto 3px 3px;width:calc(50% - 3px);
+    border-radius:9px;background:#4b8fe8;transform:translateX(0);
+    transition:transform 140ms ease-out,background-color 140ms ease-out;
+  }
+  #providerManagementSwitch[data-active-mode="models"]::before {
+    transform:translateX(100%);background:var(--ui-tiffany);
+  }
+  #providerManagementSwitch button {
+    position:relative;z-index:1;min-width:0;min-height:40px;padding:7px 8px;
+    border:0;border-radius:9px;background:transparent!important;
+    color:var(--ui-text-muted);font-size:12px;font-weight:750;
+    transition:color 120ms ease-out;
+  }
+  #providerManagementSwitch button[aria-pressed="true"] {color:#06151b;box-shadow:none!important;}
+  #providerManagementSwitch button:first-child[aria-pressed="true"] {color:white;}
+  #providerManagementSwitch button:focus-visible {outline:2px solid var(--ui-tiffany);outline-offset:2px;}
+
+  /* The active provider route expands; the inactive route collapses to its icon rail. */
+  #providerManagementSwitch {
+    --provider-icon-rail:44px;
+    grid-template-columns:minmax(0,1fr) var(--provider-icon-rail);
+    transition:grid-template-columns 160ms ease-out;
+  }
+  #providerManagementSwitch[data-active-mode="models"] {
+    grid-template-columns:var(--provider-icon-rail) minmax(0,1fr);
+  }
+  #providerManagementSwitch::before {
+    left:3px;width:calc(100% - 53px);transform:translateX(0);
+    background:var(--ui-provider-aservi);
+    transition:transform 160ms ease-out,background-color 160ms ease-out;
+  }
+  #providerManagementSwitch[data-active-mode="models"]::before {
+    transform:translateX(47px);background:var(--ui-provider-external);
+  }
+  #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"],
+  #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"] {
+    background:transparent!important;
+  }
+  #providerManagementSwitch button {
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;white-space:nowrap;
+  }
+  #providerManagementSwitch button[aria-pressed="true"] {gap:8px;padding:7px 10px!important;}
+  #providerManagementSwitch button[aria-pressed="false"] {gap:0;padding:0!important;}
+  #providerManagementSwitch .provider-mode-icon {flex:0 0 18px;width:18px;text-align:center;}
+  .provider-management-switch button .provider-mode-label {
+    display:inline-block!important;max-width:84px;width:auto;opacity:1;overflow:hidden;
+    white-space:nowrap;transition:max-width 140ms ease,opacity 120ms ease;
+  }
+  .provider-management-switch button[aria-pressed="false"] .provider-mode-label {display:inline-block!important;max-width:0;width:0;opacity:0;}
+  .provider-management-switch button[aria-pressed="true"] .provider-mode-label {display:inline-block!important;max-width:84px;width:auto;opacity:1;}
+  @media(prefers-reduced-motion:reduce) {
+    #providerManagementSwitch,#providerManagementSwitch::before,
+    #providerManagementSwitch button,.provider-management-switch .provider-mode-label {transition:none!important;}
+  }
+  @media(max-width:520px) {
+    #modeToolbar>.mode-model-row {flex-wrap:nowrap!important;}
+    #modeToolbar>.mode-model-row #quickModelPickerWrap {flex:1 1 auto!important;width:auto!important;min-width:0;}
+  }
+
+
+  /* A consistent hierarchy: main settings are visibly primary; nested disclosures are quieter. */
+  #settingsModal .settings-group>summary,
+  #functionPanelModal .settings-group>summary {
+    min-height:48px!important;padding:12px 14px!important;font-size:15px!important;font-weight:800!important;
+  }
+  #settingsModal .settings-subpanel>summary,
+  #functionPanelModal .settings-subpanel>summary {
+    min-height:40px!important;padding:10px 12px!important;font-size:12px!important;font-weight:650!important;
+  }
+  #functionsMenu .toolbar-menu-panel {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+    max-height:min(72dvh,560px);overflow:auto;overscroll-behavior:contain;
+  }
+  #functionsMenu .toolbar-menu-option {
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    min-width:0;min-height:68px;padding:10px 12px!important;
+    border:1px solid var(--ui-border)!important;border-radius:12px!important;
+    background:var(--ui-surface-raised)!important;text-align:left;
+    transform:none!important;animation:none!important;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
+  #functionsMenu .toolbar-menu-option strong {font-size:13px!important;line-height:1.3!important;}
+  #functionsMenu .toolbar-menu-option small {
+    max-width:34ch;margin:4px 0 0!important;font-size:11px!important;line-height:1.35!important;text-align:left!important;
+  }
+  #functionsMenu .toolbar-menu-option:hover,
+  #functionsMenu .toolbar-menu-option:focus-visible {
+    border-color:var(--ui-tiffany)!important;background:var(--ui-surface)!important;
+  }
+
+  /* Remove the unstable breathing/scale motion from actionable menus; opening state remains clear. */
+  #inputArea #sendBtn:hover:not(:disabled),
+  #inputArea .composer-plus-trigger:hover:not(:disabled),
+  #functionsMenu>summary:hover {animation:none!important;}
+  #voiceMenu .voice-menu-option,
+  #functionsMenu .toolbar-menu-option,
+  #providerManagementSwitch button {
+    animation:none!important;transform:none!important;
+  }
+  #voiceMenu .voice-menu-option {
+    min-height:44px;border:1px solid transparent;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
+  #voiceMenu .voice-menu-option:hover,
+  #voiceMenu .voice-menu-option:focus-visible {
+    border-color:var(--ui-tiffany)!important;background:var(--ui-surface-raised)!important;
+  }
+  #voiceMenu .voice-menu-option:active {transform:none!important;}
+  #settingsModal details[open]>summary,
+  #functionPanelModal details[open]>summary {z-index:2;}
+  #settingsModal details[open]>:not(summary),
+  #functionPanelModal details[open]>:not(summary) {position:relative;z-index:1;}
+  @media(max-width:520px) {
+    #functionsMenu .toolbar-menu-panel {grid-template-columns:minmax(0,1fr);}
+    #providerManagementSwitch button {font-size:11px;padding-inline:5px;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #providerManagementSwitch::before,
+    #providerManagementSwitch button,
+    #functionsMenu .toolbar-menu-option,
+    #voiceMenu .voice-menu-option {transition:none!important;animation:none!important;}
+  }
+
+  /* Open disclosures define the active layer; sibling choices remain visible but recede. */
+  #settingsModal:has(details[open]) details:not([open]),
+  #functionPanelModal:has(details[open]) details:not([open]) {
+    opacity:.72;filter:saturate(.72);
+  }
+  #settingsModal details:not([open]):hover,
+  #settingsModal details:not([open]):focus-within,
+  #functionPanelModal details:not([open]):hover,
+  #functionPanelModal details:not([open]):focus-within {
+    opacity:1;filter:none;
+  }
+  #settingsModal details[open],
+  #functionPanelModal details[open] {opacity:1;filter:none;}
+  #functionPanelModal .function-panel-card {
+    border:1px solid var(--ui-border);border-radius:13px;
+    background:var(--ui-surface-raised);
+  }
+  #functionPanelModal .function-panel-action {
+    min-height:40px;border:1px solid var(--ui-border);border-radius:10px;
+    background:var(--ui-surface-raised);font-size:12px;font-weight:650;
+    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;
+  }
+  #functionPanelModal .function-panel-action:hover,
+  #functionPanelModal .function-panel-action:focus-visible {
+    border-color:var(--ui-tiffany);background:var(--ui-surface);
+  }
+  #functionPanelModal .compact-explainer>summary {
+    display:flex;align-items:center;min-height:38px;padding:8px 10px;
+    border:1px solid var(--ui-border);border-radius:10px;
+    background:var(--ui-surface);font-size:12px;font-weight:650;
+  }
+  #functionPanelModal .compact-explainer[open]>summary {
+    border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border));
+    background:var(--ui-surface-raised);
+  }
+  #functionPanelModal .compact-explainer>p {
+    padding:8px 10px;border-left:2px solid var(--ui-tiffany);
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #settingsModal details,#functionPanelModal details,
+    #functionPanelModal .function-panel-action {transition:none!important;}
+  }
+
+  /* Voice chooser must sit above the shared composer backdrop, not beneath it. */
+  #voiceMenu {z-index:90!important;pointer-events:auto;}
+  #voiceMenu .voice-menu-option {position:relative;z-index:1;pointer-events:auto;}
+  /* Project title stays in its lane; chat title may cross only the clock lower rim. */
+  .app-header #activeProjectTitle {max-width:100%!important;}
+  .app-header #activeChatTitle {right:62px!important;top:34px!important;z-index:2!important;color:var(--ui-text)!important;text-shadow:0 1px 5px var(--ui-bg);overflow:visible!important;white-space:nowrap!important;}
+  .app-header .clock-face {background:transparent!important;}
+  .app-header .clock-digital {position:relative;z-index:4!important;}
+  @media(max-width:640px) {.app-header #activeChatTitle {right:76px!important;top:31px!important;}}
+  #settingsModal > .settings-surface > #additionalSettings > summary {min-height:52px!important;padding:14px 16px!important;font-size:16px!important;font-weight:850!important;letter-spacing:.01em;}
+  #settingsModal > .settings-surface > #additionalSettings[open] > summary {background:var(--ui-tiffany-soft)!important;border-bottom:1px solid var(--ui-border);}
+  #settingsModal .settings-subpanel>summary,#functionPanelModal .settings-subpanel>summary {min-height:38px!important;padding:9px 11px!important;font-size:11px!important;font-weight:650!important;}
+  #functionsMenu .toolbar-menu-panel {width:min(94vw,560px);padding:10px;}
+  #functionsMenu .toolbar-menu-option {align-items:center!important;justify-content:center!important;text-align:center!important;min-height:86px!important;padding:12px!important;border-radius:13px!important;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface))!important;box-shadow:inset 0 1px rgba(255,255,255,.035);}
+  #functionsMenu .toolbar-menu-option strong,#functionsMenu .toolbar-menu-option small {text-align:center!important;}
+  #functionsMenu .toolbar-menu-option strong {font-size:13px!important;font-weight:800!important;}
+  #functionsMenu .toolbar-menu-option small {font-size:10px!important;line-height:1.35!important;}
+  #researchFunctionSettings .function-panel-card,#agentFunctionSettings .function-panel-card {border:1px solid var(--ui-border);border-radius:13px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));}
+  #researchFunctionSettings select,#agentFunctionSettings select {min-height:44px!important;border-radius:11px!important;border-color:var(--ui-border)!important;background:var(--ui-surface-raised)!important;color:var(--ui-text)!important;font-size:12px!important;}
+  #researchFunctionSettings select:focus-visible,#agentFunctionSettings select:focus-visible {outline:2px solid var(--ui-tiffany)!important;outline-offset:2px;}
+  #providerHubPanel .provider-choice-card {transform:none!important;transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease!important;}
+  #providerHubPanel .provider-choice-card:hover:not(:disabled) {transform:none!important;}
+  #voiceMenu {z-index:90!important;pointer-events:auto!important;max-height:min(68dvh,520px);overflow-y:auto;overscroll-behavior:contain;animation:alandi-menu-enter 110ms ease-out both!important;}
+  @keyframes alandi-menu-enter {from{opacity:0;translate:0 4px;}to{opacity:1;translate:0 0;}}
+  #settingsModal .settings-surface {max-height:min(92dvh,860px)!important;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
+  #functionPanelModal .function-panel-surface {max-height:min(90dvh,820px);overscroll-behavior:contain;}
+  .toolbar-menu[open]>.toolbar-menu-panel {max-height:min(76dvh,640px);overscroll-behavior:contain;}
+  .ambient-control,#modeToolbar button,.header-language-select,.composer-tool,.header-icon,.function-panel-action,.provider-management-switch button {transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,box-shadow 120ms ease!important;}
+  .ambient-control:active,#modeToolbar button:active,.header-language-select:active,.composer-tool:active,.header-icon:active,.function-panel-action:active,.provider-management-switch button:active {transform:none!important;}
+  .ambient-control[aria-pressed="true"],#modeToolbar button[aria-pressed="true"] {transform:none!important;}
+  @media(prefers-reduced-motion:reduce) {#providerManagementSwitch::before,#voiceMenu {transition:none!important;animation:none!important;}}
+
+  /* A single toolbar menu owns the dimmed interaction layer; its trigger and panel stay above it. */
+  #toolbarMenuScrim {background:rgb(2 6 14 / 38%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+  details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary {position:relative;z-index:81;}
+  details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] {position:relative;z-index:95!important;}
+  details#searchModeMenu[open]>.toolbar-menu-panel,
+  details#functionsMenu[open]>.toolbar-menu-panel,
+  details#agentWorkMenu[open]>.toolbar-menu-panel,
+  details#languageMenu[open]>.toolbar-menu-panel {z-index:96!important;}
+
+  .agent-work-dock[data-menu-open="true"] {z-index:95!important;}
+
+  #modelToolCatalog > summary {min-height:36px;padding:8px 10px;font-size:11px;font-weight:750;}
+  #modelToolCatalog .model-tool-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  #modelToolCatalog .model-tool-card {display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));}
+  #modelToolCatalog .model-tool-card strong {font:700 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--ui-text);}
+  #modelToolCatalog .model-tool-card small {font-size:9px;line-height:1.35;color:var(--ui-text-muted);}
+  @media(max-width:520px){#modelToolCatalog .model-tool-grid{grid-template-columns:minmax(0,1fr);}}
+
+  body[data-toolbar-menu-open="true"] .agent-work-dock {z-index:81!important;}
+
+    /* Owner-directed final hierarchy and menu layering: one active surface, no decorative button bounce. */
+    #toolbarMenuScrim { z-index:80!important; }
+    details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary { z-index:81!important; }
+    details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] { z-index:95!important; }
+    details#searchModeMenu[open]>.toolbar-menu-panel,details#functionsMenu[open]>.toolbar-menu-panel,
+    details#agentWorkMenu[open]>.toolbar-menu-panel,details#languageMenu[open]>.toolbar-menu-panel { z-index:96!important; }
+    #providerManagementSwitch button[aria-pressed="true"] { background:transparent!important;box-shadow:none!important; }
+    #providerManagementSwitch::before { pointer-events:none; }
+    #providerHubPanel .provider-choice-card:hover:not(:disabled),
+    #providerHubPanel .provider-choice-card:active:not(:disabled),
+    .toolbar-menu-panel button:hover,.toolbar-menu-panel button:active { transform:none!important; }
+    #providerHubPanel .provider-choice-card { transition:border-color 120ms ease-out,background-color 120ms ease-out,box-shadow 120ms ease-out!important; }
+    #settingsModal .settings-group>summary {
+      min-height:40px!important;padding:8px 10px!important;font-size:13px!important;
+      line-height:1.3!important;font-weight:800!important;letter-spacing:.01em!important;
+    }
+    #settingsModal .settings-subpanel>summary {
+      min-height:34px!important;padding:7px 9px!important;font-size:11px!important;
+      line-height:1.25!important;font-weight:650!important;
+    }
+    .app-header .header-preference-stack .header-language-select,
+    .app-header .header-preference-stack #homeThemeToggle {
+      width:24px!important;min-width:24px!important;height:32px!important;min-height:32px!important;
+      padding:0!important;font-size:9px!important;
+    }
+    @media (pointer:coarse) {
+      .app-header .header-preference-stack .header-language-select,
+      .app-header .header-preference-stack #homeThemeToggle { width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #providerManagementSwitch::before,#providerHubPanel .provider-choice-card { transition:none!important; }
+    }
+
+  
+    /* Keep modal interaction surfaces above the toolbar scrim and every non-modal menu. */
+    #settingsModal,#projectCreateModal,#messageViewerModal,#chatActionModal,#functionPanelModal,#traceModal { z-index:120!important; }
+    #providerHubPanel .provider-choice-card:not([aria-pressed="true"]) { opacity:.72;filter:saturate(.78); }
+    #providerHubPanel .provider-choice-card[aria-pressed="true"],
+    #providerHubPanel .provider-choice-card:focus-visible { opacity:1;filter:none;border-color:var(--ui-tiffany)!important; }
+    @supports selector(:has(*)) {
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-group:not([open]),
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel:not([open]) {
+        opacity:.58;filter:saturate(.75);
+      }
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-group[open],
+      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel[open] {
+        opacity:1;filter:none;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #providerHubPanel .provider-choice-card { transition:none!important; }
+    }
+
+      /* aLandi Stage 1 owner UX pass — compact geometry, accessible targets, stable overlays. */
+    :root{--ui-provider-aservi:#6f9eff;--ui-provider-external:#63d4c4;--ui-provider-byok:#b49af7;--ui-provider-managed-bg:rgba(111,158,255,.12);--ui-provider-byok-bg:rgba(180,154,247,.12);}
+    html[data-theme="light"]{--ui-provider-aservi:#315fae;--ui-provider-external:#08776b;--ui-provider-byok:#7653bd;--ui-provider-managed-bg:rgba(49,95,174,.09);--ui-provider-byok-bg:rgba(118,83,189,.09);}
+    #settingsModal{z-index:160!important;pointer-events:auto;}#settingsModal>.settings-surface{pointer-events:auto;}
+    #settingsModal .settings-group>summary{font-size:13px!important;min-height:40px!important;}#settingsModal .settings-subpanel>summary{font-size:11px!important;min-height:34px!important;}
+    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{width:24px!important;min-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;}
+    @media(pointer:coarse){.app-header .header-preference-stack .header-language{position:relative;flex:0 0 24px;width:24px;}.app-header .header-preference-stack .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;inset:-8px;z-index:3;}.app-header .header-preference-stack #homeThemeToggle{position:relative;}}
+    .provider-management-switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;isolation:isolate;overflow:hidden;min-height:48px;padding:3px;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-bg);}
+    .provider-management-switch::before{content:"";position:absolute;z-index:0;top:3px;bottom:3px;left:3px;right:41px;border-radius:11px;background:var(--ui-provider-aservi);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-aservi) 22%,transparent);transition:left 260ms cubic-bezier(.2,.8,.2,1),right 260ms cubic-bezier(.2,.8,.2,1),background 180ms ease;}
+    .provider-management-switch[data-active-mode="models"]::before{left:41px;right:3px;background:var(--ui-provider-external);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-external) 22%,transparent);}
+    .provider-management-switch button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:7px 8px;border:0;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--ui-text-muted);font-size:12px;font-weight:750;white-space:nowrap;}
+    .provider-management-switch button[aria-pressed="true"]{color:#071b1c!important;}.provider-management-switch button[aria-pressed="false"]{opacity:.82;}
+    .provider-mode-icon{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:17px;}.provider-mode-label{overflow:hidden;max-width:180px;opacity:1;transition:max-width 180ms ease,opacity 120ms ease;}
+    .provider-management-switch[data-active-mode="aservi"] [data-provider-management="models"] .provider-mode-label,.provider-management-switch[data-active-mode="models"] [data-provider-management="aservi"] .provider-mode-label{max-width:0;opacity:0;}
+    #providerHubPanel[hidden],#aserviSettingsGroup[hidden]{display:none!important;}#providerHubPanel{margin-top:9px;}
+    .provider-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .provider-choice-card{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:center;gap:7px;padding:10px;border:1px solid var(--ui-border);border-radius:13px;text-align:left;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));transition:border-color 140ms ease,background 140ms ease,opacity 140ms ease;}
+    .provider-card-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}.provider-card-heading strong{min-width:0;font-size:12px;line-height:1.2;font-weight:800;color:var(--ui-text);}
+    .provider-kind{flex:0 0 auto;padding:3px 6px;border-radius:7px;font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
+    .provider-managed .provider-kind{color:var(--ui-provider-aservi);background:var(--ui-provider-managed-bg);}.provider-byok .provider-kind{color:var(--ui-provider-byok);background:var(--ui-provider-byok-bg);}.provider-custom .provider-kind{color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 12%,transparent);}
+    .provider-card-status{display:flex;align-items:center;gap:6px;min-height:14px;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.25;color:var(--ui-text-muted);}
+    .provider-card-status::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--ui-text-muted);opacity:.7;}.provider-card-status[data-state="checking"]::before{background:#d7a94c;animation:provider-status-pulse 1.2s ease-in-out infinite;}.provider-card-status[data-state="connected"]::before{background:#35b889;}.provider-card-status[data-state="error"]::before{background:#d66b78;}
+    #providerHubPanel [data-provider-card]{opacity:.78;}#providerHubPanel [data-provider-card][aria-pressed="true"],#providerHubPanel [data-provider-card]:focus-visible{opacity:1;border-color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 9%,var(--ui-surface));}
+    #providerHubPanel .provider-choice-card:hover,#providerHubPanel .provider-choice-card:active{transform:none!important;box-shadow:none!important;}
+    .chat-row-menu-panel,.project-row-menu-panel{position:fixed!important;z-index:96!important;display:none;max-height:min(76dvh,560px);overscroll-behavior:contain;scrollbar-gutter:stable;}
+    .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"]{display:flex!important;flex-direction:column;}
+    .chat-row-menu-panel button,.project-row-menu-panel button{min-height:42px;padding:10px 11px;font-size:12px;line-height:1.25;}
+    #sidebar{overflow-y:auto;overflow-x:visible;}#projectNavToggle{font-size:13px!important;font-weight:800!important;}.project-nav-select{font-size:11px!important;font-weight:600!important;}
+    .toolbar-menu-panel .toolbar-menu-option{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:54px;margin:4px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:left;}
+    .toolbar-menu-panel .toolbar-menu-option strong{font-size:12px;font-weight:800;line-height:1.2;}.toolbar-menu-panel .toolbar-menu-option small{font-size:10px;line-height:1.35;color:var(--ui-text-muted);}
+    #modeToolbar{position:relative;gap:4px!important;padding-top:7px!important;padding-bottom:6px!important;}#modeToolbar .mode-hint-row{position:absolute;z-index:3;top:2px;right:10px;max-width:42%;height:0;overflow:visible;pointer-events:none;}
+    #modeToolbar #modeHint{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:9px;opacity:.72;}#modeToolbar #pyStatus{display:none!important;}
+    #modeToolbar #quickModelPickerWrap{flex:0 1 210px;max-width:clamp(116px,38vw,230px);}#modeToolbar #quickModelSelect{min-height:34px;height:34px;padding:5px 8px;font-size:10px;}
+    #modeToolbar #functionsMenu{flex:0 0 auto;min-width:82px;}#modeToolbar #functionsMenu>summary{min-width:82px;min-height:34px;padding:7px 9px;font-size:10px;}
+    #composerFooter{position:sticky;bottom:0;z-index:24;flex:0 0 auto;width:100%;background:color-mix(in srgb,var(--ui-bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+    #composerFooter #inputArea{align-items:center;gap:7px;}#inputArea .composer-tool{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;line-height:1;}
+    #inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px;}#inputArea #userInput{align-self:stretch;min-width:0;min-height:44px;max-height:min(30dvh,220px);resize:none;line-height:1.45;}
+    #readingSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;padding:10px!important;}#readingSettings>div:first-child,#readingSettingsStatus{grid-column:1/-1;}#readingSettings>div:first-child p{display:none;}
+    #readingSettings label{min-width:0;padding:8px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);}#readingSettings label[for="readingContrast"]{grid-column:1/-1;}#readingSettings input[type="range"]{margin-top:5px!important;}#readingSettingsStatus{font-size:9px!important;line-height:1.3;}
+    @media(max-width:640px){.app-header{gap:5px!important;padding:6px 8px!important;}.header-chat-title{min-width:0;flex:1 1 auto;}#activeProjectTitle{font-size:11px!important;line-height:1.15;}#activeChatTitle{font-size:10px!important;line-height:1.15;}#aLandiClock{flex:0 0 auto;}
+      #modeToolbar{padding-inline:8px!important;}#modeToolbar #quickModelPickerWrap{max-width:42vw;flex-basis:42vw;}#composerFooter{padding-left:7px!important;padding-right:7px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important;}
+      #inputArea{gap:5px!important;padding:6px!important;}#inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:42px;width:42px;min-width:42px;height:42px;min-height:42px;}#inputArea #sendBtn,#inputArea #stopBtn{min-width:42px;min-height:42px;width:42px;height:42px;padding:0;}}
+    @media(prefers-reduced-motion:reduce){.provider-management-switch::before,.provider-mode-label{transition:none!important;animation:none!important;}}
+
+    /* Remove the decorative Tiffany sweep from ordinary button presses; keep clear focus outlines. */
+    button:active:not(:disabled){transform:none!important;animation:none!important;filter:none!important;box-shadow:none!important;}
+    .motion-active.motion-accent::after{animation:none!important;opacity:0!important;}
+    #settingsModal button,#settingsModal input,#settingsModal select,#settingsModal textarea{pointer-events:auto;}
+
+    .provider-card-status[data-state="warning"]::before{background:#d7a94c;}
+    #settingsModal #aserviSettingsGroup>summary{font-size:13px!important;min-height:40px!important;}
+    #settingsModal #legacyProviderSettings>summary{font-size:11px!important;min-height:34px!important;}
+    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px;transition:grid-template-columns 260ms cubic-bezier(.2,.8,.2,1);}
+    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr);}
+    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none;}.provider-management-switch::before{transition:none;}}
+    /* Header geometry: full project lane, chat title crossing only the clock, narrow visible preferences. */
+    .app-header .header-chat-title{position:relative!important;z-index:auto!important;isolation:auto!important;flex:1 1 auto!important;min-width:0!important;overflow:visible!important;padding:0!important;}
+    .app-header #activeProjectTitle{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 1px!important;padding:1px 6px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.15!important;}
+    .app-header #activeProjectTitle:empty{display:none!important;}
+    .app-header #activeChatTitle{position:absolute!important;left:8px!important;right:auto!important;top:29px!important;width:calc(100% + 42px)!important;max-width:none!important;display:block!important;margin:0!important;padding:0 2px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;text-overflow:clip!important;line-height:1.15!important;color:#fff!important;mix-blend-mode:difference!important;z-index:5!important;pointer-events:auto!important;}
+    .app-header #aLandiClock{position:relative!important;z-index:auto!important;flex:0 0 42px!important;width:42px!important;height:42px!important;margin-left:-2px!important;pointer-events:none!important;}
+    .app-header .clock-face{position:relative!important;z-index:auto!important;overflow:visible!important;background:transparent!important;}
+    .app-header .clock-digital{position:relative!important;z-index:6!important;}
+    .app-header .clock-hand{z-index:7!important;mix-blend-mode:difference!important;}
+    .app-header .clock-pin{z-index:8!important;mix-blend-mode:difference!important;}
+    .app-header .header-preference-stack{display:flex!important;align-items:center!important;gap:4px!important;}
+    .app-header .header-language{position:relative!important;display:block!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;height:32px!important;}
+    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{box-sizing:border-box!important;position:relative!important;z-index:2!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;border-radius:7px!important;}
+    .app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:44px;transform:translate(-50%,-50%);z-index:1;pointer-events:auto;}
+    @media(max-width:640px){
+      .app-header .header-chat-title{padding:0!important;}
+      .app-header #activeProjectTitle{font-size:9px!important;max-width:100%!important;}
+      .app-header #activeChatTitle{left:7px!important;top:28px!important;width:calc(100% + 38px)!important;font-size:10px!important;}
+      .app-header #aLandiClock{flex-basis:38px!important;width:38px!important;height:38px!important;margin-left:-3px!important;}
+      .app-header .clock-face{width:38px!important;height:38px!important;}
+    }
+    @media(prefers-reduced-motion:reduce){.app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{transition:none!important;}}
+    /* Owner correction: portaled row menus must receive their own clicks, not be mistaken for outside taps. */
+    .chat-row-menu-panel{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;scrollbar-gutter:stable;pointer-events:auto;}
+    .chat-row-menu-panel[data-portal-open="true"]{z-index:121;pointer-events:auto;}
+    /* Exclusive provider switch: selected route expands; inactive route leaves its icon visible. */
+    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px!important;transition:grid-template-columns 240ms cubic-bezier(.2,.8,.2,1)!important;}
+    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr)!important;}
+    .provider-management-switch button{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:0;overflow:hidden;padding:7px 9px!important;white-space:nowrap;box-shadow:none!important;transform:none!important;}
+    .provider-management-switch button[aria-pressed="false"] .provider-mode-label{display:none!important;opacity:0;width:0;overflow:hidden;}
+    .provider-management-switch button[aria-pressed="true"] .provider-mode-label{display:inline!important;opacity:1;width:auto;}
+    #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"]{background:var(--ui-provider-aservi)!important;color:#fff!important;border-radius:10px;}
+    #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"]{background:var(--ui-provider-external)!important;color:#05211e!important;border-radius:10px;}
+    .provider-management-switch button:active:not(:disabled){transform:none!important;filter:none!important;}
+    .provider-management-switch button[aria-pressed="true"]:focus-visible{outline:2px solid var(--ui-tiffany)!important;outline-offset:-3px;box-shadow:none!important;}
+    /* Readability controls are a compact utility group, not a full-size settings card. */
+    #readingSettings{padding:9px!important;gap:8px!important;border-radius:11px!important;}
+    #readingSettings>div{display:grid;grid-template-columns:1fr;gap:2px;}
+    #readingSettings>div p{font-size:10px!important;line-height:1.35!important;margin-top:2px!important;}
+    #readingSettings label{font-size:10px!important;line-height:1.3!important;}
+    #readingSettings input[type="range"]{margin-top:3px!important;height:20px;accent-color:var(--ui-tiffany);}
+    #readingSettings select{min-height:34px!important;padding:5px 8px!important;font-size:11px!important;}
+    #readingSettingsStatus{font-size:9px!important;line-height:1.3!important;margin:0!important;}
+    /* Composer controls share one stable box; only the text field may grow vertically. */
+    #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn{box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;display:grid;place-items:center;align-self:flex-end;}
+    #inputArea #userInput{flex:1 1 0;min-width:0;align-self:flex-end;resize:none;overflow-y:auto;overscroll-behavior:contain;}
+    #composerFooter{position:relative!important;inset:auto!important;flex:0 0 auto!important;transform:none!important;}
+    @media(max-width:640px){
+      #readingSettings{padding:8px!important;gap:6px!important;}
+      #readingSettings label{font-size:9px!important;}
+      #inputArea{align-items:flex-end!important;gap:6px!important;}
+    }
+    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none!important;}.provider-management-switch button{transition:none!important;}}
+    /* Remove decorative focus/press glow; preserve a clear static selected outline. */
+    .provider-management-switch::before,.provider-management-switch[data-active-mode="models"]::before{box-shadow:none!important;}
+    #providerHubPanel .provider-choice-card{transition:background-color 140ms ease,border-color 140ms ease,opacity 140ms ease!important;}
+    #providerHubPanel .provider-choice-card:hover:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #providerHubPanel .provider-choice-card:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #providerHubPanel .provider-choice-card[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--ui-tiffany)!important;}
+    #settingsModal button:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
+    #settingsModal button:focus:not(:focus-visible){box-shadow:none!important;filter:none!important;}
+    .app-header .header-preferences{display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;}
+    .app-header .header-preference-stack{display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;}
+    .app-header .header-language{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;}
+    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;}
+    @media(max-width:640px){#composerFooter{position:sticky!important;bottom:0!important;z-index:24!important;inset:auto!important;flex:0 0 auto!important;}}
+    .provider-management-switch::before{left:3px!important;right:41px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
+    .provider-management-switch[data-active-mode="models"]::before{left:41px!important;right:3px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
+
+    /* Final cascade correction: the preference stack is vertical so each 24px control
+       stays narrow without widening the header; the hit area remains larger than the glyph. */
+    .app-header .header-preference-stack{
+      flex-direction:column!important;align-items:center!important;justify-content:center!important;
+      gap:4px!important;width:24px!important;min-width:24px!important;
+    }
+    .app-header .header-preference-stack .header-language{
+      flex:0 0 30px!important;width:24px!important;min-width:24px!important;height:30px!important;
+    }
+    .app-header .header-preference-stack .header-language-select,
+    .app-header .header-preference-stack #homeThemeToggle{
+      flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;
+      height:30px!important;min-height:30px!important;max-height:30px!important;
+    }
+    /* The external base rule used z-index:96!important, so a plain 121 was ineffective.
+       Both chat and project portals must win over the dismiss scrim and remain scrollable. */
+    .chat-row-menu-panel[data-portal-open="true"],
+    .project-row-menu-panel[data-portal-open="true"]{
+      z-index:121!important;display:flex!important;flex-direction:column!important;
+      max-height:min(76dvh,560px);overflow-x:hidden!important;overflow-y:auto!important;
+      overscroll-behavior:contain!important;pointer-events:auto!important;
+      touch-action:pan-y;-webkit-overflow-scrolling:touch;
+    }
+    .chat-row-menu-panel[data-portal-open="true"] button,
+    .project-row-menu-panel[data-portal-open="true"] button{
+      flex:0 0 auto;min-height:42px;pointer-events:auto!important;
+    }
+    /* Keep modal controls above their own surface layers and fully actionable. */
+    #settingsModal{isolation:isolate!important;pointer-events:auto!important;}
+    #settingsModal>.settings-surface{position:relative;z-index:1;pointer-events:auto!important;}
+    #settingsModal button:not(:disabled),#settingsModal input:not(:disabled),
+    #settingsModal select:not(:disabled),#settingsModal textarea:not(:disabled){
+      pointer-events:auto!important;touch-action:manipulation;
+    }
+    /* Composer action boxes stay exactly 44px on narrow screens as well. */
+    #inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton,
+    #inputArea #sendBtn,#inputArea #stopBtn{
+      box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;
+      height:44px!important;min-height:44px!important;max-height:44px!important;
+    }
+    #composerFooter{transform:none!important;}
+    @media(prefers-reduced-motion:reduce){
+      .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"],
+      #settingsModal button,#settingsModal details{scroll-behavior:auto!important;transition:none!important;animation:none!important;}
+    }
+
+
+  /* The mode hint is an overlay in existing toolbar padding, not a separate layout row. */
+  #modeToolbar{position:relative!important;padding-top:10px!important;}
+  #modeToolbar>.mode-hint-row{position:absolute!important;top:0!important;left:12px!important;right:12px!important;z-index:3;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;height:10px!important;margin:0!important;padding:0!important;pointer-events:none!important;}
+  #modeToolbar>.mode-hint-row p,#modeToolbar>.mode-hint-row span{margin:0!important;font-size:9px!important;line-height:10px!important;white-space:nowrap;}
+  #modeToolbar>.mode-hint-row+div{margin-top:0!important;}
+  /* First paint: apply owner overrides before body layout to avoid the measured #chatBox shift. */
+  html[data-initial-chat-state="existing"] [data-static-welcome]{display:none!important;}
+  html[data-initial-chat-state="existing"] [data-static-chat-skeleton]{display:flex!important;}
+  [data-static-chat-skeleton]{display:none;max-width:680px;margin:clamp(18px,5vh,48px) auto 0;padding:16px;gap:10px;align-items:flex-start;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-surface);}
+  [data-static-chat-skeleton] .skeleton-line{height:10px;border-radius:999px;background:var(--ui-border);}
+  .chat-welcome-shell{width:min(100%,760px);margin:0 auto;padding:clamp(12px,3vh,28px) 0;}
+  .chat-welcome-grid{display:block!important;width:100%;max-width:760px;margin:0 auto;}
+  .chat-welcome-primary{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px!important;min-width:0;}
+  .chat-welcome-hero{position:relative;display:grid!important;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:10px!important;min-height:0!important;padding:16px!important;border:1px solid color-mix(in srgb,var(--ui-tiffany) 30%,var(--ui-border));border-radius:16px;background:linear-gradient(145deg,var(--ui-surface),var(--ui-bg));}
+  .chat-welcome-emblem{grid-column:1;grid-row:1;width:42px!important;height:42px!important;filter:none!important;}
+  .chat-welcome-copy{grid-column:2;grid-row:1;min-width:0;padding-right:112px;}
+  .chat-welcome-copy h2{margin:0!important;font-size:18px!important;line-height:1.2!important;}
+  .chat-welcome-copy p{margin:3px 0 0!important;font-size:11px!important;line-height:1.35!important;color:var(--ui-text-muted)!important;}
+  .chat-welcome-prompt{grid-column:1/-1;display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px!important;margin-top:4px;padding:8px 10px!important;border:1px solid color-mix(in srgb,var(--ui-tiffany) 35%,var(--ui-border));border-radius:11px;background:var(--ui-surface-raised);color:var(--ui-text);cursor:text;text-align:left;}
+  .chat-welcome-prompt-copy{min-width:0;flex:1;font-size:12px!important;line-height:1.3!important;}
+  .chat-welcome-prompt-icon,.chat-welcome-prompt-send{flex:0 0 auto;color:var(--ui-tiffany-bright);}
+  .chat-welcome-new-chat{display:none!important;}
+  .chat-welcome-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;max-width:360px;margin:0 auto;}
+  .chat-welcome-action{display:grid!important;place-items:center;min-width:0;min-height:44px!important;height:44px!important;padding:0!important;border:1px solid var(--ui-border)!important;border-radius:11px!important;background:var(--ui-surface)!important;color:var(--ui-text)!important;}
+  .chat-welcome-action-icon{display:block!important;width:auto!important;height:auto!important;margin:0!important;background:none!important;color:var(--ui-tiffany-bright)!important;font-size:18px!important;}
+  .chat-welcome-network-card{position:absolute!important;top:8px!important;right:8px!important;z-index:2;display:flex!important;align-items:center;gap:5px;max-width:104px;padding:4px 7px!important;border:1px solid var(--ui-border);border-radius:999px;background:color-mix(in srgb,var(--ui-surface-raised) 92%,transparent);pointer-events:none;}
+  .chat-welcome-network-indicator{width:6px!important;height:6px!important;flex:0 0 6px;border-radius:50%;background:var(--ui-text-muted);}
+  .chat-welcome-network-card[data-state="online"] .chat-welcome-network-indicator{background:#39b980;}
+  .chat-welcome-network-card[data-state="offline"] .chat-welcome-network-indicator{background:#e09a55;}
+  .chat-welcome-network-copy{min-width:0;display:block!important;}
+  #chatWelcomeNetworkLabel{display:block;font-size:9px!important;line-height:1.15!important;white-space:nowrap;}
+  #chatWelcomeNetworkDetail,#chatWelcomeNetworkUpdated,#chatWelcomeNetworkDisclaimer{display:none!important;}
+  #functionPanelModal .function-panel-action{
+    min-height:48px!important;padding:10px 12px!important;border-radius:12px!important;
+    text-align:left!important;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface))!important;
+    box-shadow:none!important;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
+  /* Remove the generic spinning Tiffany border; retain the dedicated provider-switch slide. */
+  .app-header .header-icon::after,#homeThemeToggle::after,
+  #sidebar .sidebar-section-toggle::after,#sidebar .sidebar-section-create::after,
+  #sidebar .alandi-sidebar-link::after,#projectSettingsModal [data-action="save-project"]::after,
+  #projectCreateModal [data-action="create-project"]::after,#projectSettingsModal .settings-context-action::after,
+  #settingsModal .settings-header-actions button::after{
+    display:none!important;content:none!important;opacity:0!important;animation:none!important;transition:none!important;
+  }
+  .app-header .header-preference-stack{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:24px!important;min-width:24px!important;}
+  .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"]{
+    z-index:121!important;display:flex!important;flex-direction:column!important;max-height:min(76dvh,560px);
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;pointer-events:auto!important;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  }
+  #settingsModal{isolation:isolate!important;pointer-events:auto!important;}
+  #settingsModal>.settings-surface{position:relative;z-index:1;pointer-events:auto!important;}
+  #settingsModal button:not(:disabled),#settingsModal input:not(:disabled),#settingsModal select:not(:disabled),#settingsModal textarea:not(:disabled){pointer-events:auto!important;touch-action:manipulation;}
+  #inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton,#inputArea #sendBtn,#inputArea #stopBtn{
+    box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  }
+  @media(max-width:640px){
+    .chat-welcome-shell{padding:10px 2px!important;}
+    .chat-welcome-hero{padding:12px!important;gap:8px!important;}
+    .chat-welcome-copy{padding-right:100px;}
+    .chat-welcome-copy p{display:none!important;}
+    .chat-welcome-actions{max-width:100%;gap:7px!important;}
+  }
+
+</style>
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
   <a class="skip-link" href="#chatBox" data-i18n="skipToChat">Перейти к содержимому чата</a>
@@ -477,10 +1019,9 @@ permalink: /
         </div>
       </details>
     </div>
-    <div class="flex items-center gap-2 text-xs">
+        <div class="mode-model-row flex items-center gap-2 text-xs">
+      <div id="sharedModeDock" class="relative shrink-0 w-11 h-11"></div>
       <label id="quickModelPickerWrap" class="toolbar-model-picker flex-1 min-w-0"><span class="sr-only" data-i18n="quickModelLabel">Модель чата</span><select id="quickModelSelect" aria-label="Модель чата" data-i18n-aria-label="quickModelLabel"></select></label>
-      
-
     </div>
     <div id="toolbarMenuScrim" class="hidden fixed inset-0 z-[80] bg-black/35 backdrop-blur-[2px]" aria-hidden="true"></div>
     <input type="checkbox" id="toggleSearch" class="hidden">
@@ -488,7 +1029,40 @@ permalink: /
     <span id="offlineToggle" class="sr-only" aria-live="polite"></span>
   </div>
 
-  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата"></main>
+  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата">
+    <section class="chat-welcome-shell" data-static-welcome aria-labelledby="chatWelcomeTitle">
+      <div class="chat-welcome-grid">
+        <div class="chat-welcome-primary">
+          <section class="chat-welcome-hero">
+            <svg class="chat-welcome-emblem" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-welcome-mark"></use></svg>
+            <div class="chat-welcome-copy">
+              <h2 id="chatWelcomeTitle">Привет! 👋</h2>
+              <p>Готов к новым задачам, идеям и открытиям.</p>
+            </div>
+            <div id="chatWelcomeNetworkStatus" class="chat-welcome-network-card" data-state="checking" role="status" aria-live="polite" title="Состояние сети браузера; не проверяет Gateway или модель">
+              <span class="chat-welcome-network-indicator" aria-hidden="true"></span>
+              <div class="chat-welcome-network-copy"><strong id="chatWelcomeNetworkLabel">Проверка сети</strong><small id="chatWelcomeNetworkDetail">По данным браузера</small></div>
+              <p id="chatWelcomeNetworkUpdated"></p><p id="chatWelcomeNetworkDisclaimer"></p>
+            </div>
+            <label class="chat-welcome-prompt" for="userInput">
+              <span class="chat-welcome-prompt-icon" aria-hidden="true">✦</span>
+              <span class="chat-welcome-prompt-copy">Задайте вопрос или начните работу…</span>
+              <span class="chat-welcome-prompt-send" aria-hidden="true">➤</span>
+            </label>
+          </section>
+          <div class="chat-welcome-actions" role="group" aria-label="Быстрые действия">
+            <button type="button" class="chat-welcome-action" data-action="quick-start" aria-label="Быстрый старт" title="Быстрый старт"><span class="chat-welcome-action-icon" aria-hidden="true">⚡</span></button>
+            <button type="button" class="chat-welcome-action" data-action="open-function-panel" data-function="agents" aria-label="Агенты и инструменты" title="Агенты и инструменты"><span class="chat-welcome-action-icon" aria-hidden="true">◈</span></button>
+            <button type="button" class="chat-welcome-action" data-action="attach-text-file" aria-label="Меню вложений" title="Работа с файлами"><span class="chat-welcome-action-icon" aria-hidden="true">▤</span></button>
+            <button type="button" class="chat-welcome-action" data-action="open-voice-menu" aria-label="Голос и аудио" title="Голос и аудио"><span class="chat-welcome-action-icon" aria-hidden="true">🎙</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section data-static-chat-skeleton role="status" aria-live="polite" aria-label="Восстановление чата">
+      <span>Восстанавливаю чат…</span><span class="skeleton-line" style="width:62%"></span><span class="skeleton-line" style="width:38%"></span>
+    </section>
+  </main>
   <div id="chatAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <section id="agentRunChatStatus" class="hidden shrink-0 border-t border-cyan-900/50 bg-gray-900/95 px-3 py-2" role="region" aria-labelledby="agentRunChatStatusToggle">
     <div class="flex items-center gap-2">
@@ -870,428 +1444,7 @@ permalink: /
 
 
 
-<style id="alandi-stage1-interaction-fixes">
-  /* Compact header controls retain the WCAG AA target size without consuming header width. */
-  .app-header .header-preference-stack .header-language-select,
-  .app-header #homeThemeToggle {
-    box-sizing:border-box!important;
-    width:24px!important;min-width:24px!important;max-width:24px!important;
-    height:32px!important;min-height:32px!important;
-    padding:0!important;font-size:9px!important;
-  }
-  .app-header .header-preference-stack { gap:4px!important; }
-  .app-header .header-language { position:relative; }
-  .app-header .header-language::before,
-  .app-header #homeThemeToggle::before {
-    content:"";position:absolute;inset:-6px -11px;pointer-events:auto;
-  }
 
-  /* The selected route is one moving segment; the two routes can never look active together. */
-  #providerManagementSwitch {
-    position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    gap:3px;padding:3px;border:1px solid var(--ui-border);border-radius:12px;
-    background:var(--ui-surface-raised);overflow:hidden;
-  }
-  #providerManagementSwitch::before {
-    content:"";position:absolute;z-index:0;inset:3px auto 3px 3px;width:calc(50% - 3px);
-    border-radius:9px;background:#4b8fe8;transform:translateX(0);
-    transition:transform 140ms ease-out,background-color 140ms ease-out;
-  }
-  #providerManagementSwitch[data-active-mode="models"]::before {
-    transform:translateX(100%);background:var(--ui-tiffany);
-  }
-  #providerManagementSwitch button {
-    position:relative;z-index:1;min-width:0;min-height:40px;padding:7px 8px;
-    border:0;border-radius:9px;background:transparent!important;
-    color:var(--ui-text-muted);font-size:12px;font-weight:750;
-    transition:color 120ms ease-out;
-  }
-  #providerManagementSwitch button[aria-pressed="true"] {color:#06151b;box-shadow:none!important;}
-  #providerManagementSwitch button:first-child[aria-pressed="true"] {color:white;}
-  #providerManagementSwitch button:focus-visible {outline:2px solid var(--ui-tiffany);outline-offset:2px;}
-
-  /* A consistent hierarchy: main settings are visibly primary; nested disclosures are quieter. */
-  #settingsModal .settings-group>summary,
-  #functionPanelModal .settings-group>summary {
-    min-height:48px!important;padding:12px 14px!important;font-size:15px!important;font-weight:800!important;
-  }
-  #settingsModal .settings-subpanel>summary,
-  #functionPanelModal .settings-subpanel>summary {
-    min-height:40px!important;padding:10px 12px!important;font-size:12px!important;font-weight:650!important;
-  }
-  #functionsMenu .toolbar-menu-panel {
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-    max-height:min(72dvh,560px);overflow:auto;overscroll-behavior:contain;
-  }
-  #functionsMenu .toolbar-menu-option {
-    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
-    min-width:0;min-height:68px;padding:10px 12px!important;
-    border:1px solid var(--ui-border)!important;border-radius:12px!important;
-    background:var(--ui-surface-raised)!important;text-align:left;
-    transform:none!important;animation:none!important;
-    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
-  }
-  #functionsMenu .toolbar-menu-option strong {font-size:13px!important;line-height:1.3!important;}
-  #functionsMenu .toolbar-menu-option small {
-    max-width:34ch;margin:4px 0 0!important;font-size:11px!important;line-height:1.35!important;text-align:left!important;
-  }
-  #functionsMenu .toolbar-menu-option:hover,
-  #functionsMenu .toolbar-menu-option:focus-visible {
-    border-color:var(--ui-tiffany)!important;background:var(--ui-surface)!important;
-  }
-
-  /* Remove the unstable breathing/scale motion from actionable menus; opening state remains clear. */
-  #inputArea #sendBtn:hover:not(:disabled),
-  #inputArea .composer-plus-trigger:hover:not(:disabled),
-  #functionsMenu>summary:hover {animation:none!important;}
-  #voiceMenu .voice-menu-option,
-  #functionsMenu .toolbar-menu-option,
-  #providerManagementSwitch button {
-    animation:none!important;transform:none!important;
-  }
-  #voiceMenu .voice-menu-option {
-    min-height:44px;border:1px solid transparent;
-    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
-  }
-  #voiceMenu .voice-menu-option:hover,
-  #voiceMenu .voice-menu-option:focus-visible {
-    border-color:var(--ui-tiffany)!important;background:var(--ui-surface-raised)!important;
-  }
-  #voiceMenu .voice-menu-option:active {transform:none!important;}
-  #settingsModal details[open]>summary,
-  #functionPanelModal details[open]>summary {z-index:2;}
-  #settingsModal details[open]>:not(summary),
-  #functionPanelModal details[open]>:not(summary) {position:relative;z-index:1;}
-  @media(max-width:520px) {
-    #functionsMenu .toolbar-menu-panel {grid-template-columns:minmax(0,1fr);}
-    #providerManagementSwitch button {font-size:11px;padding-inline:5px;}
-  }
-  @media(prefers-reduced-motion:reduce) {
-    #providerManagementSwitch::before,
-    #providerManagementSwitch button,
-    #functionsMenu .toolbar-menu-option,
-    #voiceMenu .voice-menu-option {transition:none!important;animation:none!important;}
-  }
-
-  /* Open disclosures define the active layer; sibling choices remain visible but recede. */
-  #settingsModal:has(details[open]) details:not([open]),
-  #functionPanelModal:has(details[open]) details:not([open]) {
-    opacity:.72;filter:saturate(.72);
-  }
-  #settingsModal details:not([open]):hover,
-  #settingsModal details:not([open]):focus-within,
-  #functionPanelModal details:not([open]):hover,
-  #functionPanelModal details:not([open]):focus-within {
-    opacity:1;filter:none;
-  }
-  #settingsModal details[open],
-  #functionPanelModal details[open] {opacity:1;filter:none;}
-  #functionPanelModal .function-panel-card {
-    border:1px solid var(--ui-border);border-radius:13px;
-    background:var(--ui-surface-raised);
-  }
-  #functionPanelModal .function-panel-action {
-    min-height:40px;border:1px solid var(--ui-border);border-radius:10px;
-    background:var(--ui-surface-raised);font-size:12px;font-weight:650;
-    transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;
-  }
-  #functionPanelModal .function-panel-action:hover,
-  #functionPanelModal .function-panel-action:focus-visible {
-    border-color:var(--ui-tiffany);background:var(--ui-surface);
-  }
-  #functionPanelModal .compact-explainer>summary {
-    display:flex;align-items:center;min-height:38px;padding:8px 10px;
-    border:1px solid var(--ui-border);border-radius:10px;
-    background:var(--ui-surface);font-size:12px;font-weight:650;
-  }
-  #functionPanelModal .compact-explainer[open]>summary {
-    border-color:color-mix(in srgb,var(--ui-tiffany) 42%,var(--ui-border));
-    background:var(--ui-surface-raised);
-  }
-  #functionPanelModal .compact-explainer>p {
-    padding:8px 10px;border-left:2px solid var(--ui-tiffany);
-  }
-  @media(prefers-reduced-motion:reduce) {
-    #settingsModal details,#functionPanelModal details,
-    #functionPanelModal .function-panel-action {transition:none!important;}
-  }
-
-  /* Voice chooser must sit above the shared composer backdrop, not beneath it. */
-  #voiceMenu {z-index:90!important;pointer-events:auto;}
-  #voiceMenu .voice-menu-option {position:relative;z-index:1;pointer-events:auto;}
-  /* Project title stays in its lane; chat title may cross only the clock lower rim. */
-  .app-header #activeProjectTitle {max-width:100%!important;}
-  .app-header #activeChatTitle {right:62px!important;top:34px!important;z-index:2!important;color:var(--ui-text)!important;text-shadow:0 1px 5px var(--ui-bg);overflow:visible!important;white-space:nowrap!important;}
-  .app-header .clock-face {background:transparent!important;}
-  .app-header .clock-digital {position:relative;z-index:4!important;}
-  @media(max-width:640px) {.app-header #activeChatTitle {right:76px!important;top:31px!important;}}
-  #settingsModal > .settings-surface > #additionalSettings > summary {min-height:52px!important;padding:14px 16px!important;font-size:16px!important;font-weight:850!important;letter-spacing:.01em;}
-  #settingsModal > .settings-surface > #additionalSettings[open] > summary {background:var(--ui-tiffany-soft)!important;border-bottom:1px solid var(--ui-border);}
-  #settingsModal .settings-subpanel>summary,#functionPanelModal .settings-subpanel>summary {min-height:38px!important;padding:9px 11px!important;font-size:11px!important;font-weight:650!important;}
-  #functionsMenu .toolbar-menu-panel {width:min(94vw,560px);padding:10px;}
-  #functionsMenu .toolbar-menu-option {align-items:center!important;justify-content:center!important;text-align:center!important;min-height:86px!important;padding:12px!important;border-radius:13px!important;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface))!important;box-shadow:inset 0 1px rgba(255,255,255,.035);}
-  #functionsMenu .toolbar-menu-option strong,#functionsMenu .toolbar-menu-option small {text-align:center!important;}
-  #functionsMenu .toolbar-menu-option strong {font-size:13px!important;font-weight:800!important;}
-  #functionsMenu .toolbar-menu-option small {font-size:10px!important;line-height:1.35!important;}
-  #researchFunctionSettings .function-panel-card,#agentFunctionSettings .function-panel-card {border:1px solid var(--ui-border);border-radius:13px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));}
-  #researchFunctionSettings select,#agentFunctionSettings select {min-height:44px!important;border-radius:11px!important;border-color:var(--ui-border)!important;background:var(--ui-surface-raised)!important;color:var(--ui-text)!important;font-size:12px!important;}
-  #researchFunctionSettings select:focus-visible,#agentFunctionSettings select:focus-visible {outline:2px solid var(--ui-tiffany)!important;outline-offset:2px;}
-  #providerHubPanel .provider-choice-card {transform:none!important;transition:background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease!important;}
-  #providerHubPanel .provider-choice-card:hover:not(:disabled) {transform:none!important;}
-  #voiceMenu {z-index:90!important;pointer-events:auto!important;max-height:min(68dvh,520px);overflow-y:auto;overscroll-behavior:contain;animation:alandi-menu-enter 110ms ease-out both!important;}
-  @keyframes alandi-menu-enter {from{opacity:0;translate:0 4px;}to{opacity:1;translate:0 0;}}
-  #settingsModal .settings-surface {max-height:min(92dvh,860px)!important;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
-  #functionPanelModal .function-panel-surface {max-height:min(90dvh,820px);overscroll-behavior:contain;}
-  .toolbar-menu[open]>.toolbar-menu-panel {max-height:min(76dvh,640px);overscroll-behavior:contain;}
-  .ambient-control,#modeToolbar button,.header-language-select,.composer-tool,.header-icon,.function-panel-action,.provider-management-switch button {transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease,box-shadow 120ms ease!important;}
-  .ambient-control:active,#modeToolbar button:active,.header-language-select:active,.composer-tool:active,.header-icon:active,.function-panel-action:active,.provider-management-switch button:active {transform:none!important;}
-  .ambient-control[aria-pressed="true"],#modeToolbar button[aria-pressed="true"] {transform:none!important;}
-  @media(prefers-reduced-motion:reduce) {#providerManagementSwitch::before,#voiceMenu {transition:none!important;animation:none!important;}}
-
-  /* A single toolbar menu owns the dimmed interaction layer; its trigger and panel stay above it. */
-  #toolbarMenuScrim {background:rgb(2 6 14 / 38%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
-  details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary {position:relative;z-index:81;}
-  details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] {position:relative;z-index:95!important;}
-  details#searchModeMenu[open]>.toolbar-menu-panel,
-  details#functionsMenu[open]>.toolbar-menu-panel,
-  details#agentWorkMenu[open]>.toolbar-menu-panel,
-  details#languageMenu[open]>.toolbar-menu-panel {z-index:96!important;}
-
-  .agent-work-dock[data-menu-open="true"] {z-index:95!important;}
-
-  #modelToolCatalog > summary {min-height:36px;padding:8px 10px;font-size:11px;font-weight:750;}
-  #modelToolCatalog .model-tool-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-  #modelToolCatalog .model-tool-card {display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));}
-  #modelToolCatalog .model-tool-card strong {font:700 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--ui-text);}
-  #modelToolCatalog .model-tool-card small {font-size:9px;line-height:1.35;color:var(--ui-text-muted);}
-  @media(max-width:520px){#modelToolCatalog .model-tool-grid{grid-template-columns:minmax(0,1fr);}}
-
-  body[data-toolbar-menu-open="true"] .agent-work-dock {z-index:81!important;}
-
-    /* Owner-directed final hierarchy and menu layering: one active surface, no decorative button bounce. */
-    #toolbarMenuScrim { z-index:80!important; }
-    details#searchModeMenu>summary,details#functionsMenu>summary,details#agentWorkMenu>summary,details#languageMenu>summary { z-index:81!important; }
-    details#searchModeMenu[open],details#functionsMenu[open],details#agentWorkMenu[open],details#languageMenu[open] { z-index:95!important; }
-    details#searchModeMenu[open]>.toolbar-menu-panel,details#functionsMenu[open]>.toolbar-menu-panel,
-    details#agentWorkMenu[open]>.toolbar-menu-panel,details#languageMenu[open]>.toolbar-menu-panel { z-index:96!important; }
-    #providerManagementSwitch button[aria-pressed="true"] { background:transparent!important;box-shadow:none!important; }
-    #providerManagementSwitch::before { pointer-events:none; }
-    #providerHubPanel .provider-choice-card:hover:not(:disabled),
-    #providerHubPanel .provider-choice-card:active:not(:disabled),
-    .toolbar-menu-panel button:hover,.toolbar-menu-panel button:active { transform:none!important; }
-    #providerHubPanel .provider-choice-card { transition:border-color 120ms ease-out,background-color 120ms ease-out,box-shadow 120ms ease-out!important; }
-    #settingsModal .settings-group>summary {
-      min-height:40px!important;padding:8px 10px!important;font-size:13px!important;
-      line-height:1.3!important;font-weight:800!important;letter-spacing:.01em!important;
-    }
-    #settingsModal .settings-subpanel>summary {
-      min-height:34px!important;padding:7px 9px!important;font-size:11px!important;
-      line-height:1.25!important;font-weight:650!important;
-    }
-    .app-header .header-preference-stack .header-language-select,
-    .app-header .header-preference-stack #homeThemeToggle {
-      width:24px!important;min-width:24px!important;height:32px!important;min-height:32px!important;
-      padding:0!important;font-size:9px!important;
-    }
-    @media (pointer:coarse) {
-      .app-header .header-preference-stack .header-language-select,
-      .app-header .header-preference-stack #homeThemeToggle { width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important; }
-    }
-    @media (prefers-reduced-motion:reduce) {
-      #providerManagementSwitch::before,#providerHubPanel .provider-choice-card { transition:none!important; }
-    }
-
-  
-    /* Keep modal interaction surfaces above the toolbar scrim and every non-modal menu. */
-    #settingsModal,#projectCreateModal,#messageViewerModal,#chatActionModal,#functionPanelModal,#traceModal { z-index:120!important; }
-    #providerHubPanel .provider-choice-card:not([aria-pressed="true"]) { opacity:.72;filter:saturate(.78); }
-    #providerHubPanel .provider-choice-card[aria-pressed="true"],
-    #providerHubPanel .provider-choice-card:focus-visible { opacity:1;filter:none;border-color:var(--ui-tiffany)!important; }
-    @supports selector(:has(*)) {
-      #settingsModal:has(details.settings-subpanel[open]) details.settings-group:not([open]),
-      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel:not([open]) {
-        opacity:.58;filter:saturate(.75);
-      }
-      #settingsModal:has(details.settings-subpanel[open]) details.settings-group[open],
-      #settingsModal:has(details.settings-subpanel[open]) details.settings-subpanel[open] {
-        opacity:1;filter:none;
-      }
-    }
-    @media (prefers-reduced-motion:reduce) {
-      #providerHubPanel .provider-choice-card { transition:none!important; }
-    }
-
-      /* aLandi Stage 1 owner UX pass — compact geometry, accessible targets, stable overlays. */
-    :root{--ui-provider-aservi:#6f9eff;--ui-provider-external:#63d4c4;--ui-provider-byok:#b49af7;--ui-provider-managed-bg:rgba(111,158,255,.12);--ui-provider-byok-bg:rgba(180,154,247,.12);}
-    html[data-theme="light"]{--ui-provider-aservi:#315fae;--ui-provider-external:#08776b;--ui-provider-byok:#7653bd;--ui-provider-managed-bg:rgba(49,95,174,.09);--ui-provider-byok-bg:rgba(118,83,189,.09);}
-    #settingsModal{z-index:160!important;pointer-events:auto;}#settingsModal>.settings-surface{pointer-events:auto;}
-    #settingsModal .settings-group>summary{font-size:13px!important;min-height:40px!important;}#settingsModal .settings-subpanel>summary{font-size:11px!important;min-height:34px!important;}
-    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{width:24px!important;min-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;}
-    @media(pointer:coarse){.app-header .header-preference-stack .header-language{position:relative;flex:0 0 24px;width:24px;}.app-header .header-preference-stack .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;inset:-8px;z-index:3;}.app-header .header-preference-stack #homeThemeToggle{position:relative;}}
-    .provider-management-switch{display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;isolation:isolate;overflow:hidden;min-height:48px;padding:3px;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-bg);}
-    .provider-management-switch::before{content:"";position:absolute;z-index:0;top:3px;bottom:3px;left:3px;right:41px;border-radius:11px;background:var(--ui-provider-aservi);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-aservi) 22%,transparent);transition:left 260ms cubic-bezier(.2,.8,.2,1),right 260ms cubic-bezier(.2,.8,.2,1),background 180ms ease;}
-    .provider-management-switch[data-active-mode="models"]::before{left:41px;right:3px;background:var(--ui-provider-external);box-shadow:0 6px 18px color-mix(in srgb,var(--ui-provider-external) 22%,transparent);}
-    .provider-management-switch button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:7px 8px;border:0;border-radius:10px;background:transparent!important;box-shadow:none!important;color:var(--ui-text-muted);font-size:12px;font-weight:750;white-space:nowrap;}
-    .provider-management-switch button[aria-pressed="true"]{color:#071b1c!important;}.provider-management-switch button[aria-pressed="false"]{opacity:.82;}
-    .provider-mode-icon{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;font-size:17px;}.provider-mode-label{overflow:hidden;max-width:180px;opacity:1;transition:max-width 180ms ease,opacity 120ms ease;}
-    .provider-management-switch[data-active-mode="aservi"] [data-provider-management="models"] .provider-mode-label,.provider-management-switch[data-active-mode="models"] [data-provider-management="aservi"] .provider-mode-label{max-width:0;opacity:0;}
-    #providerHubPanel[hidden],#aserviSettingsGroup[hidden]{display:none!important;}#providerHubPanel{margin-top:9px;}
-    .provider-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-    .provider-choice-card{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:center;gap:7px;padding:10px;border:1px solid var(--ui-border);border-radius:13px;text-align:left;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));transition:border-color 140ms ease,background 140ms ease,opacity 140ms ease;}
-    .provider-card-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}.provider-card-heading strong{min-width:0;font-size:12px;line-height:1.2;font-weight:800;color:var(--ui-text);}
-    .provider-kind{flex:0 0 auto;padding:3px 6px;border-radius:7px;font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
-    .provider-managed .provider-kind{color:var(--ui-provider-aservi);background:var(--ui-provider-managed-bg);}.provider-byok .provider-kind{color:var(--ui-provider-byok);background:var(--ui-provider-byok-bg);}.provider-custom .provider-kind{color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 12%,transparent);}
-    .provider-card-status{display:flex;align-items:center;gap:6px;min-height:14px;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.25;color:var(--ui-text-muted);}
-    .provider-card-status::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--ui-text-muted);opacity:.7;}.provider-card-status[data-state="checking"]::before{background:#d7a94c;animation:provider-status-pulse 1.2s ease-in-out infinite;}.provider-card-status[data-state="connected"]::before{background:#35b889;}.provider-card-status[data-state="error"]::before{background:#d66b78;}
-    #providerHubPanel [data-provider-card]{opacity:.78;}#providerHubPanel [data-provider-card][aria-pressed="true"],#providerHubPanel [data-provider-card]:focus-visible{opacity:1;border-color:var(--ui-provider-external);background:color-mix(in srgb,var(--ui-provider-external) 9%,var(--ui-surface));}
-    #providerHubPanel .provider-choice-card:hover,#providerHubPanel .provider-choice-card:active{transform:none!important;box-shadow:none!important;}
-    .chat-row-menu-panel,.project-row-menu-panel{position:fixed!important;z-index:96!important;display:none;max-height:min(76dvh,560px);overscroll-behavior:contain;scrollbar-gutter:stable;}
-    .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"]{display:flex!important;flex-direction:column;}
-    .chat-row-menu-panel button,.project-row-menu-panel button{min-height:42px;padding:10px 11px;font-size:12px;line-height:1.25;}
-    #sidebar{overflow-y:auto;overflow-x:visible;}#projectNavToggle{font-size:13px!important;font-weight:800!important;}.project-nav-select{font-size:11px!important;font-weight:600!important;}
-    .toolbar-menu-panel .toolbar-menu-option{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:54px;margin:4px;padding:9px 10px;border:1px solid var(--ui-border);border-radius:11px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));text-align:left;}
-    .toolbar-menu-panel .toolbar-menu-option strong{font-size:12px;font-weight:800;line-height:1.2;}.toolbar-menu-panel .toolbar-menu-option small{font-size:10px;line-height:1.35;color:var(--ui-text-muted);}
-    #modeToolbar{position:relative;gap:4px!important;padding-top:7px!important;padding-bottom:6px!important;}#modeToolbar .mode-hint-row{position:absolute;z-index:3;top:2px;right:10px;max-width:42%;height:0;overflow:visible;pointer-events:none;}
-    #modeToolbar #modeHint{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:9px;opacity:.72;}#modeToolbar #pyStatus{display:none!important;}
-    #modeToolbar #quickModelPickerWrap{flex:0 1 210px;max-width:clamp(116px,38vw,230px);}#modeToolbar #quickModelSelect{min-height:34px;height:34px;padding:5px 8px;font-size:10px;}
-    #modeToolbar #functionsMenu{flex:0 0 auto;min-width:82px;}#modeToolbar #functionsMenu>summary{min-width:82px;min-height:34px;padding:7px 9px;font-size:10px;}
-    #composerFooter{position:sticky;bottom:0;z-index:24;flex:0 0 auto;width:100%;background:color-mix(in srgb,var(--ui-bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
-    #composerFooter #inputArea{align-items:center;gap:7px;}#inputArea .composer-tool{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px;line-height:1;}
-    #inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px;}#inputArea #userInput{align-self:stretch;min-width:0;min-height:44px;max-height:min(30dvh,220px);resize:none;line-height:1.45;}
-    #readingSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;padding:10px!important;}#readingSettings>div:first-child,#readingSettingsStatus{grid-column:1/-1;}#readingSettings>div:first-child p{display:none;}
-    #readingSettings label{min-width:0;padding:8px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);}#readingSettings label[for="readingContrast"]{grid-column:1/-1;}#readingSettings input[type="range"]{margin-top:5px!important;}#readingSettingsStatus{font-size:9px!important;line-height:1.3;}
-    @media(max-width:640px){.app-header{gap:5px!important;padding:6px 8px!important;}.header-chat-title{min-width:0;flex:1 1 auto;}#activeProjectTitle{font-size:11px!important;line-height:1.15;}#activeChatTitle{font-size:10px!important;line-height:1.15;}#aLandiClock{flex:0 0 auto;}
-      #modeToolbar{padding-inline:8px!important;}#modeToolbar #quickModelPickerWrap{max-width:42vw;flex-basis:42vw;}#composerFooter{padding-left:7px!important;padding-right:7px!important;padding-bottom:max(7px,env(safe-area-inset-bottom))!important;}
-      #inputArea{gap:5px!important;padding:6px!important;}#inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton{flex-basis:42px;width:42px;min-width:42px;height:42px;min-height:42px;}#inputArea #sendBtn,#inputArea #stopBtn{min-width:42px;min-height:42px;width:42px;height:42px;padding:0;}}
-    @media(prefers-reduced-motion:reduce){.provider-management-switch::before,.provider-mode-label{transition:none!important;animation:none!important;}}
-
-    /* Remove the decorative Tiffany sweep from ordinary button presses; keep clear focus outlines. */
-    button:active:not(:disabled){transform:none!important;animation:none!important;filter:none!important;box-shadow:none!important;}
-    .motion-active.motion-accent::after{animation:none!important;opacity:0!important;}
-    #settingsModal button,#settingsModal input,#settingsModal select,#settingsModal textarea{pointer-events:auto;}
-
-    .provider-card-status[data-state="warning"]::before{background:#d7a94c;}
-    #settingsModal #aserviSettingsGroup>summary{font-size:13px!important;min-height:40px!important;}
-    #settingsModal #legacyProviderSettings>summary{font-size:11px!important;min-height:34px!important;}
-    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px;transition:grid-template-columns 260ms cubic-bezier(.2,.8,.2,1);}
-    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr);}
-    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none;}.provider-management-switch::before{transition:none;}}
-    /* Header geometry: full project lane, chat title crossing only the clock, narrow visible preferences. */
-    .app-header .header-chat-title{position:relative!important;z-index:auto!important;isolation:auto!important;flex:1 1 auto!important;min-width:0!important;overflow:visible!important;padding:0!important;}
-    .app-header #activeProjectTitle{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 0 1px!important;padding:1px 6px!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.15!important;}
-    .app-header #activeProjectTitle:empty{display:none!important;}
-    .app-header #activeChatTitle{position:absolute!important;left:8px!important;right:auto!important;top:29px!important;width:calc(100% + 42px)!important;max-width:none!important;display:block!important;margin:0!important;padding:0 2px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;text-overflow:clip!important;line-height:1.15!important;color:#fff!important;mix-blend-mode:difference!important;z-index:5!important;pointer-events:auto!important;}
-    .app-header #aLandiClock{position:relative!important;z-index:auto!important;flex:0 0 42px!important;width:42px!important;height:42px!important;margin-left:-2px!important;pointer-events:none!important;}
-    .app-header .clock-face{position:relative!important;z-index:auto!important;overflow:visible!important;background:transparent!important;}
-    .app-header .clock-digital{position:relative!important;z-index:6!important;}
-    .app-header .clock-hand{z-index:7!important;mix-blend-mode:difference!important;}
-    .app-header .clock-pin{z-index:8!important;mix-blend-mode:difference!important;}
-    .app-header .header-preference-stack{display:flex!important;align-items:center!important;gap:4px!important;}
-    .app-header .header-language{position:relative!important;display:block!important;flex:0 0 24px!important;width:24px!important;min-width:24px!important;height:32px!important;}
-    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{box-sizing:border-box!important;position:relative!important;z-index:2!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;padding:0!important;font-size:9px!important;border-radius:7px!important;}
-    .app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:44px;transform:translate(-50%,-50%);z-index:1;pointer-events:auto;}
-    @media(max-width:640px){
-      .app-header .header-chat-title{padding:0!important;}
-      .app-header #activeProjectTitle{font-size:9px!important;max-width:100%!important;}
-      .app-header #activeChatTitle{left:7px!important;top:28px!important;width:calc(100% + 38px)!important;font-size:10px!important;}
-      .app-header #aLandiClock{flex-basis:38px!important;width:38px!important;height:38px!important;margin-left:-3px!important;}
-      .app-header .clock-face{width:38px!important;height:38px!important;}
-    }
-    @media(prefers-reduced-motion:reduce){.app-header .header-language::before,.app-header .header-preference-stack #homeThemeToggle::before{transition:none!important;}}
-    /* Owner correction: portaled row menus must receive their own clicks, not be mistaken for outside taps. */
-    .chat-row-menu-panel{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;scrollbar-gutter:stable;pointer-events:auto;}
-    .chat-row-menu-panel[data-portal-open="true"]{z-index:121;pointer-events:auto;}
-    /* Exclusive provider switch: selected route expands; inactive route leaves its icon visible. */
-    .provider-management-switch{grid-template-columns:minmax(0,1fr) 42px!important;transition:grid-template-columns 240ms cubic-bezier(.2,.8,.2,1)!important;}
-    .provider-management-switch[data-active-mode="models"]{grid-template-columns:42px minmax(0,1fr)!important;}
-    .provider-management-switch button{display:flex!important;align-items:center;justify-content:center;gap:7px;min-width:0;overflow:hidden;padding:7px 9px!important;white-space:nowrap;box-shadow:none!important;transform:none!important;}
-    .provider-management-switch button[aria-pressed="false"] .provider-mode-label{display:none!important;opacity:0;width:0;overflow:hidden;}
-    .provider-management-switch button[aria-pressed="true"] .provider-mode-label{display:inline!important;opacity:1;width:auto;}
-    #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"]{background:var(--ui-provider-aservi)!important;color:#fff!important;border-radius:10px;}
-    #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"]{background:var(--ui-provider-external)!important;color:#05211e!important;border-radius:10px;}
-    .provider-management-switch button:active:not(:disabled){transform:none!important;filter:none!important;}
-    .provider-management-switch button[aria-pressed="true"]:focus-visible{outline:2px solid var(--ui-tiffany)!important;outline-offset:-3px;box-shadow:none!important;}
-    /* Readability controls are a compact utility group, not a full-size settings card. */
-    #readingSettings{padding:9px!important;gap:8px!important;border-radius:11px!important;}
-    #readingSettings>div{display:grid;grid-template-columns:1fr;gap:2px;}
-    #readingSettings>div p{font-size:10px!important;line-height:1.35!important;margin-top:2px!important;}
-    #readingSettings label{font-size:10px!important;line-height:1.3!important;}
-    #readingSettings input[type="range"]{margin-top:3px!important;height:20px;accent-color:var(--ui-tiffany);}
-    #readingSettings select{min-height:34px!important;padding:5px 8px!important;font-size:11px!important;}
-    #readingSettingsStatus{font-size:9px!important;line-height:1.3!important;margin:0!important;}
-    /* Composer controls share one stable box; only the text field may grow vertically. */
-    #inputArea .composer-tool,#inputArea #sendBtn,#inputArea #stopBtn{box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;display:grid;place-items:center;align-self:flex-end;}
-    #inputArea #userInput{flex:1 1 0;min-width:0;align-self:flex-end;resize:none;overflow-y:auto;overscroll-behavior:contain;}
-    #composerFooter{position:relative!important;inset:auto!important;flex:0 0 auto!important;transform:none!important;}
-    @media(max-width:640px){
-      #readingSettings{padding:8px!important;gap:6px!important;}
-      #readingSettings label{font-size:9px!important;}
-      #inputArea{align-items:flex-end!important;gap:6px!important;}
-    }
-    @media(prefers-reduced-motion:reduce){.provider-management-switch{transition:none!important;}.provider-management-switch button{transition:none!important;}}
-    /* Remove decorative focus/press glow; preserve a clear static selected outline. */
-    .provider-management-switch::before,.provider-management-switch[data-active-mode="models"]::before{box-shadow:none!important;}
-    #providerHubPanel .provider-choice-card{transition:background-color 140ms ease,border-color 140ms ease,opacity 140ms ease!important;}
-    #providerHubPanel .provider-choice-card:hover:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
-    #providerHubPanel .provider-choice-card:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
-    #providerHubPanel .provider-choice-card[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--ui-tiffany)!important;}
-    #settingsModal button:active:not(:disabled){transform:none!important;box-shadow:none!important;filter:none!important;}
-    #settingsModal button:focus:not(:focus-visible){box-shadow:none!important;filter:none!important;}
-    .app-header .header-preferences{display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;}
-    .app-header .header-preference-stack{display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;}
-    .app-header .header-language{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;}
-    .app-header .header-preference-stack .header-language-select,.app-header .header-preference-stack #homeThemeToggle{flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;height:30px!important;min-height:30px!important;}
-    @media(max-width:640px){#composerFooter{position:sticky!important;bottom:0!important;z-index:24!important;inset:auto!important;flex:0 0 auto!important;}}
-    .provider-management-switch::before{left:3px!important;right:41px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
-    .provider-management-switch[data-active-mode="models"]::before{left:41px!important;right:3px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
-
-    /* Final cascade correction: the preference stack is vertical so each 24px control
-       stays narrow without widening the header; the hit area remains larger than the glyph. */
-    .app-header .header-preference-stack{
-      flex-direction:column!important;align-items:center!important;justify-content:center!important;
-      gap:4px!important;width:24px!important;min-width:24px!important;
-    }
-    .app-header .header-preference-stack .header-language{
-      flex:0 0 30px!important;width:24px!important;min-width:24px!important;height:30px!important;
-    }
-    .app-header .header-preference-stack .header-language-select,
-    .app-header .header-preference-stack #homeThemeToggle{
-      flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;
-      height:30px!important;min-height:30px!important;max-height:30px!important;
-    }
-    /* The external base rule used z-index:96!important, so a plain 121 was ineffective.
-       Both chat and project portals must win over the dismiss scrim and remain scrollable. */
-    .chat-row-menu-panel[data-portal-open="true"],
-    .project-row-menu-panel[data-portal-open="true"]{
-      z-index:121!important;display:flex!important;flex-direction:column!important;
-      max-height:min(76dvh,560px)!important;overflow-x:hidden!important;overflow-y:auto!important;
-      overscroll-behavior:contain!important;pointer-events:auto!important;
-      touch-action:pan-y;-webkit-overflow-scrolling:touch;
-    }
-    .chat-row-menu-panel[data-portal-open="true"] button,
-    .project-row-menu-panel[data-portal-open="true"] button{
-      flex:0 0 auto;min-height:42px;pointer-events:auto!important;
-    }
-    /* Keep modal controls above their own surface layers and fully actionable. */
-    #settingsModal{isolation:isolate!important;pointer-events:auto!important;}
-    #settingsModal>.settings-surface{position:relative;z-index:1;pointer-events:auto!important;}
-    #settingsModal button:not(:disabled),#settingsModal input:not(:disabled),
-    #settingsModal select:not(:disabled),#settingsModal textarea:not(:disabled){
-      pointer-events:auto!important;touch-action:manipulation;
-    }
-    /* Composer action boxes stay exactly 44px on narrow screens as well. */
-    #inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton,
-    #inputArea #sendBtn,#inputArea #stopBtn{
-      box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;
-      height:44px!important;min-height:44px!important;max-height:44px!important;
-    }
-    #composerFooter{transform:none!important;}
-    @media(prefers-reduced-motion:reduce){
-      .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"],
-      #settingsModal button,#settingsModal details{scroll-behavior:auto!important;transition:none!important;animation:none!important;}
-    }
-
-</style>
 
 </body>
 </html>

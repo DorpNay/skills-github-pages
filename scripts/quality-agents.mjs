@@ -254,18 +254,33 @@ const suites = {
       assert.ok(!source.includes('value="github">GitHub Models'), 'Retired GitHub Models must not be offered as a provider.');
       const allSmokeWorkflow = readFileSync(resolve(root, '.github/workflows/provider-smoke-all.yml'), 'utf8');
       const allSmokeRunner = readFileSync(resolve(root, 'scripts/provider-smoke-all.mjs'), 'utf8');
-      assert.ok(allSmokeRunner.includes("config.id === 'pollinations' && /^pk_/i.test(secret)"), 'Pollinations browser App Keys must not be used as server smoke credentials.');
+      const providerSmoke = readFileSync(resolve(root, 'scripts/provider-smoke.mjs'), 'utf8');
+      const singleSmokeWorkflow = readFileSync(resolve(root, '.github/workflows/provider-smoke.yml'), 'utf8');
+      assert.ok(!allSmokeRunner.includes("config.id === 'pollinations'") && !allSmokeRunner.includes("id: 'pollinations'"), 'Pollinations browser App Keys must not enter the fixed Hub smoke roster.');
+      assert.ok(allSmokeRunner.includes("parsed.status === 'skipped'"), 'Safe provider skips must not be misreported as failures.');
       assert.ok(allSmokeWorkflow.includes('confirm_live_requests:'), 'Live provider smoke must declare an explicit confirmation input.');
       assert.ok(allSmokeWorkflow.includes('default: false'), 'Live provider smoke confirmation must default to unchecked.');
       assert.ok(allSmokeWorkflow.includes('if: ${{ inputs.confirm_live_requests == true }}'), 'Live provider probes must run only after affirmative confirmation.');
       assert.ok(allSmokeWorkflow.includes('if: ${{ inputs.confirm_live_requests != true }}'), 'Unconfirmed dispatches must report that no live requests were sent.');
-      for (const provider of ['GEMINI', 'GROQ', 'XAI', 'POLLINATIONS', 'OPENROUTER', 'NVIDIA', 'HUGGINGFACE', 'CLOUDFLARE']) {
+      for (const provider of ['OPENROUTER', 'KILO', 'GROQ', 'GEMINI', 'HUGGINGFACE', 'ANTHROPIC']) {
         assert.ok(allSmokeWorkflow.includes('MODEL_OVERRIDE_' + provider + ': ${{ vars.MODEL_OVERRIDE_' + provider), 'Provider smoke workflow must expose the optional model override variable for ' + provider + '.');
       }
-      includes("const DEFAULT_MODEL = 'gemini-3.8-flash'", 'Default Gemini model must match the current official catalogue.');
-      for (const alias of ['secrets.GEMINI ||', 'secrets.GROQ ||', 'secrets.GROK }', 'secrets.POLLINATIONS ||', 'secrets.OPENROUTER ||', 'secrets.NVIDIA ||', 'secrets.HUGGINGFACE ||', 'secrets.CLOUDFLARE }']) {
-        assert.ok(allSmokeWorkflow.includes(alias), 'All-provider smoke workflow is missing secret alias: ' + alias);
+      for (const provider of ['openrouter', 'kilo', 'groq', 'gemini', 'huggingface', 'anthropic']) {
+        assert.ok(allSmokeRunner.includes("id: '" + provider + "'"), 'All-provider smoke runner must include Hub provider ' + provider + '.');
+        assert.ok(providerSmoke.includes(provider + ':'), 'Single-provider probe must support Hub provider ' + provider + '.');
+        assert.ok(singleSmokeWorkflow.includes('- ' + provider), 'Single-provider workflow must offer Hub provider ' + provider + '.');
       }
+      for (const legacy of ['xai', 'pollinations', 'nvidia', 'cloudflare']) {
+        assert.ok(!allSmokeRunner.includes("id: '" + legacy + "'"), 'Legacy provider must not enter the fixed Hub smoke roster: ' + legacy + '.');
+        assert.ok(!allSmokeWorkflow.includes('MODEL_OVERRIDE_' + legacy.toUpperCase()), 'Legacy provider must not remain in the Hub smoke workflow: ' + legacy + '.');
+      }
+      assert.ok(providerSmoke.includes("const ANTHROPIC_API_VERSION = '2026-10-21'"), 'Anthropic BYOK smoke must pin the current Messages API version.');
+      const landingApp = readFileSync(resolve(root, 'assets/js/landing-app.js'), 'utf8');
+      assert.ok(landingApp.includes("'2026-10-21'"), 'Anthropic browser BYOK must use the current Messages API version.');
+      for (const model of ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5', 'claude-fable-5-2']) {
+        assert.ok(landingApp.includes(model), `Anthropic fallback catalog is missing current official model ID: ${model}`);
+      }
+      includes("const DEFAULT_MODEL = 'gemini-3.8-flash'", 'Default Gemini model must match the current official catalogue.');
       includes('function exportSettingsProfile()', 'Portable settings profile export must remain available.');
       includes('async function importSettingsProfile(event)', 'Portable settings profile import must remain available.');
       includes('function downloadTraceJson()', 'Research trace JSON export must remain available.');

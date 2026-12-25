@@ -27,7 +27,7 @@
     // Opening Settings starts the lazy load before any file-picker/download gesture is needed.
     document.addEventListener('click', event => {
       const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
-      if (origin?.closest('.app-header [data-action="toggle-settings"]')) {
+      if (origin?.closest('[data-action="toggle-settings"]')) {
         void ensureLocalDirectory().catch(reportLocalDirectoryLoadError);
       }
     }, true);
@@ -93,7 +93,7 @@
       cloudflare: { label: 'Cloudflare Workers AI', docsUrl: 'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/', baseUrl: '', models: [['@cf/openai/gpt-oss-120b','GPT-OSS 120B · reasoning'], ['@cf/openai/gpt-oss-20b','GPT-OSS 20B · lighter'], ['@cf/meta/llama-3.3-70b-instruct-fp8-fast','Llama 3.3 70B · fast']] },
       nvidia: { label: 'NVIDIA NIM', docsUrl: 'https://build.nvidia.com/settings', baseUrl: 'https://integrate.api.nvidia.com/v1', models: [['z-ai/glm-5.3','GLM-5.3 · reasoning/coding'], ['openai/gpt-oss-20b','GPT-OSS 20B · reasoning']] },
       huggingface: { byok: true, label: 'Hugging Face Inference Providers', docsUrl: 'https://huggingface.co/settings/tokens', baseUrl: 'https://router.huggingface.co/v1', models: [['openai/gpt-oss-120b:fastest','GPT-OSS 120B · fastest'], ['deepseek-ai/DeepSeek-R1:fastest','DeepSeek R1 · fastest'], ['openai/gpt-oss-120b:cheapest','GPT-OSS 120B · cheapest']] },
-      anthropic: { byok: true, nativeApi: 'anthropic-messages', label: 'Anthropic · Claude', docsUrl: 'https://console.anthropic.com/settings/keys', baseUrl: 'https://api.anthropic.com/v1', models: [['claude-sonnet-5-5','Claude Sonnet · latest catalog'], ['claude-opus-5-5','Claude Opus · latest catalog']] },
+      anthropic: { byok: true, nativeApi: 'anthropic-messages', label: 'Anthropic · Claude', docsUrl: 'https://console.anthropic.com/settings/keys', baseUrl: 'https://api.anthropic.com/v1', models: [['claude-sonnet-5-6','Claude Sonnet 5.6'], ['claude-opus-5-6','Claude Opus 5.6'], ['claude-haiku-5-5','Claude Haiku 5.5'], ['claude-fable-5-2','Claude Fable 5.2']] },
       alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['huihui_ai/qwen3.5-abliterated:4B','Qwen3.5 4B · локальный сервер']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
@@ -2723,6 +2723,7 @@
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
+      try { localStorage.setItem('ai_current_chat_state_v1', Array.isArray(chat.messages) && chat.messages.length ? 'existing' : 'empty'); } catch (_) {}
       if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
       const chatTitle=String(chat.title||'Новый чат').trim();
@@ -2744,6 +2745,15 @@
         primary.className = 'chat-welcome-primary';
         const hero = document.createElement('section');
         hero.className = 'chat-welcome-hero';
+
+        const emblem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        emblem.classList.add('chat-welcome-emblem');
+        emblem.setAttribute('viewBox', '0 0 120 120');
+        emblem.setAttribute('aria-hidden', 'true');
+        const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
+        emblem.appendChild(emblemUse);
+
         const copy = document.createElement('div');
         copy.className = 'chat-welcome-copy';
         const title = document.createElement('h2');
@@ -2754,19 +2764,37 @@
           ? 'Ready for new tasks, ideas and discoveries.'
           : 'Готов к новым задачам, идеям и открытиям.';
         copy.append(title, description);
-        // The approved welcome target uses the abstract aLandi mark; keep the
-        // photographic owner emblem as the header/sidebar source asset.
-        const emblem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        emblem.classList.add('chat-welcome-emblem');
-        emblem.setAttribute('viewBox', '0 0 120 120');
-        emblem.setAttribute('aria-hidden', 'true');
-        const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
-        emblem.appendChild(emblemUse);
+
+        const networkStatus = document.createElement('div');
+        networkStatus.id = 'chatWelcomeNetworkStatus';
+        networkStatus.className = 'chat-welcome-network-card';
+        networkStatus.dataset.state = 'checking';
+        networkStatus.setAttribute('role', 'status');
+        networkStatus.setAttribute('aria-live', 'polite');
+        networkStatus.setAttribute('aria-label', english ? 'Browser network status' : 'Состояние сети браузера');
+        networkStatus.title = english
+          ? 'Browser network only; this does not verify Gateway or model availability.'
+          : 'Только сеть браузера; доступность Gateway или модели не проверяется.';
+        const networkIndicator = document.createElement('span');
+        networkIndicator.className = 'chat-welcome-network-indicator';
+        networkIndicator.setAttribute('aria-hidden', 'true');
+        const networkCopy = document.createElement('div');
+        networkCopy.className = 'chat-welcome-network-copy';
+        const networkLabel = document.createElement('strong');
+        networkLabel.id = 'chatWelcomeNetworkLabel';
+        const networkDetail = document.createElement('small');
+        networkDetail.id = 'chatWelcomeNetworkDetail';
+        networkCopy.append(networkLabel, networkDetail);
+        const networkUpdated = document.createElement('p');
+        networkUpdated.id = 'chatWelcomeNetworkUpdated';
+        const networkDisclaimer = document.createElement('p');
+        networkDisclaimer.id = 'chatWelcomeNetworkDisclaimer';
+        networkStatus.append(networkIndicator, networkCopy, networkUpdated, networkDisclaimer);
+
         const prompt = document.createElement('button');
         prompt.type = 'button';
         prompt.className = 'chat-welcome-prompt';
-                const promptIcon = document.createElement('span');
+        const promptIcon = document.createElement('span');
         promptIcon.className = 'chat-welcome-prompt-icon';
         promptIcon.setAttribute('aria-hidden', 'true');
         promptIcon.textContent = '✦';
@@ -2778,163 +2806,37 @@
         promptSend.setAttribute('aria-hidden', 'true');
         promptSend.textContent = '➤';
         prompt.append(promptIcon, promptCopy, promptSend);
-        prompt.addEventListener('click', () => {
-          $('userInput')?.focus({ preventScroll: true });
-        });
-        const newChatButton = document.createElement('button');
-        newChatButton.type = 'button';
-        newChatButton.className = 'chat-welcome-new-chat';
-        newChatButton.dataset.action = 'new-chat';
-                        const newChatIcon = document.createElement('span');
-        newChatIcon.setAttribute('aria-hidden', 'true');
-        newChatIcon.textContent = '＋';
-        const newChatLabel = document.createElement('span');
-        newChatLabel.dataset.i18n = 'welcomeNewChat';
-        newChatLabel.textContent = english ? 'New chat' : 'Новый чат';
-        newChatButton.append(newChatIcon, newChatLabel);
-        hero.append(emblem, copy, prompt, newChatButton);
-        primary.appendChild(hero);
+        prompt.addEventListener('click', () => $('userInput')?.focus({ preventScroll: true }));
 
-        const makeAction = (action, label, icon, functionName, processingMode) => {
+        hero.append(emblem, copy, networkStatus, prompt);
+
+        const actions = document.createElement('div');
+        actions.className = 'chat-welcome-actions';
+        actions.setAttribute('role', 'group');
+        actions.setAttribute('aria-label', english ? 'Quick actions' : 'Быстрые действия');
+        const makeAction = (action, label, icon, functionName) => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'chat-welcome-action';
           button.dataset.action = action;
           if (functionName) button.dataset.function = functionName;
-          if (processingMode) button.dataset.processingMode = processingMode;
+          button.setAttribute('aria-label', label);
+          button.title = label;
           const symbol = document.createElement('span');
           symbol.className = 'chat-welcome-action-icon';
           symbol.setAttribute('aria-hidden', 'true');
           symbol.textContent = icon;
-          const text = document.createElement('span');
-          text.textContent = label;
-          button.append(symbol, text);
+          button.appendChild(symbol);
           return button;
         };
-        const quickActions = document.createElement('details');
-        quickActions.className = 'chat-welcome-quick-actions compact-explainer';
-        const quickActionsSummary = document.createElement('summary');
-        quickActionsSummary.className = 'chat-welcome-quick-actions-summary';
-        quickActionsSummary.textContent = english ? 'Quick actions' : 'Быстрые действия';
-        quickActions.appendChild(quickActionsSummary);
-        const actionRow = document.createElement('div');
-        actionRow.className = 'chat-welcome-actions';
-        actionRow.append(
+        actions.append(
           makeAction('quick-start', english ? 'Quick start' : 'Быстрый старт', '⚡'),
           makeAction('open-function-panel', english ? 'Agents and tools' : 'Агенты и инструменты', '◈', 'agents'),
-          makeAction('choose-any-file', english ? 'Work with files' : 'Работа с файлами', '▤'),
+          makeAction('attach-text-file', english ? 'Attachment menu' : 'Меню вложений', '▤'),
           makeAction('open-voice-menu', english ? 'Voice and audio' : 'Голос и аудио', '🎙')
         );
-        quickActions.appendChild(actionRow);
-        primary.appendChild(quickActions);
-
-        const projectSection = document.createElement('section');
-        projectSection.className = 'chat-welcome-side-card';
-        const projectHeading = document.createElement('div');
-        projectHeading.className = 'chat-welcome-section-heading';
-        const projectTitle = document.createElement('h3');
-        projectTitle.textContent = english ? 'Your projects' : 'Твои проекты';
-        const projectCount = document.createElement('span');
-        projectCount.textContent = String(projects.length);
-        projectHeading.append(projectTitle, projectCount);
-        const projectGrid = document.createElement('div');
-        projectGrid.className = 'chat-welcome-projects';
-        projects.slice(0, 3).forEach(project => {
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className = 'chat-welcome-project-card';
-          card.dataset.action = 'select-project-filter';
-          card.dataset.projectId = project.id;
-          const name = document.createElement('strong');
-          name.textContent = project.name;
-          const meta = document.createElement('small');
-          const count = chats.filter(item => item.projectId === project.id).length;
-          meta.textContent = english ? count + (count === 1 ? ' chat' : ' chats') : count + (count === 1 ? ' чат' : ' чатов');
-          const mark = document.createElement('span');
-          mark.className = 'chat-welcome-project-mark';
-          mark.setAttribute('aria-hidden', 'true');
-          mark.textContent = project.kind === 'coding' ? '</>' : '◈';
-          card.append(mark, name, meta);
-          projectGrid.appendChild(card);
-        });
-        if (!projects.length) {
-          const empty = document.createElement('div');
-          empty.className = 'chat-welcome-project-empty';
-          empty.textContent = english ? 'Create a project to keep its chats and project rules together.' : 'Создай проект, чтобы объединить связанные чаты и правила проекта.';
-          projectGrid.appendChild(empty);
-        }
-        projectSection.append(projectHeading, projectGrid);
-        const features = document.createElement('section');
-        features.className = 'chat-welcome-features';
-        const featureItems = english
-          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['Agents', 'Launch bounded tasks when you need execution.'], ['Development', 'Build, inspect and improve your code workspace.']]
-          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['Агенты', 'Запускай ограниченные задачи, когда нужно выполнение.'], ['Разработка', 'Пиши, анализируй и улучшай свой код.']];
-        featureItems.forEach(([heading, body], index) => {
-          const card = document.createElement('article');
-          card.className = 'chat-welcome-feature';
-          const icon = document.createElement('span');
-          icon.className = 'chat-welcome-feature-icon';
-          icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = ['✦', '◈', '</>'][index];
-          const h = document.createElement('h3');
-          h.textContent = heading;
-          const p = document.createElement('p');
-          p.textContent = body;
-          card.append(icon, h, p);
-          features.appendChild(card);
-        });
-        primary.appendChild(features);
-
-        const side = document.createElement('aside');
-        side.className = 'chat-welcome-side';
-        const recent = projectSection;
-        projectTitle.textContent = english ? 'Recent projects' : 'Недавние проекты';
-        projectHeading.replaceChildren(projectTitle);
-        projectGrid.querySelectorAll('.chat-welcome-project-card').forEach(card => {
-          const meta = card.querySelector('small');
-          if (meta) meta.textContent = english ? 'Open project chats' : 'Открыть чаты проекта';
-        });
-        const quick = document.createElement('section');
-        quick.className = 'chat-welcome-side-card';
-        const quickTitle = document.createElement('h3');
-        quickTitle.textContent = english ? 'Quick actions' : 'Быстрые действия';
-        quick.appendChild(quickTitle);
-        quick.append(
-          makeAction('open-project-create', english ? 'Create project' : 'Создать проект', '＋'),
-          makeAction('choose-any-file', english ? 'Upload files' : 'Загрузить файлы', '↥'),
-          makeAction('open-offline-core-settings', english ? 'Offline Core settings' : 'Настройки Offline Core', '⇩'),
-          makeAction('toggle-settings', english ? 'Settings' : 'Настройки', '⚙')
-        );
-        const networkCard = document.createElement('section');
-        networkCard.id = 'chatWelcomeNetworkStatus';
-        networkCard.className = 'chat-welcome-side-card chat-welcome-network-card';
-        networkCard.dataset.state = 'online';
-        networkCard.setAttribute('role', 'status');
-        networkCard.setAttribute('aria-live', 'polite');
-        const networkTitle = document.createElement('h3');
-        networkTitle.textContent = english ? 'Connection status' : 'Состояние подключения';
-        const networkRow = document.createElement('div');
-        networkRow.className = 'chat-welcome-network-row';
-        const networkIndicator = document.createElement('span');
-        networkIndicator.className = 'chat-welcome-network-indicator';
-        networkIndicator.setAttribute('aria-hidden', 'true');
-        const networkCopy = document.createElement('div');
-        networkCopy.className = 'chat-welcome-network-copy';
-        const networkLabel = document.createElement('strong');
-        networkLabel.id = 'chatWelcomeNetworkLabel';
-        const networkDetail = document.createElement('small');
-        networkDetail.id = 'chatWelcomeNetworkDetail';
-        networkCopy.append(networkLabel, networkDetail);
-        networkRow.append(networkIndicator, networkCopy);
-        const networkUpdated = document.createElement('p');
-        networkUpdated.id = 'chatWelcomeNetworkUpdated';
-        networkUpdated.className = 'chat-welcome-muted';
-        const networkDisclaimer = document.createElement('p');
-        networkDisclaimer.id = 'chatWelcomeNetworkDisclaimer';
-        networkDisclaimer.className = 'chat-welcome-muted';
-        networkCard.append(networkTitle, networkRow, networkUpdated, networkDisclaimer);
-        side.append(recent, quick, networkCard);
-        grid.append(primary, side);
+        primary.append(hero, actions);
+        grid.appendChild(primary);
         shell.appendChild(grid);
         box.appendChild(shell);
         updateWelcomeNetworkStatus(browserConnectivityState);
@@ -3987,15 +3889,28 @@
           window.visualViewport?.addEventListener('resize',positionMenu);window.visualViewport?.addEventListener('scroll',positionMenu);
         }else stopTrackingMenu();
       });
+      const panelFocusables=()=>Array.from(panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter(element=>element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden'&&!element.closest('[hidden],.hidden,[inert]'));
       trigger.addEventListener('keydown',event=>{
         if(event.key==='Escape'&&menu.open){event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});return;}
+        if(event.key==='Tab'&&event.shiftKey&&menu.open){menu.open=false;return;}
         if(event.key!=='Tab'||event.shiftKey||!menu.open)return;
-        const first=panel.querySelector('button:not([disabled])');
+        const first=panelFocusables()[0];
         if(first){event.preventDefault();first.focus({preventScroll:true});}
       });
       panel.addEventListener('keydown',event=>{
-        if(event.key==='Tab'&&event.shiftKey&&menu.open&&panel.querySelector('button:not([disabled])')===document.activeElement){
+        if(event.key==='Tab'&&event.shiftKey&&menu.open&&document.activeElement===panelFocusables()[0]){
           event.preventDefault();trigger.focus({preventScroll:true});return;
+        }
+        if(event.key==='Tab'&&!event.shiftKey&&menu.open){
+          const items=panelFocusables();
+          if(document.activeElement===items[items.length-1]){
+            const selector='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+            const outside=Array.from(document.querySelectorAll(selector)).filter(element=>
+              !panel.contains(element)&&element.getClientRects().length&&getComputedStyle(element).visibility!=='hidden'&&!element.closest('[hidden],.hidden,[inert]'));
+            const triggerIndex=outside.indexOf(trigger),next=outside[triggerIndex+1]||outside[0]||trigger;
+            event.preventDefault();menu.open=false;requestAnimationFrame(()=>next.focus({preventScroll:true}));return;
+          }
         }
         if(event.key!=='Escape'||!menu.open)return;
         event.preventDefault();event.stopPropagation();menu.open=false;trigger.focus({preventScroll:true});
@@ -5368,7 +5283,7 @@
       const timeoutId = setTimeout(() => controller.abort(), 12000);
       try {
         const headers = { Accept: 'application/json' };
-        if(provider==='anthropic'&&key){headers.Authorization='Bearer '+key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';}
+        if(provider==='anthropic'&&key){headers.Authorization='Bearer '+key;headers['anthropic-version']='2026-10-21';headers['anthropic-dangerous-direct-browser-access']='true';}
         else if (provider !== 'pollinations' && key) headers.Authorization = 'Bearer ' + key;
         const response = await fetch(endpoint, { method: 'GET', headers, cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -7783,7 +7698,7 @@ let agentRuntimeRefreshPromise = null;
     }
     async function fetchAnthropicChatCompletion(candidate,body,signal,onDelta,onStreamStart) {
       const requestBody=buildAnthropicRequestBody(body,candidate.model);
-      const headers={'Content-Type':'application/json','x-api-key':candidate.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+      const headers={'Content-Type':'application/json','x-api-key':candidate.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
       let response;
       for(let attempt=0;attempt<2;attempt++){
         throwIfAborted(signal);
