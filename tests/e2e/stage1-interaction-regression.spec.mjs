@@ -125,3 +125,31 @@ test('existing chats do not flash the empty welcome screen before hydration', as
   await expect(page.locator('#chatBox [data-static-welcome]')).toBeHidden();
   await expect(page.locator('#chatBox [data-static-chat-skeleton]')).toBeVisible();
 });
+
+test('agent and research choices use provider-style cards and compact nested actions', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  await page.locator('#functionsMenuSummary').click();
+  const researchCard = page.locator('#functionsMenu [data-function="research"]');
+  await expect(researchCard).toBeVisible();
+  const cardStyle = await researchCard.evaluate(el => ({
+    minHeight: parseFloat(getComputedStyle(el).minHeight),
+    radius: parseFloat(getComputedStyle(el).borderTopLeftRadius)
+  }));
+  expect(cardStyle.minHeight).toBeGreaterThanOrEqual(68);
+  expect(cardStyle.radius).toBeGreaterThanOrEqual(12);
+
+  await researchCard.click();
+  const panel = page.locator('#functionPanelModal');
+  await expect(panel).toBeVisible();
+  const nestedAction = panel.locator('.function-panel-action').first();
+  await expect(nestedAction).toBeVisible();
+  expect(await nestedAction.evaluate(el => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(48);
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.locator('#functionsMenuSummary').click();
+  await page.locator('#functionsMenu [data-function="agents"]').click();
+  await expect(panel).toBeVisible();
+});
