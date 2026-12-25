@@ -23,6 +23,7 @@ permalink: /
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
+  <link rel="modulepreload" href="assets/js/landing-app.js" fetchpriority="high">
   <link rel="stylesheet" href="assets/css/landing-app.css">
 </head>
 <body class="bg-gray-900 text-white flex flex-col">

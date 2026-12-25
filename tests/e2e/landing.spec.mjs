@@ -10,6 +10,9 @@ test('root runtime and critical styles are same-origin cacheable assets', async 
   }));
   const origin = new URL(page.url()).origin;
   expect(assets.module).toContainEqual({ src: 'assets/js/landing-app.js', origin });
+  const preload = page.locator('link[rel="modulepreload"][href="assets/js/landing-app.js"]');
+  await expect(preload).toHaveCount(1);
+  expect(await preload.evaluate(node => new URL(node.href).origin)).toBe(origin);
   expect(assets.stylesheet).toContainEqual({ href: 'assets/css/landing-app.css', origin });
   expect((await page.request.get(new URL('assets/js/landing-app.js', page.url()).toString())).status()).toBe(200);
   expect((await page.request.get(new URL('assets/css/landing-app.css', page.url()).toString())).status()).toBe(200);
