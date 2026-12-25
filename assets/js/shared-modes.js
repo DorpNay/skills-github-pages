@@ -44,7 +44,7 @@ function switcher(){
  const strip=el('button',{id:'sharedModeStrip',type:'button','aria-expanded':'false','aria-controls':'sharedModeChoices'});
  const icon=el('span',{id:'sharedModeStripIcon',class:'shared-mode-strip-icon','aria-hidden':'true'},modeIcon(s.mode));
  const line=el('span',{class:'shared-mode-strip-line','aria-hidden':'true'});
- const label=el('span',{id:'sharedModeStripText',class:'shared-mode-strip-text sr-only'},modeLabel(s.mode));
+ const label=el('span',{id:'sharedModeStripText',class:'shared-mode-strip-text'},modeLabel(s.mode));
  strip.append(icon,line,label);
  const choices=el('div',{id:'sharedModeChoices',class:'shared-mode-choices',role:'group','aria-label':tr('Выбрать режим приложения','Choose app mode')});
  [['alandi','aLandi'],['coding','aCodingi'],['notebook','aNoteBooki']].forEach(([mode,name])=>{
