@@ -54,17 +54,32 @@ function switcher(){
   choices.append(button);
  });
  const scrim=$('toolbarMenuScrim');
+ const placeChoices=()=>{
+  const box=nav.getBoundingClientRect(),width=Math.min(280,Math.max(220,window.innerWidth-24));
+  choices.style.position='fixed';
+  choices.style.width=width+'px';
+  choices.style.left=Math.max(12,Math.min(box.left,window.innerWidth-width-12))+'px';
+  choices.style.right='auto';
+  choices.style.top=Math.min(box.bottom+6,window.innerHeight-choices.offsetHeight-12)+'px';
+ };
  const close=()=>{
   nav.classList.remove('is-expanded');
   scrim?.classList.add('hidden');
+  choices.style.removeProperty('position');
+  choices.style.removeProperty('width');
+  choices.style.removeProperty('left');
+  choices.style.removeProperty('right');
+  choices.style.removeProperty('top');
   syncSwitcher();
  };
- strip.addEventListener('click',()=>{
+ window.addEventListener('resize',()=>{if(nav.classList.contains('is-expanded'))placeChoices();});
+  strip.addEventListener('click',()=>{
   const opening=!nav.classList.contains('is-expanded');
   if(opening){
    document.querySelectorAll('#functionsMenu[open],#searchModeMenu[open]').forEach(menu=>{menu.open=false;});
    nav.classList.add('is-expanded');
    scrim?.classList.remove('hidden');
+   requestAnimationFrame(placeChoices);
   }else close();
   syncSwitcher();
  });
