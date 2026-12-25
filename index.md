@@ -484,6 +484,11 @@ permalink: /
   .chat-welcome-network-copy{min-width:0;display:block!important;}
   #chatWelcomeNetworkLabel{display:block;font-size:9px!important;line-height:1.15!important;white-space:nowrap;}
   #chatWelcomeNetworkDetail,#chatWelcomeNetworkUpdated,#chatWelcomeNetworkDisclaimer{display:none!important;}
+  #functionPanelModal .function-panel-action{
+    min-height:48px!important;padding:10px 12px!important;border-radius:12px!important;
+    text-align:left!important;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface))!important;
+    box-shadow:none!important;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease!important;
+  }
   /* Remove the generic spinning Tiffany border; retain the dedicated provider-switch slide. */
   .app-header .header-icon::after,#homeThemeToggle::after,
   #sidebar .sidebar-section-toggle::after,#sidebar .sidebar-section-create::after,
