@@ -74,3 +74,37 @@ test('project and chat action menus stay in the viewport and their actions are c
   await page.locator('#chatActionModal [data-action="chat-action-cancel"]').click();
   await expect(page.locator('#chatActionModal')).toBeHidden();
 });
+
+test('mobile header layers the clock hands over the chat title and attachment opens one menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  const project = page.locator('#activeProjectTitle');
+  const chat = page.locator('#activeChatTitle');
+  const clock = page.locator('#aLandiClock');
+  const hand = page.locator('#clockMinute');
+  const chatBounds = await chat.boundingBox();
+  const projectBounds = await project.boundingBox();
+  const clockBounds = await clock.boundingBox();
+  expect(chatBounds).not.toBeNull();
+  expect(clockBounds).not.toBeNull();
+  expect(chatBounds.x + chatBounds.width).toBeGreaterThan(clockBounds.x);
+  expect(chatBounds.y).toBeGreaterThan(clockBounds.y);
+  expect(chatBounds.y).toBeLessThan(clockBounds.y + clockBounds.height);
+  if (projectBounds) expect(projectBounds.x + projectBounds.width).toBeLessThanOrEqual(clockBounds.x + 2);
+
+  const layers = await page.evaluate(() => ({
+    chat: getComputedStyle(document.querySelector('#activeChatTitle')).zIndex,
+    hand: getComputedStyle(document.querySelector('#clockMinute')).zIndex,
+    handBlend: getComputedStyle(document.querySelector('#clockMinute')).mixBlendMode
+  }));
+  expect(Number(layers.hand)).toBeGreaterThan(Number(layers.chat));
+  expect(layers.handBlend).toBe('difference');
+
+  await page.locator('#attachTextButton').click();
+  const attachmentMenu = page.locator('#attachmentMenu');
+  await expect(attachmentMenu).toBeVisible();
+  await expect(attachmentMenu.locator('[data-action="choose-media"]')).toBeVisible();
+  await expect(attachmentMenu.locator('[data-action="choose-any-file"]')).toBeVisible();
+});
