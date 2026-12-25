@@ -97,6 +97,10 @@ async function main() {
       const message = providerName === 'openrouter'
         ? 'No free OpenRouter text model is currently listed; set MODEL_OVERRIDE to explicitly select a paid model.'
         : 'Provider returned no available text chat models.';
+      if (providerName === 'openrouter' && !modelOverride) {
+        console.log(JSON.stringify({ status: 'skipped', provider: providerName, stage: 'model-catalog', catalogueModels, message }));
+        return;
+      }
       const error = new Error(message);
       error.stage = 'model-catalog';
       error.status = catalogResponse.status;
