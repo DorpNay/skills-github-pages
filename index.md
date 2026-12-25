@@ -1015,10 +1015,9 @@ permalink: /
         </div>
       </details>
     </div>
-    <div class="flex items-center gap-2 text-xs">
+        <div class="mode-model-row flex items-center gap-2 text-xs">
+      <div id="sharedModeDock" class="relative shrink-0 w-11 h-11"></div>
       <label id="quickModelPickerWrap" class="toolbar-model-picker flex-1 min-w-0"><span class="sr-only" data-i18n="quickModelLabel">Модель чата</span><select id="quickModelSelect" aria-label="Модель чата" data-i18n-aria-label="quickModelLabel"></select></label>
-      
-
     </div>
     <div id="toolbarMenuScrim" class="hidden fixed inset-0 z-[80] bg-black/35 backdrop-blur-[2px]" aria-hidden="true"></div>
     <input type="checkbox" id="toggleSearch" class="hidden">
