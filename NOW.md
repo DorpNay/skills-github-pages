@@ -1,8 +1,9 @@
 # aLandi — NOW
 
-**Repository:** DorpNay/skills-github-pages · **Branch:** main  
-**Runtime implementation SHA:** `a743a80247fa8020d524ac3531438a6ec290728b`  
-**Runtime status:** IMPLEMENTED; Gateway/ARM64/search regression evidence PASS on that SHA. **E1.30 OPEN.**
+**Repository:** DorpNay/skills-github-pages · **Branch:** stage1-final-first-paint  
+**Candidate SHA:** `b7fc6d1291d033009176f1bf2b3b49dd66b1c649`  
+**Main at checkpoint:** `d63a26dc87a8117fd4722933cf31b0d058d93df4`  
+**Runtime status:** IMPLEMENTED; final exact-SHA acceptance remains OPEN.
 
 ## Current implementation
 
@@ -26,7 +27,7 @@
 
 ## Final release checkpoint
 
-A docs/workflow-only successor commit is configured to trigger Independent Quality Sentinels, root smoke, full Chromium, static analysis, live Pages exact-revision smoke and a fresh SHA-bound server pack. Read the terminal results on that exact SHA before calling the code VERIFIED.
+Candidate branch contains a viewport-bounded fixed overlay for the three-mode choices. Earlier 320px smoke exposed right-edge overflow; the first follow-up at `093473c` was cancelled when a subsequent commit superseded it. The current candidate needs a fresh full exact-SHA workflow run; no PASS is inherited from `093473c`.
 
 ## Remaining gates
 
@@ -37,4 +38,4 @@ A docs/workflow-only successor commit is configured to trigger Independent Quali
 
 **E1.30 OPEN.** IMPLEMENTED is not VERIFIED.
 
-**Next action:** complete the exact-SHA release checkpoint, then close only the owner/device gates that can actually be exercised in the target environment.
+**Next action:** complete full exact-SHA acceptance; merge only after root smoke, Chromium and release-pack pass. Then close owner-host/device gates.
