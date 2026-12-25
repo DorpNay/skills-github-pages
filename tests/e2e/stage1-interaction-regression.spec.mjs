@@ -103,7 +103,7 @@ test('first paint exposes a compact Direct Chat before the app module hydrates',
   const modeToolbarMetrics = await page.locator('#modeToolbar').evaluate(el => ({
     height: el.getBoundingClientRect().height,
     hintTop: el.querySelector('.mode-hint-row').getBoundingClientRect().top,
-    selectorTop: el.querySelector('[role="group"]').getBoundingClientRect().top
+    selectorTop: el.querySelector('#modeFast').getBoundingClientRect().top
   }));
   expect(modeToolbarMetrics.height).toBeLessThanOrEqual(120);
   expect(modeToolbarMetrics.hintTop).toBeLessThan(modeToolbarMetrics.selectorTop);
