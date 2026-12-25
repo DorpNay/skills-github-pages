@@ -89,6 +89,7 @@ test('first paint exposes a compact Direct Chat before the app module hydrates',
 
   const welcome = page.locator('#chatBox [data-static-welcome]');
   await expect(welcome).toBeVisible();
+  expect(await page.locator('#alandi-stage1-interaction-fixes').evaluate(el => el.parentElement.tagName)).toBe('HEAD');
   const preferenceStack = page.locator('.app-header .header-preference-stack');
   expect(await preferenceStack.evaluate(el => getComputedStyle(el).flexDirection)).toBe('column');
   expect(Math.round(await preferenceStack.evaluate(el => el.getBoundingClientRect().width))).toBe(24);
