@@ -1005,7 +1005,7 @@ permalink: /
           <div class="chat-welcome-actions" role="group" aria-label="Быстрые действия">
             <button type="button" class="chat-welcome-action" data-action="quick-start" aria-label="Быстрый старт" title="Быстрый старт"><span class="chat-welcome-action-icon" aria-hidden="true">⚡</span></button>
             <button type="button" class="chat-welcome-action" data-action="open-function-panel" data-function="agents" aria-label="Агенты и инструменты" title="Агенты и инструменты"><span class="chat-welcome-action-icon" aria-hidden="true">◈</span></button>
-            <button type="button" class="chat-welcome-action" data-action="choose-any-file" aria-label="Работа с файлами" title="Работа с файлами"><span class="chat-welcome-action-icon" aria-hidden="true">▤</span></button>
+            <button type="button" class="chat-welcome-action" data-action="attach-text-file" aria-label="Меню вложений" title="Работа с файлами"><span class="chat-welcome-action-icon" aria-hidden="true">▤</span></button>
             <button type="button" class="chat-welcome-action" data-action="open-voice-menu" aria-label="Голос и аудио" title="Голос и аудио"><span class="chat-welcome-action-icon" aria-hidden="true">🎙</span></button>
           </div>
         </div>
