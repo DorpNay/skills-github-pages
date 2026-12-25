@@ -153,3 +153,21 @@ test('agent and research choices use provider-style cards and compact nested act
   await page.locator('#functionsMenu [data-function="agents"]').click();
   await expect(panel).toBeVisible();
 });
+
+test('paperclip opens the attachment menu directly on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  const trigger = page.locator('#attachTextButton');
+  await trigger.click();
+  const menu = page.locator('#attachmentMenu');
+  await expect(menu).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const bounds = await menu.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(844);
+});
