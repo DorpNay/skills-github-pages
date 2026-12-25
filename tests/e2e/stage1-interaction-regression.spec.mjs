@@ -23,7 +23,7 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await expect(page.locator('#providerHubPanel')).toBeVisible();
   await expect(page.locator('#aserviSettingsGroup')).toBeHidden();
 
-  await page.locator('#providerHubPanel [data-provider-card="anthropic"]').click();
+  await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
   await expect(page.locator('#providerPreset')).toHaveValue('anthropic');
   await expect(page.locator('#legacyProviderSettings')).toHaveAttribute('open', '');
 
