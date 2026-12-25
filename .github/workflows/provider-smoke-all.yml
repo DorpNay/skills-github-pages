@@ -63,4 +63,4 @@ jobs:
         if: always()
         run: |
           echo "This workflow intentionally prints only provider/model/status/duration metadata."
-          echo "Missing provider secrets are reported as skipped; configured-provider failures fail the workflow."
+          echo "Missing provider secrets and providers without a safe free model are reported as skipped; configured-provider inference failures fail the workflow."
