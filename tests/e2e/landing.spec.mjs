@@ -672,6 +672,21 @@ test('composer viewport resize preserves the reader position away from the botto
   await expect.poll(() => chat.evaluate(el => el.scrollTop)).toBe(240);
 });
 
+test('generic hover controls do not run decorative glow animations', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  for (const selector of ['#functionsMenu > summary', '#inputArea .composer-tool', '.app-header .header-icon']) {
+    const control = page.locator(selector).first();
+    await expect(control).toBeVisible();
+    await control.hover();
+    const names = await control.evaluate(el => ({
+      animation: getComputedStyle(el).animationName,
+      after: getComputedStyle(el, '::after').animationName
+    }));
+    expect(names.animation).not.toMatch(/alandi-edge-breathe|alandi-neon-breathe|tiffany-orbit-spin/);
+    expect(names.after).not.toMatch(/tiffany-orbit-spin/);
+  }
+});
+
 test('navigation, chat and settings controls share a compact visual scale', async ({ page }) => {
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#appSidebarToggle').click();

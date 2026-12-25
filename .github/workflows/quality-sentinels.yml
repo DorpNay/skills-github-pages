@@ -217,6 +217,12 @@ jobs:
             const unusedJavaScriptDetails = (first.audits["unused-javascript"]?.details?.items || [])
               .slice(0, 6)
               .map(item => ({ url: item.url ?? null, wastedBytes: item.wastedBytes ?? null, wastedMs: item.wastedMs ?? null }));
+            const layoutShiftAudits = Object.entries(first.audits)
+              .filter(([id]) => id.includes("layout-shift") || id.includes("cumulative-layout-shift") || id === "cls")
+              .map(([id, audit]) => ({
+                id, title: audit.title, score: audit.score, displayValue: audit.displayValue ?? null,
+                details: JSON.stringify(audit.details?.items ?? audit.details ?? null).slice(0, 1800)
+              }));
             console.log(JSON.stringify({
               labOnly: true,
               runs: reports.length,
@@ -234,7 +240,7 @@ jobs:
               firstRunOpportunities: opportunities,
               firstRunAccessibilityIssues: accessibilityIssues,
               firstRunLcpDiagnostics: lcpDiagnostics,
-              firstRunClsDiagnostics: (first.audits["layout-shift-elements"]?.details?.items || []).slice(0, 8).map(item => ({ score: item.score ?? null, selector: item.node?.selector ?? item.selector ?? null, snippet: item.node?.snippet ?? item.node?.nodeLabel ?? null })),
+              firstRunClsDiagnostics: layoutShiftAudits,
               firstRunUnusedJavaScriptDetails: unusedJavaScriptDetails
             }));
           '

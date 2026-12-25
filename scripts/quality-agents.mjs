@@ -482,9 +482,12 @@ const suites = {
       const built = resolve(root, '_site/index.html');
       assert.ok(existsSync(built), 'Jekyll build did not produce _site/index.html.');
       const html = readFileSync(built, 'utf8');
+      const runtime = readFileSync(resolve(root, '_site/assets/js/landing-app.js'), 'utf8');
       assert.match(html, /<html\s+lang="ru">/i, 'Built page is missing the expected document.');
       assert.match(html, /id="chatBox"/, 'Built page is missing the chat UI.');
-      assert.match(html, /DOMPurify\.sanitize/, 'Built page is missing the sanitization path.');
+      assert.match(html + runtime, /DOMPurify\.sanitize/, 'Built page/runtime is missing the sanitization path.');
+      assert.match(html, /assets\/js\/landing-app\.js/, 'Built page is missing the same-origin app module.');
+      assert.ok(existsSync(resolve(root, '_site/assets/css/landing-app.css')), 'Built site is missing the extracted app stylesheet.');
       assert.ok(existsSync(resolve(root, '_site/skills/research.txt')), 'Built site must publish the on-demand research skill.');
       assert.ok(existsSync(resolve(root, '_site/skills/multimodal.txt')), 'Built site must publish the on-demand multimodal skill.');
       for (const privateSkill of [
