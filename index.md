@@ -28,11 +28,8 @@ permalink: /
   <script>
     (() => {
       try {
-        const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
-        const currentId = localStorage.getItem('ai_current_chat_v87');
-        const active = Array.isArray(chats) ? (chats.find(chat => chat && chat.id === currentId) || chats[0]) : null;
         document.documentElement.dataset.initialChatState =
-          active && Array.isArray(active.messages) && active.messages.length ? 'existing' : 'empty';
+          localStorage.getItem('ai_current_chat_state_v1') === 'existing' ? 'existing' : 'empty';
       } catch (_) {
         document.documentElement.dataset.initialChatState = 'empty';
       }
