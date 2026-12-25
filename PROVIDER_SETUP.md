@@ -74,6 +74,6 @@ Personal Memory остаётся first-party-only. Project/chat scope, влож�
 - [Groq API](https://console.groq.com/docs/api-reference), [rate limits](https://console.groq.com/docs/rate-limits)
 - [Gemini API](https://aistudio.google.com/api-reference), [rate limits](https://aistudio.google.com/docs/rate-limits), [errors](https://aistudio.google.com/docs/api-errors)
 - [Hugging Face Inference Providers Messages API](https://huggingface.co/docs/inference-providers/guides/messages-api)
-- [Anthropic API overview](https://platform.claude.com/docs/en/api/overview), [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [errors](https://platform.claude.com/docs/en/api/errors)
+- [Anthropic Messages API](https://platform.claude.com/docs/en/api/messages), [model list](https://platform.claude.com/docs/en/api/models/list), [streaming](https://platform.claude.com/docs/en/api/streaming), [rate limits](https://platform.claude.com/docs/en/api/rate-limits), [errors](https://platform.claude.com/docs/en/api/errors)
 
 **Текущее состояние:** карточки и адаптеры — IMPLEMENTED; exact-SHA browser acceptance и реальные owner credentials/inference — NOT VERIFIED. Ни один live provider key не предполагается настроенным этим документом.
