@@ -1244,6 +1244,53 @@ permalink: /
     @media(max-width:640px){#composerFooter{position:sticky!important;bottom:0!important;z-index:24!important;inset:auto!important;flex:0 0 auto!important;}}
     .provider-management-switch::before{left:3px!important;right:41px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
     .provider-management-switch[data-active-mode="models"]::before{left:41px!important;right:3px!important;width:auto!important;transform:none!important;box-shadow:none!important;}
+
+    /* Final cascade correction: the preference stack is vertical so each 24px control
+       stays narrow without widening the header; the hit area remains larger than the glyph. */
+    .app-header .header-preference-stack{
+      flex-direction:column!important;align-items:center!important;justify-content:center!important;
+      gap:4px!important;width:24px!important;min-width:24px!important;
+    }
+    .app-header .header-preference-stack .header-language{
+      flex:0 0 30px!important;width:24px!important;min-width:24px!important;height:30px!important;
+    }
+    .app-header .header-preference-stack .header-language-select,
+    .app-header .header-preference-stack #homeThemeToggle{
+      flex:0 0 24px!important;width:24px!important;min-width:24px!important;max-width:24px!important;
+      height:30px!important;min-height:30px!important;max-height:30px!important;
+    }
+    /* The external base rule used z-index:96!important, so a plain 121 was ineffective.
+       Both chat and project portals must win over the dismiss scrim and remain scrollable. */
+    .chat-row-menu-panel[data-portal-open="true"],
+    .project-row-menu-panel[data-portal-open="true"]{
+      z-index:121!important;display:flex!important;flex-direction:column!important;
+      max-height:min(76dvh,560px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+      overscroll-behavior:contain!important;pointer-events:auto!important;
+      touch-action:pan-y;-webkit-overflow-scrolling:touch;
+    }
+    .chat-row-menu-panel[data-portal-open="true"] button,
+    .project-row-menu-panel[data-portal-open="true"] button{
+      flex:0 0 auto;min-height:42px;pointer-events:auto!important;
+    }
+    /* Keep modal controls above their own surface layers and fully actionable. */
+    #settingsModal{isolation:isolate!important;pointer-events:auto!important;}
+    #settingsModal>.settings-surface{position:relative;z-index:1;pointer-events:auto!important;}
+    #settingsModal button:not(:disabled),#settingsModal input:not(:disabled),
+    #settingsModal select:not(:disabled),#settingsModal textarea:not(:disabled){
+      pointer-events:auto!important;touch-action:manipulation;
+    }
+    /* Composer action boxes stay exactly 44px on narrow screens as well. */
+    #inputArea .composer-tool,#inputArea #attachTextButton,#inputArea #voiceUnavailableButton,
+    #inputArea #sendBtn,#inputArea #stopBtn{
+      box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;
+      height:44px!important;min-height:44px!important;max-height:44px!important;
+    }
+    #composerFooter{transform:none!important;}
+    @media(prefers-reduced-motion:reduce){
+      .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"],
+      #settingsModal button,#settingsModal details{scroll-behavior:auto!important;transition:none!important;animation:none!important;}
+    }
+
 </style>
 
 </body>
