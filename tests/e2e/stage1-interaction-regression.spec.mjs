@@ -7,7 +7,7 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
 
-  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#sidebar [data-action="toggle-settings"]').click();
   const modal = page.locator('#settingsModal');
   await expect(modal).toBeVisible();
 
@@ -73,4 +73,50 @@ test('project and chat action menus stay in the viewport and their actions are c
   await expect(page.locator('#chatActionModal')).toBeVisible();
   await page.locator('#chatActionModal [data-action="chat-action-cancel"]').click();
   await expect(page.locator('#chatActionModal')).toBeHidden();
+});
+
+test('first paint exposes a compact Direct Chat before the app module hydrates', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.route('**/assets/js/landing-app.js*', route => route.abort());
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  const welcome = page.locator('#chatBox [data-static-welcome]');
+  await expect(welcome).toBeVisible();
+  await welcome.locator('.chat-welcome-prompt').click();
+  await expect(page.locator('#userInput')).toBeFocused();
+
+  const chatMetrics = await page.locator('#chatBox').evaluate(el => ({
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight
+  }));
+  expect(chatMetrics.scrollHeight).toBeLessThanOrEqual(chatMetrics.clientHeight + 2);
+
+  const controlSizes = await page.locator('#inputArea button').evaluateAll(elements =>
+    elements.filter(element => element.getClientRects().length).map(element => {
+      const rect = element.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    })
+  );
+  expect(controlSizes.length).toBeGreaterThanOrEqual(3);
+  for (const size of controlSizes) {
+    expect(Math.round(size.width)).toBe(44);
+    expect(Math.round(size.height)).toBe(44);
+  }
+});
+
+test('existing chats do not flash the empty welcome screen before hydration', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: 'existing-chat',
+      title: 'Existing chat',
+      projectId: null,
+      messages: [{ role: 'user', content: 'Existing conversation' }]
+    }]));
+    localStorage.setItem('ai_current_chat_v87', 'existing-chat');
+  });
+  await page.route('**/assets/js/landing-app.js*', route => route.abort());
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox [data-static-welcome]')).toBeHidden();
+  await expect(page.locator('#chatBox [data-static-chat-skeleton]')).toBeVisible();
 });
