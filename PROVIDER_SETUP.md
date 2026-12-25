@@ -34,7 +34,7 @@ Kilo: публичный `GET /api/v1/models` не требует ключа; in
 Hugging Face и Anthropic принимают личный ключ непосредственно в настройках приложения. Секрет хранится только в `sessionStorage` текущей вкладки и исключён из profile/ZIP exports. Закрытие вкладки может потребовать повторного ввода. Для чувствительных данных предпочтителен aLandi Gateway: BYOK отправляет запрос напрямую выбранному внешнему сервису.
 
 - Hugging Face: создайте fine-grained token с разрешением **Make calls to Inference Providers**. Base URL: `https://router.huggingface.co/v1`. Точный model ID и provider suffix сохраняются при выборе.
-- Anthropic: используйте API key из Anthropic Console. API использует `/v1/messages`, `anthropic-version` и provider-specific streaming events; это не OpenAI-compatible wire format. Адаптер нормализует ответ для чата. Учитываются `x-should-retry` и `retry-after`; `enforced_spend_limit_reached` без `Retry-After` не повторяется.
+- Anthropic: используйте API key из Anthropic Console. API использует `/v1/messages`, `anthropic-version: 2026-10-21` и provider-specific streaming events; каталог запрашивается через `GET /v1/models`. Это не OpenAI-compatible wire format. Адаптер нормализует ответ для чата. Учитываются `x-should-retry` и `retry-after`; `enforced_spend_limit_reached` без `Retry-After` не повторяется.
 
 Не вставляйте ключи в URL, project files, чаты, логи или резервные копии. Не используйте ключ из одного провайдера для другого.
 
