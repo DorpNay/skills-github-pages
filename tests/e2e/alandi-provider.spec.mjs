@@ -116,17 +116,19 @@ test('aServi and external model-provider modes expose six providers plus custom 
   await expect(aservi).toBeVisible();await expect(hub).toBeHidden();
   const aserviButton=switcher.locator('[data-provider-management="aservi"]');
   const modelsButton=switcher.locator('[data-provider-management="models"]');
-  const initialLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').left);
+  const initialTransform=await switcher.evaluate(el=>getComputedStyle(el,'::before').transform);
   const initialWidths=await Promise.all([aserviButton,modelsButton].map(button=>button.evaluate(el=>el.getBoundingClientRect().width)));
   expect(initialWidths[0]).toBeGreaterThan(initialWidths[1]*2);
   await expect(modelsButton.locator('.provider-mode-label')).toHaveCSS('opacity','0');
   await modelsButton.click();
   await expect(switcher).toHaveAttribute('data-active-mode','models');
   await expect(aservi).toBeHidden();await expect(hub).toBeVisible();
-  const nextLeft=await switcher.evaluate(el=>getComputedStyle(el,'::before').transform);
-  expect(nextLeft).not.toBe('none');
-  const modelsWidths=await Promise.all([aserviButton,modelsButton].map(button=>button.evaluate(el=>el.getBoundingClientRect().width)));
-  expect(modelsWidths[1]).toBeGreaterThan(modelsWidths[0]*2);
+  const nextTransform=await switcher.evaluate(el=>getComputedStyle(el,'::before').transform);
+  expect(nextTransform).not.toBe(initialTransform);
+  await expect.poll(async()=>{
+    const [left,right]=await Promise.all([aserviButton,modelsButton].map(button=>button.evaluate(el=>el.getBoundingClientRect().width)));
+    return right/left;
+  }).toBeGreaterThan(2);
   await expect(aserviButton.locator('.provider-mode-label')).toHaveCSS('opacity','0');
   await expect(modelsButton.locator('.provider-mode-label')).toHaveCSS('opacity','1');
   const providerIds=await hub.locator('[data-provider-card]').evaluateAll(cards=>cards.map(card=>card.dataset.provider));
