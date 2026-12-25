@@ -334,6 +334,7 @@ jobs:
         run: |
           npx playwright test \
             tests/e2e/landing.spec.mjs \
+            tests/e2e/stage1-interaction-regression.spec.mjs \
             tests/e2e/alandi-provider.spec.mjs \
             tests/e2e/agent-chat-delegation.spec.mjs \
             tests/e2e/context-budget.spec.mjs \
