@@ -5283,7 +5283,7 @@
       const timeoutId = setTimeout(() => controller.abort(), 12000);
       try {
         const headers = { Accept: 'application/json' };
-        if(provider==='anthropic'&&key){headers.Authorization='Bearer '+key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';}
+        if(provider==='anthropic'&&key){headers.Authorization='Bearer '+key;headers['anthropic-version']='2026-10-21';headers['anthropic-dangerous-direct-browser-access']='true';}
         else if (provider !== 'pollinations' && key) headers.Authorization = 'Bearer ' + key;
         const response = await fetch(endpoint, { method: 'GET', headers, cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -7698,7 +7698,7 @@ let agentRuntimeRefreshPromise = null;
     }
     async function fetchAnthropicChatCompletion(candidate,body,signal,onDelta,onStreamStart) {
       const requestBody=buildAnthropicRequestBody(body,candidate.model);
-      const headers={'Content-Type':'application/json','x-api-key':candidate.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+      const headers={'Content-Type':'application/json','x-api-key':candidate.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
       let response;
       for(let attempt=0;attempt<2;attempt++){
         throwIfAborted(signal);
