@@ -60,6 +60,13 @@ OAuth refresh выполняется только там, где официал�
 
 Personal Memory остаётся first-party-only. Project/chat scope, вложения и файлы не передаются внешнему провайдеру без явного согласия. Режим aServi и режим сторонних моделей не смешивают ключи, каталоги или историю соединения.
 
+## Live smoke acceptance
+
+- `provider-smoke.yml` проверяет один выбранный Hub provider; `provider-smoke-all.yml` — только фиксированные шесть карточек и требует явного `confirm_live_requests=true`.
+- Каждый настроенный upstream получает один короткий запрос `Reply with exactly OK. No other words.`; секрет отсутствующего провайдера означает `skipped`, а не выдуманный PASS. Anthropic проходит через native `/v1/models` + `/v1/messages`; Kilo — через каталог и OpenAI-compatible completion.
+- Smoke выводит только provider, model ID, HTTP status, число моделей и длительность. Ключи и текст ответа не логируются.
+- Эти прогоны проверяют upstream key/catalog/inference напрямую из одноразового CI runner. Они **не** подтверждают Pages → Gateway, серверный allowlist, owner-host, Cloudflare Tunnel или browser live acceptance.
+
 ## Источники
 
 - [OpenRouter API overview](https://openrouter.ai/docs/api_reference/overview), [model catalog](https://openrouter.ai/docs/api_reference/models), [rate limits](https://openrouter.ai/docs/api_reference/limits)
