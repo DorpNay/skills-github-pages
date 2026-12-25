@@ -1270,7 +1270,7 @@ test('three-way app mode rail expands horizontally and collapses after selection
   const rail = page.locator('#sharedModeSwitcher');
   const strip = page.locator('#sharedModeStrip');
   await expect(strip).toBeVisible();
-  await expect(strip).toContainText('aLandi');
+  await expect(strip).toHaveAttribute('aria-label', /aLandi/);
   await expect(rail.locator('[data-shared-mode]')).toHaveCount(3);
   await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed', 'true');
   await strip.click();
@@ -1279,7 +1279,7 @@ test('three-way app mode rail expands horizontally and collapses after selection
   await expect(rail.locator('[data-shared-mode="coding"]')).toContainText('aCodingi');
   await expect(rail.locator('[data-shared-mode="notebook"]')).toContainText('aNoteBooki');
   await page.locator('#uiLanguage').selectOption('en');
-  await expect(strip).toContainText('aLandi');
+  await expect(strip).toHaveAttribute('aria-label', /aLandi/);
   await page.locator('#uiLanguage').selectOption('ru');
   await rail.locator('[data-shared-mode="notebook"]').click();
   await expect(page).toHaveURL(/#mode=notebook$/);
