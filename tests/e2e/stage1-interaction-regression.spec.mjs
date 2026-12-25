@@ -61,6 +61,11 @@ test('project and chat action menus stay in the viewport and their actions are c
   await expect(projectPanel).toBeHidden();
   await projectTrigger.click();
   await expect(projectPanel).toBeVisible();
+  await projectPanel.locator('button:not([disabled])').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(projectPanel).toBeHidden();
+  await projectTrigger.click();
+  await expect(projectPanel).toBeVisible();
   const projectBounds = await projectPanel.boundingBox();
   expect(projectBounds).not.toBeNull();
   expect(projectBounds.x).toBeGreaterThanOrEqual(0);
