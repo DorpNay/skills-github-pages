@@ -79,7 +79,7 @@ function switcher(){
    document.querySelectorAll('#functionsMenu[open],#searchModeMenu[open]').forEach(menu=>{menu.open=false;});
    nav.classList.add('is-expanded');
    scrim?.classList.remove('hidden');
-   requestAnimationFrame(placeChoices);
+   placeChoices();
   }else close();
   syncSwitcher();
  });
