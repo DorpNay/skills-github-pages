@@ -10,6 +10,7 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await page.locator('#sidebar [data-action="toggle-settings"]').click();
   const modal = page.locator('#settingsModal');
   await expect(modal).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.AlandiLocalDirectory))).toBe(true);
 
   const appearance = page.locator('#settingsAppearanceGroup');
   await appearance.locator(':scope > summary').click();
@@ -50,6 +51,11 @@ test('project and chat action menus stay in the viewport and their actions are c
   await projectTrigger.click();
   const projectPanel = page.locator('.project-row-menu-panel[data-portal-open="true"]');
   await expect(projectPanel).toBeVisible();
+  expect(Number(await projectPanel.evaluate(el => getComputedStyle(el).zIndex))).toBeGreaterThanOrEqual(121);
+  await page.keyboard.press('Escape');
+  await expect(projectPanel).toBeHidden();
+  await projectTrigger.click();
+  await expect(projectPanel).toBeVisible();
   const projectBounds = await projectPanel.boundingBox();
   expect(projectBounds).not.toBeNull();
   expect(projectBounds.x).toBeGreaterThanOrEqual(0);
@@ -83,6 +89,10 @@ test('first paint exposes a compact Direct Chat before the app module hydrates',
 
   const welcome = page.locator('#chatBox [data-static-welcome]');
   await expect(welcome).toBeVisible();
+  const preferenceStack = page.locator('.app-header .header-preference-stack');
+  expect(await preferenceStack.evaluate(el => getComputedStyle(el).flexDirection)).toBe('column');
+  expect(Math.round(await preferenceStack.evaluate(el => el.getBoundingClientRect().width))).toBe(24);
+  expect(await page.locator('#homeThemeToggle').evaluate(el => getComputedStyle(el, '::after').display)).toBe('none');
   await welcome.locator('.chat-welcome-prompt').click();
   await expect(page.locator('#userInput')).toBeFocused();
 
