@@ -79,7 +79,12 @@ async function main() {
         error.status = catalogResponse.status;
         throw error;
       }
-      if (!model) model = available[0] || '';
+      if (!model) {
+        const preferred = providerName === 'anthropic'
+          ? available.find(id => /haiku/i.test(id)) || available.find(id => /sonnet/i.test(id))
+          : available.find(id => /free|flash|haiku|mini|small|fast/i.test(id));
+        model = preferred || available[0] || '';
+      }
       if (!model) {
         const error = new Error('Provider returned no available text chat models.');
         error.stage = 'model-catalog';
