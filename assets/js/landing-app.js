@@ -27,7 +27,7 @@
     // Opening Settings starts the lazy load before any file-picker/download gesture is needed.
     document.addEventListener('click', event => {
       const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
-      if (origin?.closest('.app-header [data-action="toggle-settings"]')) {
+      if (origin?.closest('#sidebar [data-action="toggle-settings"]')) {
         void ensureLocalDirectory().catch(reportLocalDirectoryLoadError);
       }
     }, true);
