@@ -43,25 +43,20 @@ jobs:
         with:
           node-version: 24
 
-      - name: Run one safe live request for every configured provider
+      - name: Run one safe live request for every configured Hub provider
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI || secrets.GOOGLE_GEMINI_API_KEY || secrets.GOOGLE_GEMINI || secrets.GEMINI_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ || secrets.GROQ_KEY }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY || secrets.XAI || secrets.GROK_API_KEY || secrets.GROK_KEY || secrets.GROK }}
-          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY || secrets.POLLINATIONS || secrets.POLLINATIONS_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.OPENROUTER || secrets.OPENROUTER_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY || secrets.NVIDIA_NIM_API_KEY || secrets.NVIDIA || secrets.NVIDIA_KEY }}
+          KILO_API_KEY: ${{ secrets.KILO_API_KEY || secrets.KILO || secrets.ALANDI_PROVIDER_KILO_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ || secrets.GROQ_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI || secrets.GOOGLE_GEMINI_API_KEY || secrets.GOOGLE_GEMINI || secrets.GEMINI_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN || secrets.HUGGINGFACE_API_KEY || secrets.HUGGINGFACE || secrets.HUGGING_FACE || secrets.HF }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_KEY || secrets.CLOUDFLARE_TOKEN || secrets.CLOUDFLARE }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID || secrets.CF_ID }}
-          MODEL_OVERRIDE_GEMINI: ${{ vars.MODEL_OVERRIDE_GEMINI || '' }}
-          MODEL_OVERRIDE_GROQ: ${{ vars.MODEL_OVERRIDE_GROQ || '' }}
-          MODEL_OVERRIDE_XAI: ${{ vars.MODEL_OVERRIDE_XAI || '' }}
-          MODEL_OVERRIDE_POLLINATIONS: ${{ vars.MODEL_OVERRIDE_POLLINATIONS || '' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC }}
           MODEL_OVERRIDE_OPENROUTER: ${{ vars.MODEL_OVERRIDE_OPENROUTER || '' }}
-          MODEL_OVERRIDE_NVIDIA: ${{ vars.MODEL_OVERRIDE_NVIDIA || '' }}
+          MODEL_OVERRIDE_KILO: ${{ vars.MODEL_OVERRIDE_KILO || '' }}
+          MODEL_OVERRIDE_GROQ: ${{ vars.MODEL_OVERRIDE_GROQ || '' }}
+          MODEL_OVERRIDE_GEMINI: ${{ vars.MODEL_OVERRIDE_GEMINI || '' }}
           MODEL_OVERRIDE_HUGGINGFACE: ${{ vars.MODEL_OVERRIDE_HUGGINGFACE || '' }}
-          MODEL_OVERRIDE_CLOUDFLARE: ${{ vars.MODEL_OVERRIDE_CLOUDFLARE || '' }}
+          MODEL_OVERRIDE_ANTHROPIC: ${{ vars.MODEL_OVERRIDE_ANTHROPIC || '' }}
         run: node scripts/provider-smoke-all.mjs
 
       - name: Check secret-safe workflow output
