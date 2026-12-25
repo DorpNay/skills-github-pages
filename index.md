@@ -113,6 +113,10 @@ permalink: /
     #providerManagementSwitch,#providerManagementSwitch::before,
     #providerManagementSwitch button,.provider-management-switch .provider-mode-label {transition:none!important;}
   }
+  @media(max-width:520px) {
+    #modeToolbar>.mode-model-row {flex-wrap:nowrap!important;}
+    #modeToolbar>.mode-model-row #quickModelPickerWrap {flex:1 1 auto!important;width:auto!important;min-width:0;}
+  }
 
 
   /* A consistent hierarchy: main settings are visibly primary; nested disclosures are quieter. */
