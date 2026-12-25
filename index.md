@@ -432,7 +432,7 @@ permalink: /
     .chat-row-menu-panel[data-portal-open="true"],
     .project-row-menu-panel[data-portal-open="true"]{
       z-index:121!important;display:flex!important;flex-direction:column!important;
-      max-height:min(76dvh,560px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+      max-height:min(76dvh,560px);overflow-x:hidden!important;overflow-y:auto!important;
       overscroll-behavior:contain!important;pointer-events:auto!important;
       touch-action:pan-y;-webkit-overflow-scrolling:touch;
     }
@@ -497,7 +497,7 @@ permalink: /
   }
   .app-header .header-preference-stack{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:24px!important;min-width:24px!important;}
   .chat-row-menu-panel[data-portal-open="true"],.project-row-menu-panel[data-portal-open="true"]{
-    z-index:121!important;display:flex!important;flex-direction:column!important;max-height:min(76dvh,560px)!important;
+    z-index:121!important;display:flex!important;flex-direction:column!important;max-height:min(76dvh,560px);
     overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;pointer-events:auto!important;
     touch-action:pan-y;-webkit-overflow-scrolling:touch;
   }
