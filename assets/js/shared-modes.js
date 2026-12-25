@@ -60,7 +60,7 @@ function switcher(){
   choices.style.width=width+'px';
   choices.style.left=Math.max(12,Math.min(box.left,window.innerWidth-width-12))+'px';
   choices.style.right='auto';
-  choices.style.top=Math.min(box.bottom+6,window.innerHeight-choices.offsetHeight-12)+'px';
+  choices.style.top=Math.max(12,Math.min(box.bottom+6,window.innerHeight-choices.offsetHeight-12))+'px';
  };
  const close=()=>{
   nav.classList.remove('is-expanded');
