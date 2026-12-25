@@ -2832,7 +2832,7 @@
         actions.append(
           makeAction('quick-start', english ? 'Quick start' : 'Быстрый старт', '⚡'),
           makeAction('open-function-panel', english ? 'Agents and tools' : 'Агенты и инструменты', '◈', 'agents'),
-          makeAction('choose-any-file', english ? 'Work with files' : 'Работа с файлами', '▤'),
+          makeAction('attach-text-file', english ? 'Attachment menu' : 'Меню вложений', '▤'),
           makeAction('open-voice-menu', english ? 'Voice and audio' : 'Голос и аудио', '🎙')
         );
         primary.append(hero, actions);
