@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
 
 async function chooseSearchMode(page, mode) {
   await page.locator('#searchModeSummary').click();
@@ -2328,4 +2329,45 @@ test('opening Provider Hub reuses a fresh managed model catalog within its TTL',
   await expect(page.locator('[data-provider-status="groq"]')).toContainText('ключ задан');
   await expect.poll(() => modelCatalogRequests.length).toBe(0);
   await expect(page.locator('#modelPreset')).toContainText('Cached Groq model');
+});
+
+test('a verified Managed provider keeps its live catalog status after Provider Hub refresh', async ({ page }) => {
+  const gatewayKey = 'gateway-session-token-for-status-regression';
+  const keyFingerprint = createHash('sha256').update(gatewayKey).digest('hex');
+  const providerBaseUrl = 'https://gateway.test/v1/providers/groq';
+
+  await page.addInitScript(({ gatewayKey, keyFingerprint, providerBaseUrl }) => {
+    localStorage.setItem('ai_api_provider', 'managed_groq');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'https://gateway.test/v1');
+    sessionStorage.setItem('ai_api_key_alandi', gatewayKey);
+    localStorage.setItem('ai_provider_connection_managed_groq', JSON.stringify({
+      ok: true, keyFingerprint, baseUrl: providerBaseUrl, method: 'model_catalog'
+    }));
+    localStorage.setItem('ai_provider_model_catalog_stale_v1_managed_groq', 'false');
+    localStorage.setItem('ai_provider_model_catalog_v1_managed_groq', JSON.stringify({
+      provider: 'managed_groq',
+      baseUrl: providerBaseUrl,
+      keyFingerprint,
+      fetchedAt: Date.now(),
+      models: [{ id: 'llama-3.3-70b-versatile', label: 'Cached Groq model' }]
+    }));
+  }, { gatewayKey, keyFingerprint, providerBaseUrl });
+
+  await page.route('https://gateway.test/v1/providers', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'groq', configured: true }] })
+  }));
+  await page.route('https://gateway.test/v1/providers/*/models', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'llama-3.3-70b-versatile' }] })
+  }));
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+
+  const status = page.locator('[data-provider-status="groq"]');
+  await expect(status).toHaveAttribute('data-state', 'connected');
+  await expect(status).toContainText('Каталог моделей подтверждён');
 });
