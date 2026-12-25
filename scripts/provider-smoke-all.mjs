@@ -32,7 +32,7 @@ function extractResult(child, provider, secret) {
       const parsed = JSON.parse(raw.split(/\r?\n/).filter(Boolean).at(-1));
       return {
         provider,
-        status: child.status === 0 && parsed.status === 'success' ? 'success' : 'failed',
+        status: child.status === 0 && parsed.status === 'success' ? 'success' : child.status === 0 && parsed.status === 'skipped' ? 'skipped' : 'failed',
         model: safeText(parsed.model, secret),
         ...(Number.isFinite(parsed.completionStatus) ? { httpStatus: parsed.completionStatus } : {}),
         ...(Number.isFinite(parsed.statusCode) ? { httpStatus: parsed.statusCode } : {}),
