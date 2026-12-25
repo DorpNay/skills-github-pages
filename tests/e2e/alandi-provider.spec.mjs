@@ -162,7 +162,7 @@ test('Anthropic BYOK checks its model catalogue before storing the key and uses 
   await expect(page.locator('[data-provider-status="anthropic"]')).toContainText('Каталог подтверждён',{timeout:15000});
   expect(catalogRequests.length).toBeGreaterThan(0);
   expect(catalogRequests.at(-1).authorization).toBe('Bearer e2e-anthropic-secret');
-  expect(catalogRequests.at(-1).version).toBe('2023-06-01');
+  expect(catalogRequests.at(-1).version).toBe('2026-10-21');
   expect(catalogRequests.at(-1).browserAccess).toBe('true');
   expect(await page.evaluate(()=>sessionStorage.getItem('ai_api_key_anthropic'))).toBe('e2e-anthropic-secret');
   expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('ai_provider_connection_anthropic'))).method).toBe('model_catalog');
@@ -175,7 +175,7 @@ test('Anthropic BYOK checks its model catalogue before storing the key and uses 
   await expect(page.locator('#chatBox')).toContainText('Anthropic adapter works.',{timeout:15000});
   expect(inferenceRequests).toHaveLength(1);
   expect(inferenceRequests[0].apiKey).toBe('e2e-anthropic-secret');
-  expect(inferenceRequests[0].version).toBe('2023-06-01');
+  expect(inferenceRequests[0].version).toBe('2026-10-21');
   expect(inferenceRequests[0].browserAccess).toBe('true');
   expect(inferenceRequests[0].payload.model).toBe('claude-e2e-model');
 });
