@@ -23,6 +23,11 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await expect(switcher).toHaveAttribute('data-active-mode', 'models');
   await expect(page.locator('#providerHubPanel')).toBeVisible();
   await expect(page.locator('#aserviSettingsGroup')).toBeHidden();
+  await expect(switcher.locator('button')).toHaveCount(2);
+  await expect(page.locator('#providerHubPanel [data-provider-card]')).toHaveCount(7);
+  await expect(page.locator('#providerHubPanel .provider-managed')).toHaveCount(4);
+  await expect(page.locator('#providerHubPanel .provider-byok')).toHaveCount(2);
+  await expect(page.locator('#providerHubPanel .provider-custom')).toHaveCount(1);
 
   await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
   await expect(page.locator('#providerPreset')).toHaveValue('anthropic');
