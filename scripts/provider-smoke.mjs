@@ -14,9 +14,9 @@ const providers = {
 function safeMessage(value, secret) {
   return String(value || '')
     .replaceAll(secret, '[REDACTED]')
-    .replace(/Bearer\\s+\\S+/gi, 'Bearer [REDACTED]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
     .replace(/(?:sk[_-]|pk[_-]|AIza)[A-Za-z0-9_-]{12,}/g, '[REDACTED]')
-    .replace(/[\\r\\n\\t]+/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
     .slice(0, 240);
 }
 
@@ -26,7 +26,7 @@ function modelIds(payload, providerName) {
   return entries.filter(item => {
     if (!item || typeof item.id !== 'string' || !item.id.trim()) return false;
     if (providerName === 'anthropic') return !item.lifecycle || item.lifecycle === 'active';
-    return !/\\b(?:embedding|embeddings|rerank(?:er|ing)?|moderation|tts|speech|transcrib|audio)\\b/i.test(item.id);
+    return !/\b(?:embedding|embeddings|rerank(?:er|ing)?|moderation|tts|speech|transcrib|audio)\b/i.test(item.id);
   }).map(item => item.id.trim());
 }
 
