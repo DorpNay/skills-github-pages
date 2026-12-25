@@ -2,7 +2,7 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-20:** runbook и source-release pack подготовлены. Команды ещё не выполнялись на вашем VPS. Успешный CI-пакет не доказывает реальный owner-host запуск.
+**Статус на 2026-12-25:** runbook и SHA-bound source-release pack подготовлены. Последний пакет на runtime SHA `d63a26dc87a8117fd4722933cf31b0d058d93df4` прошёл CI verify и независимый локальный `verify` + installer dry-run; это не установка на VPS. Команды на owner-host не выполнялись, VM/DNS/Tunnel/secrets не создавались. После финального merge выпускается новый pack для его точного SHA.
 
 **Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.\n\n**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
 **Репозиторий:** https://github.com/DorpNay/skills-github-pages
