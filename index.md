@@ -75,6 +75,46 @@ permalink: /
   #providerManagementSwitch button:first-child[aria-pressed="true"] {color:white;}
   #providerManagementSwitch button:focus-visible {outline:2px solid var(--ui-tiffany);outline-offset:2px;}
 
+  /* The active provider route expands; the inactive route collapses to its icon rail. */
+  #providerManagementSwitch {
+    --provider-icon-rail:44px;
+    grid-template-columns:minmax(0,1fr) var(--provider-icon-rail);
+    transition:grid-template-columns 160ms ease-out;
+  }
+  #providerManagementSwitch[data-active-mode="models"] {
+    grid-template-columns:var(--provider-icon-rail) minmax(0,1fr);
+  }
+  #providerManagementSwitch::before {
+    left:3px;width:calc(100% - 53px);transform:translateX(0);
+    background:var(--ui-provider-aservi);
+    transition:transform 160ms ease-out,background-color 160ms ease-out;
+  }
+  #providerManagementSwitch[data-active-mode="models"]::before {
+    transform:translateX(47px);background:var(--ui-provider-external);
+  }
+  #providerManagementSwitch[data-active-mode="aservi"] button[aria-pressed="true"],
+  #providerManagementSwitch[data-active-mode="models"] button[aria-pressed="true"] {
+    background:transparent!important;
+  }
+  #providerManagementSwitch button {
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;white-space:nowrap;
+  }
+  #providerManagementSwitch button[aria-pressed="true"] {gap:8px;padding:7px 10px!important;}
+  #providerManagementSwitch button[aria-pressed="false"] {gap:0;padding:0!important;}
+  #providerManagementSwitch .provider-mode-icon {flex:0 0 18px;width:18px;text-align:center;}
+  .provider-management-switch button .provider-mode-label {
+    display:inline!important;max-width:84px;width:auto;opacity:1;overflow:hidden;
+    white-space:nowrap;transition:max-width 140ms ease,opacity 120ms ease;
+  }
+  .provider-management-switch button[aria-pressed="false"] .provider-mode-label {max-width:0;width:0;opacity:0;}
+  .provider-management-switch button[aria-pressed="true"] .provider-mode-label {max-width:84px;width:auto;opacity:1;}
+  @media(prefers-reduced-motion:reduce) {
+    #providerManagementSwitch,#providerManagementSwitch::before,
+    #providerManagementSwitch button,.provider-management-switch .provider-mode-label {transition:none!important;}
+  }
+
+
   /* A consistent hierarchy: main settings are visibly primary; nested disclosures are quieter. */
   #settingsModal .settings-group>summary,
   #functionPanelModal .settings-group>summary {
