@@ -13,7 +13,7 @@
 
 **Баланс:** ~95% — код, интеграция, reuse, UX, debugging, performance и release preparation; максимум 5% — повторные аудиты, планирование и проверки. Финальная приёмка обязательна, но проводится после implementation pass.
 
-**Root runtime source of truth:** root route is implemented in index.md (inline application module) and loads assets/js/offline-shell.js plus assets/js/shared-modes.js. assets/js/app.js is not loaded by the root page; do not edit it as the Landing Core runtime.
+**Root runtime source of truth:** the root route is authored in `index.md`; the active application module is `assets/js/landing-app.js` and the visual system is `assets/css/landing-app.css`, with a small root-scoped critical/interaction override block in `index.md`. `assets/js/app.js`, `assets/js/offline-shell.js` and `assets/js/shared-modes.js` are not the root route's active application module.
 
 ## 1. Границы продукта
 **Stage 1 — Landing Core:** Root GitHub Pages app; русский-first и английский на ключевых/common surfaces; Direct Chat — главный путь. Нужны реальный aLandi Gateway, streaming/Stop/Retry/Continue, история/черновики/recovery/ошибки, независимые Fast/Thorough и Internet On/Off, model-callable online search с attribution, scope-safe context/memory/projects, attachments/File Library, chronological backup/export/import, browser voice paths, bounded chat-native worker, SHA-bound server pack и owner handoff.
