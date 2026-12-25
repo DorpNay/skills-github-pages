@@ -105,6 +105,10 @@ test('mobile header layers the clock hands over the chat title and attachment op
   await page.locator('#attachTextButton').click();
   const attachmentMenu = page.locator('#attachmentMenu');
   await expect(attachmentMenu).toBeVisible();
+  await expect(attachmentMenu).toBeInViewport();
+  await expect(page.locator('#attachTextButton')).toBeInViewport();
+  const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(documentWidth).toBeLessThanOrEqual(390);
   await expect(attachmentMenu.locator('[data-action="choose-media"]')).toBeVisible();
   await expect(attachmentMenu.locator('[data-action="choose-any-file"]')).toBeVisible();
 });
