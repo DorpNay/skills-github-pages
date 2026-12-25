@@ -2744,6 +2744,15 @@
         primary.className = 'chat-welcome-primary';
         const hero = document.createElement('section');
         hero.className = 'chat-welcome-hero';
+
+        const emblem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        emblem.classList.add('chat-welcome-emblem');
+        emblem.setAttribute('viewBox', '0 0 120 120');
+        emblem.setAttribute('aria-hidden', 'true');
+        const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
+        emblem.appendChild(emblemUse);
+
         const copy = document.createElement('div');
         copy.className = 'chat-welcome-copy';
         const title = document.createElement('h2');
@@ -2754,19 +2763,37 @@
           ? 'Ready for new tasks, ideas and discoveries.'
           : 'Готов к новым задачам, идеям и открытиям.';
         copy.append(title, description);
-        // The approved welcome target uses the abstract aLandi mark; keep the
-        // photographic owner emblem as the header/sidebar source asset.
-        const emblem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        emblem.classList.add('chat-welcome-emblem');
-        emblem.setAttribute('viewBox', '0 0 120 120');
-        emblem.setAttribute('aria-hidden', 'true');
-        const emblemUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-        emblemUse.setAttribute('href', 'assets/brand/alandi-logos.svg#alandi-welcome-mark');
-        emblem.appendChild(emblemUse);
+
+        const networkStatus = document.createElement('div');
+        networkStatus.id = 'chatWelcomeNetworkStatus';
+        networkStatus.className = 'chat-welcome-network-card';
+        networkStatus.dataset.state = 'checking';
+        networkStatus.setAttribute('role', 'status');
+        networkStatus.setAttribute('aria-live', 'polite');
+        networkStatus.setAttribute('aria-label', english ? 'Browser network status' : 'Состояние сети браузера');
+        networkStatus.title = english
+          ? 'Browser network only; this does not verify Gateway or model availability.'
+          : 'Только сеть браузера; доступность Gateway или модели не проверяется.';
+        const networkIndicator = document.createElement('span');
+        networkIndicator.className = 'chat-welcome-network-indicator';
+        networkIndicator.setAttribute('aria-hidden', 'true');
+        const networkCopy = document.createElement('div');
+        networkCopy.className = 'chat-welcome-network-copy';
+        const networkLabel = document.createElement('strong');
+        networkLabel.id = 'chatWelcomeNetworkLabel';
+        const networkDetail = document.createElement('small');
+        networkDetail.id = 'chatWelcomeNetworkDetail';
+        networkCopy.append(networkLabel, networkDetail);
+        const networkUpdated = document.createElement('p');
+        networkUpdated.id = 'chatWelcomeNetworkUpdated';
+        const networkDisclaimer = document.createElement('p');
+        networkDisclaimer.id = 'chatWelcomeNetworkDisclaimer';
+        networkStatus.append(networkIndicator, networkCopy, networkUpdated, networkDisclaimer);
+
         const prompt = document.createElement('button');
         prompt.type = 'button';
         prompt.className = 'chat-welcome-prompt';
-                const promptIcon = document.createElement('span');
+        const promptIcon = document.createElement('span');
         promptIcon.className = 'chat-welcome-prompt-icon';
         promptIcon.setAttribute('aria-hidden', 'true');
         promptIcon.textContent = '✦';
@@ -2778,163 +2805,37 @@
         promptSend.setAttribute('aria-hidden', 'true');
         promptSend.textContent = '➤';
         prompt.append(promptIcon, promptCopy, promptSend);
-        prompt.addEventListener('click', () => {
-          $('userInput')?.focus({ preventScroll: true });
-        });
-        const newChatButton = document.createElement('button');
-        newChatButton.type = 'button';
-        newChatButton.className = 'chat-welcome-new-chat';
-        newChatButton.dataset.action = 'new-chat';
-                        const newChatIcon = document.createElement('span');
-        newChatIcon.setAttribute('aria-hidden', 'true');
-        newChatIcon.textContent = '＋';
-        const newChatLabel = document.createElement('span');
-        newChatLabel.dataset.i18n = 'welcomeNewChat';
-        newChatLabel.textContent = english ? 'New chat' : 'Новый чат';
-        newChatButton.append(newChatIcon, newChatLabel);
-        hero.append(emblem, copy, prompt, newChatButton);
-        primary.appendChild(hero);
+        prompt.addEventListener('click', () => $('userInput')?.focus({ preventScroll: true }));
 
-        const makeAction = (action, label, icon, functionName, processingMode) => {
+        hero.append(emblem, copy, networkStatus, prompt);
+
+        const actions = document.createElement('div');
+        actions.className = 'chat-welcome-actions';
+        actions.setAttribute('role', 'group');
+        actions.setAttribute('aria-label', english ? 'Quick actions' : 'Быстрые действия');
+        const makeAction = (action, label, icon, functionName) => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'chat-welcome-action';
           button.dataset.action = action;
           if (functionName) button.dataset.function = functionName;
-          if (processingMode) button.dataset.processingMode = processingMode;
+          button.setAttribute('aria-label', label);
+          button.title = label;
           const symbol = document.createElement('span');
           symbol.className = 'chat-welcome-action-icon';
           symbol.setAttribute('aria-hidden', 'true');
           symbol.textContent = icon;
-          const text = document.createElement('span');
-          text.textContent = label;
-          button.append(symbol, text);
+          button.appendChild(symbol);
           return button;
         };
-        const quickActions = document.createElement('details');
-        quickActions.className = 'chat-welcome-quick-actions compact-explainer';
-        const quickActionsSummary = document.createElement('summary');
-        quickActionsSummary.className = 'chat-welcome-quick-actions-summary';
-        quickActionsSummary.textContent = english ? 'Quick actions' : 'Быстрые действия';
-        quickActions.appendChild(quickActionsSummary);
-        const actionRow = document.createElement('div');
-        actionRow.className = 'chat-welcome-actions';
-        actionRow.append(
+        actions.append(
           makeAction('quick-start', english ? 'Quick start' : 'Быстрый старт', '⚡'),
           makeAction('open-function-panel', english ? 'Agents and tools' : 'Агенты и инструменты', '◈', 'agents'),
           makeAction('choose-any-file', english ? 'Work with files' : 'Работа с файлами', '▤'),
           makeAction('open-voice-menu', english ? 'Voice and audio' : 'Голос и аудио', '🎙')
         );
-        quickActions.appendChild(actionRow);
-        primary.appendChild(quickActions);
-
-        const projectSection = document.createElement('section');
-        projectSection.className = 'chat-welcome-side-card';
-        const projectHeading = document.createElement('div');
-        projectHeading.className = 'chat-welcome-section-heading';
-        const projectTitle = document.createElement('h3');
-        projectTitle.textContent = english ? 'Your projects' : 'Твои проекты';
-        const projectCount = document.createElement('span');
-        projectCount.textContent = String(projects.length);
-        projectHeading.append(projectTitle, projectCount);
-        const projectGrid = document.createElement('div');
-        projectGrid.className = 'chat-welcome-projects';
-        projects.slice(0, 3).forEach(project => {
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className = 'chat-welcome-project-card';
-          card.dataset.action = 'select-project-filter';
-          card.dataset.projectId = project.id;
-          const name = document.createElement('strong');
-          name.textContent = project.name;
-          const meta = document.createElement('small');
-          const count = chats.filter(item => item.projectId === project.id).length;
-          meta.textContent = english ? count + (count === 1 ? ' chat' : ' chats') : count + (count === 1 ? ' чат' : ' чатов');
-          const mark = document.createElement('span');
-          mark.className = 'chat-welcome-project-mark';
-          mark.setAttribute('aria-hidden', 'true');
-          mark.textContent = project.kind === 'coding' ? '</>' : '◈';
-          card.append(mark, name, meta);
-          projectGrid.appendChild(card);
-        });
-        if (!projects.length) {
-          const empty = document.createElement('div');
-          empty.className = 'chat-welcome-project-empty';
-          empty.textContent = english ? 'Create a project to keep its chats and project rules together.' : 'Создай проект, чтобы объединить связанные чаты и правила проекта.';
-          projectGrid.appendChild(empty);
-        }
-        projectSection.append(projectHeading, projectGrid);
-        const features = document.createElement('section');
-        features.className = 'chat-welcome-features';
-        const featureItems = english
-          ? [['Direct Chat', 'Talk to your selected model without extra orchestration.'], ['Agents', 'Launch bounded tasks when you need execution.'], ['Development', 'Build, inspect and improve your code workspace.']]
-          : [['Прямой чат', 'Общайся с выбранной моделью без лишней оркестрации.'], ['Агенты', 'Запускай ограниченные задачи, когда нужно выполнение.'], ['Разработка', 'Пиши, анализируй и улучшай свой код.']];
-        featureItems.forEach(([heading, body], index) => {
-          const card = document.createElement('article');
-          card.className = 'chat-welcome-feature';
-          const icon = document.createElement('span');
-          icon.className = 'chat-welcome-feature-icon';
-          icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = ['✦', '◈', '</>'][index];
-          const h = document.createElement('h3');
-          h.textContent = heading;
-          const p = document.createElement('p');
-          p.textContent = body;
-          card.append(icon, h, p);
-          features.appendChild(card);
-        });
-        primary.appendChild(features);
-
-        const side = document.createElement('aside');
-        side.className = 'chat-welcome-side';
-        const recent = projectSection;
-        projectTitle.textContent = english ? 'Recent projects' : 'Недавние проекты';
-        projectHeading.replaceChildren(projectTitle);
-        projectGrid.querySelectorAll('.chat-welcome-project-card').forEach(card => {
-          const meta = card.querySelector('small');
-          if (meta) meta.textContent = english ? 'Open project chats' : 'Открыть чаты проекта';
-        });
-        const quick = document.createElement('section');
-        quick.className = 'chat-welcome-side-card';
-        const quickTitle = document.createElement('h3');
-        quickTitle.textContent = english ? 'Quick actions' : 'Быстрые действия';
-        quick.appendChild(quickTitle);
-        quick.append(
-          makeAction('open-project-create', english ? 'Create project' : 'Создать проект', '＋'),
-          makeAction('choose-any-file', english ? 'Upload files' : 'Загрузить файлы', '↥'),
-          makeAction('open-offline-core-settings', english ? 'Offline Core settings' : 'Настройки Offline Core', '⇩'),
-          makeAction('toggle-settings', english ? 'Settings' : 'Настройки', '⚙')
-        );
-        const networkCard = document.createElement('section');
-        networkCard.id = 'chatWelcomeNetworkStatus';
-        networkCard.className = 'chat-welcome-side-card chat-welcome-network-card';
-        networkCard.dataset.state = 'online';
-        networkCard.setAttribute('role', 'status');
-        networkCard.setAttribute('aria-live', 'polite');
-        const networkTitle = document.createElement('h3');
-        networkTitle.textContent = english ? 'Connection status' : 'Состояние подключения';
-        const networkRow = document.createElement('div');
-        networkRow.className = 'chat-welcome-network-row';
-        const networkIndicator = document.createElement('span');
-        networkIndicator.className = 'chat-welcome-network-indicator';
-        networkIndicator.setAttribute('aria-hidden', 'true');
-        const networkCopy = document.createElement('div');
-        networkCopy.className = 'chat-welcome-network-copy';
-        const networkLabel = document.createElement('strong');
-        networkLabel.id = 'chatWelcomeNetworkLabel';
-        const networkDetail = document.createElement('small');
-        networkDetail.id = 'chatWelcomeNetworkDetail';
-        networkCopy.append(networkLabel, networkDetail);
-        networkRow.append(networkIndicator, networkCopy);
-        const networkUpdated = document.createElement('p');
-        networkUpdated.id = 'chatWelcomeNetworkUpdated';
-        networkUpdated.className = 'chat-welcome-muted';
-        const networkDisclaimer = document.createElement('p');
-        networkDisclaimer.id = 'chatWelcomeNetworkDisclaimer';
-        networkDisclaimer.className = 'chat-welcome-muted';
-        networkCard.append(networkTitle, networkRow, networkUpdated, networkDisclaimer);
-        side.append(recent, quick, networkCard);
-        grid.append(primary, side);
+        primary.append(hero, actions);
+        grid.appendChild(primary);
         shell.appendChild(grid);
         box.appendChild(shell);
         updateWelcomeNetworkStatus(browserConnectivityState);
