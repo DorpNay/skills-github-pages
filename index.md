@@ -1291,7 +1291,15 @@ permalink: /
       #settingsModal button,#settingsModal details{scroll-behavior:auto!important;transition:none!important;animation:none!important;}
     }
 
-</style>
+    /* Clock hands sit above the overlapping chat title and use difference blending,
+       so their moving strokes invert the title underneath instead of disappearing behind it. */
+    .app-header .clock-hand{
+      z-index:7!important;mix-blend-mode:difference!important;background:#fff!important;
+    }
+    .app-header .clock-pin{
+      z-index:8!important;mix-blend-mode:difference!important;background:#fff!important;
+    }
+\n</style>
 
 </body>
 </html>
