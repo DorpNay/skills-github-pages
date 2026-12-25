@@ -163,6 +163,8 @@ test('narrow-phone composer keeps the textarea anchored above equal-size control
   const footer = await page.locator('#composerFooter').boundingBox();
   expect(footer).not.toBeNull();
   expect(footer.y + footer.height).toBeLessThanOrEqual(700);
+  const chatMetrics = await page.locator('#chatBox').evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+  expect(chatMetrics.scrollHeight).toBeLessThanOrEqual(chatMetrics.clientHeight + 2);
 });
 
 test('existing chats do not flash the empty welcome screen before hydration', async ({ page }) => {
