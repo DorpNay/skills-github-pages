@@ -130,6 +130,9 @@ function styles(){
  const st=el('style',{id:'sharedModeStyles'});
  st.textContent=`
 #sharedModeDock{position:relative;display:flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;z-index:120;pointer-events:auto}
+#modeToolbar>.mode-model-row{display:flex!important;width:100%!important;min-width:0!important;justify-content:flex-start!important;align-items:center!important}
+#modeToolbar>#sharedModeDock,#modeToolbar .mode-model-row>#sharedModeDock{margin-left:0!important;margin-right:0!important;align-self:flex-start!important}
+#sharedModeChoices{left:0!important;right:auto!important;max-width:calc(100vw - 24px)!important}
 #sharedModeSwitcher{--mode-accent:#68e8d0;position:relative;display:flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;overflow:visible;z-index:121;pointer-events:auto}
 #sharedModeSwitcher.is-expanded{position:absolute;top:0;left:0;width:min(280px,calc(100vw - 24px));height:auto;display:grid;gap:8px;padding:8px;border:1px solid var(--ui-border);border-radius:14px;background:var(--ui-surface-raised);box-shadow:var(--ui-shadow-overlay)}
 #sharedModeStrip{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-surface-raised);color:var(--ui-text);cursor:pointer;transition:background .14s ease,border-color .14s ease}
