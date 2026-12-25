@@ -3,12 +3,12 @@
 // Credentials are never written to logs; Anthropic uses its native Messages API.
 const ANTHROPIC_API_VERSION = '2026-10-21';
 const providers = {
-  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', secretName: 'OPENROUTER_API_KEY', defaultModel: 'openrouter/free' },
-  kilo: { baseUrl: 'https://ai-gateway.kilo.ai/api/v1', secretName: 'KILO_API_KEY', defaultModel: '', catalogBeforeCompletion: true },
-  groq: { baseUrl: 'https://api.groq.com/openai/v1', secretName: 'GROQ_API_KEY', defaultModel: 'openai/gpt-oss-120b' },
-  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', secretName: 'GEMINI_API_KEY', defaultModel: 'gemini-3.8-flash' },
-  huggingface: { baseUrl: 'https://router.huggingface.co/v1', secretName: 'HF_TOKEN', defaultModel: 'openai/gpt-oss-120b:fastest' },
-  anthropic: { baseUrl: 'https://api.anthropic.com', secretName: 'ANTHROPIC_API_KEY', defaultModel: '', kind: 'anthropic', catalogBeforeCompletion: true }
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', secretName: 'OPENROUTER_API_KEY', catalogPath: '/models?output_modalities=text&sort=most-popular' },
+  kilo: { baseUrl: 'https://ai-gateway.kilo.ai/api/v1', secretName: 'KILO_API_KEY', catalogPath: '/models' },
+  groq: { baseUrl: 'https://api.groq.com/openai/v1', secretName: 'GROQ_API_KEY', catalogPath: '/models' },
+  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', secretName: 'GEMINI_API_KEY', catalogPath: '/models' },
+  huggingface: { baseUrl: 'https://router.huggingface.co/v1', secretName: 'HF_TOKEN', catalogPath: '/models' },
+  anthropic: { baseUrl: 'https://api.anthropic.com', secretName: 'ANTHROPIC_API_KEY', catalogPath: '/v1/models?limit=1000&lifecycle%5B%5D=active', kind: 'anthropic' }
 };
 
 function safeMessage(value, secret) {
@@ -20,14 +20,30 @@ function safeMessage(value, secret) {
     .slice(0, 240);
 }
 
-function modelIds(payload, providerName) {
-  const entries = Array.isArray(payload?.data) ? payload.data
+function catalogEntries(payload) {
+  return Array.isArray(payload?.data) ? payload.data
     : Array.isArray(payload?.models) ? payload.models : [];
-  return entries.filter(item => {
-    if (!item || typeof item.id !== 'string' || !item.id.trim()) return false;
-    if (providerName === 'anthropic') return !item.lifecycle || item.lifecycle === 'active';
-    return !/\b(?:embedding|embeddings|rerank(?:er|ing)?|moderation|tts|speech|transcrib|audio)\b/i.test(item.id);
-  }).map(item => item.id.trim());
+}
+
+function isUsableTextModel(item, providerName) {
+  if (!item || typeof item.id !== 'string' || !item.id.trim()) return false;
+  if (item.active === false) return false;
+  if (item.lifecycle && item.lifecycle !== 'active') return false;
+  if (/\b(?:embedding|embeddings|rerank(?:er|ing)?|moderation|tts|speech|transcrib|audio)\b/i.test(item.id)) return false;
+  return true;
+}
+
+function preferredModel(entries, providerName) {
+  const ids = entries.filter(item => isUsableTextModel(item, providerName)).map(item => item.id.trim());
+  if (providerName === 'openrouter') {
+    return ids.find(id => id === 'openrouter/free') || ids.find(id => /:free$/i.test(id)) || '';
+  }
+  if (providerName === 'kilo') return ids.find(id => /free|flash|haiku|mini|small|fast/i.test(id)) || ids[0] || '';
+  if (providerName === 'groq') return ids.find(id => /8b|instant|small|fast/i.test(id)) || ids[0] || '';
+  if (providerName === 'gemini') return ids.find(id => /flash|lite/i.test(id)) || ids[0] || '';
+  if (providerName === 'huggingface') return ids.find(id => /:fastest|:cheapest|fastest|cheapest/i.test(id)) || ids[0] || '';
+  if (providerName === 'anthropic') return ids.find(id => /haiku/i.test(id)) || ids.find(id => /sonnet/i.test(id)) || ids[0] || '';
+  return ids[0] || '';
 }
 
 async function readError(response, secret) {
@@ -46,8 +62,8 @@ async function main() {
     process.exitCode = 2; return;
   }
   const modelOverride = (process.env.MODEL_OVERRIDE || '').trim();
-  let model = modelOverride || provider.defaultModel;
-  let catalogueModels = null;
+  let model = '';
+  let catalogueModels = 0;
   const startedAt = Date.now();
   const anthropic = provider.kind === 'anthropic';
   const authHeaders = anthropic
@@ -55,44 +71,37 @@ async function main() {
     : { Authorization: 'Bearer ' + secret, Accept: 'application/json' };
 
   try {
-    if (provider.catalogBeforeCompletion) {
-      const catalogUrl = anthropic
-        ? provider.baseUrl + '/v1/models?limit=1000&lifecycle%5B%5D=active'
-        : provider.baseUrl + '/models';
-      const catalogResponse = await fetch(catalogUrl, {
-        headers: authHeaders,
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!catalogResponse.ok) {
-        const error = new Error(await readError(catalogResponse, secret));
-        error.stage = 'model-catalog';
-        error.status = catalogResponse.status;
-        throw error;
-      }
-      const catalog = await catalogResponse.json();
-      const available = modelIds(catalog, providerName);
-      catalogueModels = Array.isArray(catalog?.data) ? catalog.data.length
-        : Array.isArray(catalog?.models) ? catalog.models.length : 0;
-      if (modelOverride && !available.includes(modelOverride)) {
-        const error = new Error('Requested model is not present in the current provider catalogue.');
-        error.stage = 'model-catalog';
-        error.status = catalogResponse.status;
-        throw error;
-      }
-      if (!model) {
-        const preferred = providerName === 'anthropic'
-          ? available.find(id => /haiku/i.test(id)) || available.find(id => /sonnet/i.test(id))
-          : available.find(id => /free|flash|haiku|mini|small|fast/i.test(id));
-        model = preferred || available[0] || '';
-      }
-      if (!model) {
-        const error = new Error('Provider returned no available text chat models.');
-        error.stage = 'model-catalog';
-        error.status = catalogResponse.status;
-        throw error;
-      }
+    const catalogResponse = await fetch(provider.baseUrl + provider.catalogPath, {
+      headers: authHeaders,
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!catalogResponse.ok) {
+      const error = new Error(await readError(catalogResponse, secret));
+      error.stage = 'model-catalog';
+      error.status = catalogResponse.status;
+      throw error;
     }
-    if (!model) throw new Error('No model selected. Set MODEL_OVERRIDE to an available model ID.');
+    const catalog = await catalogResponse.json();
+    const entries = catalogEntries(catalog);
+    catalogueModels = entries.length;
+    const available = entries.filter(item => isUsableTextModel(item, providerName)).map(item => item.id.trim());
+
+    if (modelOverride && !available.includes(modelOverride)) {
+      const error = new Error('Requested model is not present in the current provider catalogue.');
+      error.stage = 'model-catalog';
+      error.status = catalogResponse.status;
+      throw error;
+    }
+    model = modelOverride || preferredModel(entries, providerName);
+    if (!model) {
+      const message = providerName === 'openrouter'
+        ? 'No free OpenRouter text model is currently listed; set MODEL_OVERRIDE to explicitly select a paid model.'
+        : 'Provider returned no available text chat models.';
+      const error = new Error(message);
+      error.stage = 'model-catalog';
+      error.status = catalogResponse.status;
+      throw error;
+    }
 
     const prompt = 'Reply with exactly OK. No other words.';
     let response, answer;
@@ -150,21 +159,6 @@ async function main() {
       error.stage = 'validate-response';
       error.status = response.status;
       throw error;
-    }
-
-    if (catalogueModels === null) {
-      try {
-        const listResponse = await fetch(provider.baseUrl + '/models', {
-          headers: authHeaders,
-          signal: AbortSignal.timeout(10000)
-        });
-        if (listResponse.ok) {
-          const catalogue = await listResponse.json();
-          const data = Array.isArray(catalogue?.data) ? catalogue.data
-            : Array.isArray(catalogue?.models) ? catalogue.models : null;
-          if (data) catalogueModels = data.length;
-        }
-      } catch (_) {}
     }
 
     console.log(JSON.stringify({
