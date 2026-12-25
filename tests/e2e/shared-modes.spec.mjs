@@ -45,17 +45,18 @@ test('three-way mode rail stays compact, expands horizontally and never opens th
   const rail=page.locator('#sharedModeSwitcher'),strip=page.locator('#sharedModeStrip'),sidebarToggle=page.locator('#appSidebarToggle');
   await expect(rail).toBeVisible();
   await expect(strip).toBeVisible();
-  await expect(strip).toContainText('aLandi');
+  await expect(strip).toHaveAttribute('aria-label', /aLandi/);
   await expect(rail.locator('[data-shared-mode]')).toHaveCount(3);
   await expect(rail.locator('#sharedModeChoices')).toBeHidden();
   await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#workspaceSection + #sharedModePanels')).toHaveCount(1);
   await expect(page.locator('#sidebar #memoryPanel')).toHaveCount(0);
   await expect(page.locator('#settingsModal #memoryPanel')).toHaveCount(1);
-  const railBox=await rail.boundingBox(),viewport=page.viewportSize();
+  const railBox=await rail.boundingBox(),viewport=page.viewportSize(),deepBox=await page.locator('#modeDeep').boundingBox();
   expect(railBox.width).toBeLessThanOrEqual(viewport.width);
   expect(railBox.height).toBeGreaterThanOrEqual(28);
   expect(railBox.height).toBeLessThanOrEqual(80);
+  expect(railBox.y).toBeGreaterThanOrEqual(deepBox.y+deepBox.height-1);
   await expect(page.locator('#sidebar .shared-mode-nav-shortcut')).toHaveCount(0);
   await expect(page.locator('#sidebar [data-shared-mode="notebook"]')).toHaveCount(0);
   const base=await page.evaluate(()=>({tiffany:getComputedStyle(document.body).getPropertyValue('--ui-tiffany').trim(),bright:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-bright').trim(),soft:getComputedStyle(document.body).getPropertyValue('--ui-tiffany-soft').trim(),bg:getComputedStyle(document.body).getPropertyValue('--ui-bg').trim()}));
@@ -69,7 +70,7 @@ test('three-way mode rail stays compact, expands horizontally and never opens th
   await chooseMode(page,'alandi');
   await expect(sidebarToggle).toHaveAttribute('aria-expanded','false');
   await page.evaluate(()=>{const event=new Event('pageshow');Object.defineProperty(event,'persisted',{value:true});window.dispatchEvent(event);});
-  await expect(strip).toContainText('aLandi');
+  await expect(strip).toHaveAttribute('aria-label', /aLandi/);
   await expect(rail.locator('[data-shared-mode="alandi"]')).toHaveAttribute('aria-pressed','true');
 });
 test('Notebook mode has no sidebar shortcut and is selected from the compact mode control', async ({ page }) => {
