@@ -174,6 +174,16 @@ class ServerTransferSetTests(unittest.TestCase):
             def download_artifact(repository, run_id, artifact_name, artifact_dir):
                 if artifact_name.startswith("alandi-server-release-"):
                     write_sealed_tree(artifact_dir, {"alandi-server-release.tar.gz": b"verified server archive"})
+                elif artifact_name.startswith("alandi-server-runtime-"):
+                    write_sealed_tree(artifact_dir, {
+                        "SOURCE.json": json.dumps({
+                            "source_commit": source_sha,
+                            "primary_model_included": True,
+                            "installed": False,
+                            "host_mutated": False,
+                        }).encode(),
+                        "payload.bin": b"pinned ollama runtime and model packages",
+                    })
                 elif artifact_name == TRANSFER.SUPPORT_ARTIFACTS[0]:
                     write_sealed_tree(
                         artifact_dir,
@@ -194,14 +204,14 @@ class ServerTransferSetTests(unittest.TestCase):
 
             self.assertTrue(destination.is_dir())
             self.assertEqual(manifest["source_commit"], source_sha)
-            self.assertEqual(len(manifest["artifacts"]), 4)
+            self.assertEqual(len(manifest["artifacts"]), 5)
             self.assertEqual(manifest["server_release_run_id"], 100)
             self.assertEqual(manifest["support_assets_run_id"], 200)
-            self.assertFalse(manifest["primary_model_included"])
+            self.assertTrue(manifest["primary_model_included"])
             self.assertFalse(manifest["secrets_included"])
             self.assertFalse(manifest["user_data_included"])
             inventory = TRANSFER.verify_checksum_tree(destination)
-            self.assertEqual(inventory["file_count"], 10)
+            self.assertEqual(inventory["file_count"], 13)
             self.assertEqual(inventory["sha256sums_sha256"], TRANSFER.sha256_file(destination / "SHA256SUMS"))
             self.assertEqual(
                 json.loads((destination / "TRANSFER_SET.json").read_text(encoding="utf-8"))["source_commit"],
