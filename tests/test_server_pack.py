@@ -38,6 +38,7 @@ def make_pack(root: Path, sha: str) -> Path:
         "scripts/download_server_transfer_set.py": "# transfer downloader\n",
         "scripts/download_primary_model.sh": "#!/usr/bin/env bash\nset -euo pipefail\n",
         "scripts/download_ollama_registry_models.py": "#!/usr/bin/env python3\\n",
+        "scripts/install_server_runtime_bundle.sh": "#!/usr/bin/env bash\\nset -euo pipefail\\n",
         "infra/deploy/Caddyfile.example": (
             "http://:8080 {\n"
             "  bind 127.0.0.1\n"
@@ -185,6 +186,7 @@ class ServerPackTests(unittest.TestCase):
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
         self.assertIn("download_server_transfer_set.py", server_pack.SCRIPT_FILES)
         self.assertIn("download_ollama_registry_models.py", server_pack.SCRIPT_FILES)
+        self.assertIn("install_server_runtime_bundle.sh", server_pack.SCRIPT_FILES)
         self.assertIn("normalize_artifact_symlinks.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_model_runtime_lock.py", server_pack.SCRIPT_FILES)
         self.assertNotIn("check_offline_core_pack_manifest.py", server_pack.SCRIPT_FILES)
