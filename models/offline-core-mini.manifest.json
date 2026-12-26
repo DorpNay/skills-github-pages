@@ -178,7 +178,7 @@
         "revision": "9acbd90c2645"
       },
       "provenance": {
-        "registry_manifest_sha256": "56bc4a27c754ada8ea62a643c9dd8325a05e710eca802ae47823681273912fe5",
+        "registry_manifest_sha256": "9acbd90c2645120ea1e4a5fe7ec9c4fe000e547ccebc8a24f950315d582003e6",
         "manifest_ref": "models/manifest-ollama-registry.json#/models/qwen35_abliterated_huihui_4b",
         "model_layer_sha256": "460a1ec4580a90414bd43796cd71e845b063a0f565449a9cdf6f0397f843c37e"
       },
@@ -218,7 +218,7 @@
         "revision": "ff8b5c8b4197"
       },
       "provenance": {
-        "registry_manifest_sha256": "b5c4d94b0ee2986d19133b9e60c8adfcb9d6b87caedc2d53d497c81109333074",
+        "registry_manifest_sha256": "ff8b5c8b4197bde89c5d2f16a1d60c93762efc41bb8907190baaa5a16231f315",
         "manifest_ref": "models/manifest-ollama-registry.json#/models/qwen35_abliterated_huihui_2b",
         "model_layer_sha256": "4ecac2ba3fd000cf4638ce65dbffacbd8062c2c87a24a75559af421341adb4b2"
       },
