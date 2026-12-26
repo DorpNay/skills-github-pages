@@ -42,6 +42,7 @@ SCRIPT_FILES = (
     "download_offline_core_pack.sh",
     "download_server_transfer_set.py",
     "download_primary_model.sh",
+    "download_ollama_registry_models.py",
     "install_ollama_registry_model.py",
     "normalize_artifact_symlinks.py",
     "seal_offline_core_artifact.sh",
@@ -240,7 +241,7 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
         "skills/coder/manifest.json",
         "models/runtime-stack.lock.json", "models/offline-core-pack.manifest.json",
         "pyproject.toml", "uv.lock",
-        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", "infra/deploy/Caddyfile.ip.example",
+        "scripts/server_pack.py", "scripts/download_primary_model.sh", "scripts/download_ollama_registry_models.py", "scripts/download_server_transfer_set.py", "infra/deploy/Caddyfile.example", "infra/deploy/Caddyfile.ip.example",
         "infra/search/settings.example.yml", "infra/search/docker-compose.yml", "infra/search/README_RU.md", OWNER_RUNBOOK_NAME,
     )
     missing = [name for name in required if not (root / name).is_file()]
