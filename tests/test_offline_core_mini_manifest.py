@@ -147,7 +147,7 @@ def test_openshell_source_commit_is_bound_to_runtime_lock():
 
 def test_support_pack_rebuilds_when_embedded_owner_guide_changes():
     workflow = (ROOT / ".github/workflows/offline-core-pack.yml").read_text(encoding="utf-8")
-    assert '      - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"' in workflow
+    assert '      - "docs/archive/reference/ALANDI_OFFLINE_CORE_PACK_RU.md"' in workflow
 
 
 def test_vad_sha256_is_bound_to_artifact_manifest():
