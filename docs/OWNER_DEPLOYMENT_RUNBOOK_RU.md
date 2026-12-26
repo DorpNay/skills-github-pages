@@ -2,7 +2,7 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-20:** runbook и source-release pack подготовлены. Команды ещё не выполнялись на вашем VPS. Успешный CI-пакет не доказывает реальный owner-host запуск.
+**Статус на 2026-12-26:** source-release pack подготовлен и проверен на exact SHA; это не runtime-complete bundle. Команды ещё не выполнялись на вашем VPS. Основная Ollama-модель скачивается отдельно с точным tag; дополнительные модели/ASR/TTS/OCR включаются только по мере принятия соответствующих runtime gates. Успешный CI-пакет не доказывает реальный owner-host запуск.
 
 **Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.\n\n**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
 **Репозиторий:** https://github.com/DorpNay/skills-github-pages
@@ -129,9 +129,13 @@ sudo systemctl enable --now ollama
 ollama pull huihui_ai/qwen3.5-abliterated:4B
 ollama show huihui_ai/qwen3.5-abliterated:4B
 ollama ps
+# Optional sequential 2B fallback/helper (download only if you intend to enable it):
+# ollama pull huihui_ai/qwen3.5-abliterated:2B
+# ollama show huihui_ai/qwen3.5-abliterated:2B
+# Never keep 4B and 2B loaded concurrently on the reference VM.
 ```
 
-Проверьте точный model tag и доступное место на диске. На e2-standard-4 inference будет CPU-only; реальная скорость и пиковая память пока не измерены. Не увеличивайте контекст с 4096 без замеров. Не загружайте 2B параллельно с 4B. Если владелец отдельно решит добавить 2B fallback, сначала скачайте его и используйте только последовательно.
+Проверьте точный model tag и доступное место на диске. На e2-standard-4 inference будет CPU-only; реальная скорость и пиковая память пока не измерены. Не увеличивайте контекст с 4096 без замеров. Не загружайте 2B параллельно с 4B. Для включения helper route после отдельного smoke укажите `ALANDI_HELPER_MODEL=huihui_ai/qwen3.5-abliterated:2B` в `/etc/alandi-gateway.env`; без этого route намеренно отвечает недоступностью и не вызывает вторую модель.
 
 ### Установить Docker Engine и Compose plugin
 
@@ -382,4 +386,4 @@ curl -fsS http://127.0.0.1:8000/livez
 
 ## Граница готовности
 
-Server Release Pack — это подготовленный source artifact, а не автоматически развернутый сервер. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
+Server Release Pack — это подготовленный source artifact, а не автоматически развернутый сервер. В него входят Gateway, UI, manifests, install/verify scripts и конфигурации; веса модели, Ollama binary, Python interpreter/wheelhouse, вспомогательные модели, ASR/TTS/OCR binaries и большие knowledge archives в него не входят. Для обычного online Stage 1 это осознанная раздельная установка: Ollama и основной 4B pull выполняются на VPS; SearXNG/Valkey запускаются из Compose. Отдельный Offline Core support-assets bundle — staging для Stage 2, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
