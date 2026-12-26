@@ -54,6 +54,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Validate owner runtime installer syntax
+        run: |
+          bash -n scripts/install_server_runtime_bundle.sh
+          bash scripts/install_server_runtime_bundle.sh --help
       - name: Acquire pinned Ollama binary and exact Stage 1 model packages
         run: |
           set -euo pipefail
@@ -140,26 +144,22 @@ jobs:
           cat > "$RUNNER_TEMP/alandi-server-runtime/RUNTIME_README_RU.md" <<'EOF'
           # aLandi Stage 1 — pinned server runtime assets
 
-          This is a separate, SHA-bound runtime artifact for Ubuntu 24.04 x86_64.
-          It contains the pinned Ollama 0.40.16 Linux AMD64 archive, the selected
-          4B Stage 1 model, and the optional sequential 2B fallback/helper.
-          It does not install anything or mutate a host.
+          This artifact is paired with alandi-server-release-<same SHA>.
+          Verify SHA256SUMS, then run the installer shipped in the source release:
 
-          1. Verify SHA256SUMS and SOURCE.json before using the files.
-          2. Install Ollama from ollama-runtime/ollama-linux-amd64.tar.zst
-             with \`sudo tar --zstd -xf ... -C /usr\`, then create/enable the
-             loopback-only Ollama systemd service as documented in the owner runbook.
-          3. Install each model package with scripts/install_ollama_registry_model.py
-             and models/manifest-ollama-registry.json into the exact OLLAMA_MODELS
-             directory. Verify each installed model with --verify-installed-model-id.
-          4. Keep the 4B primary and 2B helper/fallback sequential; configure
-             OLLAMA_MAX_LOADED_MODELS=1 and OLLAMA_NUM_PARALLEL=1.
-          5. The 2B helper route remains disabled unless ALANDI_HELPER_MODEL is
-             explicitly configured after a real smoke. RAG embedding/OCR/ASR/TTS
-             assets are separate optional support packages.
+            sudo bash /opt/alandi/releases/<SHA>/scripts/install_server_runtime_bundle.sh \
+              --runtime-dir /opt/alandi/server-runtime/<SHA> --expected-sha <SHA>
 
-          Never expose Ollama port 11434 publicly. This runtime bundle is not a
-          full installer and does not include credentials, user data or databases.
+          The installer verifies the source/runtime SHA binding and every archive
+          file, installs pinned Ollama 0.40.16 and the exact 4B primary + 2B
+          fallback packages, and configures a loopback-only service with one
+          loaded model and one parallel request. It does not run inference,
+          configure ALANDI_HELPER_MODEL, or include credentials, user data,
+          Gateway databases, ASR/TTS/OCR, or Offline Core assets.
+
+          Never expose Ollama port 11434 publicly. Python dependencies and the
+          pinned SearXNG/Valkey Compose services are provisioned separately by
+          the owner runbook.
           EOF
           ( cd "$RUNNER_TEMP/alandi-server-runtime" && sha256sum RUNTIME_README_RU.md >> SHA256SUMS && sha256sum --check SHA256SUMS )
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
