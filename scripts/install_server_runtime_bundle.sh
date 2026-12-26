@@ -109,17 +109,6 @@ RestartSec=3
 WantedBy=multi-user.target
 EOF
 fi
-install -d -m 0755 /etc/systemd/system/ollama.service.d
-cat > /etc/systemd/system/ollama.service.d/alandi-runtime.conf <<'EOF'
-[Service]
-Environment="OLLAMA_HOST=127.0.0.1:11434"
-Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"
-Environment="OLLAMA_CONTEXT_LENGTH=4096"
-Environment="OLLAMA_NUM_PARALLEL=1"
-Environment="OLLAMA_MAX_LOADED_MODELS=1"
-EOF
-systemctl daemon-reload
-systemctl stop ollama.service >/dev/null 2>&1 || true
 
 INSTALLER="$RUNTIME_DIR/scripts/install_ollama_registry_model.py"
 REGISTRY="$RUNTIME_DIR/models/manifest-ollama-registry.json"
@@ -142,7 +131,18 @@ for model_id in qwen35_abliterated_huihui_4b qwen35_abliterated_huihui_2b; do
     --registry-manifest "$REGISTRY"
 done
 
+install -d -m 0755 /etc/systemd/system/ollama.service.d
+OVERRIDE="/etc/systemd/system/ollama.service.d/alandi-runtime.conf"
+EXPECTED_OVERRIDE="$(printf '[Service]\\nEnvironment="OLLAMA_HOST=127.0.0.1:11434"\\nEnvironment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"\\nEnvironment="OLLAMA_CONTEXT_LENGTH=4096"\\nEnvironment="OLLAMA_NUM_PARALLEL=1"\\nEnvironment="OLLAMA_MAX_LOADED_MODELS=1"\\n')"
+if [[ -f "$OVERRIDE" ]] && ! cmp -s "$OVERRIDE" <(printf '%s' "$EXPECTED_OVERRIDE"); then
+  echo "Existing aLandi Ollama override differs; refusing to overwrite: $OVERRIDE" >&2
+  exit 2
+fi
+printf '%s' "$EXPECTED_OVERRIDE" > "$OVERRIDE"
+systemctl daemon-reload
+
 systemctl enable --now ollama.service
+systemctl restart ollama.service
 for attempt in $(seq 1 45); do
   if curl --fail --silent http://127.0.0.1:11434/api/version >/dev/null; then
     break
