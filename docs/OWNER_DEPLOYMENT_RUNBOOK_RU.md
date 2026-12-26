@@ -102,40 +102,88 @@ Browser
 ```bash
 sudo apt update
 sudo apt upgrade -y
-sudo apt install -y ca-certificates curl git openssl unzip python3.12 python3.12-venv
+sudo apt install -y ca-certificates curl git openssl unzip zstd python3.12 python3.12-venv
 ```
 
-### Установить Ollama и выбранную модель
+### Установить pinned Ollama runtime и модели из companion artifact
 
-```bash
-curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.16 sh
-sudo systemctl edit ollama
-```
+Рядом с source release должен лежать runtime artifact с тем же полным SHA:
+- alandi-server-release-<SHA> — Gateway/UI/source pack;
+- alandi-server-runtime-<SHA> — Ollama 0.40.16 + exact registry packages для 4B primary и 2B fallback.
 
-В открывшийся override добавьте:
+Проверьте runtime artifact до распаковки:
 
-```ini
+\`\`\`bash
+cd /path/to/alandi-server-runtime
+sha256sum --check SHA256SUMS
+python3 - <<'PY'
+import json
+from pathlib import Path
+source = json.loads(Path("SOURCE.json").read_text())
+assert source["source_commit"] == "ВСТАВЬТЕ_ТОТ_ЖЕ_FULL_SHA"
+assert source["target"] == {"os": "Ubuntu 24.04", "architecture": "x86_64", "gpu": "not required"}
+assert source["primary_model_included"] is True
+print(source["ollama_runtime"], source["models"])
+PY
+\`\`\`
+
+Установите Ollama из уже скачанного pinned archive, не скачивая повторно:
+
+\`\`\`bash
+sudo tar --zstd -xf ollama-runtime/ollama-linux-amd64.tar.zst -C /usr
+id ollama >/dev/null 2>&1 || sudo useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
+sudo install -d -o ollama -g ollama -m 0750 /usr/share/ollama/.ollama/models
+sudo tee /etc/systemd/system/ollama.service >/dev/null <<'EOF'
+[Unit]
+Description=Ollama Service
+After=network-online.target
+
 [Service]
+ExecStart=/usr/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"
 Environment="OLLAMA_CONTEXT_LENGTH=4096"
 Environment="OLLAMA_NUM_PARALLEL=1"
 Environment="OLLAMA_MAX_LOADED_MODELS=1"
-```
 
-Затем:
-
-```bash
+[Install]
+WantedBy=multi-user.target
+EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now ollama
-ollama pull huihui_ai/qwen3.5-abliterated:4B
-ollama show huihui_ai/qwen3.5-abliterated:4B
-ollama ps
-# Optional sequential 2B fallback/helper (download only if you intend to enable it):
-# ollama pull huihui_ai/qwen3.5-abliterated:2B
-# ollama show huihui_ai/qwen3.5-abliterated:2B
-# Never keep 4B and 2B loaded concurrently on the reference VM.
-```
+curl --fail --silent http://127.0.0.1:11434/api/version
+\`\`\`
 
-Проверьте точный model tag и доступное место на диске. На e2-standard-4 inference будет CPU-only; реальная скорость и пиковая память пока не измерены. Не увеличивайте контекст с 4096 без замеров. Не загружайте 2B параллельно с 4B. Для включения helper route после отдельного smoke укажите `ALANDI_HELPER_MODEL=huihui_ai/qwen3.5-abliterated:2B` в `/etc/alandi-gateway.env`; без этого route намеренно отвечает недоступностью и не вызывает вторую модель.
+Установите оба проверенных model packages. Команда installer не запускает inference и не меняет systemd; она копирует только pinned blobs и manifest в Ollama model store:
+
+\`\`\`bash
+sudo -u ollama python3 scripts/install_ollama_registry_model.py \
+  --package-dir ollama-models/qwen35_abliterated_huihui_4b \
+  --models-dir /usr/share/ollama/.ollama/models \
+  --registry-manifest models/manifest-ollama-registry.json
+sudo -u ollama python3 scripts/install_ollama_registry_model.py \
+  --package-dir ollama-models/qwen35_abliterated_huihui_2b \
+  --models-dir /usr/share/ollama/.ollama/models \
+  --registry-manifest models/manifest-ollama-registry.json
+sudo -u ollama python3 scripts/install_ollama_registry_model.py \
+  --verify-installed-model-id qwen35_abliterated_huihui_4b \
+  --models-dir /usr/share/ollama/.ollama/models \
+  --registry-manifest models/manifest-ollama-registry.json
+sudo -u ollama python3 scripts/install_ollama_registry_model.py \
+  --verify-installed-model-id qwen35_abliterated_huihui_2b \
+  --models-dir /usr/share/ollama/.ollama/models \
+  --registry-manifest models/manifest-ollama-registry.json
+ollama show huihui_ai/qwen3.5-abliterated:4B
+ollama show huihui_ai/qwen3.5-abliterated:2B
+ollama ps
+\`\`\`
+
+Оба model packages устанавливаются на диск, но Ollama настроен на одну одновременно загруженную модель и один параллельный запрос. Не включайте одновременную загрузку 4B и 2B. ALANDI_HELPER_MODEL оставьте пустым до отдельного live helper-route smoke; обычный выбор 2B в чате доступен через allowlist после проверки каталога Gateway.
 
 ### Установить Docker Engine и Compose plugin
 
