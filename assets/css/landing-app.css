@@ -1608,9 +1608,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 .header-icon,.header-language-select{border-radius:10px!important;border-color:color-mix(in srgb,var(--ui-tiffany) 22%,var(--ui-border))!important;transition:box-shadow .2s,border-color .2s,background .2s}
 .header-icon:hover,.header-language-select:hover{border-color:var(--ui-tiffany)!important;box-shadow:0 0 15px var(--al-glow)}
 :where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create){position:relative}
-:where(button,.toolbar-menu-summary,.header-icon,.header-language-select,.sidebar-section-create):not(:disabled):hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 30%,transparent),0 0 16px color-mix(in srgb,var(--ui-tiffany) 14%,transparent)}
-@keyframes alandi-tiffany-orbit{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-#projectCreateModal [data-action="create-project"]:hover,#projectSettingsModal [data-action="save-project"]:hover{background-image:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--ui-tiffany) 22%,transparent) 35%,transparent 65%);background-size:200% 100%;animation:alandi-tiffany-orbit 1.9s linear infinite}
 #projectCreateModal button:focus-visible,#projectSettingsModal button:focus-visible{outline:2px solid var(--ui-tiffany);outline-offset:3px}
 @media(max-width:640px){#projectCreateModal{padding:12px}#projectCreateModal>section{max-height:calc(100dvh - 24px);padding:16px}#projectSettingsModal>section{padding:12px 13px 18px}#projectSettingsModal .settings-group{padding:8px;gap:7px}.app-header{min-height:58px}}
 @media(prefers-reduced-motion:reduce){#sidebar *,#projectCreateModal *,#projectSettingsModal *,#sharedModeSwitcher *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
