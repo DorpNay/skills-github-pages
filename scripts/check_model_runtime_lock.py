@@ -246,13 +246,11 @@ def main() -> int:
 
         bonsai = acquisition.get("bonsai_helper")
         require(isinstance(bonsai, dict), "bonsai_helper metadata missing")
-        require(bonsai.get("install_state") == "DOWNLOADED_VERIFIED_NOT_INSTALLED", "Bonsai helper must remain uninstalled")
-        digest(bonsai.get("artifact_sha256"), "bonsai_helper.archive_sha256")
+        require(bonsai.get("install_state") == "DEFERRED_STAGE_2_NOT_ACQUIRED", "Bonsai helper must remain deferred Stage 2")
+        require(bonsai.get("workflow_run") is None and bonsai.get("artifact_id") is None, "deferred Bonsai must not claim a downloadable artifact")
+        require(bonsai.get("artifact_bytes") == 0 and bonsai.get("artifact_sha256") is None, "deferred Bonsai must not claim staged bytes or SHA-256")
+        require(bonsai.get("expires_on") is None, "deferred Bonsai must not retain an expired artifact expiry")
         digest(bonsai.get("model_file_sha256"), "bonsai_helper.model_file_sha256")
-        require(isinstance(bonsai.get("artifact_id"), int) and bonsai["artifact_id"] not in seen_ids, "Bonsai artifact ID invalid/duplicate")
-        seen_ids.add(bonsai["artifact_id"])
-        require(isinstance(bonsai.get("artifact_bytes"), int) and bonsai["artifact_bytes"] > 0, "Bonsai artifact size invalid")
-        expiry(bonsai.get("expires_on"), "bonsai_helper")
 
         openshell = acquisition.get("openshell_runtime")
         openshell_bytes = validate_openshell_runtime(openshell, ROOT)
@@ -297,8 +295,8 @@ def main() -> int:
             digest(item.get("sha256"), f"openshell.assets[{index}].sha256")
             require(isinstance(item.get("bytes"), int) and item["bytes"] > 0, f"openshell.assets[{index}].bytes invalid")
         package_script = (ROOT / "scripts/package_offline_core_artifact.sh").read_text(encoding="utf-8")
-        require("models/runtime-stack.lock.json" in package_script, "support pack must read the selected OpenShell version from the runtime lock")
-        require('openshell-v${OPENSHELL_VERSION}-ubuntu24.04-x86_64' in package_script, "support pack must derive its OpenShell artifact name from the locked version")
+        require("OPENSHELL_RUN_ID" not in package_script and "BONSAI_RUN_ID" not in package_script,
+                "Stage 2 sandbox/helper artifacts must not block the Offline Core support-assets pack")
 
     except ValueError as exc:
         print(f"MODEL RUNTIME INVENTORY FAILED: {exc}")
