@@ -2417,14 +2417,22 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
   await page.locator('#userInput').fill('Объясни кратко, как проверять сомнительные утверждения.');
   await page.locator('#sendBtn').click();
   await expect(page.locator('#chatBox')).toContainText('Готово.',{timeout:15000});
+  await page.locator('#modeDeep').click();
+  await page.locator('#userInput').fill('Проверь режим тщательной работы.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Готово.',{timeout:15000});
 
-  expect(turnRequests).toHaveLength(1);
-  const request=turnRequests[0].request;
-  expect(request.model).toBe('huihui_ai/qwen3.5-abliterated:4B');
-  expect(request.temperature).toBe(0);
-  expect(request.reasoning_effort).toBe('none');
-  const system=String(request.messages?.[0]?.content||'');
-  expect(system).toContain('Ты — aLandi');
-  expect(system).toContain('Не выдумывай факты');
-  expect(system).toContain('Answer in the language of the latest user message');
+  expect(turnRequests).toHaveLength(2);
+  const fastRequest=turnRequests[0].request,deepRequest=turnRequests[1].request;
+  expect(fastRequest.model).toBe('huihui_ai/qwen3.5-abliterated:4B');
+  expect(fastRequest.temperature).toBe(0);
+  expect(fastRequest.reasoning_effort).toBe('none');
+  expect(deepRequest.model).toBe(fastRequest.model);
+  expect(deepRequest.reasoning_effort).toBe('high');
+  for(const request of [fastRequest,deepRequest]){
+    const system=String(request.messages?.[0]?.content||'');
+    expect(system).toContain('Ты — aLandi');
+    expect(system).toContain('Не выдумывай факты');
+    expect(system).toContain('Answer in the language of the latest user message');
+  }
 });
