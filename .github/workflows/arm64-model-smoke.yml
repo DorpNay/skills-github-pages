@@ -1,4 +1,4 @@
-name: aLandi ARM64 model and Gateway smoke
+name: aLandi model and Gateway runtime smoke
 
 on:
   workflow_dispatch:
@@ -24,6 +24,106 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  x86_64-model:
+    name: Native x86_64 Gateway + pinned 4B and 2B model smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install locked Gateway dependencies and compile
+        run: |
+          test "$(uname -m)" = "x86_64"
+          python -m pip install --disable-pip-version-check -r gateway/requirements.txt
+          python -m compileall -q gateway
+      - name: Install pinned Ollama x86_64 runtime
+        run: |
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.16 sh
+          ollama --version
+          sudo mkdir -p /etc/systemd/system/ollama.service.d
+          sudo tee /etc/systemd/system/ollama.service.d/alandi.conf >/dev/null <<'EOF'
+          [Service]
+          Environment="OLLAMA_CONTEXT_LENGTH=4096"
+          Environment="OLLAMA_NUM_PARALLEL=1"
+          Environment="OLLAMA_MAX_LOADED_MODELS=1"
+          EOF
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now ollama
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:11434/api/version >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/version
+      - name: Pull and inspect pinned primary and compact helper models
+        run: |
+          ollama pull huihui_ai/qwen3.5-abliterated:4B
+          ollama show huihui_ai/qwen3.5-abliterated:4B
+          ollama pull huihui_ai/qwen3.5-abliterated:2B
+          ollama show huihui_ai/qwen3.5-abliterated:2B
+      - name: Exercise both models through the authenticated Gateway
+        env:
+          ALANDI_ALLOWED_MODELS: huihui_ai/qwen3.5-abliterated:4B,huihui_ai/qwen3.5-abliterated:2B
+          ALANDI_CHAT_TURNS_ENABLED: "false"
+          ALANDI_CACHE_ENABLED: "false"
+          ALANDI_MAX_INFLIGHT_REQUESTS: "1"
+          ALANDI_MODEL_CONTEXT_LENGTH_TOKENS: "4096"
+          ALANDI_UPSTREAM_TIMEOUT_SECONDS: "900"
+          OLLAMA_BASE_URL: http://127.0.0.1:11434
+        run: |
+          export ALANDI_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          ( cd gateway && nohup python -m uvicorn app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/alandi-gateway.log" 2>&1 & )
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8000/livez >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8000/livez
+          python - <<'PY'
+          import json
+          import os
+          import time
+          import urllib.request
+
+          base = "http://127.0.0.1:8000"
+          key = os.environ["ALANDI_API_KEY"]
+          headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+          def request(path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(base + path, data=data, headers=headers, method="GET" if payload is None else "POST")
+              with urllib.request.urlopen(req, timeout=900) as response:
+                  return response.read()
+          raw = request("/v1/models")
+          catalog = json.loads(raw)
+          available = {item.get("id") for item in catalog.get("data", [])}
+          models = ["huihui_ai/qwen3.5-abliterated:4B", "huihui_ai/qwen3.5-abliterated:2B"]
+          missing = sorted(set(models) - available)
+          if missing:
+              raise SystemExit("Gateway model catalog is missing installed allowlisted models: " + ", ".join(missing))
+          for model in models:
+              started = time.monotonic()
+              raw = request("/v1/chat/completions", {
+                  "model": model,
+                  "messages": [{"role": "user", "content": "Reply with one short sentence confirming this local model is responding through aLandi Gateway."}],
+                  "stream": False,
+                  "temperature": 0,
+                  "max_tokens": 48,
+                  "think": False
+              })
+              result = json.loads(raw)
+              choices = result.get("choices")
+              message = choices[0].get("message", {}) if isinstance(choices, list) and choices else {}
+              content = message.get("content")
+              if not isinstance(content, str) or not content.strip():
+                  raise SystemExit(model + " returned an empty Gateway completion")
+              print(json.dumps({
+                  "model": model,
+                  "response_chars": len(content),
+                  "wall_seconds": round(time.monotonic() - started, 2),
+                  "status": "PASS"
+              }))
+          PY
+
   arm64-model:
     name: Native ARM64 Gateway and abliterated Qwen3.5 4B smoke
     runs-on: ubuntu-24.04-arm
