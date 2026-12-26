@@ -1,6 +1,6 @@
 name: aLandi Server Release Pack
 
-# Builds and verifies a source-only artifact; this workflow never deploys to a host or Pages.
+# Builds the source release plus a separate SHA-pinned x86_64 Ollama/model runtime bundle; never deploys to a host or Pages.
 
 on:
   workflow_dispatch:
@@ -42,6 +42,133 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runtime-assets:
+    name: Build pinned x86_64 Ollama + Stage 1 model runtime assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Acquire pinned Ollama binary and exact Stage 1 model packages
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/alandi-server-runtime"
+          CACHE="$RUNNER_TEMP/alandi-server-runtime-cache"
+          mkdir -p "$OUT/ollama-runtime" "$OUT/ollama-models" "$OUT/models" "$OUT/scripts"
+          python scripts/download_model_artifacts.py \
+            --root "$CACHE" \
+            --package ollama_runtime_linux_amd64_v04016 \
+            --skip-ollama
+          cp "$CACHE/ollama_runtime_linux_amd64_v04016/ollama-linux-amd64.tar.zst" "$OUT/ollama-runtime/"
+          python scripts/download_ollama_registry_models.py \
+            --manifest models/manifest-ollama-registry.json \
+            --output-dir "$OUT/ollama-models" \
+            --only qwen35_abliterated_huihui_4b \
+            --only qwen35_abliterated_huihui_2b
+          cp models/manifest-ollama-registry.json models/runtime-stack.lock.json "$OUT/models/"
+          cp scripts/install_ollama_registry_model.py scripts/download_ollama_registry_models.py "$OUT/scripts/"
+          python - "$OUT" "$GITHUB_SHA" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          sha = sys.argv[2]
+          files = sorted(path for path in root.rglob("*") if path.is_file())
+          if not files:
+              raise SystemExit("Server runtime bundle is empty")
+          expected = {
+              "ollama-runtime/ollama-linux-amd64.tar.zst",
+              "ollama-models/qwen35_abliterated_huihui_4b/metadata/package-metadata.json",
+              "ollama-models/qwen35_abliterated_huihui_2b/metadata/package-metadata.json",
+              "models/manifest-ollama-registry.json",
+              "scripts/install_ollama_registry_model.py",
+          }
+          actual = {path.relative_to(root).as_posix() for path in files}
+          missing = sorted(expected - actual)
+          if missing:
+              raise SystemExit("Runtime bundle is missing required files: " + ", ".join(missing))
+          package_metadata = {}
+          for model_id in ("qwen35_abliterated_huihui_4b", "qwen35_abliterated_huihui_2b"):
+              path = root / "ollama-models" / model_id / "metadata/package-metadata.json"
+              data = json.loads(path.read_text(encoding="utf-8"))
+              if data.get("id") != model_id or data.get("license") != "Apache-2.0":
+                  raise SystemExit("Pinned Ollama package metadata mismatch: " + model_id)
+              package_metadata[model_id] = {
+                  "model_tag": data["model"] + ":" + data["tag"],
+                  "registry_manifest_digest": data["registry_manifest_digest"],
+                  "total_bytes": data["total_bytes"],
+              }
+          source = {
+              "schema_version": 1,
+              "package_kind": "alandi-stage1-server-runtime-assets",
+              "source_repository": "DorpNay/skills-github-pages",
+              "source_branch": "main",
+              "source_commit": sha,
+              "target": {"os": "Ubuntu 24.04", "architecture": "x86_64", "gpu": "not required"},
+              "ollama_runtime": {"version": "0.40.16", "archive": "ollama-runtime/ollama-linux-amd64.tar.zst"},
+              "models": package_metadata,
+              "primary_model_included": True,
+              "optional_2b_fallback_included": True,
+              "secrets_included": False,
+              "user_data_included": False,
+              "installed": False,
+              "host_mutated": False,
+          }
+          (root / "SOURCE.json").write_text(json.dumps(source, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          checksum_lines = []
+          for path in sorted(item for item in root.rglob("*") if item.is_file() and item.name != "SHA256SUMS"):
+              relative = path.relative_to(root).as_posix()
+              checksum_lines.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + relative)
+          (root / "SHA256SUMS").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+          print(json.dumps({
+              "source_sha": sha,
+              "files": len(checksum_lines),
+              "payload_bytes": sum(path.stat().st_size for path in root.rglob("*") if path.is_file()),
+              "models": package_metadata,
+          }, ensure_ascii=False))
+          PY
+          ( cd "$OUT" && sha256sum --check SHA256SUMS )
+      - name: Write owner installation guide
+        run: |
+          cat > "$RUNNER_TEMP/alandi-server-runtime/RUNTIME_README_RU.md" <<'EOF'
+          # aLandi Stage 1 — pinned server runtime assets
+
+          This is a separate, SHA-bound runtime artifact for Ubuntu 24.04 x86_64.
+          It contains the pinned Ollama 0.40.16 Linux AMD64 archive, the selected
+          4B Stage 1 model, and the optional sequential 2B fallback/helper.
+          It does not install anything or mutate a host.
+
+          1. Verify SHA256SUMS and SOURCE.json before using the files.
+          2. Install Ollama from ollama-runtime/ollama-linux-amd64.tar.zst
+             with \`sudo tar --zstd -xf ... -C /usr\`, then create/enable the
+             loopback-only Ollama systemd service as documented in the owner runbook.
+          3. Install each model package with scripts/install_ollama_registry_model.py
+             and models/manifest-ollama-registry.json into the exact OLLAMA_MODELS
+             directory. Verify each installed model with --verify-installed-model-id.
+          4. Keep the 4B primary and 2B helper/fallback sequential; configure
+             OLLAMA_MAX_LOADED_MODELS=1 and OLLAMA_NUM_PARALLEL=1.
+          5. The 2B helper route remains disabled unless ALANDI_HELPER_MODEL is
+             explicitly configured after a real smoke. RAG embedding/OCR/ASR/TTS
+             assets are separate optional support packages.
+
+          Never expose Ollama port 11434 publicly. This runtime bundle is not a
+          full installer and does not include credentials, user data or databases.
+          EOF
+          ( cd "$RUNNER_TEMP/alandi-server-runtime" && sha256sum RUNTIME_README_RU.md >> SHA256SUMS && sha256sum --check SHA256SUMS )
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alandi-server-runtime-\${{ github.sha }}
+          path: \${{ runner.temp }}/alandi-server-runtime
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
   build:
     name: Build and verify portable server release pack
     runs-on: ubuntu-24.04
