@@ -23,7 +23,7 @@ permalink: /
   <link rel="stylesheet" href="assets/css/tailwind.generated.css">
   <script src="assets/js/offline-shell.js" defer></script>
   <script src="assets/js/shared-modes.js" defer></script>
-  <link rel="modulepreload" href="assets/js/landing-app.js" fetchpriority="high">
+  <link rel="modulepreload" href="assets/js/landing-app.js" fetchpriority="low">
   <link rel="stylesheet" href="assets/css/landing-app.css">
 </head>
 <body class="bg-gray-900 text-white flex flex-col">
@@ -488,7 +488,12 @@ permalink: /
     <span id="offlineToggle" class="sr-only" aria-live="polite"></span>
   </div>
 
-  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата"></main>
+  <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата">
+    <section class="chat-boot-placeholder" aria-labelledby="chatBootTitle">
+      <span class="chat-boot-placeholder-mark" aria-hidden="true">✦</span>
+      <div><h2 id="chatBootTitle">Прямой чат</h2><p>Задай вопрос или начни работу.</p></div>
+    </section>
+  </main>
   <div id="chatAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <section id="agentRunChatStatus" class="hidden shrink-0 border-t border-cyan-900/50 bg-gray-900/95 px-3 py-2" role="region" aria-labelledby="agentRunChatStatusToggle">
     <div class="flex items-center gap-2">
@@ -1299,7 +1304,40 @@ permalink: /
     .app-header .clock-pin{
       z-index:8!important;mix-blend-mode:difference!important;background:#fff!important;
     }
-\n</style>
+\n
+  /* Landing Core first paint: keep a useful Direct Chat shell in the HTML response. */
+  .chat-boot-placeholder{display:flex;align-items:center;gap:12px;width:min(100%,760px);margin:0 auto;padding:14px 16px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 30%,var(--ui-border));border-radius:16px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);box-shadow:0 8px 24px rgb(0 0 0 / 10%);}
+  .chat-boot-placeholder-mark{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--ui-tiffany-soft);color:var(--ui-tiffany-bright);font-size:20px;}
+  .chat-boot-placeholder h2{margin:0;font-size:14px;font-weight:800;line-height:1.2}
+  .chat-boot-placeholder p{margin:3px 0 0;color:var(--ui-text-muted);font-size:11px;line-height:1.35}
+  /* The mobile empty state is a compact launch surface, not a vertically scrolling homepage. */
+  @media(max-width:760px){
+    #chatBox{padding:7px!important;scrollbar-gutter:stable}
+    .chat-welcome-shell{width:100%;padding:0!important;margin:0!important}
+    .chat-welcome-grid{display:block!important}
+    .chat-welcome-primary{gap:0!important}
+    .chat-welcome-hero{min-height:0!important;height:auto!important;gap:6px!important;padding:11px 12px!important;border-radius:15px!important;box-shadow:0 8px 22px rgb(0 0 0 / 12%)!important;}
+    .chat-welcome-emblem{width:38px!important;height:38px!important;flex-basis:38px!important}
+    .chat-welcome-hero h2{margin:0!important;font-size:19px!important;line-height:1.08!important}
+    .chat-welcome-hero p:not(.chat-welcome-eyebrow){font-size:11px!important;line-height:1.3!important}
+    .chat-welcome-prompt{width:100%!important;min-height:42px!important;margin-top:2px!important;padding:5px 8px!important;gap:7px!important;border-radius:13px!important}
+    .chat-welcome-prompt-icon{font-size:16px!important}
+    .chat-welcome-prompt-copy{font-size:11px!important}
+    .chat-welcome-prompt-send{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:14px!important}
+    .chat-welcome-new-chat,.chat-welcome-quick-actions,.chat-welcome-features,.chat-welcome-side{display:none!important}
+    .chat-boot-placeholder{width:100%;padding:11px 12px;border-radius:14px}
+    .chat-boot-placeholder-mark{width:34px;height:34px;flex-basis:34px}
+  }
+  @media(prefers-reduced-motion:reduce){.chat-boot-placeholder,.chat-welcome-hero{transition:none!important;animation:none!important}}
+  /* Preserve a clear size hierarchy: major settings groups > nested disclosures. */
+  #settingsModal .settings-group>summary{min-height:48px!important;padding:12px 14px!important;font-size:14px!important;font-weight:800!important;line-height:1.25!important;}
+  #settingsModal .settings-group .settings-subpanel>summary,#settingsModal .settings-context-disclosure>summary{min-height:36px!important;padding:8px 10px!important;font-size:11px!important;font-weight:650!important;line-height:1.25!important;}
+  #functionPanelModal .function-panel-surface>header h2{font-size:17px!important;font-weight:850!important;line-height:1.2}
+  #functionPanelModal .function-panel-surface h3{font-size:13px!important;font-weight:800!important;line-height:1.25}
+  #functionPanelModal .function-panel-card{border-radius:13px!important}
+  #functionPanelModal .function-panel-card .function-panel-muted{font-size:11px;line-height:1.4}
+
+</style>
 
 </body>
 </html>

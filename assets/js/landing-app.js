@@ -3171,8 +3171,8 @@
         const fingerprint=await providerKeyFingerprint(gateway.key),catalogProviders=[];
         for(const id of ['openrouter','kilo','groq','gemini']){
           const entry=entries.find(item=>item?.id===id),configured=entry?.configured===true,selectedId=PROVIDERS[selected]?.managedProviderId===id;
-          let connected=false;
-          if(selectedId){try{const marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){}}
+          let connected=false,marker=null;
+          if(selectedId){try{marker=JSON.parse(safeGet('ai_provider_connection_'+selected)||'null');connected=Boolean(marker?.ok&&marker.keyFingerprint===fingerprint&&marker.baseUrl===getProviderBaseUrl(selected));}catch(_){marker=null;}}
           status(id,connected?(english?(marker?.method==='model_catalog'?'Model catalog verified':'Live request verified'):(marker?.method==='model_catalog'?'Каталог моделей подтверждён':'Проверен реальным запросом')):configured?(english?'Server key configured · checking catalog':'Ключ на сервере задан · проверяю каталог'):id==='kilo'?(english?'Public catalog · inference key not set':'Публичный каталог · ключ inference не задан'):(english?'Server key not configured':'Ключ на сервере не задан'),connected?'connected':configured?'available':'idle',configured);
           if(configured||id==='kilo')catalogProviders.push('managed_'+id);
         }
