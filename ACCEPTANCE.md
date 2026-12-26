@@ -59,3 +59,13 @@ These results must be read from the Actions runs attached to that exact successo
 - Existing real primary-model inference evidence: native ARM64 Gateway + abliterated 4B smoke PASS on runtime SHA a743a80247fa8020d524ac3531438a6ec290728b, run 51683666247. It does not prove x86_64 owner-host execution or 2B helper operation. Added an x86_64 workflow to exercise 4B and 2B through the authenticated Gateway; exact-SHA result pending.
 - Diagnosed prior Offline Core support workflow failure: required OpenShell/Bonsai Stage 2 candidate artifacts were absent; bootstrap copied a deleted active-path document; symlink regression lacked repository root on PYTHONPATH. Updated support workflow/package to exclude deferred Stage 2 candidates, copy the archived Offline Core spec, and run the test with PYTHONPATH=.; exact-SHA support build pending. The three support assets are still not the complete Offline Core mini-edition.
 - Owner runbook now pins Ollama 0.40.16 and verifies the installed primary model against the raw registry manifest and all referenced blob SHA-256 values. No owner VM has been modified.
+
+
+## 2026-12-26 model/runtime evidence update
+
+- Server Release source artifact built successfully on SHA 9da21bafb184bc8ce05213bbdeab2814c336763c, run 51937921452, artifact 17907902068 (2,552,438 bytes; SHA-256 c3e01d3e8dfce40d0c3d3a7534ff7837724f299378efa50672e104ce76a42303).
+- Companion x86_64 Server Runtime artifact built successfully on the same SHA/run, artifact 17908066934 (6,806,535,668 bytes; SHA-256 df6e64a8baeeb219fceffc28eee6db622eb3a129d8c80df9353772b9ef23878d). Contains Ollama 0.40.16, selected 4B primary and 2B fallback. Final-SHA rebuild still required.
+- Native x86_64 Gateway inference for both 4B and 2B and native ARM64 Gateway inference for 4B passed on SHA 5752ba9dd9ab62219ff94ff3682fd502c50b0ce5, run 51938240154. These are CI host smokes, not owner VPS evidence.
+- Corrected missing full raw registry SHA-256 pins for selected 4B/2B models and synced Offline Core mini manifest provenance. Downloader no longer weakens digest validation.
+- Refreshed runtime-stack.lock.json to unexpired external-cache run 50489746295, Ollama auxiliary run 48064345617 and Python runtime run 50576479899. Deferred Bonsai/OpenShell Stage 2 artifacts are no longer required by Stage 1 or support-pack CI.
+- Previous Offline Core support-assets bundle run 51936875323 succeeded at SHA 411901b7b9a209fc13e69360c0f6ed1dd6150407, artifact 17907263778 (8,726,724,571 bytes; SHA-256 9785b7cb4205a47e8ac0a4477f8ec858b70e426d1f681b78c9dffbcd7ba7aed9). It is not the complete Offline Core edition and not final-SHA transfer material.
