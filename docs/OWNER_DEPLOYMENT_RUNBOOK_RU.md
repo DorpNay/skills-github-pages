@@ -26,7 +26,7 @@ Browser
 - **Frontend:** текущий GitHub Pages, без миграции на Cloudflare Pages.
 - **Первый Gateway host:** Google Cloud Compute Engine **e2-standard-4**, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, начальный диск 100 GB pd-balanced, без GPU. Это CPU-first стартовый профиль; реальную скорость модели измерить после запуска.
 - **Trial window:** план владельца — примерно 30 дней начальной эксплуатации внутри Google Cloud Free Trial. Официальная программа даёт новым eligible customers $300 на 90 дней; это не бесплатный постоянный тариф и не обещание, что любой набор ресурсов уложится в кредит. Не включать Paid billing и не продолжать платное использование без отдельного решения владельца.
-- **Основная модель:** huihui_ai/qwen3.5-abliterated:4B, Q4_K_M, Apache-2.0, около 3.3 GB по Ollama registry. Это выбранная abliterated Qwen3.5, а не базовая huihui_ai/qwen3.5-abliterated:4B. Контекст начать с 4096 токенов, один параллельный запрос, одна загруженная модель. 2B — необязательный последовательный fallback, не загружать одновременно с 4B.
+- **Основная модель:** `huihui_ai/qwen3.5-abliterated:4B`, pinned registry package, Apache-2.0, 3,315,333,475 bytes. Это выбранный Stage 1 checkpoint. Контекст начать с 4096 токенов, один параллельный запрос, одна загруженная модель. `huihui_ai/qwen3.5-abliterated:2B` — установленный необязательный последовательный fallback/helper; автоматический helper route выключен до отдельного smoke.
 - **Ограничение модели:** upstream model card прямо предупреждает о существенно сниженном safety filtering и отсутствии стандартных гарантий безопасности. Использовать только за аутентифицированным личным Gateway, не открывать анонимный inference endpoint; результат модели остаётся на ответственности владельца.
 - **Внешняя модель:** OpenRouter Auto — optional managed route через Gateway. Один OpenRouter API key хранится только на сервере в ALANDI_PROVIDER_OPENROUTER_API_KEY; не вводить его в публичный frontend и не хранить в Git. Другие provider accounts для первого запуска не нужны.
 - **Provider Hub Stage 1:** фиксированный UI-список — OpenRouter, Kilo, Groq, Google AI Studio/Gemini (managed через Gateway), Hugging Face и Anthropic (BYOK текущей вкладки), плюс Custom. Для первого smoke достаточно Ollama; OpenRouter остаётся необязательным внешним маршрутом. Остальные провайдеры могут честно оставаться не настроенными до ввода владельцем соответствующих ключей.
@@ -109,83 +109,52 @@ sudo apt install -y ca-certificates curl git openssl unzip zstd python3.12 pytho
 
 ### Установить pinned Ollama runtime и модели из companion artifact
 
-Рядом с source release должен лежать runtime artifact с тем же полным SHA:
-- alandi-server-release-<SHA> — Gateway/UI/source pack;
-- alandi-server-runtime-<SHA> — Ollama 0.40.16 + exact registry packages для 4B primary и 2B fallback.
+Оба артефакта должны иметь один и тот же полный SHA:
+- `alandi-server-release-<SHA>` — Gateway/UI/source pack, включая `scripts/install_server_runtime_bundle.sh`;
+- `alandi-server-runtime-<SHA>` — Ollama 0.40.16 и проверенные пакеты 4B primary + 2B fallback.
 
-Проверьте runtime artifact до распаковки:
+Скачайте оба артефакта из одного успешного Server Release Pack run и распакуйте их в отдельные каталоги. Не распаковывайте runtime поверх source release. Например:
 
 ```bash
-cd /path/to/alandi-server-runtime
-sha256sum --check SHA256SUMS
-python3 - <<'PY'
-import json
+SHA="ВСТАВЬТЕ_FULL_40_CHAR_SHA"
+SOURCE_DIR="/opt/alandi/releases/$SHA"
+RUNTIME_DIR="/opt/alandi/server-runtime/$SHA"
+
+sudo install -d -m 0750 "$SOURCE_DIR" "$RUNTIME_DIR"
+# Распакуйте содержимое alandi-server-release-$SHA.zip в SOURCE_DIR.
+# Распакуйте содержимое alandi-server-runtime-$SHA.zip в RUNTIME_DIR.
+```
+
+Сначала проверьте оба SHA-bound комплекта и только затем устанавливайте runtime:
+
+```bash
+python3 "$SOURCE_DIR/scripts/server_pack.py" verify --pack-root "$SOURCE_DIR" --expected-sha "$SHA"
+(cd "$RUNTIME_DIR" && sha256sum --check SHA256SUMS)
+python3 - "$SOURCE_DIR/SOURCE.json" "$RUNTIME_DIR/SOURCE.json" "$SHA" <<'PY'
+import json, sys
 from pathlib import Path
-source = json.loads(Path("SOURCE.json").read_text())
-assert source["source_commit"] == "ВСТАВЬТЕ_ТОТ_ЖЕ_FULL_SHA"
-assert source["target"] == {"os": "Ubuntu 24.04", "architecture": "x86_64", "gpu": "not required"}
-assert source["primary_model_included"] is True
-print(source["ollama_runtime"], source["models"])
+for label, path in (("source release", sys.argv[1]), ("runtime bundle", sys.argv[2])):
+    source = json.loads(Path(path).read_text(encoding="utf-8"))
+    assert source["source_commit"] == sys.argv[3], f"{label} SHA mismatch"
+assert json.loads(Path(sys.argv[2]).read_text())["package_kind"] == "alandi-stage1-server-runtime-assets"
 PY
+sudo bash "$SOURCE_DIR/scripts/install_server_runtime_bundle.sh" \
+  --runtime-dir "$RUNTIME_DIR" \
+  --expected-sha "$SHA"
 ```
 
-Установите Ollama из уже скачанного pinned archive, не скачивая повторно:
+Установщик повторно проверяет все файлы runtime по SHA-256, сверяет source/runtime commit, платформу Ubuntu 24.04 x86_64, Ollama 0.40.16 и состав 4B/2B, устанавливает loopback-only systemd service и оба пакета через immutable registry manifest, затем проверяет каждый установленный blob. Он не содержит секретов, не запускает inference и не включает helper route автоматически. Требуются `python3`, `sha256sum`, `tar`, `zstd`, `systemctl`, `runuser` и `curl`; отсутствующие host prerequisites установите до запуска.
+
+После установки проверьте версии и модели:
 
 ```bash
-sudo tar --zstd -xf ollama-runtime/ollama-linux-amd64.tar.zst -C /usr
-id ollama >/dev/null 2>&1 || sudo useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
-sudo install -d -o ollama -g ollama -m 0750 /usr/share/ollama/.ollama/models
-sudo tee /etc/systemd/system/ollama.service >/dev/null <<'EOF'
-[Unit]
-Description=Ollama Service
-After=network-online.target
-
-[Service]
-ExecStart=/usr/bin/ollama serve
-User=ollama
-Group=ollama
-Restart=always
-RestartSec=3
-Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-Environment="OLLAMA_HOST=127.0.0.1:11434"
-Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"
-Environment="OLLAMA_CONTEXT_LENGTH=4096"
-Environment="OLLAMA_NUM_PARALLEL=1"
-Environment="OLLAMA_MAX_LOADED_MODELS=1"
-
-[Install]
-WantedBy=multi-user.target
-EOF
-sudo systemctl daemon-reload
-sudo systemctl enable --now ollama
 curl --fail --silent http://127.0.0.1:11434/api/version
+sudo -u ollama ollama show huihui_ai/qwen3.5-abliterated:4B
+sudo -u ollama ollama show huihui_ai/qwen3.5-abliterated:2B
+sudo -u ollama ollama ps
 ```
 
-Установите оба проверенных model packages. Команда installer не запускает inference и не меняет systemd; она копирует только pinned blobs и manifest в Ollama model store:
-
-```bash
-sudo -u ollama python3 scripts/install_ollama_registry_model.py \
-  --package-dir ollama-models/qwen35_abliterated_huihui_4b \
-  --models-dir /usr/share/ollama/.ollama/models \
-  --registry-manifest models/manifest-ollama-registry.json
-sudo -u ollama python3 scripts/install_ollama_registry_model.py \
-  --package-dir ollama-models/qwen35_abliterated_huihui_2b \
-  --models-dir /usr/share/ollama/.ollama/models \
-  --registry-manifest models/manifest-ollama-registry.json
-sudo -u ollama python3 scripts/install_ollama_registry_model.py \
-  --verify-installed-model-id qwen35_abliterated_huihui_4b \
-  --models-dir /usr/share/ollama/.ollama/models \
-  --registry-manifest models/manifest-ollama-registry.json
-sudo -u ollama python3 scripts/install_ollama_registry_model.py \
-  --verify-installed-model-id qwen35_abliterated_huihui_2b \
-  --models-dir /usr/share/ollama/.ollama/models \
-  --registry-manifest models/manifest-ollama-registry.json
-ollama show huihui_ai/qwen3.5-abliterated:4B
-ollama show huihui_ai/qwen3.5-abliterated:2B
-ollama ps
-```
-
-Оба model packages устанавливаются на диск, но Ollama настроен на одну одновременно загруженную модель и один параллельный запрос. Не включайте одновременную загрузку 4B и 2B. ALANDI_HELPER_MODEL оставьте пустым до отдельного live helper-route smoke; обычный выбор 2B в чате доступен через allowlist после проверки каталога Gateway.
+Оба model packages находятся на диске, но Ollama настроен на одну одновременно загруженную модель и один параллельный запрос. Не включайте одновременную загрузку 4B и 2B. `ALANDI_HELPER_MODEL` оставьте пустым до отдельного live helper-route smoke; 2B можно выбрать вручную после проверки каталога Gateway.
 
 ### Установить Docker Engine и Compose plugin
 
@@ -437,4 +406,4 @@ curl -fsS http://127.0.0.1:8000/livez
 
 ## Граница готовности
 
-Server Release Pack — это подготовленный source artifact, а не автоматически развернутый сервер. В него входят Gateway, UI, manifests, install/verify scripts и конфигурации; веса модели, Ollama binary, Python interpreter/wheelhouse, вспомогательные модели, ASR/TTS/OCR binaries и большие knowledge archives в него не входят. Для обычного online Stage 1 это осознанная раздельная установка: Ollama и основной 4B pull выполняются на VPS; SearXNG/Valkey запускаются из Compose. Отдельный Offline Core support-assets bundle — staging для Stage 2, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
+Server Release поставляется парой артефактов одного SHA: source pack (~2.55 MB: Gateway, UI, contracts, SQLite-backed code, tool adapters, manifests, Compose/Caddy configs, install/verify scripts) и companion runtime artifact (~6.8 GB: pinned Ollama 0.40.16, 4B primary и 2B fallback с полными registry/layer SHA-256). Установщик `scripts/install_server_runtime_bundle.sh` связывает их по SHA и разворачивает локальный inference runtime. Python 3.12/uv dependencies и SearXNG/Valkey images по-прежнему устанавливаются/загружаются на VPS из locked `uv.lock` и pinned Compose manifest; они не входят в companion model artifact. ASR/TTS/OCR, embedding, большие knowledge archives и Offline Core runtime assets не являются обязательными компонентами online Stage 1 и остаются отдельными optional/Stage 2 packages. Offline Core support-assets artifacts — подготовленные staging-пакеты, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
