@@ -21,6 +21,8 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await switcher.locator('[data-provider-management="models"]').click();
   await expect(switcher).toHaveAttribute('data-active-mode', 'models');
   await expect(page.locator('#providerHubPanel')).toBeVisible();
+  const hubProviderIds = await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(nodes => nodes.map(node => node.dataset.provider));
+  expect(hubProviderIds).toEqual(['managed_openrouter', 'managed_kilo', 'managed_groq', 'managed_gemini', 'huggingface', 'anthropic', 'custom']);
   await expect(page.locator('#aserviSettingsGroup')).toBeHidden();
 
   await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
