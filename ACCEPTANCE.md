@@ -35,3 +35,16 @@ These results must be read from the Actions runs attached to that exact successo
 - No production host, secrets, DNS/Tunnel, paid resource or provider account was changed.
 
 **E1.30 remains OPEN until the exact-SHA release gates and the owner/device gates are satisfied.** IMPLEMENTED is not VERIFIED; queued/running/skipped/stale-SHA is not PASS.
+
+## 2026-12-26 Stage 1 implementation pass — evidence
+
+**App/runtime source SHA:** `c4be4d640d6992b396e68ea5c059868371262273`
+**Verification/test/CI SHA:** `609310fd6232ab751168b19118ec677493171bc0`
+
+- IMPLEMENTED: Managed Provider Hub status scope fix; static HTML Direct Chat boot surface; lower-priority root module preload; one-screen mobile welcome with compact New Chat action; settings/function-panel hierarchy; generic hover glow and project Create/Save orbit removal.
+- IMPLEMENTED: Quality workflow CSS path filter includes `assets/css/**`; Stage 1 browser regression checks mobile first-use at 320×740 and 390×844, New Chat visibility/position, composer viewport and no document overflow.
+- PASS on verification SHA so far: Jekyll build, Integrity, Security, Context, Published Pages release contract and GitHub Pages deployment (run `51932619227`); Graphify advisory (run `51932620830`).
+- PASS on runtime SHA: Server Release Pack (run `51932389612`, artifact `17906490308`, SHA-256 `47eb37dddc71d36bf7ec068c5001d74221e498690d9676eef5159f08bb26e4d7`); Gateway Lite (run `51932389630`).
+- Full Chromium and required root app boot on run `51932620874` were still in progress when this record was prepared. Record only their terminal outcomes; queued/running/cancelled/skipped is not PASS.
+- Owner-host Gateway installation and live authenticated model/search/worker smoke remain unverified because no Google Cloud/SSH host connection or owner credentials are exposed here. iOS/Safari/voice and clean-profile transfer remain owner/device gates.
+- Offline Core remains separate Stage 2. **E1.30 remains OPEN** pending exact-SHA browser acceptance plus owner/device gates.
