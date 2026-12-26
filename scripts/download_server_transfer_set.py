@@ -228,6 +228,16 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             "verify", "--archive", str(server_archive), "--expected-sha", server_sha,
         ])
 
+        runtime_dir = temporary / "server-runtime"
+        runtime_artifact_name = f"alandi-server-runtime-{server_sha}"
+        download_run_artifact(repository, server_run["id"], runtime_artifact_name, runtime_dir)
+        runtime_inventory = verify_checksum_tree(runtime_dir)
+        runtime_source = json.loads((runtime_dir / "SOURCE.json").read_text(encoding="utf-8"))
+        if runtime_source.get("source_commit") != server_sha or runtime_source.get("primary_model_included") is not True:
+            raise TransferSetError("Server runtime artifact does not match the source SHA or lacks the pinned primary model")
+        if runtime_source.get("installed") is not False or runtime_source.get("host_mutated") is not False:
+            raise TransferSetError("Server runtime artifact must remain a portable, non-installing payload")
+
         support_root = temporary / "offline-core-support-assets"
         support_root.mkdir()
         support_inventories = []
@@ -249,6 +259,14 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
                 "source_sha": server_sha,
                 **server_inventory,
             },
+            {
+                "name": runtime_artifact_name,
+                "path": "server-runtime",
+                "workflow": "server-release-pack.yml",
+                "run_id": server_run["id"],
+                "source_sha": server_sha,
+                **runtime_inventory,
+            },
             *[
                 {
                     "name": artifact_name,
@@ -269,14 +287,16 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             "source_commit": server_sha,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "server_release_run_id": server_run["id"],
+            "server_runtime_artifact": runtime_artifact_name,
             "support_assets_run_id": support_run["id"],
             "artifacts": artifact_records,
             "total_payload_bytes": total_bytes,
-            "primary_model_included": False,
+            "primary_model_included": True,
             "secrets_included": False,
             "user_data_included": False,
             "transfer_order": [
                 "server-release/alandi-server-release.tar.gz",
+                "server-runtime/",
                 *[f"offline-core-support-assets/{name}/" for name in SUPPORT_ARTIFACTS],
             ],
         }
@@ -285,14 +305,15 @@ def create_transfer_set(repository: str, destination: Path) -> dict[str, Any]:
             "# aLandi — согласованный набор для переноса на сервер\n\n"
             f"- Repository: {repository}\n- Main SHA: {server_sha}\n"
             f"- Server Release Pack run: {server_run['id']}\n"
+            f"- Server runtime artifact: {runtime_artifact_name}\n"
             f"- Offline support-assets run: {support_run['id']}\n"
-            f"- Payload: {total_bytes:,} bytes (без основной модели)\n\n"
+            f"- Payload: {total_bytes:,} bytes (включая 4B primary и 2B fallback)\n\n"
             "## Порядок\n\n"
-            "1. Перенесите все четыре каталога артефактов на сервер вне Git checkout.\n"
+            "1. Перенесите source release, server runtime и три каталога Offline Core support assets на сервер вне Git checkout.\n"
             "2. Проверьте верхний SHA256SUMS, затем внутренние SHA256SUMS каждого каталога.\n"
             "3. Сначала выполните host preflight и dry-run Server Release Pack по OWNER_DEPLOYMENT_RUNBOOK_RU.md.\n"
             "4. Устанавливайте только необходимые runtime/model assets после проверки ОС, архитектуры, RAM/VRAM, диска и лицензий.\n"
-            "5. Основную модель, секреты и пользовательские данные переносите отдельно по owner-controlled процедуре.\n\n"
+            "5. Runtime bundle содержит pinned Ollama 0.40.16, 4B primary и 2B fallback; секреты и пользовательские данные переносите отдельно по owner-controlled процедуре.\n\n"
             "Это transfer set, а не installer. Никаких серверных изменений этот скрипт не выполняет.\n",
             encoding="utf-8",
         )
@@ -325,7 +346,7 @@ def main() -> int:
     print(f"Transfer set created: {Path(args.destination).expanduser().resolve()}")
     print(f"Main SHA: {manifest['source_commit']}")
     print(f"Payload bytes: {manifest['total_payload_bytes']:,}")
-    print("Artifacts: 1 server release + 3 support-assets; primary model excluded")
+    print("Artifacts: 1 server source + 1 server runtime (4B+2B) + 3 Offline Core support-assets")
     return 0
 
 
