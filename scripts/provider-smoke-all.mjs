@@ -7,14 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const probePath = fileURLToPath(new URL('./provider-smoke.mjs', import.meta.url));
 const providers = [
-  { id: 'gemini', env: 'GEMINI_API_KEY' },
-  { id: 'groq', env: 'GROQ_API_KEY' },
-  { id: 'xai', env: 'XAI_API_KEY' },
-  { id: 'pollinations', env: 'POLLINATIONS_API_KEY' },
   { id: 'openrouter', env: 'OPENROUTER_API_KEY' },
-  { id: 'nvidia', env: 'NVIDIA_API_KEY' },
+  { id: 'kilo', env: 'KILO_API_KEY' },
+  { id: 'groq', env: 'GROQ_API_KEY' },
+  { id: 'gemini', env: 'GEMINI_API_KEY' },
   { id: 'huggingface', env: 'HF_TOKEN' },
-  { id: 'cloudflare', env: 'CLOUDFLARE_API_TOKEN', accountIdEnv: 'CLOUDFLARE_ACCOUNT_ID' }
+  { id: 'anthropic', env: 'ANTHROPIC_API_KEY' }
 ];
 
 function safeText(value, secret = '') {
@@ -34,7 +32,7 @@ function extractResult(child, provider, secret) {
       const parsed = JSON.parse(raw.split(/\r?\n/).filter(Boolean).at(-1));
       return {
         provider,
-        status: child.status === 0 && parsed.status === 'success' ? 'success' : 'failed',
+        status: child.status === 0 && parsed.status === 'success' ? 'success' : child.status === 0 && parsed.status === 'skipped' ? 'skipped' : 'failed',
         model: safeText(parsed.model, secret),
         ...(Number.isFinite(parsed.completionStatus) ? { httpStatus: parsed.completionStatus } : {}),
         ...(Number.isFinite(parsed.statusCode) ? { httpStatus: parsed.statusCode } : {}),
@@ -65,15 +63,9 @@ async function main() {
       results.push({ provider: config.id, status: 'skipped', message: 'No supported Actions secret configured.' });
       continue;
     }
-    if (config.id === 'pollinations' && /^pk_/i.test(secret)) {
-      results.push({ provider: config.id, status: 'skipped', message: 'The pk_ App Key is for browser OAuth; server smoke tests require a separate sk_ access token.' });
-      continue;
-    }
-    const accountId = config.accountIdEnv ? String(process.env[config.accountIdEnv] || '') : '';
     const childEnv = {
       API_KEY: secret,
-      MODEL_OVERRIDE: String(process.env['MODEL_OVERRIDE_' + config.id.toUpperCase()] || ''),
-      ...(config.accountIdEnv ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {})
+      MODEL_OVERRIDE: String(process.env['MODEL_OVERRIDE_' + config.id.toUpperCase()] || '')
     };
     const child = spawnSync(process.execPath, [probePath, config.id], {
       env: childEnv, encoding: 'utf8', timeout: 45000, maxBuffer: 256 * 1024
