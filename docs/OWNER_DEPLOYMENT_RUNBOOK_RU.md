@@ -108,7 +108,7 @@ sudo apt install -y ca-certificates curl git openssl unzip python3.12 python3.12
 ### Установить Ollama и выбранную модель
 
 ```bash
-curl -fsSL https://ollama.com/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.16 sh
 sudo systemctl edit ollama
 ```
 
@@ -209,6 +209,7 @@ sudo python3 scripts/server_pack.py install --pack-root . --expected-sha "$SOURC
 sudo python3.12 -m venv /opt/alandi/uv-bootstrap
 sudo /opt/alandi/uv-bootstrap/bin/python -m pip install uv==0.13.6
 sudo env UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project
+sudo python3 /opt/alandi/current/scripts/install_ollama_registry_model.py --verify-installed-model-id qwen35_abliterated_huihui_4b --models-dir /usr/share/ollama/.ollama/models
 ```
 
 ## 9. Установить private SearXNG + Valkey
