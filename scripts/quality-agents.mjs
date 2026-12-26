@@ -271,7 +271,7 @@ const suites = {
         assert.ok(allSmokeWorkflow.includes('MODEL_OVERRIDE_' + provider + ': ${{ vars.MODEL_OVERRIDE_' + provider), 'Provider smoke workflow must expose the optional model override variable for ' + provider + '.');
       }
       includes("const DEFAULT_MODEL = 'gemini-3.8-flash'", 'Default Gemini model must match the current official catalogue.');
-      for (const alias of ['secrets.OPENROUTER ||', 'secrets.KILO ||', 'secrets.GROQ ||', 'secrets.GEMINI ||', 'secrets.HUGGINGFACE ||', 'secrets.ANTHROPIC }']) {
+      for (const alias of ['secrets.OPENROUTER ||', 'secrets.KILO }', 'secrets.GROQ ||', 'secrets.GEMINI ||', 'secrets.HUGGINGFACE ||', 'secrets.ANTHROPIC }']) {
         assert.ok(allSmokeWorkflow.includes(alias), 'All-provider smoke workflow is missing secret alias: ' + alias);
       }
       includes('function exportSettingsProfile()', 'Portable settings profile export must remain available.');
