@@ -120,19 +120,47 @@ test('mobile empty-chat welcome keeps the Direct Chat path inside the first view
 
   const welcome = page.locator('#chatBox .chat-welcome-shell');
   const hero = page.locator('#chatBox .chat-welcome-hero');
+  const newChat = page.locator('#chatBox .chat-welcome-new-chat');
   await expect(welcome).toBeVisible();
   await expect(hero).toBeVisible();
-  const heroBounds = await hero.boundingBox();
-  expect(heroBounds).not.toBeNull();
-  expect(heroBounds.height).toBeLessThanOrEqual(220);
+  await expect(page.locator('.chat-welcome-prompt')).toBeVisible();
   await expect(page.locator('#modeToolbar')).toBeVisible();
   await expect(page.locator('#composerFooter')).toBeVisible();
   await expect(page.locator('#chatBox .chat-welcome-side')).toBeHidden();
-  const chatViewport = await page.locator('#chatBox').evaluate(el => ({
-    clientHeight: el.clientHeight,
-    scrollHeight: el.scrollHeight
-  }));
-  expect(chatViewport.scrollHeight).toBeLessThanOrEqual(chatViewport.clientHeight + 2);
+  await expect(page.locator('.chat-welcome-quick-actions')).toBeHidden();
+  await expect(page.locator('.chat-welcome-features')).toBeHidden();
+  await expect(newChat).toBeVisible();
+  for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    const metrics = await page.evaluate(() => {
+      const rect = selector => {
+        const bounds = document.querySelector(selector).getBoundingClientRect();
+        return { top: bounds.top, bottom: bounds.bottom, height: bounds.height, left: bounds.left, right: bounds.right };
+      };
+      return {
+        hero: rect('#chatBox .chat-welcome-hero'),
+        newChat: rect('#chatBox .chat-welcome-new-chat'),
+        toolbar: rect('#modeToolbar'),
+        composer: rect('#composerFooter'),
+        innerWidth,
+        innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight,
+        chatScrollHeight: document.querySelector('#chatBox').scrollHeight,
+        chatClientHeight: document.querySelector('#chatBox').clientHeight
+      };
+    });
+    expect(metrics.hero.height).toBeLessThanOrEqual(220);
+    expect(metrics.newChat.height).toBeGreaterThanOrEqual(32);
+    expect(metrics.newChat.top).toBeGreaterThanOrEqual(metrics.toolbar.bottom - 1);
+    expect(metrics.newChat.bottom).toBeLessThanOrEqual(metrics.composer.top + 1);
+    expect(metrics.composer.bottom).toBeLessThanOrEqual(metrics.innerHeight + 1);
+    expect(metrics.newChat.left).toBeGreaterThanOrEqual(0);
+    expect(metrics.newChat.right).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight + 1);
+    expect(metrics.chatScrollHeight).toBeLessThanOrEqual(metrics.chatClientHeight + 2);
+  }
 });
 
 test('root chat exposes a static Direct Chat welcome before the application module executes', async ({ page }) => {
