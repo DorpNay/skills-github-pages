@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -318,3 +320,17 @@ def test_fetch_manifest_accepts_exact_captured_raw_manifest_sha256_pin(monkeypat
     assert returned_raw == raw
     assert returned_manifest == manifest
     assert digest == model["manifest_sha256"]
+
+
+def test_stage1_model_registry_pins_full_raw_manifest_sha256():
+    manifest_path = Path(__file__).resolve().parents[1] / "models" / "manifest-ollama-registry.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    selected = {
+        item["id"]: item
+        for item in manifest["models"]
+        if item["id"] in {"qwen35_abliterated_huihui_4b", "qwen35_abliterated_huihui_2b"}
+    }
+    assert set(selected) == {"qwen35_abliterated_huihui_4b", "qwen35_abliterated_huihui_2b"}
+    for item in selected.values():
+        assert re.fullmatch(r"[0-9a-f]{64}", item["manifest_sha256"])
+        assert item["manifest_sha256"].startswith(item["model_page_short_digest"])
