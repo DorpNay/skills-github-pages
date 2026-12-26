@@ -44,6 +44,7 @@ SCRIPT_FILES = (
     "download_primary_model.sh",
     "download_ollama_registry_models.py",
     "install_ollama_registry_model.py",
+    "install_server_runtime_bundle.sh",
     "normalize_artifact_symlinks.py",
     "seal_offline_core_artifact.sh",
     "server_pack.py",
