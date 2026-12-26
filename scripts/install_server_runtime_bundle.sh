@@ -133,12 +133,21 @@ done
 
 install -d -m 0755 /etc/systemd/system/ollama.service.d
 OVERRIDE="/etc/systemd/system/ollama.service.d/alandi-runtime.conf"
-EXPECTED_OVERRIDE="$(printf '[Service]\\nEnvironment="OLLAMA_HOST=127.0.0.1:11434"\\nEnvironment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"\\nEnvironment="OLLAMA_CONTEXT_LENGTH=4096"\\nEnvironment="OLLAMA_NUM_PARALLEL=1"\\nEnvironment="OLLAMA_MAX_LOADED_MODELS=1"\\n')"
-if [[ -f "$OVERRIDE" ]] && ! cmp -s "$OVERRIDE" <(printf '%s' "$EXPECTED_OVERRIDE"); then
-  echo "Existing aLandi Ollama override differs; refusing to overwrite: $OVERRIDE" >&2
-  exit 2
+if [[ -f "$OVERRIDE" ]]; then
+  cmp -s "$OVERRIDE" <(printf '%s\\n' "[Service]" 'Environment="OLLAMA_HOST=127.0.0.1:11434"' 'Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"' 'Environment="OLLAMA_CONTEXT_LENGTH=4096"' 'Environment="OLLAMA_NUM_PARALLEL=1"' 'Environment="OLLAMA_MAX_LOADED_MODELS=1"') || {
+    echo "Existing aLandi Ollama override differs; refusing to overwrite: $OVERRIDE" >&2
+    exit 2
+  }
+else
+  cat > "$OVERRIDE" <<'EOF'
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"
+Environment="OLLAMA_CONTEXT_LENGTH=4096"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+EOF
 fi
-printf '%s' "$EXPECTED_OVERRIDE" > "$OVERRIDE"
 systemctl daemon-reload
 
 systemctl enable --now ollama.service
