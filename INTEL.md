@@ -3491,25 +3491,27 @@ This is a source/provenance review only. No model weights, voice assets, runtime
 - Repository root LICENSE currently states MIT. No project-wide relicensing was performed. Treat Apache-2.0 as a preferred license for new reusable dependencies, but preserve each upstream license and notices; a root license change needs a separate owner decision.
 
 
-## 2026-12-19 — Provider Hub server contract and credential isolation
+## 2026-12-26 — Provider Hub alignment and live-smoke contract
 
-**Decision source:** active Stage 1 roster in `docs/ALANDI_MASTER_PLAN_RU.md`: OpenRouter, Kilo, Groq and Google AI Studio use server-managed credentials; Hugging Face and Anthropic are BYOK. The roster is not interchangeable with the older experimental provider selector.
+**Decision source:** active Stage 1 roster in `docs/ALANDI_MASTER_PLAN_RU.md`: OpenRouter, Kilo, Groq and Google AI Studio use server-managed credentials; Hugging Face and Anthropic are BYOK. The visible Hub contains those six providers plus one configurable Custom card. Legacy experimental adapters are not additional Hub providers.
 
-### Upstream API evidence
-- **OpenRouter** — https://openrouter.ai/docs/api-reference/overview ; OpenAI-compatible API root `https://openrouter.ai/api/v1`, with a model catalogue and chat-completions interface. Use the fixed root only; do not accept user-controlled upstream URLs.
-- **Kilo AI Gateway** — https://kilo.ai/docs/gateway/models-and-providers ; https://kilo.ai/docs/gateway/authentication ; OpenAI-compatible API root `https://ai-gateway.kilo.ai/api/v1`. Its model catalogue can be listed publicly; inference is separately authorized with a Bearer key except for documented anonymous free routes. aLandi still requires its own Gateway token for the local proxy API.
-- **Groq** — https://console.groq.com/docs/openai ; OpenAI-compatible root `https://api.groq.com/openai/v1`.
-- **Google AI Studio / Gemini** — https://ai.google.dev/gemini-api/docs/openai ; OpenAI-compatible root `https://generativelanguage.googleapis.com/v1beta/openai`. Server-side key only.
-- **Hugging Face Inference Providers** — https://huggingface.co/docs/inference-providers/index ; https://huggingface.co/docs/inference-providers/hub-api ; BYOK OpenAI-compatible root `https://router.huggingface.co/v1`, token needs the Inference Providers permission; `GET /models` exposes model metadata.
-- **Anthropic Claude** — https://docs.anthropic.com/en/api/messages ; native `POST /v1/messages` request/response and streaming events differ from OpenAI chat completions. The aLandi BYOK card remains disabled until a tested Messages API adapter handles text, tool-use, tool-results, streaming and error normalization.
+### Official upstream API evidence
+
+- **OpenRouter** — [Models API](https://openrouter.ai/docs/api_reference/models). The public `GET /api/v1/models` catalogue supports text-output filtering and server-side sorting; `output_modalities=text&sort=most-popular` avoids pulling image/audio/embedding catalogues.
+- **Kilo AI Gateway** — [API reference](https://kilo.ai/docs/gateway/api-reference), [models and providers](https://kilo.ai/docs/gateway/models-and-providers), [authentication](https://kilo.ai/docs/gateway/authentication). OpenAI-compatible root `https://ai-gateway.kilo.ai/api/v1`; `GET /models` is public and inference uses the Gateway Bearer credential.
+- **Groq** — [API reference](https://console.groq.com/docs/api-reference). `GET https://api.groq.com/openai/v1/models` returns an OpenAI-style `data` array; the same Bearer credential is used for inference.
+- **Google AI Studio / Gemini** — [OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai). The compatible root is `https://generativelanguage.googleapis.com/v1beta/openai/`; `GET /models` lists compatible models and requests use Bearer API-key authentication.
+- **Hugging Face Inference Providers** — [Inference Providers](https://huggingface.co/docs/inference-providers/index), [Hub API](https://huggingface.co/docs/inference-providers/hub-api). BYOK root `https://router.huggingface.co/v1`; `GET /models` returns chat models and provider metadata. Fine-grained token requires the Inference Providers permission.
+- **Anthropic Claude** — [List Models](https://platform.claude.com/docs/en/api/models/list), [Messages API](https://platform.claude.com/docs/en/api/messages). Native `GET /v1/models` and `POST /v1/messages` are not OpenAI chat-completions wire format. The checked stable API version is `2026-10-21`; model listing supports `lifecycle[]=active` and Bearer authentication. The adapter must preserve native streaming events and normalize message/tool blocks.
 
 ### aLandi implementation status
-- **INTEGRATED:** `gateway/providers.py` contains a fixed allowlist for OpenRouter, Kilo, Groq and Gemini; `gateway/app.py` exposes authenticated `GET /v1/providers`, `GET /v1/providers/{id}/models`, and `POST /v1/providers/{id}/chat/completions`. The proxy validates the live model catalogue before completion, caps catalogue response size, bounds concurrency, forwards SSE, sanitizes upstream errors, and never returns upstream keys.
-- **INTEGRATED:** managed provider keys are read only from `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, and `ALANDI_PROVIDER_GEMINI_API_KEY` on the Gateway host. Kilo's public catalogue is separated from its inference credential.
-- **INTEGRATED:** Landing now shows four managed cards, a working Hugging Face BYOK card, and a visibly disabled Anthropic BYOK card pending its native adapter. Managed cards route through the server registry and never expose provider credentials to the browser.
-- **INTEGRATED:** legacy BYOK and Gateway auth keys are migrated from persistent localStorage into tab-scoped sessionStorage; they are not written to profile/export. The Gateway base URL remains non-secret persistent configuration. The OAuth public client ID for the legacy Pollinations flow is not a secret.
-- **VERIFICATION BOUNDARY:** Gateway tests and Server Release Pack passed on the Gateway implementation SHA before the latest Landing UI changes. Exact-SHA browser verification of the Provider Hub, the key-migration scenario, and all menu regressions is still pending. No live provider key, paid inference call, VPS secret, or deployment was used.
-- **Verdict:** ADAPT upstream APIs; no upstream SDK/runtime imported. The backend proxy is implemented; the Provider Hub remains PARTIAL until Anthropic BYOK, full Connect/Disconnect UX, live provider capability refresh, and exact-SHA browser acceptance are complete.
+
+- **IMPLEMENTED:** Gateway allowlist and server-side proxy cover the four Managed providers: OpenRouter, Kilo, Groq and Gemini. The proxy validates live model catalogues before completion, bounds catalogue size and concurrency, forwards SSE, sanitizes upstream errors and never returns provider keys.
+- **IMPLEMENTED:** Landing Provider Hub contains exactly six provider cards (four Managed, two BYOK) plus Custom. aServi and external-model surfaces are mutually exclusive. BYOK secrets remain tab-scoped in `sessionStorage`; Managed keys remain on the Gateway host.
+- **IMPLEMENTED:** Anthropic BYOK uses its native Models/Messages API, native streaming events, retry headers and normalized chat response; it is not routed through the OpenAI-compatible adapter.
+- **IMPLEMENTED:** `provider-smoke.yml` probes one selected Hub provider; `provider-smoke-all.yml` covers the six Hub providers and requires explicit `confirm_live_requests=true`. Probes discover active text models before one minimal completion and redact secrets from output. Missing secrets or no eligible free OpenRouter model are reported as `skipped`, never as PASS.
+- **VERIFICATION BOUNDARY:** no live provider smoke was run in this session: it requires a manual GitHub Actions dispatch and explicit confirmation because it sends a real prompt and can consume quota. No provider key is assumed configured. Browser acceptance and exact-SHA CI remain in progress.
+- **Verdict:** **ADAPT** official APIs; no provider SDK/runtime imported. The Hub and safe live-smoke workflow are IMPLEMENTED; real credentials, upstream inference and owner-host Gateway connectivity remain NOT VERIFIED until their explicit live checks pass.
 
 ### Stage 1 online search — keyless Tavily fallback (2026-12-19)
 
