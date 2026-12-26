@@ -868,3 +868,31 @@ test('Markdown runtime loads on demand when assistant content is present', async
   await expect.poll(() => page.evaluate(() => Boolean(window.marked?.parse && window.DOMPurify?.sanitize))).toBe(true);
   await expect(page.locator('#chatBox strong')).toHaveText('Lazy Markdown');
 });
+test('captures initial root-shell layout-shift attribution for CLS diagnosis', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.addInitScript(() => {
+    window.__aLandiLayoutShifts = [];
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (entry.hadRecentInput) continue;
+          window.__aLandiLayoutShifts.push({
+            value: entry.value,
+            startTime: entry.startTime,
+            sources: (entry.sources || []).map(source => ({
+              node: source.node?.id ? '#' + source.node.id : source.node?.className?.toString?.().slice(0, 100) || source.node?.nodeName,
+              previousRect: source.previousRect,
+              currentRect: source.currentRect
+            }))
+          });
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch {}
+  });
+  await page.goto(APP_PATH, { waitUntil: 'load' });
+  await expect(page.locator('#chatBox .chat-welcome-shell')).toBeVisible();
+  await page.waitForTimeout(900);
+  const shifts = await page.evaluate(() => window.__aLandiLayoutShifts || []);
+  console.log('ALANDI_LAYOUT_SHIFT_ATTRIBUTION=' + JSON.stringify(shifts));
+  expect(shifts.length).toBeGreaterThan(0);
+});

@@ -21,6 +21,8 @@ test('settings controls and exclusive provider surfaces remain operable', async 
   await switcher.locator('[data-provider-management="models"]').click();
   await expect(switcher).toHaveAttribute('data-active-mode', 'models');
   await expect(page.locator('#providerHubPanel')).toBeVisible();
+  const hubProviderIds = await page.locator('#providerHubPanel [data-provider-card]').evaluateAll(nodes => nodes.map(node => node.dataset.provider));
+  expect(hubProviderIds).toEqual(['managed_openrouter', 'managed_kilo', 'managed_groq', 'managed_gemini', 'huggingface', 'anthropic', 'custom']);
   await expect(page.locator('#aserviSettingsGroup')).toBeHidden();
 
   await page.locator('#providerHubPanel [data-provider-card][data-provider="anthropic"]').click();
@@ -189,4 +191,31 @@ test('static Direct Chat welcome reserves the hydrated mobile welcome geometry',
   expect(Math.abs(bootMetrics.hero.top - hydratedMetrics.hero.top)).toBeLessThanOrEqual(2);
   expect(Math.abs(bootMetrics.hero.height - hydratedMetrics.hero.height)).toBeLessThanOrEqual(2);
   await hydratedPage.close();
+});
+test('narrow-phone composer keeps the textarea anchored above equal 44px controls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const input = page.locator('#userInput');
+  const before = await input.boundingBox();
+  expect(before).not.toBeNull();
+  expect(await page.locator('#inputArea').evaluate(el => getComputedStyle(el).display)).toBe('grid');
+  const controls = await Promise.all(['#contextPickerButton', '#attachTextButton', '#voiceUnavailableButton', '#sendBtn'].map(selector => page.locator(selector).boundingBox()));
+  for (const rect of controls) {
+    expect(rect).not.toBeNull();
+    expect(Math.round(rect.width)).toBe(44);
+    expect(Math.round(rect.height)).toBe(44);
+    expect(Math.abs(rect.y - controls[0].y)).toBeLessThanOrEqual(1);
+  }
+  expect(controls[0].y).toBeGreaterThanOrEqual(before.y + before.height + 4);
+  await input.click();
+  const after = await input.boundingBox();
+  expect(after).not.toBeNull();
+  expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+  const footer = await page.locator('#composerFooter').boundingBox();
+  expect(footer).not.toBeNull();
+  expect(footer.y + footer.height).toBeLessThanOrEqual(700);
+  const chatMetrics = await page.locator('#chatBox').evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+  expect(chatMetrics.scrollHeight).toBeLessThanOrEqual(chatMetrics.clientHeight + 2);
 });
