@@ -2,7 +2,7 @@
   "schema_version": 1,
   "manifest_id": "alandi-offline-core-mini-candidate",
   "edition": "aLandi Offline Core Mini",
-  "updated_on": "2026-12-19",
+  "updated_on": "2026-12-26",
   "status": "CANDIDATE_NOT_SHIPPABLE",
   "is_complete_offline_core": false,
   "is_full_alandi_installer": false,
