@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-05",
+  "updated_on": "2026-12-26",
   "purpose": "Pinned aLandi model/runtime artifacts for local evaluation and later VPS installation. Model binaries are never committed to the GitHub Pages source repository.",
   "repository_policy": {
     "store_weights_in_git": false,
     "default_cache": "~/.cache/alandi/models",
-    "primary_model_owner_supplied": true
+    "primary_model_owner_supplied": false
   },
   "expected_download_bytes": 6033970026,
   "packages": [
     {
       "id": "qwen35_uncensored_main",
-      "role": "primary_chat_model",
+      "role": "owner_supplied_alternate_checkpoint",
       "source": "huggingface",
       "repo_id": "HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive",
       "revision": "c09cdbcdb1fefad6d335809d445621b5f5ba0c6e",
@@ -25,7 +25,7 @@
           "sha256": "79e28ecacf84e75b6056cf4059636d435aa9eb67795780f7b7dbc7d32a962741"
         }
       ],
-      "notes": "Largest/main checkpoint is deliberately excluded. Owner uploads it directly to the server. Author's refusal benchmark is not independent."
+      "notes": "Owner-supplied alternate GGUF checkpoint, deliberately excluded from automatic downloads. It is not the selected Stage 1 primary. Stage 1 primary is huihui_ai/qwen3.5-abliterated:4B in manifest-ollama-registry.json and is delivered in the separate SHA-bound server runtime artifact."
     },
     {
       "id": "qwen35_4b_base_reference",
@@ -379,5 +379,12 @@
   ],
   "expected_ollama_reference_bytes_estimate": 3939000000,
   "expected_total_with_ollama_reference_estimate": 12772970026,
-  "expected_estimated_snapshot_download_bytes": 2800000000
+  "expected_estimated_snapshot_download_bytes": 2800000000,
+  "selected_stage1_primary": {
+    "model_tag": "huihui_ai/qwen3.5-abliterated:4B",
+    "registry_manifest": "models/manifest-ollama-registry.json#qwen35_abliterated_huihui_4b",
+    "manifest_sha256": "9acbd90c2645120ea1e4a5fe7ec9c4fe000e547ccebc8a24f950315d582003e6",
+    "delivery": "separate SHA-bound alandi-server-runtime artifact",
+    "owner_installation": "not started"
+  }
 }
