@@ -59,7 +59,7 @@
       ],
       "notes": "Selected Stage 1 primary and Offline Core baseline. Ollama tag describes this as an uncensored Qwen3.5 checkpoint created with abliteration; the model card warns that safety filtering is reduced and there are no default safety guarantees. Use only behind the authenticated private aLandi Gateway, not as an anonymous public inference endpoint. 256K is the model's advertised native context, not the memory-safe runtime context; start at 4096 tokens on the 16GB trial VM and evaluate before increasing.",
       "model_page_short_digest": "9acbd90c2645",
-      "manifest_sha256": "56bc4a27c754ada8ea62a643c9dd8325a05e710eca802ae47823681273912fe5"
+      "manifest_sha256": "9acbd90c2645120ea1e4a5fe7ec9c4fe000e547ccebc8a24f950315d582003e6"
     },
     {
       "id": "qwen35_abliterated_huihui_2b",
@@ -112,7 +112,7 @@
       ],
       "notes": "Compact abliterated fallback for lower-memory owner servers and Offline Core devices; do not load concurrently with the 4B model on small hosts.",
       "model_page_short_digest": "ff8b5c8b4197",
-      "manifest_sha256": "b5c4d94b0ee2986d19133b9e60c8adfcb9d6b87caedc2d53d497c81109333074"
+      "manifest_sha256": "ff8b5c8b4197bde89c5d2f16a1d60c93762efc41bb8907190baaa5a16231f315"
     },
     {
       "id": "qwen35_base_4b",
