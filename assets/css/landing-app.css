@@ -1514,7 +1514,6 @@ body{background:radial-gradient(ellipse at 14% 0%,color-mix(in srgb,var(--ui-tif
 #workspaceNavChevron{color:var(--ui-tiffany);transition:transform .18s ease}#workspaceSection[open] #workspaceNavChevron{transform:rotate(180deg)}
 #workspaceNavigationContent{min-width:0;padding:0 5px 6px}#workspaceNavigationContent .alandi-sidebar-shortcuts{display:flex;flex-direction:column;gap:3px;margin:0!important;padding:5px 0 0!important;border:0!important}
 #workspaceNavigationContent .alandi-sidebar-link{min-height:42px;padding:5px 8px;border-radius:10px;font-size:12px}#workspaceNavigationContent .alandi-sidebar-link .alandi-nav-icon{width:30px;height:30px;flex-basis:30px;border-radius:9px;font-size:17px}
-#workspaceNavigationContent .coding-workspace-link{margin:7px 0 0!important;min-height:42px;padding:5px 8px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface-raised);color:var(--ui-text);font-size:12px;font-weight:700}
 #workspaceNavigationContent .alandi-sidebar-offline{margin:8px 0 0!important;padding:8px 8px 0!important;border-top:1px solid var(--ui-border);font-size:11px}#workspaceNavigationContent #sidebarOfflineToggle{min-height:40px}
 .alandi-sidebar-shortcuts .alandi-sidebar-group-label,.alandi-sidebar-quick-actions{display:none!important}
 #sidebar .alandi-sidebar-link[aria-current="page"],#sidebar .alandi-sidebar-link[aria-pressed="true"]{border-color:color-mix(in srgb,var(--ui-tiffany) 38%,var(--ui-border));background:var(--ui-tiffany-soft);color:var(--ui-text);box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 12%,transparent)}
@@ -1583,7 +1582,6 @@ html[data-motion="reduced"] .app-header .header-icon::after,html[data-motion="re
 #workspaceSection[open]{border-color:color-mix(in srgb,var(--ui-tiffany) 34%,var(--ui-border));box-shadow:0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 9%,transparent),0 8px 24px #00000025}
 #workspaceNavigationContent .alandi-sidebar-link{border-radius:10px;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
 #workspaceNavigationContent .alandi-sidebar-link:hover{background:var(--ui-tiffany-soft);border-color:var(--ui-tiffany);box-shadow:0 0 14px var(--al-glow);transform:translateX(2px)}
-#workspaceNavigationContent .coding-workspace-link{background:color-mix(in srgb,var(--ui-tiffany-soft) 38%,var(--ui-surface-raised));border-color:color-mix(in srgb,var(--ui-tiffany) 24%,var(--ui-border))}
 #sidebar .project-nav-item [data-action="open-project-settings"],#sidebar .chat-row-menu summary{border-radius:9px}
 #sidebar .project-nav-item [data-action="open-project-settings"]:hover,#sidebar .chat-row-menu summary:hover{color:var(--ui-tiffany-bright);background:var(--ui-tiffany-soft)}
 #projectCreateModal>section,#projectSettingsModal>section{border-color:color-mix(in srgb,var(--ui-tiffany) 27%,var(--ui-border));border-radius:18px;background:linear-gradient(155deg,color-mix(in srgb,var(--ui-surface) 96%,var(--ui-tiffany-soft)),var(--ui-bg));box-shadow:0 24px 80px #0009,0 0 0 1px color-mix(in srgb,var(--ui-tiffany) 8%,transparent)}

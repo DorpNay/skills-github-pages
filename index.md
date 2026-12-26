@@ -1324,7 +1324,8 @@ permalink: /
     .chat-welcome-prompt-icon{font-size:16px!important}
     .chat-welcome-prompt-copy{font-size:11px!important}
     .chat-welcome-prompt-send{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:14px!important}
-    .chat-welcome-new-chat,.chat-welcome-quick-actions,.chat-welcome-features,.chat-welcome-side{display:none!important}
+    .chat-welcome-quick-actions,.chat-welcome-features,.chat-welcome-side{display:none!important}
+    .chat-welcome-new-chat{display:inline-flex!important;min-height:34px!important;margin-top:4px!important;padding:6px 12px!important;font-size:11px!important;line-height:1.2!important}
     .chat-boot-placeholder{width:100%;padding:11px 12px;border-radius:14px}
     .chat-boot-placeholder-mark{width:34px;height:34px;flex-basis:34px}
   }

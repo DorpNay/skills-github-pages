@@ -2,7 +2,7 @@
 
 **Repository:** DorpNay/skills-github-pages · **Branch:** main
 **Previous exact base SHA:** `6ec8f3c0d47dc70847e2f8e80b8e7a42fc05af4a`
-**Current work:** Provider Hub marker-scope fix + pre-module Direct Chat shell + mobile first-screen welcome + settings/function-panel hierarchy.
+**Current work:** Provider Hub marker-scope fix + pre-module Direct Chat shell + one-screen mobile welcome with the compact New Chat action retained + settings/function-panel hierarchy. Workspace has no separate iCodingi shortcut; the three-mode toolbar stays.
 **PR #218:** merged to main as `d63a26dc87a8117fd4722933cf31b0d058d93df4`.
 **Status:** Stage 1 implementation continues; final exact-SHA browser acceptance, current server pack and owner/device gates remain. **E1.30 OPEN.**
 
