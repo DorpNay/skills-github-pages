@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_on": "2026-12-19",
+  "updated_on": "2026-12-26",
   "status": "ARTIFACTS_VERIFIED_NOT_INSTALLED",
   "target_profile": {
     "os": "Linux",
@@ -19,7 +19,7 @@
       "license": "MIT",
       "artifact": "models/artifacts.manifest.json#ollama_runtime_linux_amd64_v04016",
       "linux_amd64_archive_sha256": "87bfafb2acbc89b2e6a1be0a9043de6aa75fb450696f86bc426e65fc448f788d",
-      "install_state": "ARCHIVE_DOWNLOADED_NOT_INSTALLED",
+      "install_state": "RUNTIME_ARCHIVE_AND_STAGE1_4B_2B_MODEL_PACKAGES_DOWNLOADED_VERIFIED_NOT_INSTALLED",
       "api": {
         "chat": "POST /v1/chat/completions (OpenAI-compatible) or POST /api/chat",
         "embeddings": "POST /api/embed",
@@ -46,6 +46,16 @@
           "tag": "glm-ocr:q8_0",
           "digest_prefix": "6e5935a916fc",
           "size_estimate_bytes": 1819687501
+        },
+        "stage1_primary": {
+          "tag": "huihui_ai/qwen3.5-abliterated:4B",
+          "digest_prefix": "9acbd90c2645",
+          "size_estimate_bytes": 3315333475
+        },
+        "stage1_sequential_fallback": {
+          "tag": "huihui_ai/qwen3.5-abliterated:2B",
+          "digest_prefix": "ff8b5c8b4197",
+          "size_estimate_bytes": 1945323683
         }
       },
       "policy": "One main model on ordinary chat. Embedding model only on RAG paths. Keep base reference and uncensored candidate unloaded sequentially on 8-GB hardware."
@@ -350,98 +360,98 @@
   "acquisition": {
     "state": "VERIFIED_DOWNLOADED_NOT_INSTALLED",
     "external_cache": {
-      "workflow_run": 44900155001,
-      "artifact_name": "alandi-external-model-cache-44900155001",
-      "artifact_id": 14705393467,
-      "artifact_bytes": 6054444756,
-      "artifact_sha256": "3afd6a15e74e464dace632ad5e95017ecb9733764ceb77acbd07444889c1174d",
-      "package_count": 10,
-      "expires_on": "2026-12-21T11:40:52Z"
+      "workflow_run": 50489746295,
+      "artifact_name": "alandi-external-model-cache-50489746295",
+      "artifact_id": 17310163073,
+      "artifact_bytes": 8568894668,
+      "artifact_sha256": "a5e17d9a2775e159218ad2bb356c445cedcd2d9c6a3c7fc0ff5cf9c5c917cfe4",
+      "package_count": 11,
+      "expires_on": "2027-01-18T12:55:32Z"
     },
     "ollama_registry": {
-      "workflow_run": 44900155025,
+      "workflow_run": 48064345617,
       "artifact_ids": [
-        14705752335,
-        14705687482,
-        14706026419,
-        14705427202,
-        14706070685
+        16168019940,
+        16169577556,
+        16169722067,
+        16169511627,
+        16169157220
       ],
       "artifacts": [
         {
-          "id": 14705752335,
-          "name": "alandi-qwen35-base-4b-44900155025",
+          "id": 16168019940,
+          "name": "alandi-qwen35-base-4b-48064345617",
           "size_bytes": 3324184144,
-          "sha256": "d66c97c2139d993a85a4ab4213fd1e7086c7a7aee08d6971fcb1faa699a3371a",
-          "artifact_sha256": "d65c5a761ab94e19812fe38436407366bfe5244105d0d24bac63bb545b969e58"
+          "artifact_sha256": "b2e6cd5c9c0a9d9a280106d405cc3cd6ed76a40a5e4b226db495e5bd44c727f4",
+          "sha256": "d66c97c2139d993a85a4ab4213fd1e7086c7a7aee08d6971fcb1faa699a3371a"
         },
         {
-          "id": 14705687482,
-          "name": "alandi-qwen35-helper-2b-44900155025",
+          "id": 16169577556,
+          "name": "alandi-qwen35-helper-2b-48064345617",
           "size_bytes": 1945791476,
-          "sha256": "6b1b95dc256a15bde30b691c14dbe38a488733d3130fac54557f86d43947be15",
-          "artifact_sha256": "2ad17fdc30cc372159f369cf3bc63f5ec39a7649492b56cc27ac45bb45b14637"
+          "artifact_sha256": "672f8280209a94ab23961e56bb135e61df7d550d0d32332dc8a42c910c0fb8f8",
+          "sha256": "6b1b95dc256a15bde30b691c14dbe38a488733d3130fac54557f86d43947be15"
         },
         {
-          "id": 14706026419,
-          "name": "alandi-qwen3-embedding-06b-q8-0-44900155025",
+          "id": 16169722067,
+          "name": "alandi-qwen3-embedding-06b-q8-0-48064345617",
           "size_bytes": 639156333,
-          "sha256": "fb9030432d515646370c4f471837541e03242bb19103e29bb6807c73030f0df5",
-          "artifact_sha256": "59b6c700fd354fb9044c6163e65910d8f9d471d3b5ed84387e5361a8f703006e"
+          "artifact_sha256": "393b596fc25ba8f07ff60fe0906d121f5490a045bc9dcb2d111407f240bd6860",
+          "sha256": "fb9030432d515646370c4f471837541e03242bb19103e29bb6807c73030f0df5"
         },
         {
-          "id": 14705427202,
-          "name": "alandi-glm-ocr-q8-0-44900155025",
+          "id": 16169511627,
+          "name": "alandi-glm-ocr-q8-0-48064345617",
           "size_bytes": 1819696477,
-          "sha256": "dd222da85d699e8de542e2bd252d5b501e5f1bbb5e331c4a3bd509a3360f9220",
-          "artifact_sha256": "a0e5709176345ed060788233dfdadda959df406298017cba2883b3246ef1dbf5"
+          "artifact_sha256": "f173d3c4b31a716f3a2b1c3e575b11fbf120dbd6f201e64c8f10ede73a612069",
+          "sha256": "dd222da85d699e8de542e2bd252d5b501e5f1bbb5e331c4a3bd509a3360f9220"
         },
         {
-          "id": 14706070685,
-          "name": "alandi-ollama-helper-lock-44900155025",
-          "size_bytes": 2048,
-          "sha256": "f89e9802e27749c233391b6c2e19fcb1b74f67ec3eae07b57f84852c4438a0a8",
-          "artifact_sha256": "1f3f6cfa9a7e2eed55796624045f5a9c28d476f78484f15c3b44c0767d981f9e"
+          "id": 16169157220,
+          "name": "alandi-ollama-helper-lock-48064345617",
+          "size_bytes": 2043,
+          "artifact_sha256": "0260946215d7172cfbf748c0dd9b7cc50f6c61d8e4609b5d9c8ced80f49912a5",
+          "sha256": "f89e9802e27749c233391b6c2e19fcb1b74f67ec3eae07b57f84852c4438a0a8"
         }
       ],
       "package_count": 4,
-      "artifact_bytes": 7728830478,
-      "expires_on": "2026-12-21T11:41:03Z"
+      "artifact_bytes": 7728830473,
+      "expires_on": "2027-01-07T12:55:19Z"
     },
-    "total_uploaded_artifact_bytes": 13783275234,
+    "total_uploaded_artifact_bytes": 16297725141,
     "owner_supplied_primary_checkpoint": {
       "status": "NOT_DOWNLOADED_OWNER_SUPPLIED",
       "size_bytes": 2707513696
     },
     "target_installation": "NOT_STARTED_HOST_PLATFORM_NOT_VERIFIED",
     "python_runtime_cache": {
-      "workflow_run": 44900155000,
+      "workflow_run": 50576479899,
       "artifacts": [
         {
-          "id": 14705647626,
-          "name": "alandi-python-runtime-cache-Linux-X64-py3.12-014b5340b26e06c30a0df8fbcef5301c5dab4d23",
-          "size_bytes": 26725581,
-          "artifact_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a"
+          "id": 17345284787,
+          "name": "alandi-python-runtime-cache-Linux-X64-py3.12-9b2b24816fd48aa802fc2285f4e9e01258277726",
+          "size_bytes": 26723467,
+          "artifact_sha256": "56c470c218062173d40183849a3c0aeb539d2667f7e07b71e1a68876990fb731"
         },
         {
-          "id": 14706030523,
-          "name": "alandi-python-runtime-cache-Linux-X64-py3.13-014b5340b26e06c30a0df8fbcef5301c5dab4d23",
-          "size_bytes": 26718037,
-          "artifact_sha256": "12c9cb038cb2ba1e9d223bf9ff612b20465daae694e90de8399c5f7d43d351ef"
+          "id": 17345677396,
+          "name": "alandi-python-runtime-cache-Linux-X64-py3.13-9b2b24816fd48aa802fc2285f4e9e01258277726",
+          "size_bytes": 26717516,
+          "artifact_sha256": "0bd773500d29f018f01a107181d5ac2883c1a6c4ea8866ef2e1e1e3e4f9916f1"
         },
         {
-          "id": 14706095765,
-          "name": "alandi-python-runtime-cache-Linux-X64-py3.14-014b5340b26e06c30a0df8fbcef5301c5dab4d23",
-          "size_bytes": 26715940,
-          "artifact_sha256": "93fd33508bc45b4052c85de3dda4540c41b8181b602d0371e20b807cfc63fe07"
+          "id": 17345806325,
+          "name": "alandi-python-runtime-cache-Linux-X64-py3.14-9b2b24816fd48aa802fc2285f4e9e01258277726",
+          "size_bytes": 26719751,
+          "artifact_sha256": "0eb49c525d2e40245b25ce2ddd5ff49f55638c5f57f6f63f8fdca2643441caa2"
         }
       ],
       "artifact_ids": [
-        14705647626,
-        14706030523,
-        14706095765
+        17345284787,
+        17345677396,
+        17345806325
       ],
-      "artifact_bytes": 80159558,
+      "artifact_bytes": 80160734,
       "python_versions": [
         "3.12",
         "3.13",
@@ -451,21 +461,22 @@
       "uv_version": "0.13.6",
       "offline_sync_verified": true,
       "pip_check_verified": true,
-      "expires_on": "2026-12-21T11:39:56Z"
+      "expires_on": "2027-01-19T03:36:41Z"
     },
-    "total_all_artifact_bytes": 14292631039,
+    "total_all_artifact_bytes": 16377885875,
     "bonsai_helper": {
-      "workflow_run": 44900155036,
-      "artifact_id": 14705039504,
-      "artifact_name": "alandi-bonsai2-ptq1-0-44900155036",
-      "artifact_bytes": 429196247,
-      "artifact_sha256": "ec5944a9de0d4d5eb6a8b3552b505dfdb962f1c9b3163b1cd72a978305c3525c",
+      "workflow_run": null,
+      "artifact_id": null,
+      "artifact_name": "alandi-bonsai2-ptq1-0",
+      "artifact_bytes": 0,
+      "artifact_sha256": null,
       "model_id": "alandi.fast-helper.ternary-2b.ptq1_0",
       "model_file_sha256": "36061ad406df8a4903a6db005be350c50fabfaf717f9ef0acf4b76adcd9929fa",
       "license": "Apache-2.0",
       "runtime": "PrismML-Eng/llama.cpp fork; not Ollama/upstream compatible",
-      "install_state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
-      "expires_on": "2026-12-21T11:39:49Z"
+      "install_state": "DEFERRED_STAGE_2_NOT_ACQUIRED",
+      "expires_on": null,
+      "deferred_reason": "Optional experimental helper belongs to Stage 2; do not make its artifact acquisition a Stage 1 or Offline Core support-assets gate."
     },
     "openshell_runtime": {
       "workflow_run": null,
