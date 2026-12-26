@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
-    ROOT / "docs/PROJECT_STATE.yaml": dict,
+    ROOT / "docs/archive/reference/PROJECT_STATE.yaml": dict,
     ROOT / "infra/hardware_profiles.yaml": dict,
     ROOT / "infra/onnx/runtime_config.yaml": dict,
     ROOT / "evals/voice/language_matrix_v2.yaml": dict,
@@ -37,12 +37,12 @@ def main() -> int:
         except ValueError as exc:
             errors.append(str(exc))
 
-    state = loaded.get(ROOT / "docs/PROJECT_STATE.yaml")
+    state = loaded.get(ROOT / "docs/archive/reference/PROJECT_STATE.yaml")
     if state is not None:
         project = state.get("project_state")
         improvements = state.get("improvements")
         if not isinstance(project, dict) or project.get("version") != 4:
-            errors.append("PROJECT_STATE.yaml: project_state.version must equal 4")
+            errors.append("archived PROJECT_STATE.yaml reference: project_state.version must equal 4")
         if not isinstance(improvements, dict) or not improvements:
             errors.append("PROJECT_STATE.yaml: improvements must be a non-empty mapping")
         elif any(not isinstance(key, str) or not isinstance(item, dict) or not item.get("status")
