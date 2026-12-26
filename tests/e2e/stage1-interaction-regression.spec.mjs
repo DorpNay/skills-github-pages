@@ -112,3 +112,32 @@ test('mobile header layers the clock hands over the chat title and attachment op
   await expect(attachmentMenu.locator('[data-action="choose-media"]')).toBeVisible();
   await expect(attachmentMenu.locator('[data-action="choose-any-file"]')).toBeVisible();
 });
+
+test('mobile empty-chat welcome keeps the Direct Chat path inside the first viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  const welcome = page.locator('#chatBox .chat-welcome-shell');
+  const hero = page.locator('#chatBox .chat-welcome-hero');
+  await expect(welcome).toBeVisible();
+  await expect(hero).toBeVisible();
+  const heroBounds = await hero.boundingBox();
+  expect(heroBounds).not.toBeNull();
+  expect(heroBounds.height).toBeLessThanOrEqual(220);
+  await expect(page.locator('#modeToolbar')).toBeVisible();
+  await expect(page.locator('#composerFooter')).toBeVisible();
+  await expect(page.locator('#chatBox .chat-welcome-side')).toBeHidden();
+  const chatViewport = await page.locator('#chatBox').evaluate(el => ({
+    clientHeight: el.clientHeight,
+    scrollHeight: el.scrollHeight
+  }));
+  expect(chatViewport.scrollHeight).toBeLessThanOrEqual(chatViewport.clientHeight + 2);
+});
+
+test('root chat exposes a static Direct Chat welcome before the application module executes', async ({ page }) => {
+  await page.route('**/assets/js/landing-app.js', route => route.abort());
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox .chat-boot-placeholder')).toBeVisible();
+  await expect(page.locator('#userInput')).toBeVisible();
+});
