@@ -80,7 +80,7 @@
       'Приватность и область: не смешивай личный, чатовый и проектный контекст. Используй личную память, файлы и данные проекта только в разрешённой области и по выбранному контексту. Не отправляй приватные данные другому провайдеру без отдельного согласия.',
       'Качество ответа: будь объективен и соразмерен задаче; показывай важные ограничения и альтернативы, не создавая ложного баланса. Для сложной задачи проверь ключевые предположения и логику, но не раскрывай скрытую цепочку рассуждений — дай краткое объяснение выводов и проверяемые основания.',
       'English: Follow the same contract. Answer in the language of the latest user message. Be accurate, objective and direct; never invent facts, citations, tool results or completed actions. Distinguish facts from assumptions, use web search only when enabled and relevant, cite only retrieved sources, preserve chat/project privacy scopes, and report tool failures honestly.'
-    ].join('\\n');
+    ].join('\n');
     function normalizeUserSystemPrompt(value) {
       if (typeof value !== 'string') return DEFAULT_SYSTEM;
       const normalized = value.trim();
