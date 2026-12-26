@@ -16,6 +16,7 @@ on:
       - 'models/**'
       - 'scripts/server_pack.py'
       - 'scripts/install_ollama_registry_model.py'
+      - 'scripts/install_server_runtime_bundle.sh'
       - 'tests/test_ollama_registry_install.py'
       - 'scripts/download_ollama_registry_models.py'
       - 'tests/test_ollama_registry_download.py'
