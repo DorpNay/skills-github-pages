@@ -252,18 +252,25 @@ const suites = {
       includes("nvidia: { label: 'NVIDIA NIM'", 'Legacy NVIDIA adapter must remain hidden from the approved visible roster.');
       assert.ok(!source.includes('cerebras: {') && !source.includes('value="cerebras"'), 'Cerebras must remain removed per product decision.');
       assert.ok(!source.includes('value="github">GitHub Models'), 'Retired GitHub Models must not be offered as a provider.');
-      const allSmokeWorkflow = readFileSync(resolve(root, '.github/workflows/provider-smoke-all.yml'), 'utf8');
+            const allSmokeWorkflow = readFileSync(resolve(root, '.github/workflows/provider-smoke-all.yml'), 'utf8');
       const allSmokeRunner = readFileSync(resolve(root, 'scripts/provider-smoke-all.mjs'), 'utf8');
-      assert.ok(allSmokeRunner.includes("config.id === 'pollinations' && /^pk_/i.test(secret)"), 'Pollinations browser App Keys must not be used as server smoke credentials.');
+      assert.ok(!/pollinations|POLLINATIONS|xai|XAI|nvidia|NVIDIA|cloudflare|CLOUDFLARE/.test(allSmokeRunner + allSmokeWorkflow), 'Legacy adapters must not appear in the six-provider Hub live-smoke workflow.');
+      assert.ok(!allSmokeWorkflow.includes('ALANDI_PROVIDER_'), 'Gateway-host credentials must not be mirrored into GitHub Actions.');
       assert.ok(allSmokeWorkflow.includes('confirm_live_requests:'), 'Live provider smoke must declare an explicit confirmation input.');
       assert.ok(allSmokeWorkflow.includes('default: false'), 'Live provider smoke confirmation must default to unchecked.');
       assert.ok(allSmokeWorkflow.includes('if: ${{ inputs.confirm_live_requests == true }}'), 'Live provider probes must run only after affirmative confirmation.');
       assert.ok(allSmokeWorkflow.includes('if: ${{ inputs.confirm_live_requests != true }}'), 'Unconfirmed dispatches must report that no live requests were sent.');
-      for (const provider of ['GEMINI', 'GROQ', 'XAI', 'POLLINATIONS', 'OPENROUTER', 'NVIDIA', 'HUGGINGFACE', 'CLOUDFLARE']) {
+      const singleSmokeWorkflow = readFileSync(resolve(root, '.github/workflows/provider-smoke.yml'), 'utf8');
+      for (const provider of ['openrouter', 'kilo', 'groq', 'gemini', 'huggingface', 'anthropic']) {
+        assert.ok(singleSmokeWorkflow.includes('- ' + provider), 'Single-provider smoke workflow is missing Hub provider ' + provider + '.');
+      }
+      const providerSmoke = readFileSync(resolve(root, 'scripts/provider-smoke.mjs'), 'utf8');
+      assert.ok(providerSmoke.includes("const ANTHROPIC_API_VERSION = '2026-10-21'"), 'Anthropic smoke must use the documented current API version.');
+      assert.ok(providerSmoke.includes("'/v1/messages'"), 'Anthropic smoke must use the native Messages API.');
+      for (const provider of ['OPENROUTER', 'KILO', 'GROQ', 'GEMINI', 'HUGGINGFACE', 'ANTHROPIC']) {
         assert.ok(allSmokeWorkflow.includes('MODEL_OVERRIDE_' + provider + ': ${{ vars.MODEL_OVERRIDE_' + provider), 'Provider smoke workflow must expose the optional model override variable for ' + provider + '.');
       }
-      includes("const DEFAULT_MODEL = 'gemini-3.8-flash'", 'Default Gemini model must match the current official catalogue.');
-      for (const alias of ['secrets.GEMINI ||', 'secrets.GROQ ||', 'secrets.GROK }', 'secrets.POLLINATIONS ||', 'secrets.OPENROUTER ||', 'secrets.NVIDIA ||', 'secrets.HUGGINGFACE ||', 'secrets.CLOUDFLARE }']) {
+      for (const alias of ['secrets.OPENROUTER ||', 'secrets.KILO }', 'secrets.GROQ ||', 'secrets.GEMINI ||', 'secrets.HUGGINGFACE ||', 'secrets.ANTHROPIC }']) {
         assert.ok(allSmokeWorkflow.includes(alias), 'All-provider smoke workflow is missing secret alias: ' + alias);
       }
       includes('function exportSettingsProfile()', 'Portable settings profile export must remain available.');

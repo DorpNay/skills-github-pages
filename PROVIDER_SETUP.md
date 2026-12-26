@@ -60,6 +60,10 @@ OAuth refresh выполняется только там, где официал�
 
 Personal Memory остаётся first-party-only. Project/chat scope, вложения и файлы не передаются внешнему провайдеру без явного согласия. Режим aServi и режим сторонних моделей не смешивают ключи, каталоги или историю соединения.
 
+## Live smoke acceptance
+
+provider-smoke.yml runs one manually selected Hub provider. provider-smoke-all.yml covers all six Hub providers only when confirm_live_requests=true (default false). Both workflows use separate direct-provider GitHub Actions credentials. Never copy or mirror any ALANDI_PROVIDER_* Gateway-host secret into GitHub Actions. Missing credentials or no eligible model are SKIPPED, not PASS. A live prompt can consume provider quota; no live provider request is sent by the implementation workflow.
+
 ## Источники
 
 - [OpenRouter API overview](https://openrouter.ai/docs/api_reference/overview), [model catalog](https://openrouter.ai/docs/api_reference/models), [rate limits](https://openrouter.ai/docs/api_reference/limits)
