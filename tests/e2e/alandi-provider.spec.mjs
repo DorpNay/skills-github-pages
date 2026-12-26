@@ -2371,3 +2371,60 @@ test('a verified Managed provider keeps its live catalog status after Provider H
   await expect(status).toHaveAttribute('data-state', 'connected');
   await expect(status).toContainText('Каталог моделей подтверждён');
 });
+
+
+test('aServi Direct Chat sends the built-in evidence-first dialogue contract to the selected model', async ({ page }) => {
+  const turnRequests=[];
+  await page.route('https://alandi.example.test/**',async route=>{
+    const request=route.request(),url=new URL(request.url());
+    const cors={
+      'access-control-allow-origin':request.headers().origin||'https://dorpnay.github.io',
+      'access-control-allow-methods':'GET, POST, OPTIONS',
+      'access-control-allow-headers':'authorization,content-type,cache-control,x-ai-cache-bypass,idempotency-key,x-chat-id,x-turn-id',
+      'access-control-expose-headers':'X-AI-Cache',
+      'access-control-max-age':'600',
+      'cache-control':'no-store'
+    };
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
+    if(url.pathname==='/healthz')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{"status":"ok"}'});
+    if(url.pathname==='/v1/models')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'huihui_ai/qwen3.5-abliterated:4B',context_length:4096}]})});
+    if(url.pathname==='/v1/chat/turns'&&request.method()==='POST'){
+      const payload=request.postDataJSON();turnRequests.push(payload);
+      return route.fulfill({status:202,headers:cors,contentType:'application/json',body:JSON.stringify({turn_id:payload.turn_id,state:'queued'})});
+    }
+    if(/^\/v1\/chat\/turns\/[a-f0-9-]+\/stream$/.test(url.pathname)){
+      const turnId=url.pathname.split('/')[4];
+      const frames=[
+        'id: 1\ndata: '+JSON.stringify({id:turnId,model:'huihui_ai/qwen3.5-abliterated:4B',choices:[{index:0,delta:{content:'Готово.'},finish_reason:null}]})+'\n\n',
+        'id: 2\ndata: '+JSON.stringify({id:turnId,model:'huihui_ai/qwen3.5-abliterated:4B',choices:[{index:0,delta:{},finish_reason:'stop'}]})+'\n\n',
+        'data: [DONE]\n\n'
+      ].join('');
+      return route.fulfill({status:200,headers:{...cors,'content-type':'text/event-stream'},body:frames});
+    }
+    return route.fulfill({status:404,headers:cors,contentType:'application/json',body:'{}'});
+  });
+
+  await page.goto(APP_PATH,{waitUntil:'domcontentloaded'});
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#cloudModel').fill('huihui_ai/qwen3.5-abliterated:4B');
+  await page.locator('#cloudApiKey').fill('e2e-dialogue-contract-placeholder-key-0123456789');
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state','connected');
+  await page.locator('[data-action="close-settings"]').click();
+  await chooseSearchMode(page,'offline');
+  await page.locator('#userInput').fill('Объясни кратко, как проверять сомнительные утверждения.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('Готово.',{timeout:15000});
+
+  expect(turnRequests).toHaveLength(1);
+  const request=turnRequests[0].request;
+  expect(request.model).toBe('huihui_ai/qwen3.5-abliterated:4B');
+  expect(request.temperature).toBe(0);
+  expect(request.reasoning_effort).toBe('none');
+  const system=String(request.messages?.[0]?.content||'');
+  expect(system).toContain('Ты — aLandi');
+  expect(system).toContain('Не выдумывай факты');
+  expect(system).toContain('Answer in the language of the latest user message');
+});
