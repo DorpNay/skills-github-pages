@@ -2,9 +2,11 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-26:** source-release pack подготовлен и проверен на exact SHA; это не runtime-complete bundle. Команды ещё не выполнялись на вашем VPS. Основная Ollama-модель скачивается отдельно с точным tag; дополнительные модели/ASR/TTS/OCR включаются только по мере принятия соответствующих runtime gates. Успешный CI-пакет не доказывает реальный owner-host запуск.
+**Статус на 2026-12-26:** Server Release source pack и companion runtime artifact собираются раздельно на одном exact SHA. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint и 2B fallback с полными registry/blob SHA-256. До успешной сборки и owner-host smoke установка не считается выполненной. На вашем VPS пока ничего не запускалось.
 
-**Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.\n\n**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
+**Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.
+
+**Публичный frontend:** https://dorpnay.github.io/skills-github-pages/  
 **Репозиторий:** https://github.com/DorpNay/skills-github-pages
 
 
@@ -113,7 +115,7 @@ sudo apt install -y ca-certificates curl git openssl unzip zstd python3.12 pytho
 
 Проверьте runtime artifact до распаковки:
 
-\`\`\`bash
+```bash
 cd /path/to/alandi-server-runtime
 sha256sum --check SHA256SUMS
 python3 - <<'PY'
@@ -125,11 +127,11 @@ assert source["target"] == {"os": "Ubuntu 24.04", "architecture": "x86_64", "gpu
 assert source["primary_model_included"] is True
 print(source["ollama_runtime"], source["models"])
 PY
-\`\`\`
+```
 
 Установите Ollama из уже скачанного pinned archive, не скачивая повторно:
 
-\`\`\`bash
+```bash
 sudo tar --zstd -xf ollama-runtime/ollama-linux-amd64.tar.zst -C /usr
 id ollama >/dev/null 2>&1 || sudo useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
 sudo install -d -o ollama -g ollama -m 0750 /usr/share/ollama/.ollama/models
@@ -157,11 +159,11 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now ollama
 curl --fail --silent http://127.0.0.1:11434/api/version
-\`\`\`
+```
 
 Установите оба проверенных model packages. Команда installer не запускает inference и не меняет systemd; она копирует только pinned blobs и manifest в Ollama model store:
 
-\`\`\`bash
+```bash
 sudo -u ollama python3 scripts/install_ollama_registry_model.py \
   --package-dir ollama-models/qwen35_abliterated_huihui_4b \
   --models-dir /usr/share/ollama/.ollama/models \
@@ -181,7 +183,7 @@ sudo -u ollama python3 scripts/install_ollama_registry_model.py \
 ollama show huihui_ai/qwen3.5-abliterated:4B
 ollama show huihui_ai/qwen3.5-abliterated:2B
 ollama ps
-\`\`\`
+```
 
 Оба model packages устанавливаются на диск, но Ollama настроен на одну одновременно загруженную модель и один параллельный запрос. Не включайте одновременную загрузку 4B и 2B. ALANDI_HELPER_MODEL оставьте пустым до отдельного live helper-route smoke; обычный выбор 2B в чате доступен через allowlist после проверки каталога Gateway.
 
