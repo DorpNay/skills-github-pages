@@ -46,7 +46,7 @@ jobs:
       - name: Run one safe live request for every configured Hub provider
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.OPENROUTER || secrets.OPENROUTER_KEY }}
-          KILO_API_KEY: ${{ secrets.KILO_API_KEY || secrets.KILO || secrets.ALANDI_PROVIDER_KILO_API_KEY }}
+          KILO_API_KEY: ${{ secrets.KILO_API_KEY || secrets.KILO }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ || secrets.GROQ_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI || secrets.GOOGLE_GEMINI_API_KEY || secrets.GOOGLE_GEMINI || secrets.GEMINI_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN || secrets.HUGGINGFACE_API_KEY || secrets.HUGGINGFACE || secrets.HUGGING_FACE || secrets.HF }}

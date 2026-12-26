@@ -46,7 +46,7 @@ jobs:
       - name: Test Kilo AI Gateway
         if: inputs.provider == 'kilo'
         env:
-          API_KEY: ${{ secrets.KILO_API_KEY || secrets.KILO || secrets.ALANDI_PROVIDER_KILO_API_KEY }}
+          API_KEY: ${{ secrets.KILO_API_KEY || secrets.KILO }}
           MODEL_OVERRIDE: ${{ inputs.model }}
         run: node scripts/provider-smoke.mjs kilo
       - name: Test Groq
