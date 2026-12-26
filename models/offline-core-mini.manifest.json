@@ -258,10 +258,11 @@
         "manifest_ref": "models/runtime-stack.lock.json#/runtimes/ollama/model_tags/rag_embedding"
       },
       "provenance": {
-        "artifact_id": 14706026419,
-        "artifact_run_id": 44900155025,
+        "artifact_id": 16169722067,
+        "artifact_run_id": 48064345617,
         "archive_bytes": 639156333,
-        "archive_sha256": "59b6c700fd354fb9044c6163e65910d8f9d471d3b5ed84387e5361a8f703006e"
+        "archive_sha256": "393b596fc25ba8f07ff60fe0906d121f5490a045bc9dcb2d111407f240bd6860",
+        "expires_on": "2027-01-07T12:55:25Z"
       },
       "dependencies": [
         "ollama_runtime_linux_amd64_v04016"
@@ -682,9 +683,9 @@
       "id": "python_runtime_cache_py312",
       "role": "gateway_python_runtime_cache",
       "version": "CPython 3.12 offline cache",
-      "size_bytes": 26725581,
+      "size_bytes": 26723467,
       "sha256": null,
-      "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a",
+      "archive_sha256": "56c470c218062173d40183849a3c0aeb539d2667f7e07b71e1a68876990fb731",
       "license": "Transitive package licenses; full SBOM/notice aggregation remains pending",
       "state": "DOWNLOADED_VERIFIED_NOT_INSTALLED",
       "optional": false,
@@ -696,11 +697,11 @@
         "revision": "0.13.6"
       },
       "provenance": {
-        "artifact_id": 14705647626,
-        "archive_bytes": 26725581,
-        "archive_sha256": "61560d2523e05ace5c666c61eaa1dead1b8ee030c434c9bfb9e18ef6f3dea81a",
-        "expires_on": "2026-12-21T11:39:56Z",
-        "artifact_run_id": 44900155000
+        "artifact_id": 17345284787,
+        "archive_bytes": 26723467,
+        "archive_sha256": "56c470c218062173d40183849a3c0aeb539d2667f7e07b71e1a68876990fb731",
+        "expires_on": "2027-01-19T03:36:41Z",
+        "artifact_run_id": 50576479899
       },
       "dependencies": [
         "uv.lock",
