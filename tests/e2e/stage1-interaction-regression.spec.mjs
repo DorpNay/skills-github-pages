@@ -163,9 +163,30 @@ test('mobile empty-chat welcome keeps the Direct Chat path inside the first view
   }
 });
 
-test('root chat exposes a static Direct Chat welcome before the application module executes', async ({ page }) => {
+test('static Direct Chat welcome reserves the hydrated mobile welcome geometry', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/assets/js/landing-app.js', route => route.abort());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#chatBox .chat-boot-placeholder')).toBeVisible();
+  await expect(page.locator('#chatBox [data-chat-boot-shell]')).toBeVisible();
   await expect(page.locator('#userInput')).toBeVisible();
+  const bootMetrics = await page.evaluate(() => {
+    const box = document.querySelector('#chatBox').getBoundingClientRect();
+    const hero = document.querySelector('#chatBox .chat-welcome-hero').getBoundingClientRect();
+    return { box: { top: box.top, height: box.height }, hero: { top: hero.top, height: hero.height } };
+  });
+
+  const hydratedPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await hydratedPage.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await hydratedPage.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(hydratedPage.locator('#chatBox .chat-welcome-shell')).toBeVisible();
+  const hydratedMetrics = await hydratedPage.evaluate(() => {
+    const box = document.querySelector('#chatBox').getBoundingClientRect();
+    const hero = document.querySelector('#chatBox .chat-welcome-hero').getBoundingClientRect();
+    return { box: { top: box.top, height: box.height }, hero: { top: hero.top, height: hero.height } };
+  });
+  expect(Math.abs(bootMetrics.box.top - hydratedMetrics.box.top)).toBeLessThanOrEqual(2);
+  expect(Math.abs(bootMetrics.box.height - hydratedMetrics.box.height)).toBeLessThanOrEqual(2);
+  expect(Math.abs(bootMetrics.hero.top - hydratedMetrics.hero.top)).toBeLessThanOrEqual(2);
+  expect(Math.abs(bootMetrics.hero.height - hydratedMetrics.hero.height)).toBeLessThanOrEqual(2);
+  await hydratedPage.close();
 });

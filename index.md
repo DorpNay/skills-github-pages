@@ -489,9 +489,20 @@ permalink: /
   </div>
 
   <main id="chatBox" tabindex="-1" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-sm" aria-live="off" data-i18n-aria-label="chatMessagesAria" aria-label="Сообщения чата">
-    <section class="chat-boot-placeholder" aria-labelledby="chatBootTitle">
-      <span class="chat-boot-placeholder-mark" aria-hidden="true">✦</span>
-      <div><h2 id="chatBootTitle">Прямой чат</h2><p>Задай вопрос или начни работу.</p></div>
+    <section class="chat-welcome-shell" data-chat-boot-shell aria-labelledby="chatWelcomeTitle">
+      <div class="chat-welcome-grid">
+        <div class="chat-welcome-primary">
+          <section class="chat-welcome-hero">
+            <svg class="chat-welcome-emblem" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-welcome-mark"></use></svg>
+            <div class="chat-welcome-copy"><h2 id="chatWelcomeTitle">Привет! 👋</h2><p>Готов к новым задачам, идеям и открытиям.</p></div>
+            <label class="chat-welcome-prompt" for="userInput"><span class="chat-welcome-prompt-icon" aria-hidden="true">✦</span><span class="chat-welcome-prompt-copy">Задайте вопрос или начните работу…</span><span class="chat-welcome-prompt-send" aria-hidden="true">➤</span></label>
+            <button type="button" class="chat-welcome-new-chat" data-action="new-chat"><span aria-hidden="true">＋</span><span>Новый чат</span></button>
+          </section>
+          <details class="chat-welcome-quick-actions compact-explainer"><summary class="chat-welcome-quick-actions-summary">Быстрые действия</summary><div class="chat-welcome-actions"><button class="chat-welcome-action" type="button">⚡ Быстрый старт</button><button class="chat-welcome-action" type="button">◈ Агенты</button><button class="chat-welcome-action" type="button">▤ Работа с файлами</button><button class="chat-welcome-action" type="button">🎙 Голос и аудио</button></div></details>
+          <section class="chat-welcome-features" aria-hidden="true"><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">✦</span><h3>Прямой чат</h3><p>Общайся с выбранной моделью без лишней оркестрации.</p></article><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">◈</span><h3>Агенты</h3><p>Запускай ограниченные задачи, когда нужно выполнение.</p></article><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">&lt;/&gt;</span><h3>Разработка</h3><p>Пиши, анализируй и улучшай свой код.</p></article></section>
+        </div>
+        <aside class="chat-welcome-side" aria-hidden="true"><section class="chat-welcome-side-card"><div class="chat-welcome-section-heading"><h3>Недавние проекты</h3></div><div class="chat-welcome-projects"><div class="chat-welcome-project-empty">Создай проект, чтобы объединить связанные чаты и правила проекта.</div></div></section><section class="chat-welcome-side-card"><h3>Быстрые действия</h3></section><section class="chat-welcome-side-card chat-welcome-network-card" id="chatWelcomeNetworkStatus"><h3>Состояние подключения</h3><div class="chat-welcome-network-row"><span class="chat-welcome-network-indicator"></span><div class="chat-welcome-network-copy"><strong id="chatWelcomeNetworkLabel">Проверяется…</strong><small id="chatWelcomeNetworkDetail"></small></div></div></section></aside>
+      </div>
     </section>
   </main>
   <div id="chatAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -1305,11 +1316,7 @@ permalink: /
       z-index:8!important;mix-blend-mode:difference!important;background:#fff!important;
     }
 \n
-  /* Landing Core first paint: keep a useful Direct Chat shell in the HTML response. */
-  .chat-boot-placeholder{display:flex;align-items:center;gap:12px;width:min(100%,760px);margin:0 auto;padding:14px 16px;border:1px solid color-mix(in srgb,var(--ui-tiffany) 30%,var(--ui-border));border-radius:16px;background:linear-gradient(145deg,var(--ui-surface-raised),var(--ui-surface));color:var(--ui-text);box-shadow:0 8px 24px rgb(0 0 0 / 10%);}
-  .chat-boot-placeholder-mark{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--ui-tiffany-soft);color:var(--ui-tiffany-bright);font-size:20px;}
-  .chat-boot-placeholder h2{margin:0;font-size:14px;font-weight:800;line-height:1.2}
-  .chat-boot-placeholder p{margin:3px 0 0;color:var(--ui-text-muted);font-size:11px;line-height:1.35}
+  /* Static HTML uses the same chat-welcome geometry as renderWelcome() to prevent hydration CLS. */
   /* The mobile empty state is a compact launch surface, not a vertically scrolling homepage. */
   @media(max-width:760px){
     #chatBox{padding:7px!important;scrollbar-gutter:stable}
@@ -1326,8 +1333,6 @@ permalink: /
     .chat-welcome-prompt-send{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:14px!important}
     .chat-welcome-quick-actions,.chat-welcome-features,.chat-welcome-side{display:none!important}
     .chat-welcome-new-chat{display:inline-flex!important;min-height:34px!important;margin-top:4px!important;padding:6px 12px!important;font-size:11px!important;line-height:1.2!important}
-    .chat-boot-placeholder{width:100%;padding:11px 12px;border-radius:14px}
-    .chat-boot-placeholder-mark{width:34px;height:34px;flex-basis:34px}
   }
   @media(prefers-reduced-motion:reduce){.chat-boot-placeholder,.chat-welcome-hero{transition:none!important;animation:none!important}}
   /* Preserve a clear size hierarchy: major settings groups > nested disclosures. */
