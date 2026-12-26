@@ -7,7 +7,6 @@ on:
       - "models/offline-core-pack.manifest.json"
       - "models/artifacts.manifest.json"
       - "models/runtime-stack.lock.json"
-      - "docs/ALANDI_OFFLINE_CORE_PACK_RU.md"
       - "models/runtime-install.md"
       - "models/requirements-vad-runtime.txt"
       - "infra/license/provenance_manifest.yaml"
@@ -48,8 +47,6 @@ jobs:
       external_run_id: ${{ steps.sources.outputs.external_run_id }}
       ollama_run_id: ${{ steps.sources.outputs.ollama_run_id }}
       python_run_id: ${{ steps.sources.outputs.python_run_id }}
-      openshell_run_id: ${{ steps.sources.outputs.openshell_run_id }}
-      bonsai_run_id: ${{ steps.sources.outputs.bonsai_run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,19 +71,13 @@ jobs:
           fi
           ollama="$(latest_success acquire-ollama-helper-models.yml)"
           python="$(latest_success python-runtime-cache.yml)"
-          openshell="$(latest_success acquire-openshell.yml)"
-          bonsai="$(latest_success acquire-prismml-bonsai.yml)"
           [[ "$external" =~ ^[0-9]+$ ]] || { echo "External source run missing" >&2; exit 1; }
           [[ "$ollama" =~ ^[0-9]+$ ]] || { echo "Ollama source run missing" >&2; exit 1; }
           [[ "$python" =~ ^[0-9]+$ ]] || { echo "Python source run missing" >&2; exit 1; }
-          [[ "$openshell" =~ ^[0-9]+$ ]] || { echo "OpenShell source run missing" >&2; exit 1; }
-          [[ "$bonsai" =~ ^[0-9]+$ ]] || { echo "Bonsai source run missing" >&2; exit 1; }
           {
             echo "external_run_id=$external"
             echo "ollama_run_id=$ollama"
             echo "python_run_id=$python"
-            echo "openshell_run_id=$openshell"
-            echo "bonsai_run_id=$bonsai"
           } >> "$GITHUB_OUTPUT"
 
   runtime-and-speech:
@@ -102,7 +93,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test safe package symlink materialization
-        run: python3 tests/test_offline_core_symlink_materialization.py
+        run: PYTHONPATH=. python3 tests/test_offline_core_symlink_materialization.py
       - name: Assemble and seal runtime/speech package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -131,8 +122,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OLLAMA_RUN_ID: ${{ needs.discover.outputs.ollama_run_id }}
           PYTHON_RUN_ID: ${{ needs.discover.outputs.python_run_id }}
-          OPENSHELL_RUN_ID: ${{ needs.discover.outputs.openshell_run_id }}
-          BONSAI_RUN_ID: ${{ needs.discover.outputs.bonsai_run_id }}
         run: bash scripts/package_offline_core_artifact.sh support "$RUNNER_TEMP/alandi-offline-core-support"
       - name: Upload owner-downloadable helper/runtime pack
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -159,7 +148,7 @@ jobs:
           mkdir -p "$OUT/models" "$OUT/infra/license" "$OUT/docs" "$OUT/scripts"
           cp models/offline-core-pack.manifest.json models/artifacts.manifest.json models/runtime-stack.lock.json models/runtime-install.md models/requirements-vad-runtime.txt models/requirements-qwen-asr.txt models/requirements-model-download.txt "$OUT/models/"
           cp infra/license/provenance_manifest.yaml "$OUT/infra/license/"
-          cp docs/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
+          cp docs/archive/reference/ALANDI_OFFLINE_CORE_PACK_RU.md "$OUT/docs/"
           cp scripts/download_offline_core_pack.sh scripts/package_offline_core_artifact.sh scripts/download_model_artifacts.py scripts/verify_external_model_cache.py scripts/build_whisper_cpp_runtime.sh scripts/build_ffmpeg_audio_runtime.sh scripts/verify_ffmpeg_version.py scripts/verify_ffmpeg_license.py scripts/build_tesseract_runtime.sh scripts/seal_offline_core_artifact.sh scripts/normalize_artifact_symlinks.py "$OUT/scripts/"
           cat > "$OUT/PACK_README_RU.md" <<'EOF'
           # aLandi Offline Core — auxiliary support-assets bundle
