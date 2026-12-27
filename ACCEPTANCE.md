@@ -91,3 +91,10 @@ These results must be read from the Actions runs attached to that exact successo
 - Compose sets `pull_policy: never`, so search stack cannot silently reach out to registries at startup. Owner runbook loads the bundled OCI archive and performs locked `uv sync --offline --no-index --find-links` from the wheelhouse.
 - Host Docker Engine, CPython 3.12 interpreter, Caddy/cloudflared and owner secrets remain explicit host/owner provisioning; live SQLite state is created on host and is not shipped.
 - Final exact-SHA runtime build, server pack test and Gateway/browser acceptance are pending after this change.
+
+## Final server bundle integrity additions
+
+- `scripts/install_server_runtime_bundle.sh` now compares the Python requirements SHA-256, actual wheel count and complete OCI image lock against runtime SOURCE.json after checking the complete SHA256SUMS inventory.
+- Owner runbook verifies Docker-loaded SearXNG/Valkey image IDs and RepoDigests against `container-images/images.lock.json` before Compose startup.
+- `scripts/server_pack.py` generated README now describes the paired runtime and offline dependencies; a new test asserts the generated handoff includes the same-SHA runtime, wheelhouse, Docker image load and offline sync.
+- Final exact-SHA builds and browser acceptance remain pending.
