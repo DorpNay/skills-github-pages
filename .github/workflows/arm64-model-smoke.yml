@@ -74,6 +74,7 @@ jobs:
           ALANDI_CHAT_TURNS_ENABLED: "false"
           ALANDI_CACHE_ENABLED: "false"
           ALANDI_MAX_INFLIGHT_REQUESTS: "1"
+          ALANDI_HELPER_MODEL: huihui_ai/qwen3.5-abliterated:2B
           ALANDI_MODEL_CONTEXT_LENGTH_TOKENS: "4096"
           ALANDI_UPSTREAM_TIMEOUT_SECONDS: "900"
           OLLAMA_BASE_URL: http://127.0.0.1:11434
@@ -85,50 +86,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/livez
-          python - <<'PY'
-          import json
-          import os
-          import time
-          import urllib.request
-
-          base = "http://127.0.0.1:8000"
-          key = os.environ["ALANDI_API_KEY"]
-          headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
-          def request(path, payload=None):
-              data = None if payload is None else json.dumps(payload).encode()
-              req = urllib.request.Request(base + path, data=data, headers=headers, method="GET" if payload is None else "POST")
-              with urllib.request.urlopen(req, timeout=900) as response:
-                  return response.read()
-          raw = request("/v1/models")
-          catalog = json.loads(raw)
-          available = {item.get("id") for item in catalog.get("data", [])}
-          models = ["huihui_ai/qwen3.5-abliterated:4B", "huihui_ai/qwen3.5-abliterated:2B"]
-          missing = sorted(set(models) - available)
-          if missing:
-              raise SystemExit("Gateway model catalog is missing installed allowlisted models: " + ", ".join(missing))
-          for model in models:
-              started = time.monotonic()
-              raw = request("/v1/chat/completions", {
-                  "model": model,
-                  "messages": [{"role": "user", "content": "Reply with one short sentence confirming this local model is responding through aLandi Gateway."}],
-                  "stream": False,
-                  "temperature": 0,
-                  "max_tokens": 48,
-                  "think": False
-              })
-              result = json.loads(raw)
-              choices = result.get("choices")
-              message = choices[0].get("message", {}) if isinstance(choices, list) and choices else {}
-              content = message.get("content")
-              if not isinstance(content, str) or not content.strip():
-                  raise SystemExit(model + " returned an empty Gateway completion")
-              print(json.dumps({
-                  "model": model,
-                  "response_chars": len(content),
-                  "wall_seconds": round(time.monotonic() - started, 2),
-                  "status": "PASS"
-              }))
-          PY
+          python gateway/evals/local_chat_quality.pyY
 
   arm64-model:
     name: Native ARM64 Gateway and abliterated Qwen3.5 4B smoke
@@ -156,7 +114,16 @@ jobs:
           uv run --locked python -m pytest -q tests/test_offline_core_mini_manifest.py tests/test_ollama_registry_install.py tests/test_ollama_registry_download.py
       - name: Install Ollama ARM64 runtime
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.16 sh
+          ollama --version
+          sudo mkdir -p /etc/systemd/system/ollama.service.d
+          sudo tee /etc/systemd/system/ollama.service.d/alandi.conf >/dev/null <<'EOF'
+          [Service]
+          Environment="OLLAMA_CONTEXT_LENGTH=4096"
+          Environment="OLLAMA_NUM_PARALLEL=1"
+          Environment="OLLAMA_MAX_LOADED_MODELS=1"
+          EOF
+          sudo systemctl daemon-reload
           sudo systemctl enable --now ollama
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:11434/api/version >/dev/null; then

@@ -2,7 +2,7 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-26:** Server Release source pack и companion runtime artifact собираются раздельно на одном exact SHA. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint и 2B fallback с полными registry/blob SHA-256. До успешной сборки и owner-host smoke установка не считается выполненной. На вашем VPS пока ничего не запускалось.
+**Статус на 2026-12-27:** Server Release source pack и companion runtime artifact собираются раздельно на одном exact SHA. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint, 2B helper, 27 hash-locked Python wheels и preloaded SearXNG/Valkey OCI images. Оба артефакта собраны на SHA `1d334b9c2269a7e4ee49b9f2a6a7d32182fe7da7`; это CI-verified package, но на вашем VPS он ещё не установлен.
 
 **Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.
 
@@ -111,7 +111,7 @@ sudo apt install -y ca-certificates curl git openssl unzip zstd python3.12 pytho
 
 Оба артефакта должны иметь один и тот же полный SHA:
 - `alandi-server-release-<SHA>` — Gateway/UI/source pack, включая `scripts/install_server_runtime_bundle.sh`;
-- `alandi-server-runtime-<SHA>` — Ollama 0.40.16 и проверенные пакеты 4B primary + 2B fallback.
+- `alandi-server-runtime-<SHA>` — Ollama 0.40.16, 4B primary + 2B helper, 27 hash-locked Python wheels и preloaded SearXNG/Valkey OCI image archive.
 
 Скачайте оба артефакта из одного успешного Server Release Pack run и распакуйте их в отдельные каталоги. Не распаковывайте runtime поверх source release. Например:
 
@@ -426,4 +426,4 @@ curl -fsS http://127.0.0.1:8000/livez
 
 ## Граница готовности
 
-Server Release поставляется парой артефактов одного SHA: source pack (~2.55 MB: Gateway, UI, contracts, SQLite-backed code, tool adapters, manifests, Compose/Caddy configs, install/verify scripts) и companion runtime artifact (~6.8 GB: pinned Ollama 0.40.16, 4B primary и 2B fallback с полными registry/layer SHA-256). Установщик `scripts/install_server_runtime_bundle.sh` связывает их по SHA и разворачивает локальный inference runtime. Python 3.12/uv dependencies и SearXNG/Valkey images по-прежнему устанавливаются/загружаются на VPS из locked `uv.lock` и pinned Compose manifest; они не входят в companion model artifact. ASR/TTS/OCR, embedding, большие knowledge archives и Offline Core runtime assets не являются обязательными компонентами online Stage 1 и остаются отдельными optional/Stage 2 packages. Offline Core support-assets artifacts — подготовленные staging-пакеты, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
+Server Release поставляется парой артефактов одного SHA: source pack (2,564,927 bytes: Gateway, UI, contracts, SQLite-backed code, tool adapters, manifests, Compose/Caddy configs, install/verify scripts) и companion runtime artifact (7,173,948,247 bytes: pinned Ollama 0.40.16, точные 4B primary + 2B helper registry packages, 27 hash-locked Python 3.12 binary wheels с requirements export, preloaded SearXNG/Valkey OCI archive и image lock). `SOURCE.json` и `SHA256SUMS` связывают содержимое с commit SHA и проверяют каждый файл. Установщик связывает оба артефакта по SHA, устанавливает Ollama и модели, а runbook выполняет Python dependency sync через локальный wheelhouse с `--offline --no-index --find-links --require-hashes` и загружает OCI archive через `docker load`; сетевой package/container pull на этапе этих двух операций не нужен. Host prerequisites остаются явными: Ubuntu 24.04 x86_64, Python 3.12 interpreter, Docker Engine/Compose, Caddy и `cloudflared`; они устанавливаются владельцем из официальных репозиториев ОС/вендоров и не включают owner secrets. Tunnel token, домен/DNS, Gateway secrets и live databases создаются только владельцем на VPS. ASR/TTS/OCR, embedding, большие knowledge archives и Offline Core runtime assets не являются обязательными компонентами online Stage 1 и остаются отдельными optional/Stage 2 packages. Offline Core support-assets artifacts — подготовленные staging-пакеты, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
