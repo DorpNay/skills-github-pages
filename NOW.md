@@ -1,10 +1,10 @@
 # aLandi — NOW
 
 **Repository:** DorpNay/skills-github-pages · **Branch:** main
-**Current HEAD:** `51d2ab1951bc2e6a66d0d410c240c6c184f27170`
+**Current HEAD:** see GitHub `main` (this file is updated by the release-triggering checkpoint commit).
 **Latest application/runtime change:** `a428ac4301112e0baf379abaa3db4d5170861c32`
 **Runtime source of truth:** `index.md`, `assets/js/landing-app.js`, `assets/css/landing-app.css`.
-**Status:** Landing Core implementation remains substantially present. Exact-SHA root smoke has one newly added test failure, now fixed in commit `51d2ab1`; the new exact-SHA CI is running. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
+**Status:** Landing Core implementation remains substantially present. Exact-SHA root smoke has one newly added test failure, now fixed in commit `51d2ab1`; the fixed health fixture is committed; Chromium is now configured to run on every main push, not only manually tagged pushes. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
 
 ## This finalization pass — 2026-12-27
 - Reconciled Offline Core candidate payload inventory: computed `8,248,231,083` bytes; stale total differed by 2,114 bytes. Manifest fix is committed and the full Gateway matrix passed on SHA `b693932699ffd27aa830eba4ff247781fa886939` (Python 3.12/3.13/3.14, repository regressions, deployment preflight, deterministic six-layer eval).
@@ -17,6 +17,7 @@
 - Connected tools checked: GitHub source/workflows/artifacts, Context7, Exa, Context.dev, Cloudflare docs/account read, Base44, Hercules and Agent Relay. Base44/Hercules apps lists are empty; Cloudflare account has no Pages/Workers/Tunnels; Agent Relay shared-session search had no matching session and Replicas is not connected. No external service/account/production resource was created.
 
 ## Current verification
+- Quality workflow change: full Stage 1 Chromium acceptance now runs automatically on every `main` push; the earlier opt-in/tag gate is removed. This final checkpoint triggers a fresh exact-SHA run.
 - Previous exact-SHA Server Release run `52016065940` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: both source pack and 6.8GB runtime artifact built successfully.
 - Previous exact-SHA x86_64 and ARM64 model/Gateway smoke `52016065945` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: x86_64 4B+2B authenticated Gateway inference; ARM64 4B inference. These are CI-host results, not owner VPS evidence.
 - Gateway Lite run `52016065885` PASS on the same SHA across Python 3.12/3.13/3.14, repository tests, preflight and deterministic offline evaluation.
