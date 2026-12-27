@@ -247,6 +247,18 @@ cd /opt/alandi/searxng
 RUNTIME_DIR="/opt/alandi/server-runtime/$SOURCE_SHA"
 sudo docker load --input "$RUNTIME_DIR/container-images/search-stack.tar"
 sudo docker image inspect searxng/searxng:alandi-pinned valkey/valkey:alandi-pinned >/dev/null
+sudo python3 - "$RUNTIME_DIR/container-images/images.lock.json" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+lock = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+for image, expected in lock.items():
+    actual = json.loads(subprocess.check_output(["docker", "image", "inspect", image], text=True))[0]
+    if actual.get("Id") != expected.get("image_id"):
+        raise SystemExit(f"Image ID mismatch: {image}")
+    if sorted(actual.get("RepoDigests") or []) != sorted(expected.get("repo_digests") or []):
+        raise SystemExit(f"Registry digest mismatch: {image}")
+print("PASS: preloaded SearXNG and Valkey image IDs and RepoDigests match runtime lock.")
+PY
 sudo docker compose up -d
 sudo docker compose ps
 curl -fsS 'http://127.0.0.1:8888/search?q=aLandi&format=json' | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin).get("results"), list); print("SearXNG JSON search OK")'
