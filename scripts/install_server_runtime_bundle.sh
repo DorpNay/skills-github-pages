@@ -46,6 +46,7 @@ done
 )
 
 python3 - "$SOURCE_RELEASE" "$RUNTIME_DIR/SOURCE.json" "$EXPECTED_SHA" <<'PY'
+import hashlib
 import json
 import sys
 from pathlib import Path
