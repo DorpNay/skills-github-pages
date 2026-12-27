@@ -98,3 +98,12 @@ These results must be read from the Actions runs attached to that exact successo
 - Owner runbook verifies Docker-loaded SearXNG/Valkey image IDs and RepoDigests against `container-images/images.lock.json` before Compose startup.
 - `scripts/server_pack.py` generated README now describes the paired runtime and offline dependencies; a new test asserts the generated handoff includes the same-SHA runtime, wheelhouse, Docker image load and offline sync.
 - Final exact-SHA builds and browser acceptance remain pending.
+
+## Exact SHA e73b70b — server artifacts and focused browser regression
+
+- Server Release Pack completed successfully on `e73b70b0770109a09885581830a303be91d59b72`. GitHub artifact sizes: source release ZIP 2,561,679 bytes; companion runtime ZIP 7,173,948,247 bytes. Runtime build emitted 65 payload files / 7,173,932,310 uncompressed bytes, 27 Python wheels, Ollama 0.40.16, exact 4B primary + 2B fallback, SearXNG and Valkey images, SOURCE.json and SHA256SUMS.
+- Runtime image lock recorded SearXNG `sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99` and Valkey `sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c`. Next build now pulls both by immutable registry digest (not a mutable tag), saves OCI archive and verifies RepoDigests after load.
+- Exact-SHA model/Gateway smoke passed x86_64 (4B + 2B) and ARM64 (4B). This is CI-host evidence, not owner-VPS deployment.
+- Quality/root smoke: 27 browser tests passed; one Direct Chat contract test failed because the second assertion could accept the first assistant response before the second request had been sent. Fixed test to wait for two captured `/v1/chat/turns` requests and verify the second user turn; duplicate `/healthz` mock removed. This was an acceptance-test race, not a Gateway/model failure.
+- On `e73b70b`, independent sentinels, Pages contract, Pages build/deployment passed; root smoke failed on that one race; full Chromium was still running at last observation. New exact-SHA rerun is pending after the test fix and immutable Valkey digest change.
+- External implementation decisions added to INTEL.md from official Docker and pip documentation: immutable OCI digests, local archive loading, `pull_policy: never`, hash-checked Python wheelhouse, offline `--no-index --find-links`.
