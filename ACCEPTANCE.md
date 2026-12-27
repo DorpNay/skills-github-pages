@@ -69,3 +69,10 @@ These results must be read from the Actions runs attached to that exact successo
 - Corrected missing full raw registry SHA-256 pins for selected 4B/2B models and synced Offline Core mini manifest provenance. Downloader no longer weakens digest validation.
 - Refreshed runtime-stack.lock.json to unexpired external-cache run 50489746295, Ollama auxiliary run 48064345617 and Python runtime run 50576479899. Deferred Bonsai/OpenShell Stage 2 artifacts are no longer required by Stage 1 or support-pack CI.
 - Previous Offline Core support-assets bundle run 51936875323 succeeded at SHA 411901b7b9a209fc13e69360c0f6ed1dd6150407, artifact 17907263778 (8,726,724,571 bytes; SHA-256 9785b7cb4205a47e8ac0a4477f8ec858b70e426d1f681b78c9dffbcd7ba7aed9). It is not the complete Offline Core edition and not final-SHA transfer material.
+
+## 2026-12-27 finalization checkpoint
+
+- Fixed Offline Core mini inventory total: computed 8,248,231,083 bytes; prior manifest was 2,114 bytes higher. Gateway Lite passed on SHA b693932699ffd27aa830eba4ff247781fa886939 for Python 3.12/3.13/3.14, repository regressions, preflight and deterministic six-layer eval.
+- Server Release pair and x86_64/ARM64 model smokes passed on SHA b693932699ffd27aa830eba4ff247781fa886939 (run 52016065940 source/runtime build; run 52016065945 model smoke). Runtime artifact is CI-host verified, not installed on owner VPS.
+- Added Core System Prompt, Fast/Thorough reasoning mapping regression, SHA-bound server runtime installer, and owner runbook update. The first full Chromium run on SHA 6d224adf950d8588c9653774036a2ff97eeb6536 passed 27 tests but failed the new test because its aServi mock omitted /healthz. Fixed the test fixture on SHA 51d2ab1951bc2e6a66d0d410c240c6c184f27170; exact-SHA rerun pending.
+- E1.30 remains OPEN. No owner VPS, credentials, live SearXNG, Tunnel, physical iOS/Safari or clean-profile transfer acceptance was performed. Offline Core support bundles remain Stage 2 staging assets, not a full Offline Core product.
