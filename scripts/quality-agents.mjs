@@ -360,6 +360,9 @@ const suites = {
       includes("if (mode !== 'deep' && !useMultiAgent && chosenSkill === 'auto') return '';", 'Automatic skills must not load in fast mode unless research is explicitly enabled.');
       includes("chosenSkill !== 'auto' ? chosenSkill", 'A manually selected skill must be usable in fast mode.');
       includes("new URL('skills/' + selectedSkill + '.txt', document.baseURI)", 'Task skills should load from repository assets only on demand.');
+      includes('const LOCAL_TASK_SKILL_PROMPTS = Object.freeze({', 'Private planning, code-review, data-analysis and agent-system profiles must have a local bounded prompt.');
+      includes("if (LOCAL_TASK_SKILL_PROMPTS[selectedSkill]) return LOCAL_TASK_SKILL_PROMPTS[selectedSkill];", 'Private task profiles must not be requested from public Pages assets.');
+      includes("if (!['research', 'multimodal'].includes(selectedSkill)) return '';", 'Only explicitly public task skills may be fetched from Pages.');
       assert.ok(!source.includes('<script src="https://cdn.jsdelivr.net/pyodide/'), 'Pyodide must not load on initial page render.');
       assert.ok(!source.includes('cdn.jsdelivr.net/pyodide/'), 'The root document must not reference the Pyodide CDN directly.');
       includes("new Worker(workerUrl, { type: 'module', name: 'alandi-python-runtime' })", 'Pyodide must run in an on-demand module worker, not the UI thread.');
