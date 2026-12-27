@@ -68,11 +68,13 @@ valkey:
         "infra/search/docker-compose.yml": (
             """services:
   searxng:
-    image: searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
+    image: searxng/searxng:alandi-pinned
+    pull_policy: never
     ports:
       - "127.0.0.1:8888:8080"
   valkey:
-    image: valkey/valkey:9.2.2-alpine
+    image: valkey/valkey:alandi-pinned
+    pull_policy: never
 volumes:
   searxng-cache:
 """
@@ -152,6 +154,16 @@ class ServerPackTests(unittest.TestCase):
             self.assertEqual(server_pack.resolve_source_identity(), ("DorpNay/skills-github-pages", "main"))
         with self.assertRaises(server_pack.PackError):
             server_pack.resolve_source_identity("invalid\nrepository", "main")
+
+    def test_private_search_compose_uses_preloaded_local_images_only(self):
+        root = Path(__file__).resolve().parents[1]
+        compose = (root / "infra/search/docker-compose.yml").read_text(encoding="utf-8")
+        self.assertIn("searxng/searxng:alandi-pinned", compose)
+        self.assertIn("valkey/valkey:alandi-pinned", compose)
+        self.assertEqual(compose.count("pull_policy: never"), 2)
+        self.assertIn('"127.0.0.1:8888:8080"', compose)
+        self.assertNotIn("searxng/searxng@", compose)
+        self.assertNotIn("valkey/valkey:9.2.2-alpine", compose)
 
     def test_direct_ip_caddy_template_uses_shortlived_tls_and_only_proxies_gateway(self):
         with tempfile.TemporaryDirectory() as temporary:
