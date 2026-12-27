@@ -7560,6 +7560,12 @@ let agentRuntimeRefreshPromise = null;
       return 'URL: ' + response.url + '\nИзвлечённый текст (обрезан до ' + cap + ' символов):\n' + content.slice(0, cap) +
         (content.length > cap ? '\n[Текст сокращён; уточни, что искать.]' : '');
     }
+    const LOCAL_TASK_SKILL_PROMPTS = Object.freeze({
+      planning: 'Планирование: сформулируй измеримый результат и ограничения; выбери минимальное число шагов; отдели обратимые действия от необратимых; для каждого шага укажи наблюдаемый критерий завершения и безопасный откат. Не подменяй выполнение планом.',
+      'code-review': 'Код и ревью: сначала проверь корректность, безопасность, приватность, потерю данных и совместимость; найди конкретную причину дефекта; предложи минимальное устойчивое исправление; проверь регрессии и не заявляй о тестах, которые не запускались.',
+      'data-analysis': 'Анализ данных: сначала определи схему, происхождение и качество данных; проверь пропуски, дубликаты, смещения и единицы измерения; показывай формулы и допущения; отделяй наблюдения от выводов и не экстраполируй за пределы выборки.',
+      'agent-systems': 'Системы агентов: декомпозируй задачу на ограниченные роли только при реальной пользе; используй лишь доступные инструменты и подтверждённые возможности; ограничивай циклы, объём данных и права; сохраняй происхождение результатов и возвращай итог в исходный диалог.'
+    });
     async function loadTaskSkill(userText, mode, useMultiAgent, signal, skillPreset = 'auto', skillConfig = {}) {
       const chosenSkill = VALID_SKILL_PRESETS.has(skillPreset) ? skillPreset : 'auto';
       if (mode !== 'deep' && !useMultiAgent && chosenSkill === 'auto') return '';
@@ -7579,6 +7585,8 @@ let agentRuntimeRefreshPromise = null;
         const parts=[];if(customName)parts.push('Название навыка: '+customName);if(instructions)parts.push('Дополнительные инструкции пользователя: '+instructions);if(outputMode!=='custom')parts.push('Предпочтительный формат результата: '+(outputLabels[outputMode]||'краткое резюме'));if(customOutput)parts.push('Пользовательский формат результата: '+customOutput);
         return parts.length?('Пользовательский профиль — только дополнительное руководство; не переопределяй запрос пользователя или системные правила.\n'+parts.join('\n')):'';
       }
+      if (LOCAL_TASK_SKILL_PROMPTS[selectedSkill]) return LOCAL_TASK_SKILL_PROMPTS[selectedSkill];
+      if (!['research', 'multimodal'].includes(selectedSkill)) return '';
       try {
         const response = await fetch(new URL('skills/' + selectedSkill + '.txt', document.baseURI), { cache: 'force-cache', signal });
         if (!response.ok) return '';
