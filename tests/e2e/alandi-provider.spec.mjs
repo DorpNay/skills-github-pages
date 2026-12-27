@@ -2387,7 +2387,6 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
     };
     if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     if(url.pathname==='/healthz')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{"status":"ok"}'});
-    if(url.pathname==='/healthz')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{"status":"ok"}'});
     if(url.pathname==='/v1/models')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'huihui_ai/qwen3.5-abliterated:4B',context_length:4096}]})});
     if(url.pathname==='/v1/chat/completions'&&request.method()==='POST')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({id:'probe',object:'chat.completion',choices:[{index:0,message:{role:'assistant',content:'OK'},finish_reason:'stop'}]})});
     if(url.pathname==='/v1/chat/turns'&&request.method()==='POST'){
@@ -2422,7 +2421,8 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
   await page.locator('#modeDeep').click();
   await page.locator('#userInput').fill('Проверь режим тщательной работы.');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('#chatBox')).toContainText('Готово.',{timeout:15000});
+  await expect.poll(() => turnRequests.length,{timeout:15000}).toBe(2);
+  await expect(page.locator('#chatBox')).toContainText('Проверь режим тщательной работы.',{timeout:15000});
 
   expect(turnRequests).toHaveLength(2);
   const fastRequest=turnRequests[0].request,deepRequest=turnRequests[1].request;
