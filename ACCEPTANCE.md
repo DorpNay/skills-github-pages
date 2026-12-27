@@ -80,7 +80,7 @@ These results must be read from the Actions runs attached to that exact successo
 ## 2026-12-27 server dependency closure update
 
 - Expanded the SHA-bound companion runtime beyond Ollama/models: includes a hash-locked Python 3.12 wheelhouse and preloaded SearXNG/Valkey OCI images. Build records wheel count, requirements SHA-256, image IDs and registry RepoDigests in SOURCE.json; SHA256SUMS covers every file.
-- Compose uses local `alandi-pinned` tags with `pull_policy: never`; owner runbook loads the OCI archive and performs `uv sync --offline --no-index --find-links` from the bundled wheelhouse. No package or container image pull is required on the VPS for Gateway Python dependencies and the private search stack after artifact transfer.
+- Compose uses local `alandi-pinned` tags with `pull_policy: never`; owner runbook loads the OCI archive and performs `uv pip sync --offline --no-index --find-links --require-hashes` from the exported requirements file. The PyPI `uv.lock` is not directly synced against the local wheelhouse because locked URLs may point to remote wheels. No package or container image pull is required on the VPS for Gateway Python dependencies and the private search stack after artifact transfer.
 - Docker Engine, host Python 3.12, Caddy/cloudflared, credentials and live databases remain host/owner provisioning. ASR/TTS/OCR/embedding/large knowledge remain optional support assets and are not silently activated.
 - Final exact-SHA rebuild and smoke are pending after this dependency-closure change.
 
@@ -123,3 +123,9 @@ These results must be read from the Actions runs attached to that exact successo
 - Valkey is now pulled by immutable digest `sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c`; SearXNG is pinned by digest too. Prior runtime build confirmed 27 Python wheels and image RepoDigests; final pair must be rebuilt on this exact checkpoint SHA.
 - Previous successful same-SHA server artifacts on `e73b70b`: source ZIP 2,561,679 bytes; runtime ZIP 7,173,948,247 bytes. Prior x86_64 4B+2B and ARM64 4B model/Gateway smoke passed. These artifacts are not the final checkpoint release.
 - Final exact-SHA Pages, root smoke, Chromium, Gateway/model, Server Release and Offline support-assets results are pending. Owner VPS, secrets, domain/Tunnel and physical-device acceptance remain owner-gated.
+
+## Offline wheelhouse install correction
+
+- Official Astral uv lockfile implementation confirms that `uv sync` on a PyPI-generated lock uses the exact wheel URLs recorded in `uv.lock`; a separate `--find-links` directory is not a reliable substitute for those locked URLs. The server installer therefore uses `uv pip sync` against the hash-locked `uv export` requirements file, with `--offline --no-index --find-links --require-hashes` and explicit target Python.
+- Server build now downloads binary wheels only (`--only-binary=:all:`) and performs a clean-venv offline `uv pip sync` smoke before packaging. This verifies that the full dependency set installs without a package index or network access.
+- Source: Astral uv `uv pip sync` docs/source: https://docs.astral.sh/uv/reference/cli/#uv-pip-sync and https://github.com/astral-sh/uv/blob/main/crates/uv-pip-commands/src/sync.rs; lockfile source behavior: https://github.com/astral-sh/uv/blob/main/crates/uv-lock/src/lock/mod.rs.

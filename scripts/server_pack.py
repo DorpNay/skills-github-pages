@@ -520,7 +520,11 @@ infra/search/README_RU.md; его settings.yml и secret не входят в Gi
 RUNTIME_DIR="/opt/alandi/server-runtime/{source_sha}"
 sudo python3.12 -m venv /opt/alandi/uv-bootstrap
 sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" uv==0.13.6
-sudo env UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --offline --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" --no-dev --no-install-project
+sudo /opt/alandi/uv-bootstrap/bin/uv pip sync \
+  --python /opt/alandi/venv/bin/python \
+  --offline --no-index \
+  --find-links "$RUNTIME_DIR/python-wheelhouse" \
+  --require-hashes "$RUNTIME_DIR/python-wheelhouse/requirements.txt"
 ```
 
 Все Python packages и hashes берутся из runtime wheelhouse; сетевой package

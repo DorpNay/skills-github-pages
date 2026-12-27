@@ -201,7 +201,10 @@ class ServerPackTests(unittest.TestCase):
             self.assertIn("alandi-server-runtime-" + "e" * 40, readme)
             self.assertIn("python-wheelhouse", readme)
             self.assertIn("docker load", readme)
-            self.assertIn("--offline", readme)
+            self.assertIn("uv pip sync", readme)
+            self.assertIn("--offline --no-index", readme)
+            self.assertIn("--require-hashes", readme)
+            self.assertNotIn("uv sync --project", readme)
             self.assertIn("install_server_runtime_bundle.sh", readme)
 
     def test_release_pack_only_ships_preflight_scripts_available_in_the_pack(self):

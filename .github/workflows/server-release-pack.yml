@@ -78,8 +78,10 @@ jobs:
           cp models/manifest-ollama-registry.json models/runtime-stack.lock.json "$OUT/models/"
           python -m pip install --disable-pip-version-check uv==0.13.6
           uv export --locked --no-dev --no-emit-project --format requirements.txt --output-file "$OUT/python-wheelhouse/requirements.txt"
-          python -m pip download --disable-pip-version-check --require-hashes --dest "$OUT/python-wheelhouse" -r "$OUT/python-wheelhouse/requirements.txt"
-          python -m pip download --disable-pip-version-check --dest "$OUT/python-wheelhouse" uv==0.13.6
+          python -m pip download --disable-pip-version-check --require-hashes --only-binary=:all: --dest "$OUT/python-wheelhouse" -r "$OUT/python-wheelhouse/requirements.txt"
+          python -m pip download --disable-pip-version-check --only-binary=:all: --dest "$OUT/python-wheelhouse" uv==0.13.6
+          python -m venv "$RUNNER_TEMP/alandi-wheelhouse-smoke"
+          uv pip sync --python "$RUNNER_TEMP/alandi-wheelhouse-smoke/bin/python" --offline --no-index --find-links "$OUT/python-wheelhouse" --require-hashes "$OUT/python-wheelhouse/requirements.txt"
 
           docker pull searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
           docker tag searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99 searxng/searxng:alandi-pinned
