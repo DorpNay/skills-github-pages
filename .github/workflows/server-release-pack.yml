@@ -83,8 +83,8 @@ jobs:
 
           docker pull searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
           docker tag searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99 searxng/searxng:alandi-pinned
-          docker pull valkey/valkey:9.2.2-alpine
-          docker tag valkey/valkey:9.2.2-alpine valkey/valkey:alandi-pinned
+          docker pull valkey/valkey@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+          docker tag valkey/valkey@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c valkey/valkey:alandi-pinned
           docker save --output "$OUT/container-images/search-stack.tar" searxng/searxng:alandi-pinned valkey/valkey:alandi-pinned
           python - "$OUT" <<'PY'
           import json, subprocess, sys
