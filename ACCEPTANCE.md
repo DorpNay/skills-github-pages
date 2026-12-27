@@ -76,3 +76,10 @@ These results must be read from the Actions runs attached to that exact successo
 - Server Release pair and x86_64/ARM64 model smokes passed on SHA b693932699ffd27aa830eba4ff247781fa886939 (run 52016065940 source/runtime build; run 52016065945 model smoke). Runtime artifact is CI-host verified, not installed on owner VPS.
 - Added Core System Prompt, Fast/Thorough reasoning mapping regression, SHA-bound server runtime installer, and owner runbook update. The first full Chromium run on SHA 6d224adf950d8588c9653774036a2ff97eeb6536 passed 27 tests but failed the new test because its aServi mock omitted /healthz. Fixed the test fixture on SHA 51d2ab1951bc2e6a66d0d410c240c6c184f27170; exact-SHA rerun pending.
 - E1.30 remains OPEN. No owner VPS, credentials, live SearXNG, Tunnel, physical iOS/Safari or clean-profile transfer acceptance was performed. Offline Core support bundles remain Stage 2 staging assets, not a full Offline Core product.
+
+## 2026-12-27 server dependency closure update
+
+- Expanded the SHA-bound companion runtime beyond Ollama/models: includes a hash-locked Python 3.12 wheelhouse and preloaded SearXNG/Valkey OCI images. Build records wheel count, requirements SHA-256, image IDs and registry RepoDigests in SOURCE.json; SHA256SUMS covers every file.
+- Compose uses local `alandi-pinned` tags with `pull_policy: never`; owner runbook loads the OCI archive and performs `uv sync --offline --no-index --find-links` from the bundled wheelhouse. No package or container image pull is required on the VPS for Gateway Python dependencies and the private search stack after artifact transfer.
+- Docker Engine, host Python 3.12, Caddy/cloudflared, credentials and live databases remain host/owner provisioning. ASR/TTS/OCR/embedding/large knowledge remain optional support assets and are not silently activated.
+- Final exact-SHA rebuild and smoke are pending after this dependency-closure change.
