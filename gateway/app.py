@@ -2983,7 +2983,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             upstream_result = response.json()
             message = upstream_result.get("message") if isinstance(upstream_result, dict) else None
             candidates = normalize_helper_candidates(message.get("content") if isinstance(message, dict) else None)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as exc:
             logger.warning("Local helper response failed structured-output validation: %s", str(exc)[:160])
             raise HTTPException(502, "Local helper returned an invalid candidate structure; no memory was changed.") from None
         return JSONResponse(
