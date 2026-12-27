@@ -64,6 +64,10 @@ if source_runtime.get("ollama_runtime", {}).get("version") != "0.40.16":
     raise SystemExit("Runtime artifact Ollama version is not the pinned 0.40.16")
 if source_runtime.get("primary_model_included") is not True or source_runtime.get("optional_2b_fallback_included") is not True:
     raise SystemExit("Runtime artifact does not include the pinned 4B primary and 2B fallback")
+if source_runtime.get("python_wheelhouse_included") is not True or int(source_runtime.get("python_wheel_count", 0)) < 5:
+    raise SystemExit("Runtime artifact does not include the locked Python wheelhouse")
+if source_runtime.get("search_container_images_included") is not True or not source_runtime.get("search_images"):
+    raise SystemExit("Runtime artifact does not include the pinned SearXNG/Valkey images")
 if source_runtime.get("secrets_included") is not False or source_runtime.get("user_data_included") is not False:
     raise SystemExit("Runtime artifact must not contain secrets or user data")
 PY
