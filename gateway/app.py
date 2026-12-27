@@ -2944,6 +2944,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         try:
             upstream_body = {
                 "model": config.helper_model,
+                "think": False,
                 "messages": [
                     {"role": "system", "content": HELPER_SYSTEM_PROMPT},
                     {"role": "user", "content": json.dumps({"facts": cleaned_facts}, ensure_ascii=False)},
@@ -2983,7 +2984,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
             message = upstream_result.get("message") if isinstance(upstream_result, dict) else None
             candidates = normalize_helper_candidates(message.get("content") if isinstance(message, dict) else None)
         except (ValueError, TypeError):
-            logger.warning("Local helper response failed structured-output validation")
+            logger.warning("Local helper response failed structured-output validation: %s", str(exc)[:160])
             raise HTTPException(502, "Local helper returned an invalid candidate structure; no memory was changed.") from None
         return JSONResponse(
             {"model": config.helper_model, "source_fact_count": len(cleaned_facts),

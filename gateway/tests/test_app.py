@@ -114,6 +114,7 @@ def test_helper_model_returns_bounded_deduplicated_candidates_and_unloads_model(
     assert len(calls) == 1
     sent = calls[0]
     assert sent["model"] == "qwen3.5:0.8b"
+    assert sent["think"] is False
     assert sent["stream"] is False
     assert sent["keep_alive"] == 0
     assert sent["options"] == {"temperature": 0, "num_ctx": 4096, "num_predict": 512}
