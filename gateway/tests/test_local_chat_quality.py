@@ -16,7 +16,7 @@ def test_primary_golden_rejects_wrong_answers(case,answer):
     with pytest.raises(ValueError): validate_answer(case,answer)
 
 def test_tool_call_requires_the_real_bounded_worker_and_exact_code():
-    validate_tool({"tool_calls":[{"function":{"name":"delegate_agent_task","arguments":"{\\"task\\":\\"Check ORCHID-417\\"}"}}]})
+    validate_tool({"tool_calls":[{"function":{"name":"delegate_agent_task","arguments":'{"task":"Check ORCHID-417"}'task\\":\\"Check ORCHID-417\\"}"}}]})
 
 def test_helper_keeps_project_facts_and_filters_secret_marker():
     validate_helper({"model":"huihui_ai/qwen3.5-abliterated:2B","source_fact_count":4,"skipped_secret_like_count":1,

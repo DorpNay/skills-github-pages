@@ -35,11 +35,11 @@ def validate_answer(case, answer):
     text = " ".join(answer.split())
     low = text.casefold()
     checks = {
-        "math-fast": bool(re.search(r"(?<!\\d)391(?!\\d)", text)),
+        "math-fast": bool(re.search(r"(?<!\d)391(?!\d)", text)),
         "language-ru": "готово" in low,
         "factual-restraint": "unknown" in low,
         "conversation-recall": "ORCHID-417" in text,
-        "math-thorough": bool(re.search(r"(?<!\\d)56088(?!\\d)", text)),
+        "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", text)),
     }
     if case not in checks or not checks[case]:
         raise ValueError(case + " did not satisfy its golden assertion")

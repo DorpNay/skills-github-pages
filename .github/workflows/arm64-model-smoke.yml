@@ -86,7 +86,7 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8000/livez
-          python gateway/evals/local_chat_quality.pyY
+          python gateway/evals/local_chat_quality.py
 
   arm64-model:
     name: Native ARM64 Gateway and abliterated Qwen3.5 4B smoke
