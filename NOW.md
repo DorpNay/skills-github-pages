@@ -1,20 +1,29 @@
 # aLandi — NOW
 
 **Repository:** DorpNay/skills-github-pages · **Branch:** main
-**Current HEAD:** `609310fd6232ab751168b19118ec677493171bc0`
-**Latest application/runtime change:** `c4be4d640d6992b396e68ea5c059868371262273`
+**Current HEAD:** `51d2ab1951bc2e6a66d0d410c240c6c184f27170`
+**Latest application/runtime change:** `a428ac4301112e0baf379abaa3db4d5170861c32`
 **Runtime source of truth:** `index.md`, `assets/js/landing-app.js`, `assets/css/landing-app.css`.
-**Status:** Landing Core implementation is substantially present; exact-SHA Chromium is in progress; server/Gateway owner-host and physical-device acceptance remain. **E1.30 OPEN.**
+**Status:** Landing Core implementation remains substantially present. Exact-SHA root smoke has one newly added test failure, now fixed in commit `51d2ab1`; the new exact-SHA CI is running. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
 
-## This implementation pass
-- Fixed Managed Provider Hub status: connection `marker` is now scoped across status rendering, avoiding a ReferenceError and false Gateway error state.
-- Root HTML carries a visible Direct Chat boot shell before the main module executes; main module preload priority is lower.
-- Mobile empty-chat landing retains the hero, Direct Chat action and compact New Chat CTA; secondary cards are hidden. Stage 1 browser regression verifies 320×740 and 390×844 viewports, no horizontal/vertical page overflow, and New Chat/composer within the first screen.
-- Settings and Function panels use clear parent-summary versus nested-disclosure typography hierarchy.
-- Removed generic Tiffany hover bloom on ordinary buttons and moving gradient orbit on project Create/Save. Focus-visible remains; real Provider Hub and AgentRun status indicators retain meaningful live-state pulses.
-- Removed dead CSS selectors for a Workspace coding CTA. No standalone iCodingi button is present; the three-way mode rail remains. E2E asserts Workspace does not contain `.coding-workspace-link`.
-- Quality workflow now includes `assets/css/**` in push/PR path filters, so visual CSS-only changes cannot bypass the Stage 1 browser gate.
-- PR #218 remains merged as `d63a26dc87a8117fd4722933cf31b0d058d93df4`.
+## This finalization pass — 2026-12-27
+- Reconciled Offline Core candidate payload inventory: computed `8,248,231,083` bytes; stale total differed by 2,114 bytes. Manifest fix is committed and the full Gateway matrix passed on SHA `b693932699ffd27aa830eba4ff247781fa886939` (Python 3.12/3.13/3.14, repository regressions, deployment preflight, deterministic six-layer eval).
+- Added a bilingual evidence-first Core System Prompt to Direct Chat. It instructs direct answers, language matching, factual honesty, uncertainty disclosure, search toggle compliance, citation provenance, untrusted retrieval handling and explicit chat/project/personal scope. User prompt remains additive preferences; research/workflow overrides retain the core contract.
+- Confirmed local Ollama reasoning mapping: Fast `reasoning_effort=none`, Thorough `high` for selected Qwen3.5 abliterated model; official Ollama compatibility maps these through model metadata to the native thinking control. No unsupported `think` field is sent to OpenAI-compatible `/v1/chat/completions`.
+- Added browser contract regression requiring the exact model, evidence-first system prompt and distinct Fast/Thorough effort in Direct Chat. First run exposed a missing mocked `/healthz` fixture (not a product failure); fixed in `51d2ab1951bc2e6a66d0d410c240c6c184f27170`. Re-run pending.
+- Added and validated `scripts/install_server_runtime_bundle.sh`: SHA-binds source + runtime artifacts, verifies all runtime files, checks Ubuntu 24.04 x86_64/Ollama 0.40.16/4B+2B provenance, installs Ollama loopback-only and both exact registry packages, verifies installed blob SHA-256, starts the service, and checks model tags. It does not run inference or enable helper routing. Server workflow now syntax-checks it and includes it in the source pack.
+- Updated owner runbook to use the single verified installer and distinguish the two same-SHA artifacts. Source pack remains a small source/config package; companion runtime is the large pinned Ollama+model payload. Python locked dependencies and pinned SearXNG/Valkey containers remain owner-installed from manifests; optional ASR/TTS/OCR/embedding/knowledge packages are not silently claimed as Stage 1 runtime.
+- External research used: repository `docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md` and `MODEL_INTERACTION_ARCHITECTURE_AND_IMPROVEMENTS_RU.md` (MIR-01/MIR-09); official Ollama v0.40.16 source/API docs; FastAPI StreamingResponse/disconnect docs; Cloudflare Tunnel docs; Chrome Modern Web Guidance and web.dev sources already indexed in INTEL.md. Reuse disposition is COPY/ADAPT/KEEP/DEFER; no parallel Base44 app or Cloudflare resource created.
+- Connected tools checked: GitHub source/workflows/artifacts, Context7, Exa, Context.dev, Cloudflare docs/account read, Base44, Hercules and Agent Relay. Base44/Hercules apps lists are empty; Cloudflare account has no Pages/Workers/Tunnels; Agent Relay shared-session search had no matching session and Replicas is not connected. No external service/account/production resource was created.
+
+## Current verification
+- Previous exact-SHA Server Release run `52016065940` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: both source pack and 6.8GB runtime artifact built successfully.
+- Previous exact-SHA x86_64 and ARM64 model/Gateway smoke `52016065945` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: x86_64 4B+2B authenticated Gateway inference; ARM64 4B inference. These are CI-host results, not owner VPS evidence.
+- Gateway Lite run `52016065885` PASS on the same SHA across Python 3.12/3.13/3.14, repository tests, preflight and deterministic offline evaluation.
+- License/provenance run `52016065960` PASS; Pages build/deploy run `52016064457` PASS on the same SHA.
+- Latest full Chromium attempt `52016853781` on SHA `6d224adf950d8588c9653774036a2ff97eeb6536`: 27 tests passed; new Direct Chat contract test failed before sending because its mock lacked `/healthz`. The fixture was fixed in `51d2ab1`; exact-SHA rerun is pending. Do not treat the previous run as PASS.
+- Offline Core support artifacts are staging support packages only, not a complete standalone Offline Core installer; Stage 2 remains separate.
+- Optional Lightpanda and static-analysis jobs were skipped, not PASS. The final consolidated exact-SHA CI is still required.
 
 ## Architecture and capability boundaries
 - Landing Core is the live online product and self-hosted Gateway integration. Offline Core is separate Stage 2; never treat the two as synonyms.
