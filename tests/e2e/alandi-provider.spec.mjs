@@ -2434,7 +2434,7 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
   for(const request of [fastRequest,deepRequest]){
     const system=String(request.messages?.[0]?.content||'');
     expect(system).toContain('Ты — aLandi');
-    expect(system).toContain('Не выдумывай факты');
+    expect(system).toContain('Достоверность: не выдумывай факты');
     expect(system).toContain('Answer in the language of the latest user message');
   }
   expect(String(deepRequest.messages?.[0]?.content||'')).toContain('Планирование:');
