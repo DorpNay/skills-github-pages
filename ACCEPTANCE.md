@@ -83,3 +83,11 @@ These results must be read from the Actions runs attached to that exact successo
 - Compose uses local `alandi-pinned` tags with `pull_policy: never`; owner runbook loads the OCI archive and performs `uv sync --offline --no-index --find-links` from the bundled wheelhouse. No package or container image pull is required on the VPS for Gateway Python dependencies and the private search stack after artifact transfer.
 - Docker Engine, host Python 3.12, Caddy/cloudflared, credentials and live databases remain host/owner provisioning. ASR/TTS/OCR/embedding/large knowledge remain optional support assets and are not silently activated.
 - Final exact-SHA rebuild and smoke are pending after this dependency-closure change.
+
+## 2026-12-27 server bundle closure — final pass
+
+- Source pack generator `scripts/server_pack.py` now emits a correct paired-runtime handoff: Ollama 0.40.16 + 4B/2B model packages, locked Python wheelhouse, SearXNG/Valkey OCI image archive, offline install instructions, and owner-only host prerequisites. Added a regression for generated README content.
+- Server runtime workflow now downloads the locked runtime requirements from `uv.lock`, stores all wheels with hashes, pulls pinned SearXNG digest + Valkey 9.2.2 image, retags both as local `alandi-pinned`, saves one OCI archive, and records image IDs/RepoDigests and wheelhouse SHA in SOURCE.json. `SHA256SUMS` covers the full artifact.
+- Compose sets `pull_policy: never`, so search stack cannot silently reach out to registries at startup. Owner runbook loads the bundled OCI archive and performs locked `uv sync --offline --no-index --find-links` from the wheelhouse.
+- Host Docker Engine, CPython 3.12 interpreter, Caddy/cloudflared and owner secrets remain explicit host/owner provisioning; live SQLite state is created on host and is not shipped.
+- Final exact-SHA runtime build, server pack test and Gateway/browser acceptance are pending after this change.
