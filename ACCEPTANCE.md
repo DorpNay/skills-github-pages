@@ -107,3 +107,10 @@ These results must be read from the Actions runs attached to that exact successo
 - Quality/root smoke: 27 browser tests passed; one Direct Chat contract test failed because the second assertion could accept the first assistant response before the second request had been sent. Fixed test to wait for two captured `/v1/chat/turns` requests and verify the second user turn; duplicate `/healthz` mock removed. This was an acceptance-test race, not a Gateway/model failure.
 - On `e73b70b`, independent sentinels, Pages contract, Pages build/deployment passed; root smoke failed on that one race; full Chromium was still running at last observation. New exact-SHA rerun is pending after the test fix and immutable Valkey digest change.
 - External implementation decisions added to INTEL.md from official Docker and pip documentation: immutable OCI digests, local archive loading, `pull_policy: never`, hash-checked Python wheelhouse, offline `--no-index --find-links`.
+
+## Focused Direct Chat profile and packaging fixes
+
+- Fixed a test synchronization defect: the Thorough-turn test now waits for the second captured turn request, not merely text already rendered by the first turn. It additionally checks the Thorough request contains the local planning profile.
+- Private task profile prompts for planning/code-review/data-analysis/agent-systems now live as compact local instructions in the app. Only public research and multimodal skill assets are fetched from Pages; internal task/coder skill files remain excluded. This prevents spurious 404 requests and keeps private Skills off the public site.
+- Valkey runtime OCI source is now pinned by exact digest `sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c`, based on the prior successful build's RepoDigest; both search images are immutable-digest pulls.
+- These changes are implemented on `47d9e5ef9e940225120f784e59cdbb8ea3ba1e1d`. Exact-SHA acceptance and paired artifact rebuild are still pending; do not reuse the earlier `e73b70b` artifacts as final.
