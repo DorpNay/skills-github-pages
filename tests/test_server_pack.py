@@ -193,6 +193,17 @@ class ServerPackTests(unittest.TestCase):
             self.assertNotIn("internal: true", compose)
             self.assertIn("searxng-cache:", compose)
 
+    def test_generated_release_readme_describes_paired_runtime_and_offline_dependencies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "PACK_README_RU.md"
+            server_pack._write_readme(path, "e" * 40)
+            readme = path.read_text(encoding="utf-8")
+            self.assertIn("alandi-server-runtime-" + "e" * 40, readme)
+            self.assertIn("python-wheelhouse", readme)
+            self.assertIn("docker load", readme)
+            self.assertIn("--offline", readme)
+            self.assertIn("install_server_runtime_bundle.sh", readme)
+
     def test_release_pack_only_ships_preflight_scripts_available_in_the_pack(self):
         self.assertIn("check_deploy_preflight.py", server_pack.SCRIPT_FILES)
         self.assertIn("server_pack.py", server_pack.SCRIPT_FILES)
