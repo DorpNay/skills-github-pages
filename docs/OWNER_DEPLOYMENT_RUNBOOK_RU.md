@@ -225,9 +225,10 @@ sudo python3 scripts/server_pack.py install --pack-root . --expected-sha "$SOURC
 Подготовьте Python 3.12 и locked dependencies:
 
 ```bash
+RUNTIME_DIR="/opt/alandi/server-runtime/$SOURCE_SHA"
 sudo python3.12 -m venv /opt/alandi/uv-bootstrap
-sudo /opt/alandi/uv-bootstrap/bin/python -m pip install uv==0.13.6
-sudo env UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project
+sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" uv==0.13.6
+sudo env UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --offline --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" --no-dev --no-install-project
 sudo python3 /opt/alandi/current/scripts/install_ollama_registry_model.py --verify-installed-model-id qwen35_abliterated_huihui_4b --models-dir /usr/share/ollama/.ollama/models
 ```
 
