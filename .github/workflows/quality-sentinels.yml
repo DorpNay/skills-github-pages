@@ -24,6 +24,7 @@ on:
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
       - 'lighthouserc.cjs'
+      - 'NOW.md'
       - '.github/workflows/quality-sentinels.yml'
   pull_request:
     branches: [main]
@@ -48,6 +49,7 @@ on:
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
       - 'lighthouserc.cjs'
+      - 'NOW.md'
       - '.github/workflows/quality-sentinels.yml'
   workflow_dispatch:
     inputs:
