@@ -1,7 +1,7 @@
 # aLandi — NOW
 
 **Repository:** DorpNay/skills-github-pages · **Branch:** main
-**Current HEAD:** see GitHub `main` at this final checkpoint commit; use the same full SHA for source/runtime artifacts.
+**Current HEAD:** `47d9e5ef9e940225120f784e59cdbb8ea3ba1e1d` (main); use the exact final full SHA for paired artifacts.
 **Latest application/runtime change:** `a428ac4301112e0baf379abaa3db4d5170861c32`
 **Runtime source of truth:** `index.md`, `assets/js/landing-app.js`, `assets/css/landing-app.css`.
 **Status:** Landing Core implementation remains substantially present. On SHA `e73b70b`, 27 Chromium tests passed and the new Direct Chat contract test exposed a test race: the second assertion accepted the first turn's stale assistant text before the second POST. Fixed by waiting for the second captured turn request in `f196170`; exact-SHA rerun is pending. Chromium now runs on every main push and when NOW.md changes. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
