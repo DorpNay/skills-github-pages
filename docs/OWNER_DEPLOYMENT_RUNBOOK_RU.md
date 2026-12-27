@@ -243,6 +243,9 @@ sudo chmod 600 /opt/alandi/searxng/settings.yml
 sudo cp /opt/alandi/skills-github-pages/infra/search/docker-compose.yml /opt/alandi/searxng/docker-compose.yml
 sudo chown -R root:root /opt/alandi/searxng
 cd /opt/alandi/searxng
+RUNTIME_DIR="/opt/alandi/server-runtime/$SOURCE_SHA"
+sudo docker load --input "$RUNTIME_DIR/container-images/search-stack.tar"
+sudo docker image inspect searxng/searxng:alandi-pinned valkey/valkey:alandi-pinned >/dev/null
 sudo docker compose up -d
 sudo docker compose ps
 curl -fsS 'http://127.0.0.1:8888/search?q=aLandi&format=json' | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin).get("results"), list); print("SearXNG JSON search OK")'
