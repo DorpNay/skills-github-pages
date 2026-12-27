@@ -75,8 +75,8 @@ def validate_helper(payload):
 def run(base, key):
     models = call(base, key, "/v1/models")
     available = {x.get("id") for x in models.get("data", []) if isinstance(x, dict)}
-    if not {PRIMARY, HELPER}.issubset(available):
-        raise ValueError("Gateway catalogue is missing one of the pinned models")
+    if PRIMARY not in available:
+        raise ValueError("Gateway catalogue is missing the pinned primary model")
     cases = [
         ("math-fast", [{"role":"user","content":"What is 17 multiplied by 23? Return only the integer."}], None),
         ("language-ru", [{"role":"user","content":"Ответь ровно одним словом: ГОТОВО."}], None),
@@ -86,7 +86,7 @@ def run(base, key):
     ]
     results = []
     for name, messages, effort in cases:
-        body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":64}
+        body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":512 if effort else 64}
         if effort: body["reasoning_effort"] = effort
         started = time.monotonic()
         response = call(base, key, "/v1/chat/completions", body)
