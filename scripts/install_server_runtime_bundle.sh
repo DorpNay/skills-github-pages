@@ -114,6 +114,8 @@ INSTALLER="$RUNTIME_DIR/scripts/install_ollama_registry_model.py"
 REGISTRY="$RUNTIME_DIR/models/manifest-ollama-registry.json"
 MODELS_DIR="/usr/share/ollama/.ollama/models"
 [[ -f "$INSTALLER" && -f "$REGISTRY" ]] || { echo "Pinned model installer or registry manifest is missing" >&2; exit 2; }
+[[ -s "$RUNTIME_DIR/python-wheelhouse/requirements.txt" ]] || { echo "Locked Python wheelhouse is missing" >&2; exit 2; }
+[[ -s "$RUNTIME_DIR/container-images/search-stack.tar" && -s "$RUNTIME_DIR/container-images/images.lock.json" ]] || { echo "Pinned SearXNG/Valkey OCI images are missing" >&2; exit 2; }
 
 for model_id in qwen35_abliterated_huihui_4b qwen35_abliterated_huihui_2b; do
   package_dir="$RUNTIME_DIR/ollama-models/$model_id"
