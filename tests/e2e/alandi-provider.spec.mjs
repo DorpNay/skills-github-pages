@@ -2389,6 +2389,7 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
     if(url.pathname==='/healthz')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{"status":"ok"}'});
     if(url.pathname==='/healthz')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:'{"status":"ok"}'});
     if(url.pathname==='/v1/models')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({data:[{id:'huihui_ai/qwen3.5-abliterated:4B',context_length:4096}]})});
+    if(url.pathname==='/v1/chat/completions'&&request.method()==='POST')return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({id:'probe',object:'chat.completion',choices:[{index:0,message:{role:'assistant',content:'OK'},finish_reason:'stop'}]})});
     if(url.pathname==='/v1/chat/turns'&&request.method()==='POST'){
       const payload=request.postDataJSON();turnRequests.push(payload);
       return route.fulfill({status:202,headers:cors,contentType:'application/json',body:JSON.stringify({turn_id:payload.turn_id,state:'queued'})});
