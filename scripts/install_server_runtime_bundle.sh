@@ -53,6 +53,7 @@ from pathlib import Path
 source_release = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 source_runtime = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 expected_sha = sys.argv[3]
+runtime_dir = Path(sys.argv[2]).parent
 for label, source in (("source release", source_release), ("runtime bundle", source_runtime)):
     if source.get("source_commit") != expected_sha:
         raise SystemExit(f"{label} SHA does not match --expected-sha")
@@ -68,6 +69,15 @@ if source_runtime.get("python_wheelhouse_included") is not True or int(source_ru
     raise SystemExit("Runtime artifact does not include the locked Python wheelhouse")
 if source_runtime.get("search_container_images_included") is not True or not source_runtime.get("search_images"):
     raise SystemExit("Runtime artifact does not include the pinned SearXNG/Valkey images")
+requirements = runtime_dir / "python-wheelhouse" / "requirements.txt"
+if hashlib.sha256(requirements.read_bytes()).hexdigest() != source_runtime.get("python_requirements_sha256"):
+    raise SystemExit("Python requirements SHA does not match SOURCE.json")
+wheel_count = len(list((runtime_dir / "python-wheelhouse").glob("*.whl")))
+if wheel_count != int(source_runtime.get("python_wheel_count", -1)):
+    raise SystemExit("Python wheel count does not match SOURCE.json")
+image_lock = json.loads((runtime_dir / "container-images" / "images.lock.json").read_text(encoding="utf-8"))
+if image_lock != source_runtime.get("search_images"):
+    raise SystemExit("Search image lock does not match SOURCE.json")
 if source_runtime.get("secrets_included") is not False or source_runtime.get("user_data_included") is not False:
     raise SystemExit("Runtime artifact must not contain secrets or user data")
 PY
