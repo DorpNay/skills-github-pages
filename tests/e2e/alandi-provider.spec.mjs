@@ -2437,4 +2437,5 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
     expect(system).toContain('Не выдумывай факты');
     expect(system).toContain('Answer in the language of the latest user message');
   }
+  expect(String(deepRequest.messages?.[0]?.content||'')).toContain('Планирование:');
 });
