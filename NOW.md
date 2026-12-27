@@ -17,12 +17,12 @@
 - Connected tools checked: GitHub source/workflows/artifacts, Context7, Exa, Context.dev, Cloudflare docs/account read, Base44, Hercules and Agent Relay. Base44/Hercules apps lists are empty; Cloudflare account has no Pages/Workers/Tunnels; Agent Relay shared-session search had no matching session and Replicas is not connected. No external service/account/production resource was created.
 
 ## Current verification
-- Quality workflow change: full Stage 1 Chromium acceptance now runs automatically on every `main` push; the earlier opt-in/tag gate is removed. This final checkpoint triggers a fresh exact-SHA run.
+- Quality workflow change: full Stage 1 Chromium acceptance now runs automatically on every `main` push; the earlier opt-in/tag gate is removed. aServi smoke now models the actual POST /v1/chat/completions probe and subsequent GET /healthz. This final checkpoint triggers a fresh exact-SHA run.
 - Previous exact-SHA Server Release run `52016065940` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: both source pack and 6.8GB runtime artifact built successfully.
 - Previous exact-SHA x86_64 and ARM64 model/Gateway smoke `52016065945` PASS on `b693932699ffd27aa830eba4ff247781fa886939`: x86_64 4B+2B authenticated Gateway inference; ARM64 4B inference. These are CI-host results, not owner VPS evidence.
 - Gateway Lite run `52016065885` PASS on the same SHA across Python 3.12/3.13/3.14, repository tests, preflight and deterministic offline evaluation.
 - License/provenance run `52016065960` PASS; Pages build/deploy run `52016064457` PASS on the same SHA.
-- Latest full Chromium attempt `52016853781` on SHA `6d224adf950d8588c9653774036a2ff97eeb6536`: 27 tests passed; new Direct Chat contract test failed before sending because its mock lacked `/healthz`. The fixture was fixed in `51d2ab1`; exact-SHA rerun is pending. Do not treat the previous run as PASS.
+- Latest full Chromium attempt `52016853781` on SHA `6d224adf950d8588c9653774036a2ff97eeb6536`: 27 tests passed; new Direct Chat contract test failed before sending because its mock lacked `/healthz`. The first fixture correction added `/healthz` but missed the preceding model-probe POST; logs identified this precisely. Both calls are now mocked in `9648722`; exact-SHA rerun is pending. Do not treat the previous run as PASS.
 - Offline Core support artifacts are staging support packages only, not a complete standalone Offline Core installer; Stage 2 remains separate.
 - Optional Lightpanda and static-analysis jobs were skipped, not PASS. The final consolidated exact-SHA CI is still required.
 
