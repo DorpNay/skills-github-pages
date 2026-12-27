@@ -454,19 +454,28 @@ Source commit: {source_sha}
 приватный SearXNG/Valkey, runtime manifests и установочные скрипты. Распаковка
 и проверка пакета не изменяют сервер.
 
+## Парный runtime artifact
+
+Этот source pack поставляется вместе с `alandi-server-runtime-{source_sha}`
+того же полного SHA. Companion artifact содержит:
+- pinned Ollama 0.40.16 и точные 4B primary + 2B sequential fallback packages;
+- hash-locked Python 3.12 wheelhouse, включая uv 0.13.6;
+- preloaded SearXNG и Valkey OCI images с image IDs и RepoDigests;
+- SOURCE.json и SHA256SUMS для каждого файла.
+
+После установки Docker Engine и Python 3.12 на Ubuntu 24.04 владелец может
+загрузить OCI archive и выполнить locked Python sync полностью offline.
+Инсталлятор проверяет соответствие SHA обоих artifacts и устанавливает Ollama
+с локальными моделями. Подробная последовательная инструкция находится в
+`OWNER_DEPLOYMENT_RUNBOOK_RU.md`.
+
 ## Что не включено
 
-- основная модель и любые веса моделей;
-- Ollama runtime, Python interpreter и Python wheel/cache bundle;
-- ZIM/Kiwix архивы и большие офлайн-корпуса;
 - секреты, пользовательские данные, SQLite и runtime state;
-- DNS, домен, Cloudflare Tunnel и настройки firewall.
-
-Это переносимый source release, но не полностью автономный offline installer.
-Подробная последовательная инструкция владельцу находится в
-`OWNER_DEPLOYMENT_RUNBOOK_RU.md` внутри этого пакета.
-Основную модель и секреты предоставляет и настраивает владелец. Вспомогательные
-runtime assets поставляются отдельным проверяемым support-assets pack.
+- host Docker Engine, Python 3.12 interpreter, Caddy и cloudflared;
+- DNS, домен, Cloudflare Tunnel token и настройки firewall;
+- ZIM/Kiwix архивы и большие офлайн-корпуса;
+- optional ASR/TTS/OCR/embedding assets, не нужные для базового online Gateway.
 
 ## 1. Проверить и распаковать
 
@@ -503,22 +512,20 @@ infra/search/README_RU.md; его settings.yml и secret не входят в Gi
 Несовпадающий systemd unit
 сохраняется; новый вариант помещается рядом как .alandi-new.
 
-## 3. Подготовить Python runtime
+## 3. Подготовить Python runtime полностью offline
 
-Python 3.12+ и зависимости фиксируются включёнными pyproject.toml + uv.lock.
-Для support-assets cache используйте только совпадающие Ubuntu 24.04 x86_64,
-CPython ABI и lock hashes. После проверки SHA256SUMS задайте PYTHON_CACHE
-на каталог совместимого cache и выполните:
+После проверки парного runtime artifact и установки host Python 3.12:
 
 ```bash
+RUNTIME_DIR="/opt/alandi/server-runtime/{source_sha}"
 sudo python3.12 -m venv /opt/alandi/uv-bootstrap
-sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$PYTHON_CACHE/uv-bootstrap" uv==0.13.6
-sudo tar -xzf "$PYTHON_CACHE/uv-cache.tar.gz" -C /opt/alandi
-sudo env UV_CACHE_DIR=/opt/alandi/alandi-uv-cache UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --no-dev --no-install-project --offline
+sudo /opt/alandi/uv-bootstrap/bin/python -m pip install --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" uv==0.13.6
+sudo env UV_PROJECT_ENVIRONMENT=/opt/alandi/venv /opt/alandi/uv-bootstrap/bin/uv sync --project /opt/alandi/skills-github-pages --locked --offline --no-index --find-links "$RUNTIME_DIR/python-wheelhouse" --no-dev --no-install-project
 ```
 
-Не используйте этот cache на другой ОС, архитектуре или Python ABI. Соберите
-совместимый cache либо выполните locked sync с сетью после проверки платформы.
+Все Python packages и hashes берутся из runtime wheelhouse; сетевой package
+index не используется. Не переносите wheelhouse на другую ОС, архитектуру
+или Python ABI.
 
 ## 4. Настроить и проверить локальный Gateway
 
@@ -531,14 +538,19 @@ openssl rand -hex 32
 
 Задайте новый ALANDI_API_KEY, точный Ollama model tag и
 OLLAMA_BASE_URL=http://127.0.0.1:11434. Не публикуйте ключи и не открывайте
-порты 8000/11434 наружу. Установите Ollama и основную модель отдельно,
-после проверки hardware, digest и лицензии.
+порты 8000/11434 наружу. После установки Docker Engine и Python 3.12 загрузите
+search images и установите Ollama + обе модели из paired runtime artifact:
 
-После проверки runtime и конфигурации владелец вручную включает сервисы:
+```bash
+RUNTIME_DIR="/opt/alandi/server-runtime/{source_sha}"
+sudo docker load --input "$RUNTIME_DIR/container-images/search-stack.tar"
+sudo bash scripts/install_server_runtime_bundle.sh --runtime-dir "$RUNTIME_DIR" --expected-sha "{source_sha}"
+```
+
+После проверки runtime и конфигурации владелец вручную включает Gateway:
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now ollama
 sudo systemctl enable --now alandi-gateway
 curl -fsS http://127.0.0.1:8000/livez
 curl -fsS http://127.0.0.1:8000/readyz
