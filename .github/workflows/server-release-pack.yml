@@ -141,6 +141,8 @@ jobs:
                   "registry_manifest_digest": data["registry_manifest_digest"],
                   "total_bytes": data["total_bytes"],
               }
+          image_lock = json.loads((root / "container-images" / "images.lock.json").read_text(encoding="utf-8"))
+          python_wheels = sorted((root / "python-wheelhouse").glob("*.whl"))
           source = {
               "schema_version": 1,
               "package_kind": "alandi-stage1-server-runtime-assets",
@@ -153,7 +155,10 @@ jobs:
               "primary_model_included": True,
               "optional_2b_fallback_included": True,
               "python_wheelhouse_included": True,
+              "python_wheel_count": len(python_wheels),
+              "python_requirements_sha256": hashlib.sha256((root / "python-wheelhouse" / "requirements.txt").read_bytes()).hexdigest(),
               "search_container_images_included": True,
+              "search_images": image_lock,
               "secrets_included": False,
               "user_data_included": False,
               "installed": False,
