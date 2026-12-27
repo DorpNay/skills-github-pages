@@ -64,6 +64,7 @@ jobs:
           OUT="$RUNNER_TEMP/alandi-server-runtime"
           CACHE="$RUNNER_TEMP/alandi-server-runtime-cache"
           mkdir -p "$OUT/ollama-runtime" "$OUT/ollama-models" "$OUT/models" "$OUT/scripts"
+          mkdir -p "$OUT/python-wheelhouse" "$OUT/container-images"
           python scripts/download_model_artifacts.py \
             --root "$CACHE" \
             --package ollama_runtime_linux_amd64_v04016 \
@@ -75,6 +76,34 @@ jobs:
             --only qwen35_abliterated_huihui_4b \
             --only qwen35_abliterated_huihui_2b
           cp models/manifest-ollama-registry.json models/runtime-stack.lock.json "$OUT/models/"
+          python -m pip install --disable-pip-version-check uv==0.13.6
+          uv export --locked --no-dev --no-emit-project --format requirements.txt --output-file "$OUT/python-wheelhouse/requirements.txt"
+          python -m pip download --disable-pip-version-check --require-hashes --dest "$OUT/python-wheelhouse" -r "$OUT/python-wheelhouse/requirements.txt"
+          python -m pip download --disable-pip-version-check --dest "$OUT/python-wheelhouse" uv==0.13.6
+
+          docker pull searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99
+          docker tag searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99 searxng/searxng:alandi-pinned
+          docker pull valkey/valkey:9.2.2-alpine
+          docker tag valkey/valkey:9.2.2-alpine valkey/valkey:alandi-pinned
+          docker save --output "$OUT/container-images/search-stack.tar" searxng/searxng:alandi-pinned valkey/valkey:alandi-pinned
+          python - "$OUT" <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          digests = {}
+          for image in ("searxng/searxng:alandi-pinned", "valkey/valkey:alandi-pinned"):
+              data = json.loads(subprocess.check_output(["docker", "image", "inspect", image], text=True))[0]
+              digests[image] = {
+                  "image_id": data["Id"],
+                  "repo_digests": sorted(data.get("RepoDigests") or []),
+                  "size_bytes": data["Size"],
+              }
+          (root / "container-images" / "images.lock.json").write_text(json.dumps(digests, indent=2) + "\n", encoding="utf-8")
+          wheel_count = len(list((root / "python-wheelhouse").glob("*.whl")))
+          if wheel_count < 5:
+              raise SystemExit(f"Python wheelhouse unexpectedly small: {wheel_count} wheels")
+          print(json.dumps({"wheel_count": wheel_count, "images": digests}, indent=2))
+          PY
           cp scripts/install_ollama_registry_model.py scripts/download_ollama_registry_models.py "$OUT/scripts/"
           python - "$OUT" "$GITHUB_SHA" <<'PY'
           import hashlib
@@ -93,6 +122,9 @@ jobs:
               "ollama-models/qwen35_abliterated_huihui_2b/metadata/package-metadata.json",
               "models/manifest-ollama-registry.json",
               "scripts/install_ollama_registry_model.py",
+              "python-wheelhouse/requirements.txt",
+              "container-images/search-stack.tar",
+              "container-images/images.lock.json",
           }
           actual = {path.relative_to(root).as_posix() for path in files}
           missing = sorted(expected - actual)
@@ -120,6 +152,8 @@ jobs:
               "models": package_metadata,
               "primary_model_included": True,
               "optional_2b_fallback_included": True,
+              "python_wheelhouse_included": True,
+              "search_container_images_included": True,
               "secrets_included": False,
               "user_data_included": False,
               "installed": False,
@@ -152,14 +186,14 @@ jobs:
 
           The installer verifies the source/runtime SHA binding and every archive
           file, installs pinned Ollama 0.40.16 and the exact 4B primary + 2B
-          fallback packages, and configures a loopback-only service with one
-          loaded model and one parallel request. It does not run inference,
-          configure ALANDI_HELPER_MODEL, or include credentials, user data,
-          Gateway databases, ASR/TTS/OCR, or Offline Core assets.
+          fallback packages. It also includes a hash-locked Python wheelhouse
+          and preloaded SearXNG/Valkey OCI images for offline dependency install.
+          Load container-images/search-stack.tar after installing Docker, then
+          use the bundled python-wheelhouse with uv sync --offline. The installer
+          does not run inference, configure ALANDI_HELPER_MODEL, or include
+          credentials, user data, Gateway databases, ASR/TTS/OCR, or Offline Core.
 
-          Never expose Ollama port 11434 publicly. Python dependencies and the
-          pinned SearXNG/Valkey Compose services are provisioned separately by
-          the owner runbook.
+          Never expose Ollama port 11434 publicly.
           EOF
           ( cd "$RUNNER_TEMP/alandi-server-runtime" && sha256sum RUNTIME_README_RU.md >> SHA256SUMS && sha256sum --check SHA256SUMS )
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
