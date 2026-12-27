@@ -4,7 +4,7 @@
 **Current HEAD:** see GitHub `main` at this final checkpoint commit; use the same full SHA for source/runtime artifacts.
 **Latest application/runtime change:** `a428ac4301112e0baf379abaa3db4d5170861c32`
 **Runtime source of truth:** `index.md`, `assets/js/landing-app.js`, `assets/css/landing-app.css`.
-**Status:** Landing Core implementation remains substantially present. The new aServi dialogue regression initially missed the model-probe POST fixture; both model-probe and `/healthz` calls are now mocked in `9648722`. Exact-SHA root smoke/Chromium rerun is pending. Chromium now runs on every main push and when NOW.md changes. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
+**Status:** Landing Core implementation remains substantially present. On SHA `e73b70b`, 27 Chromium tests passed and the new Direct Chat contract test exposed a test race: the second assertion accepted the first turn's stale assistant text before the second POST. Fixed by waiting for the second captured turn request in `f196170`; exact-SHA rerun is pending. Chromium now runs on every main push and when NOW.md changes. Server/Gateway owner-host, live search, clean-profile transfer and physical-device acceptance remain. **E1.30 OPEN.**
 
 ## This finalization pass — 2026-12-27
 - Reconciled Offline Core candidate payload inventory: computed `8,248,231,083` bytes; stale total differed by 2,114 bytes. Manifest fix is committed and the full Gateway matrix passed on SHA `b693932699ffd27aa830eba4ff247781fa886939` (Python 3.12/3.13/3.14, repository regressions, deployment preflight, deterministic six-layer eval).
