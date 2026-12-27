@@ -114,3 +114,12 @@ These results must be read from the Actions runs attached to that exact successo
 - Private task profile prompts for planning/code-review/data-analysis/agent-systems now live as compact local instructions in the app. Only public research and multimodal skill assets are fetched from Pages; internal task/coder skill files remain excluded. This prevents spurious 404 requests and keeps private Skills off the public site.
 - Valkey runtime OCI source is now pinned by exact digest `sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c`, based on the prior successful build's RepoDigest; both search images are immutable-digest pulls.
 - These changes are implemented on `47d9e5ef9e940225120f784e59cdbb8ea3ba1e1d`. Exact-SHA acceptance and paired artifact rebuild are still pending; do not reuse the earlier `e73b70b` artifacts as final.
+
+## Final checkpoint before exact-SHA release rebuild
+
+- Fixed Direct Chat regression synchronization: wait for the second captured `/v1/chat/turns` request before asserting Thorough effort and its prompt.
+- Kept internal planning/code-review/data-analysis/agent-systems profiles local and bounded; only research/multimodal assets are fetched from public Pages. The private Skills tree remains excluded from the public build.
+- Corrected the final prompt assertion to match the real Core System Prompt wording: `Достоверность: не выдумывай факты`.
+- Valkey is now pulled by immutable digest `sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c`; SearXNG is pinned by digest too. Prior runtime build confirmed 27 Python wheels and image RepoDigests; final pair must be rebuilt on this exact checkpoint SHA.
+- Previous successful same-SHA server artifacts on `e73b70b`: source ZIP 2,561,679 bytes; runtime ZIP 7,173,948,247 bytes. Prior x86_64 4B+2B and ARM64 4B model/Gateway smoke passed. These artifacts are not the final checkpoint release.
+- Final exact-SHA Pages, root smoke, Chromium, Gateway/model, Server Release and Offline support-assets results are pending. Owner VPS, secrets, domain/Tunnel and physical-device acceptance remain owner-gated.
