@@ -2,7 +2,7 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-27:** Server Release source pack и companion runtime artifact собираются раздельно на одном exact SHA. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint, 2B helper, 27 hash-locked Python wheels и preloaded SearXNG/Valkey OCI images. Оба артефакта собраны на SHA `1d334b9c2269a7e4ee49b9f2a6a7d32182fe7da7`; это CI-verified package, но на вашем VPS он ещё не установлен.
+**Статус на 2026-12-27:** Последняя полностью проверенная пара source/runtime собрана на exact SHA `f83470109fab587f4df3f182b44eafa9b7adcff6`. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint, 2B helper, 27 hash-locked Python wheels и preloaded SearXNG/Valkey OCI images. Пара прошла CI, но на вашем VPS ещё не установлена. Следующий документационный checkpoint пересобирает оба артефакта на собственном SHA; всегда скачивайте пару из одного workflow run и сверяйте `SOURCE.json.source_commit`.
 
 **Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.
 
@@ -336,6 +336,20 @@ unset ALANDI_API_KEY
 
 Если локальная модель не отвечает, не переходите к Cloudflare. Сначала исправьте /readyz, доступ Ollama и authenticated completion. Это первый реальный inference gate на выбранной модели, не заменяемый CI-smoke другой моделью.
 
+### Дополнительно проверить 2B Memory Helper и качество Direct Chat
+
+2B включён в runtime artifact, но по умолчанию helper route выключен: это отдельный read-only помощник предложений памяти, а не вторая одновременно загруженная чат-модель. После успешного основного 4B inference gate можно проверить его на самом VPS:
+
+1. Откройте `/etc/alandi-gateway.env` и добавьте `ALANDI_HELPER_MODEL=huihui_ai/qwen3.5-abliterated:2B`.
+2. Перезапустите Gateway: `sudo systemctl restart alandi-gateway`.
+3. Выполните локальный quality gate:
+
+```bash
+sudo bash -c 'set -a; . /etc/alandi-gateway.env; set +a; /opt/alandi/venv/bin/python /opt/alandi/skills-github-pages/gateway/evals/local_chat_quality.py --base-url http://127.0.0.1:8000'
+```
+
+Скрипт проверяет 4B арифметику, русский ответ, фактическую сдержанность, контекст между сообщениями, Thorough, формирование bounded tool call и 2B helper/secret filtering. Он печатает только ID проверок и задержки: содержимое ответов и ключ не выводятся. Tool-call сценарий проверяет формирование вызова, но не исполняет worker; helper route возвращает предложения и не изменяет память. При PASS можно оставить 2B включённым; при ошибке удалите переменную и перезапустите Gateway — основной 4B Direct Chat продолжит работать.
+
 ## 11. Установить Caddy и настроить внутренний front door
 
 Установите Caddy по официальному apt repository:
@@ -426,4 +440,4 @@ curl -fsS http://127.0.0.1:8000/livez
 
 ## Граница готовности
 
-Server Release поставляется парой артефактов одного SHA: source pack (2,564,927 bytes: Gateway, UI, contracts, SQLite-backed code, tool adapters, manifests, Compose/Caddy configs, install/verify scripts) и companion runtime artifact (7,173,948,247 bytes: pinned Ollama 0.40.16, точные 4B primary + 2B helper registry packages, 27 hash-locked Python 3.12 binary wheels с requirements export, preloaded SearXNG/Valkey OCI archive и image lock). `SOURCE.json` и `SHA256SUMS` связывают содержимое с commit SHA и проверяют каждый файл. Установщик связывает оба артефакта по SHA, устанавливает Ollama и модели, а runbook выполняет Python dependency sync через локальный wheelhouse с `--offline --no-index --find-links --require-hashes` и загружает OCI archive через `docker load`; сетевой package/container pull на этапе этих двух операций не нужен. Host prerequisites остаются явными: Ubuntu 24.04 x86_64, Python 3.12 interpreter, Docker Engine/Compose, Caddy и `cloudflared`; они устанавливаются владельцем из официальных репозиториев ОС/вендоров и не включают owner secrets. Tunnel token, домен/DNS, Gateway secrets и live databases создаются только владельцем на VPS. ASR/TTS/OCR, embedding, большие knowledge archives и Offline Core runtime assets не являются обязательными компонентами online Stage 1 и остаются отдельными optional/Stage 2 packages. Offline Core support-assets artifacts — подготовленные staging-пакеты, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
+Server Release поставляется парой артефактов одного SHA: source pack (около 2.57 MB: Gateway, UI, contracts, SQLite-backed code, tool adapters, manifests, Compose/Caddy configs, install/verify scripts) и companion runtime artifact (около 7.17 GB: pinned Ollama 0.40.16, точные 4B primary + 2B helper registry packages, 27 hash-locked Python 3.12 binary wheels с requirements export, preloaded SearXNG/Valkey OCI archive и image lock). `SOURCE.json` и `SHA256SUMS` связывают содержимое с commit SHA и проверяют каждый файл. Установщик связывает оба артефакта по SHA, устанавливает Ollama и модели, а runbook выполняет Python dependency sync через локальный wheelhouse с `--offline --no-index --find-links --require-hashes` и загружает OCI archive через `docker load`; сетевой package/container pull на этапе этих двух операций не нужен. Host prerequisites остаются явными: Ubuntu 24.04 x86_64, Python 3.12 interpreter, Docker Engine/Compose, Caddy и `cloudflared`; они устанавливаются владельцем из официальных репозиториев ОС/вендоров и не включают owner secrets. Tunnel token, домен/DNS, Gateway secrets и live databases создаются только владельцем на VPS. ASR/TTS/OCR, embedding, большие knowledge archives и Offline Core runtime assets не являются обязательными компонентами online Stage 1 и остаются отдельными optional/Stage 2 packages. Offline Core support-assets artifacts — подготовленные staging-пакеты, не готовая автономная Offline Core редакция. Этап 1 считается завершённым только после exact-SHA CI, работающего VPS и owner-host health check, authenticated local model call, live SearXNG search через Gateway, Tunnel API smoke и реального browser/mobile acceptance.
