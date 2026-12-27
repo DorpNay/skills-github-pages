@@ -307,8 +307,8 @@ def verify_tree(root: Path, expected_sha: str | None = None) -> dict:
     for marker in ("formats:", "- json", 'secret_key: "CHANGE_ME"', "valkey://valkey:6379/0"):
         if marker not in search_settings:
             raise PackError(f"SearXNG settings template is missing required contract: {marker}")
-    for marker in ('searxng/searxng@sha256:c281bde50694745180b854bc01ee829216bade6cc70accf28912b1dc1a383f99',
-                   'valkey/valkey:9.2.2-alpine', '"127.0.0.1:8888:8080"', "searxng-cache:"):
+    for marker in ('searxng/searxng:alandi-pinned', 'valkey/valkey:alandi-pinned',
+                   'pull_policy: never', '"127.0.0.1:8888:8080"', "searxng-cache:"):
         if marker not in search_compose:
             raise PackError(f"Private SearXNG compose template is missing required contract: {marker}")
     env_example = (root / "gateway/.env.example").read_text(encoding="utf-8")
