@@ -167,10 +167,10 @@ class EvidenceLedger:
     def _load_source_quotes(db: sqlite3.Connection, *, scope: str, scope_id: str,
                             evidence_ids: list[str]) -> list[sqlite3.Row]:
         placeholders = ",".join("?" for _ in evidence_ids)
-        rows = db.execute(
-            f"SELECT * FROM evidence_records WHERE scope=? AND scope_id=? AND evidence_kind='source_quote' AND evidence_id IN ({placeholders})",
-            (scope, scope_id, *evidence_ids),
-        ).fetchall()
+        query = (
+            f"SELECT * FROM evidence_records WHERE scope=? AND scope_id=? AND evidence_kind='source_quote' AND evidence_id IN ({placeholders})"
+        )  # nosec B608  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+        rows = db.execute(query, (scope, scope_id, *evidence_ids)).fetchall()
         by_id = {str(row["evidence_id"]): row for row in rows}
         if len(by_id) != len(evidence_ids):
             raise EvidenceLedgerError("all evidence_ids must reference source quotes in the requested scope")
