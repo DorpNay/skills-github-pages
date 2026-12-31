@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - 'index.md'
+      - 'gateway/**'
+      - 'models/manifest-ollama-registry.json'
+      - 'models/runtime-stack.lock.json'
+      - '.github/workflows/arm64-model-smoke.yml'
+      - '.github/workflows/server-release-pack.yml'
       - 'assets/js/**'
       - 'assets/css/**'
       - 'sw.js'
@@ -29,6 +34,11 @@ on:
     branches: [main]
     paths:
       - 'index.md'
+      - 'gateway/**'
+      - 'models/manifest-ollama-registry.json'
+      - 'models/runtime-stack.lock.json'
+      - '.github/workflows/arm64-model-smoke.yml'
+      - '.github/workflows/server-release-pack.yml'
       - 'assets/js/**'
       - 'assets/css/**'
       - 'sw.js'
