@@ -10807,6 +10807,7 @@ async function ensureGatewayRagEnabled(signal) {
     let voiceRecordingLimitTimer = null;
     let discardVoiceRecording = false;
     let voiceConversationActive = false;
+    let voiceConversationFailureCount = 0;
     let voiceConversationEngine = 'gateway';
     let activeVoiceBrowserRecognition = null;
     let voiceBrowserTurnBusy = false;
@@ -10818,6 +10819,19 @@ async function ensureGatewayRagEnabled(signal) {
     let activeVoiceStatusKey = null;
     function setVoiceRecordingStatus(key){activeVoiceStatusKey=key;const node=$('voiceRecordingStatus');if(node)node.textContent=UI_TEXT[getUiLanguage()]?.[key]||UI_TEXT.ru[key]||key;}
     function refreshVoiceRecordingStatus(){if(!activeVoiceStatusKey)return;const node=$('voiceRecordingStatus');if(node)node.textContent=UI_TEXT[getUiLanguage()]?.[activeVoiceStatusKey]||UI_TEXT.ru[activeVoiceStatusKey]||activeVoiceStatusKey;}
+
+    function retryVoiceConversationAfterFailure(message) {
+      if(!voiceConversationActive)return false;
+      voiceConversationFailureCount+=1;
+      const english=getUiLanguage()==='en';
+      if(voiceConversationFailureCount>=2) {
+        stopVoiceConversation(false);
+        showToast(english?message+' Voice chat stopped after two consecutive failures.':message+' Голосовой диалог остановлен после двух последовательных ошибок.','error');
+        return false;
+      }
+      showToast(english?message+' Retrying once.':message+' Повторяю ещё один раз.','warning');
+      return true;
+    }
 
     function voiceConversationRouteStillSelected() {
       return voiceConversationActive && currentProvider()==='alandi'
@@ -10844,6 +10858,7 @@ async function ensureGatewayRagEnabled(signal) {
       }
       voiceConversationEngine='browser';
       voiceConversationActive=true;
+      voiceConversationFailureCount=0;
       voiceConversationGeneration+=1;
       voiceConversationBaseUrl=baseUrl;
       voiceConversationApiKey=key;
@@ -11019,6 +11034,7 @@ async function ensureGatewayRagEnabled(signal) {
         }
         voiceConversationEngine='gateway';
         voiceConversationActive=true;
+        voiceConversationFailureCount=0;
         voiceConversationGeneration+=1;
         voiceConversationBaseUrl=baseUrl;
         voiceConversationApiKey=key;
@@ -11040,6 +11056,7 @@ async function ensureGatewayRagEnabled(signal) {
       const wasActive=voiceConversationActive;
       voiceConversationActive=false;
       voiceConversationEngine='';
+      voiceConversationFailureCount=0;
       voiceBrowserTurnBusy=false;
       voiceConversationGeneration+=1;
       if(activeVoiceBrowserRecognition) {
@@ -11138,13 +11155,15 @@ async function ensureGatewayRagEnabled(signal) {
           }
           const blob = new Blob(chunks, { type: recorder?.mimeType || chunks[0]?.type || 'audio/webm' });
           if (!blob.size) {
-            showToast(getUiLanguage()==='en'?'The recording is empty. Try again.':'Запись пустая. Попробуй ещё раз.', 'error');
-            if(conversationStillActive)await startVoiceMessageRecording({voiceConversation:true});
+            const english=getUiLanguage()==='en';
+            if(conversationStillActive&&retryVoiceConversationAfterFailure(english?'The recording is empty.':'Запись пустая.'))await startVoiceMessageRecording({voiceConversation:true});
+            else if(!conversationStillActive)showToast(english?'The recording is empty. Try again.':'Запись пустая. Попробуй ещё раз.','error');
             return;
           }
           if (blob.size > 15 * 1024 * 1024) {
-            showToast(getUiLanguage()==='en'?'Audio exceeds the 15 MB limit. Record a shorter message.':'Аудио превышает лимит 15 МБ. Запиши короткое сообщение.', 'error');
-            if(conversationStillActive)await startVoiceMessageRecording({voiceConversation:true});
+            const english=getUiLanguage()==='en';
+            if(conversationStillActive&&retryVoiceConversationAfterFailure(english?'Audio exceeds the 15 MB limit. Record a shorter message.':'Аудио превышает лимит 15 МБ. Запиши короткую реплику.'))await startVoiceMessageRecording({voiceConversation:true});
+            else if(!conversationStillActive)showToast(english?'Audio exceeds the 15 MB limit. Record a shorter message.':'Аудио превышает лимит 15 МБ. Запиши короткую реплику.','error');
             return;
           }
           setVoiceRecordingStatus(conversationStillActive?'voiceStatusTranscribing':'voiceStatusSendingAudio');
@@ -11192,9 +11211,11 @@ async function ensureGatewayRagEnabled(signal) {
               const newMessages=getCurrentChat().messages.slice(previousMessageCount);
               const answer=newMessages.slice().reverse().find(message=>message.role==='assistant'&&typeof message.content==='string'&&message.content.trim()&&!message.error);
               if(!answer) {
-                          showToast('Не удалось получить ответ. Слушаю следующую реплику.','error');
-                await startVoiceMessageRecording({voiceConversation:true});return;
+                const english=getUiLanguage()==='en';
+                if(retryVoiceConversationAfterFailure(english?'The model did not return a speakable answer.':'Модель не вернула ответ для озвучивания.'))await startVoiceMessageRecording({voiceConversation:true});
+                return;
               }
+              voiceConversationFailureCount=0;
               setVoiceRecordingStatus('voiceStatusSpeaking');
               await playAssistantMessage(answer.content);
               return;
@@ -11211,10 +11232,11 @@ async function ensureGatewayRagEnabled(signal) {
               return;
             }
             const english=getUiLanguage()==='en';
-            showToast(error?.name === 'AbortError'
+            const failureMessage=error?.name === 'AbortError'
               ? (english?'Audio transcription timed out.':'Расшифровка превысила лимит времени.')
-              : (english?'Could not transcribe the voice message with the local Gateway.':'Не удалось расшифровать голосовое сообщение через локальный Gateway.'), 'error');
-            if(conversationStillActive)await startVoiceMessageRecording({voiceConversation:true});
+              : (english?'Could not transcribe the voice message with the local Gateway.':'Не удалось расшифровать голосовое сообщение через локальный Gateway.');
+            if(conversationStillActive&&retryVoiceConversationAfterFailure(failureMessage))await startVoiceMessageRecording({voiceConversation:true});
+            else if(!conversationStillActive)showToast(failureMessage,'error');
           }
         }, { once: true });
         activeVoiceRecorder.start(250);
