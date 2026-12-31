@@ -53,6 +53,15 @@ const COPY = {
     sizeLimit: 'Архив превышает допустимый размер 64 МиБ.',
     entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.',
     storageFull: 'Недостаточно места в хранилище браузера или на устройстве. Перенос остановлен; часть данных могла успеть восстановиться. aLandi ничего автоматически не удалял. Проверь данные, создай резервную копию и освободи место перед повтором.',
+    storageUnsupported: 'Браузер не предоставляет сведения о локальном хранилище. Важные данные всё равно нужно регулярно экспортировать.',
+    storageReadError: 'Не удалось получить сведения о локальном хранилище: ',
+    storagePersistGranted: 'Браузер подтвердил режим постоянного хранения. Это снижает риск автоматического вытеснения, но не заменяет резервную копию.',
+    storagePersistDenied: 'Браузер не подтвердил постоянное хранение. Локальные данные могут быть удалены браузером; экспортируй резервную копию.',
+    storagePersistUnavailable: 'Этот браузер не поддерживает запрос постоянного хранения. Экспортируй резервную копию в выбранную папку или ZIP.',
+    storageUsage: 'Занято примерно {usage} из {quota} ({ratio}%). Оценка приблизительная.',
+    storageWarn80: ' Использовано не менее 80% оценочной квоты.',
+    storageWarn95: ' Критически мало свободного места: использовано не менее 95% оценочной квоты. Сначала экспортируй данные и освободи место.',
+    storageBackupReminder: ' Постоянное хранение не является резервной копией: сохраняй ZIP/папку отдельно от этого браузерного профиля.',
   },
   en: {
     libraryHeading: 'Local attachment library',
@@ -100,6 +109,15 @@ const COPY = {
     sizeLimit: 'The archive exceeds the 64 MiB limit.',
     entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.',
     storageFull: 'Browser or device storage is full. The transfer stopped; some data may already have been restored. aLandi did not delete anything automatically. Check your data, create a backup and free space before retrying.',
+    storageUnsupported: 'This browser does not expose local storage status. Export important data regularly.',
+    storageReadError: 'Could not read local storage status: ',
+    storagePersistGranted: 'The browser confirmed persistent storage mode. This reduces automatic-eviction risk but does not replace a backup.',
+    storagePersistDenied: 'The browser did not grant persistent storage. Browser-managed data may be evicted; export a backup.',
+    storagePersistUnavailable: 'This browser cannot request persistent storage. Export a backup to a chosen folder or ZIP.',
+    storageUsage: 'Approximately {usage} of {quota} used ({ratio}%). This is an estimate.',
+    storageWarn80: ' At least 80% of the estimated quota is in use.',
+    storageWarn95: ' Critically low free space: at least 95% of the estimated quota is in use. Export your data and free space first.',
+    storageBackupReminder: ' Persistent mode is not a backup: keep a ZIP/folder copy outside this browser profile.',
   }
 };
 
@@ -520,6 +538,78 @@ async function createDirectory() {
   await writeDirectory(parent, files);
   setStatus(copy('directoryDone') + remoteSummaryText(remoteSummary),
     remoteSummary?.skipped || remoteSummary?.unavailableProjects ? 'warning' : 'success');
+}
+
+
+function formatStorageBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+
+async function refreshStorageProtection({ requestPersistence = false } = {}) {
+  const status = $('alandiStorageStatus');
+  const button = document.querySelector('[data-action="protect-local-storage"]');
+  if (!status) return { supported: false };
+  const storage = navigator.storage;
+  if (!storage) {
+    status.textContent = copy('storageUnsupported');
+    return { supported: false };
+  }
+  if (button) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  }
+  try {
+    let persistent = null;
+    let persistenceSupported = typeof storage.persist === 'function';
+    if (typeof storage.persisted === 'function') {
+      try { persistent = await storage.persisted(); } catch (_) {}
+    }
+    if (requestPersistence && persistent !== true) {
+      if (persistenceSupported) {
+        try { await storage.persist(); } catch (_) {}
+        if (typeof storage.persisted === 'function') {
+          try { persistent = await storage.persisted(); } catch (_) {}
+        }
+      } else {
+        persistenceSupported = false;
+      }
+    }
+    let estimate = null;
+    if (typeof storage.estimate === 'function') {
+      try { estimate = await storage.estimate(); } catch (_) {}
+    }
+    const parts = [];
+    const usage = Number(estimate?.usage);
+    const quota = Number(estimate?.quota);
+    if (Number.isFinite(usage) && usage >= 0 && Number.isFinite(quota) && quota > 0) {
+      const ratio = Math.min(100, Math.round((usage / quota) * 100));
+      parts.push(copy('storageUsage', {
+        usage: formatStorageBytes(usage), quota: formatStorageBytes(quota), ratio
+      }));
+      if (ratio >= 95) parts.push(copy('storageWarn95'));
+      else if (ratio >= 80) parts.push(copy('storageWarn80'));
+    }
+    if (persistent === true) parts.push(copy('storagePersistGranted'));
+    else if (!persistenceSupported) parts.push(copy('storagePersistUnavailable'));
+    else parts.push(copy('storagePersistDenied'));
+    parts.push(copy('storageBackupReminder'));
+    status.textContent = parts.join(' ');
+    status.dataset.state = persistent === true ? (Number.isFinite(usage) && Number.isFinite(quota) && quota > 0 && usage / quota >= 0.95 ? 'warning' : 'success') : 'warning';
+    return { supported: true, persistent, usage: Number.isFinite(usage) ? usage : null, quota: Number.isFinite(quota) ? quota : null };
+  } catch (error) {
+    status.textContent = copy('storageReadError') + String(error?.message || error);
+    status.dataset.state = 'error';
+    return { supported: true, error: String(error?.message || error) };
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
 }
 
 function decodeJson(bytes) {
@@ -1032,6 +1122,9 @@ function init() {
   if (!directoryButton || !exportButton || !importButton || !importInput) return;
 
   directoryButton.addEventListener('click', () => withBusy(createDirectory));
+  document.querySelector('[data-action="protect-local-storage"]')?.addEventListener('click', () => {
+    void refreshStorageProtection({ requestPersistence: true });
+  });
   exportButton.addEventListener('click', () => withBusy(exportZip));
   $('alandiLocalLibraryRefresh')?.addEventListener('click', () => void renderLocalLibrary());
   $('alandiLocalLibrary')?.addEventListener('toggle', event => { if (event.currentTarget.open) void renderLocalLibrary(); });
@@ -1112,4 +1205,4 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
 else init();
 
-window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary, restoreLocalAttachments, restoreProjectSourceArtifacts });
+window.AlandiLocalDirectory = Object.freeze({ createZip, readZip, buildWorkspaceFiles, exportZip, createDirectory, importFile, listLocalAttachments, renderLocalLibrary, restoreLocalAttachments, restoreProjectSourceArtifacts, refreshStorageProtection });
