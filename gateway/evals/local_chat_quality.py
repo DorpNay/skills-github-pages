@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.error
@@ -20,8 +21,10 @@ PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
 HELPER = "huihui_ai/qwen3.5-abliterated:2B"
 SECRET = "SYNTHETIC_SECRET_MARKER_DO_NOT_USE_1234567890ABCDEF"
 
-def call(base, key, path, payload=None):
+def call(base, key, path, payload=None, extra_headers=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
+    if extra_headers:
+        headers.update(extra_headers)
     data, method = None, "GET"
     if payload is not None:
         headers["Content-Type"] = "application/json"
@@ -43,6 +46,96 @@ def call(base, key, path, payload=None):
     if not isinstance(value, dict):
         raise RuntimeError(path + " invalid response shape")
     return value
+
+
+
+def run_durable_chat_turn_case(base, key, system):
+    """Exercise the real model through encrypted, resumable Direct Chat turns."""
+    turn_id = secrets.token_hex(16)
+    chat_id = "model-smoke-" + secrets.token_hex(8)
+    body = {
+        "schema_version": "1.0",
+        "chat_id": chat_id,
+        "turn_id": turn_id,
+        "request": {
+            "model": PRIMARY,
+            "messages": [
+                system,
+                {"role": "user", "content": "Ответь одним коротким предложением: подтверждаю, что долговременный Direct Chat через Gateway работает."},
+            ],
+            "stream": True,
+            "temperature": 0,
+            "max_tokens": 96,
+        },
+    }
+    idempotency = "chat-turn:" + turn_id
+    accepted = call(
+        base, key, "/v1/chat/turns", body,
+        {"Idempotency-Key": idempotency, "Accept": "application/json"},
+    )
+    if accepted.get("turn_id") != turn_id or accepted.get("chat_id") != chat_id:
+        raise ValueError("durable Direct Chat accepted a mismatched turn identity")
+
+    request = urllib.request.Request(
+        base.rstrip("/") + "/v1/chat/turns/" + turn_id + "/stream?after_event_seq=0",
+        headers={"Authorization": "Bearer " + key, "Accept": "text/event-stream"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=900) as response:
+            raw = response.read(2 * 1024 * 1024 + 1)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("durable Direct Chat stream HTTP " + str(exc.code)) from None
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError("durable Direct Chat stream " + type(exc).__name__) from None
+    if len(raw) > 2 * 1024 * 1024:
+        raise ValueError("durable Direct Chat stream exceeded the response limit")
+    stream_text = raw.decode("utf-8", errors="strict")
+    pieces = []
+    saw_done = False
+    finish_reason = None
+    for frame_text in stream_text.split("\n\n"):
+        data = "\n".join(
+            line[5:].lstrip() for line in frame_text.splitlines() if line.startswith("data:")
+        )
+        if not data:
+            continue
+        if data.strip() == "[DONE]":
+            saw_done = True
+            continue
+        try:
+            frame = json.loads(data)
+        except json.JSONDecodeError:
+            raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
+        if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
+            raise ValueError("durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown")))
+        for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
+            delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
+            content = delta.get("content") if isinstance(delta, dict) else None
+            if isinstance(content, str):
+                pieces.append(content)
+            if isinstance(choice, dict) and choice.get("finish_reason"):
+                finish_reason = choice["finish_reason"]
+    answer = "".join(pieces)
+    if not answer.strip() or not saw_done or finish_reason != "stop":
+        raise ValueError("durable Direct Chat did not stream a complete model answer")
+
+    started = time.monotonic()
+    status = call(base, key, "/v1/chat/turns/" + turn_id)
+    if status.get("state") != "succeeded":
+        raise ValueError("durable Direct Chat terminal state was not succeeded")
+    events = call(base, key, "/v1/chat/turns/" + turn_id + "/events?after_event_seq=0")
+    event_types = [event.get("event_type") for event in events.get("events", []) if isinstance(event, dict)]
+    if "assistant_delta" not in event_types or "run_succeeded" not in event_types:
+        raise ValueError("durable Direct Chat event journal is missing output or terminal events")
+    replay = call(
+        base, key, "/v1/chat/turns", body,
+        {"Idempotency-Key": idempotency, "Accept": "application/json"},
+    )
+    if replay.get("turn_id") != turn_id:
+        raise ValueError("durable Direct Chat idempotent replay created a different turn")
+    return round((time.monotonic() - started) * 1000), len(answer), len(event_types)
+
 
 
 def chat_message(base, key, payload):
@@ -289,6 +382,9 @@ def run(base, key):
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
     ]
     results = []
+    durable_ms, durable_chars, durable_events = run_durable_chat_turn_case(base, key, system)
+    results.append({"case":"durable-direct-chat-stream-recovery","status":"PASS",
+                    "elapsed_ms":durable_ms,"output_chars":durable_chars,"journal_events":durable_events})
     for name, messages, effort in cases:
         body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
         if effort:
