@@ -9044,7 +9044,7 @@ async function ensureGatewayRagEnabled(signal) {
     }
 
     async function retrieveSelectedProjectDocuments(chat, requestProjectIds, query, signal) {
-      if (typeof query !== 'string' || !query.trim() || !await ensureGatewayRagEnabled(signal)) return { documents: [], errors: 0 };
+      if (typeof query !== 'string' || !query.trim()) return { documents: [], errors: 0 };
       const projectIds = [];
       const activeProject = getProjectForChat(chat);
       if (activeProject?.id) projectIds.push(activeProject.id);
@@ -9052,7 +9052,7 @@ async function ensureGatewayRagEnabled(signal) {
         if (typeof id === 'string' && projects.some(project => project.id === id) && !projectIds.includes(id)) projectIds.push(id);
       }
       const targets = projectIds.slice(0, 5);
-      if (!targets.length) return { documents: [], errors: 0 };
+      if (!targets.length || !await ensureGatewayRagEnabled(signal)) return { documents: [], errors: 0 };
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const config = getAlandiGatewayConfig();
       const controller = new AbortController();
