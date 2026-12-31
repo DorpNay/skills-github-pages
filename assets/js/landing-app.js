@@ -925,10 +925,18 @@
         return [createChat()];
       }
     }
+    let pendingExternalChatStorageRaw = null;
     function persistChats() {
       if (chatStorageCorruptNotBackedUp) {
         showToast(storageMessage('Повреждённая история не была перезаписана: не удалось создать резервную копию. Освободите место в браузере и перезагрузите страницу.','The corrupted chat history was not overwritten because its recovery backup could not be saved. Free browser storage and reload.'), 'error');
         return false;
+      }
+      const externalMerge = reconcileExternalChatStorage(Boolean(isGenerating && activeChatId));
+      if (externalMerge?.preservedConflict) {
+        showToast(storageMessage(
+          'Изменения той же беседы из другой вкладки сохранены отдельной копией; текущий поток не заменён.',
+          'Changes to this conversation from another tab were preserved as a separate copy; the active stream was not replaced.'
+        ), 'warning');
       }
       let previousChatsRaw;
       try { previousChatsRaw = localStorage.getItem(STORAGE.chats); }
@@ -943,6 +951,99 @@
       scheduleStorageHealthCheck();
       return true;
     }
+
+    function reconcileExternalChatStorage(preserveActiveStream = false) {
+      const raw = pendingExternalChatStorageRaw;
+      if (typeof raw !== 'string') return null;
+      pendingExternalChatStorageRaw = null;
+      let remoteChats;
+      try {
+        remoteChats = JSON.parse(raw);
+        if (!Array.isArray(remoteChats) || remoteChats.length > 1000) throw new Error('invalid-chat-list');
+      } catch (_) {
+        showToast(storageMessage(
+          'Другая вкладка изменила историю некорректными данными. Текущая копия сохранена; экспортируй её перед обновлением.',
+          'Another tab wrote an invalid chat list. This tab kept its current copy; export it before refreshing.'
+        ), 'error');
+        return null;
+      }
+      const input = $('userInput');
+      const currentDraft = input && composerDraftChatId === currentChatId
+        ? String(input.value || '').slice(0, MAX_CHAT_DRAFT_CHARS) : null;
+      const localById = new Map(chats.filter(chat => chat && typeof chat.id === 'string').map(chat => [chat.id, chat]));
+      const merged = [];
+      let preservedConflict = false;
+      for (const remote of remoteChats) {
+        if (!remote || typeof remote !== 'object' || typeof remote.id !== 'string' || !remote.id || remote.id.length > 128
+            || !Array.isArray(remote.messages) || remote.messages.length > MAX_IMPORTED_MESSAGES) continue;
+        const local = localById.get(remote.id);
+        if (!local) {
+          merged.push(remote);
+          continue;
+        }
+        const same = (() => { try { return JSON.stringify(local) === JSON.stringify(remote); } catch (_) { return false; } })();
+        const activeConflict = preserveActiveStream && remote.id === activeChatId && !same;
+        if (activeConflict) {
+          merged.push(local);
+          let conflictCopy = chats.find(chat => chat?.conflictCopyOf === remote.id);
+          if (!conflictCopy) conflictCopy = safeAssignOwn({}, remote);
+          else safeAssignOwn(conflictCopy, remote);
+          const conflictId = conflictCopy.id && conflictCopy.conflictCopyOf === remote.id
+            ? conflictCopy.id : createChat().id;
+          conflictCopy.id = conflictId;
+          const title = String(remote.title || 'Новый чат').slice(0, 80);
+          conflictCopy.title = title + (getUiLanguage() === 'en' ? ' · other-tab copy' : ' · копия из другой вкладки');
+          conflictCopy.conflictCopyOf = remote.id;
+          conflictCopy.conflictSourceUpdatedAt = String(remote.updatedAt || '');
+          conflictCopy.createdAt = String(remote.createdAt || new Date().toISOString());
+          conflictCopy.updatedAt = new Date().toISOString();
+          delete conflictCopy.activeAgentRunId;
+          delete conflictCopy.activeAgentRunMeta;
+          delete conflictCopy.activeAgentRunLastEventSeq;
+          delete conflictCopy.activeAgentRunEventTail;
+          merged.push(conflictCopy);
+          preservedConflict = true;
+        } else {
+          const remoteTime = Date.parse(remote.updatedAt || remote.createdAt || '') || 0;
+          const localTime = Date.parse(local.updatedAt || local.createdAt || '') || 0;
+          merged.push(remoteTime >= localTime ? remote : local);
+        }
+        localById.delete(remote.id);
+      }
+      for (const local of localById.values()) merged.push(local);
+      chats = merged;
+      if (currentDraft !== null) {
+        const active = chats.find(chat => chat.id === currentChatId);
+        if (active) active.draft = currentDraft;
+      }
+      return { merged: true, preservedConflict };
+    }
+
+    window.addEventListener('storage', event => {
+      if (event.key !== STORAGE.chats || event.newValue === event.oldValue) return;
+      pendingExternalChatStorageRaw = typeof event.newValue === 'string' ? event.newValue : '[]';
+      const activeWork = isGenerating || chats.some(chat => Boolean(chat?.activeAgentRunId));
+      if (activeWork) {
+        showToast(storageMessage(
+          'История изменилась в другой вкладке. Активный поток сохранён; изменения будут объединены без замены его результата.',
+          'Chat history changed in another tab. The active run is preserved; changes will be reconciled without replacing its result.'
+        ), 'warning');
+        return;
+      }
+      const merged = reconcileExternalChatStorage(false);
+      if (!merged?.merged) return;
+      const box = $('chatBox');
+      const previousScrollTop = box?.scrollTop || 0;
+      renderChatList();
+      renderActiveChat();
+      if (box) box.scrollTop = previousScrollTop;
+      if (persistChats()) {
+        showToast(storageMessage(
+          'Изменения чатов из другой вкладки объединены. Текущий выбранный чат и черновик сохранены.',
+          'Chat changes from the other tab were merged. This tab’s selected chat and draft were preserved.'
+        ), 'success');
+      }
+    });
     function safeAssignOwn(target, source) {
       if (!target || typeof target !== 'object' || !source || typeof source !== 'object') return target;
       for (const [key, value] of Object.entries(source)) {
