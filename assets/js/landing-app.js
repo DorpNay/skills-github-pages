@@ -10929,6 +10929,7 @@ async function ensureGatewayRagEnabled(signal) {
 
     async function startBrowserVoiceRecognition() {
       if(!voiceConversationActive||voiceConversationEngine!=='browser'||activeVoiceBrowserRecognition)return;
+      voiceBrowserRecognitionPendingLocal=true;
       if(!voiceConversationRouteStillSelected()) {
         stopVoiceConversation(false);
         showToast(getUiLanguage()==='en'
