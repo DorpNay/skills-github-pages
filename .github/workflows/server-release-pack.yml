@@ -26,6 +26,8 @@ on:
       - 'tests/test_server_pack.py'
       - 'tests/test_server_transfer_set.py'
       - 'tests/test_repo_portability_bundle.py'
+      - '.github/workflows/quality-sentinels.yml'
+      - '.github/workflows/arm64-model-smoke.yml'
       - 'OWNER.md'
       - 'docs/OWNER_QUICKSTART_RU.md'
       - 'docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md'

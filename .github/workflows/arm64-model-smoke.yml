@@ -63,9 +63,21 @@ jobs:
       - name: Pull and inspect pinned primary and compact helper models
         run: |
           ollama pull huihui_ai/qwen3.5-abliterated:4B
-          ollama show huihui_ai/qwen3.5-abliterated:4B
+          primary_info="$(ollama show huihui_ai/qwen3.5-abliterated:4B)"
+          printf '%s\n' "$primary_info"
+          for capability in completion tools thinking; do
+            if ! printf '%s\n' "$primary_info" | grep -Eq "^[[:space:]]+${capability}[[:space:]]*$"; then
+              echo "Pinned 4B primary is missing required Ollama capability: $capability" >&2
+              exit 1
+            fi
+          done
           ollama pull huihui_ai/qwen3.5-abliterated:2B
-          ollama show huihui_ai/qwen3.5-abliterated:2B
+          helper_info="$(ollama show huihui_ai/qwen3.5-abliterated:2B)"
+          printf '%s\n' "$helper_info"
+          if ! printf '%s\n' "$helper_info" | grep -Eq '^[[:space:]]+completion[[:space:]]*$'; then
+            echo "Pinned 2B helper is missing completion capability" >&2
+            exit 1
+          fi
       - name: Exercise both models through the authenticated Gateway
         env:
           ALANDI_ALLOWED_MODELS: huihui_ai/qwen3.5-abliterated:4B,huihui_ai/qwen3.5-abliterated:2B
@@ -136,7 +148,14 @@ jobs:
       - name: Pull the pinned abliterated Qwen3.5 primary model
         run: |
           ollama pull huihui_ai/qwen3.5-abliterated:4B
-          ollama show huihui_ai/qwen3.5-abliterated:4B
+          primary_info="$(ollama show huihui_ai/qwen3.5-abliterated:4B)"
+          printf '%s\n' "$primary_info"
+          for capability in completion tools thinking; do
+            if ! printf '%s\n' "$primary_info" | grep -Eq "^[[:space:]]+${capability}[[:space:]]*$"; then
+              echo "Pinned ARM64 4B primary is missing required Ollama capability: $capability" >&2
+              exit 1
+            fi
+          done
       - name: Exercise real ARM64 model inference with bounded context
         run: |
           python - <<'PY'
