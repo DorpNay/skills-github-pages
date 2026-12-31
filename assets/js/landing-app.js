@@ -4397,8 +4397,15 @@
     }
     installModalBackgroundInert();
 
+    function closeTransientOverlaysForDialog(){
+      closeComposerPopovers();
+      hideVoiceMenu();
+      ['searchModeMenu','functionsMenu','agentWorkMenu','languageMenu'].forEach(id=>{const menu=$(id);if(menu)menu.open=false;});
+      document.querySelectorAll('#sidebar .chat-row-menu[open],#sidebar .project-row-menu[open]').forEach(menu=>{menu.open=false;});
+    }
     function toggleSettings(force) {
       const modal=$('settingsModal'),wasOpen=!modal.classList.contains('hidden'),open=typeof force==='boolean'?force:!wasOpen;
+      if(open)closeTransientOverlaysForDialog();
       if(open&&!wasOpen){
         const active=document.activeElement;
         settingsModalOpener=active instanceof HTMLElement&&active!==document.body?active:document.querySelector('[data-action="toggle-settings"]');
@@ -6999,6 +7006,7 @@ let agentRuntimeRefreshPromise = null;
       if(status)status.textContent=text[chat.deepResearchMethod==='none'?'researchMethodOffStatus':'researchMethodSelectedStatus'];
     }
     function openFunctionPanel(kind) {
+      closeTransientOverlaysForDialog();
       const functionsMenu=$('functionsMenu'); if(functionsMenu) functionsMenu.open=false;
       const agentWorkMenu=$('agentWorkMenu'); if(agentWorkMenu) agentWorkMenu.open=false;
       const views = {
@@ -10986,7 +10994,10 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'show-request-projects': { const box=$('requestProjectChecks');box.classList.remove('hidden');renderRequestProjectChoices();box.querySelector('input:not([disabled])')?.focus({preventScroll:true});break; }
           case 'remove-request-project-context': { selectedRequestProjectIds.delete(control.dataset.projectId);saveRequestContextForActiveChat();updateRequestContextButton();renderRequestProjectChoices();break; }
           case 'attach-text-file': {
-            const menu=$('attachmentMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('attachTextButton').setAttribute('aria-expanded','true');syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled])')?.focus({preventScroll:true});});}break;
+            hideVoiceMenu();closeComposerPopovers();
+            const picker=$('textAttachmentInput');
+            if(picker)picker.click();
+            break;
           }
           case 'choose-media': closeComposerPopovers();$('mediaAttachmentInput').click();break;
           case 'choose-any-file': closeComposerPopovers();$('textAttachmentInput').click();break;
@@ -11005,6 +11016,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'close-project-settings': closeProjectSettings();break;
           case 'close-project-create': closeProjectCreate();break;
           case 'open-project-create': {
+            closeTransientOverlaysForDialog();
             projectSettingsOpener=control;creatingProject=true;
             $('projectCreateNameInput').value='';$('projectCreateInstructionsInput').value='';
             $('projectCreateMemoryScopeSelect').value='project-only';
@@ -11040,7 +11052,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           }
           case 'open-project-settings': {
             projectSettingsOpener=getPositionedMenuOwner(control).trigger||control;
-            closePositionedActionMenu(control);
+            closePositionedActionMenu(control);closeTransientOverlaysForDialog();
             creatingProject=false;selectedProjectForSettingsId=projects.some(project=>project.id===control.dataset.projectId)?control.dataset.projectId:null;
             $('projectManagerDetails').open=true;renderProjectUI();$('projectSettingsModal').classList.remove('hidden');toggleSidebar(false);requestAnimationFrame(()=>$('projectNameInput').focus({preventScroll:true}));break;
           }
