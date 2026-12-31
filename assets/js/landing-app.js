@@ -8729,7 +8729,7 @@ let agentRuntimeRefreshPromise = null;
       let directProjectDocuments = [];
       if (selectedProvider === 'alandi' && (getProjectForChat(chat) || requestProjectIds.length)) {
         const retrieved = await retrieveSelectedProjectDocuments(chat,requestProjectIds,text || userContent,controller.signal);
-        directProjectDocuments = retrieved.documents.slice(0, 4);
+        directProjectDocuments = retrieved.documents.slice(0, 6);
         if (retrieved.errors > 0) showToast(getUiLanguage() === 'en'
           ? 'Some selected project sources could not be retrieved. The reply will use the available chat context.'
           : 'Не удалось получить часть источников выбранных проектов. Ответ будет построен на доступном контексте чата.','warning');
@@ -9052,7 +9052,7 @@ async function ensureGatewayRagEnabled(signal) {
       for (const id of Array.isArray(requestProjectIds) ? requestProjectIds.slice(0, 5) : []) {
         if (typeof id === 'string' && projects.some(project => project.id === id) && !projectIds.includes(id)) projectIds.push(id);
       }
-      const targets = projectIds.slice(0, 5);
+      const targets = projectIds.slice(0, 6);
       if (!targets.length || !await ensureGatewayRagEnabled(signal)) return { documents: [], errors: 0 };
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const config = getAlandiGatewayConfig();
@@ -9078,17 +9078,18 @@ async function ensureGatewayRagEnabled(signal) {
           return { projectId, chunks: payload.chunks.slice(0, 2) };
         }));
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        const documents = [];
+        const documentGroups = [];
         let errors = 0;
         for (const result of settled) {
-          if (result.status !== 'fulfilled') { errors += 1; continue; }
+          if (result.status !== 'fulfilled') { errors += 1; documentGroups.push([]); continue; }
           const project = projects.find(item => item.id === result.value.projectId);
+          const group = [];
           for (const chunk of result.value.chunks) {
             const text = typeof chunk?.content === 'string' ? chunk.content.trim() : '';
             if (!text) continue;
             const sourceRecord = chunk.source_record && typeof chunk.source_record === 'object' ? chunk.source_record : {};
             const blockRef = chunk.block_ref && typeof chunk.block_ref === 'object' ? chunk.block_ref : {};
-            documents.push({
+            group.push({
               projectId: result.value.projectId,
               projectName: String(project?.name || result.value.projectId).slice(0, 100),
               inclusionReason: result.value.projectId === chat?.projectId ? 'explicit_project_context' : 'user_selected',
@@ -9101,9 +9102,15 @@ async function ensureGatewayRagEnabled(signal) {
               sourceHash: typeof sourceRecord.content_sha256 === 'string' ? sourceRecord.content_sha256.slice(0, 64) : '',
               content: text.slice(0, 1800)
             });
+          }
+          documentGroups.push(group);
+        }
+        const documents = [];
+        for (let rank = 0; rank < 2 && documents.length < 8; rank += 1) {
+          for (const group of documentGroups) {
+            if (group[rank]) documents.push(group[rank]);
             if (documents.length >= 8) break;
           }
-          if (documents.length >= 8) break;
         }
         return { documents, errors, timedOut: controller.signal.aborted };
       } finally {
