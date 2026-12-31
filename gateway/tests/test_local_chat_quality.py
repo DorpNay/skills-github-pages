@@ -38,14 +38,14 @@ def test_primary_golden_rejects_wrong_answers(case, answer):
 
 
 def test_model_tool_call_uses_the_bounded_worker_contract():
-    validate_tool({
+    assert validate_tool({
         "tool_calls": [{
             "function": {
                 "name": "delegate_agent_task",
                 "arguments": json.dumps({"task": "Check ORCHID-417"}),
             }
         }]
-    })
+    }) == {"task": "Check ORCHID-417"}
 
 
 def test_helper_keeps_project_facts_and_filters_secret_marker():

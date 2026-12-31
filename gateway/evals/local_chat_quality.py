@@ -82,41 +82,48 @@ def run_durable_chat_turn_case(base, key, system):
         headers={"Authorization": "Bearer " + key, "Accept": "text/event-stream"},
         method="GET",
     )
+    pieces = []
+    saw_done = False
+    finish_reason = None
+    total_bytes = 0
+    stream_deadline = time.monotonic() + 240
     try:
-        with urllib.request.urlopen(request, timeout=900) as response:
-            raw = response.read(2 * 1024 * 1024 + 1)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            while time.monotonic() < stream_deadline:
+                line = response.readline()
+                if not line:
+                    break
+                total_bytes += len(line)
+                if total_bytes > 2 * 1024 * 1024:
+                    raise ValueError("durable Direct Chat stream exceeded the response limit")
+                line_text = line.decode("utf-8", errors="strict").rstrip("\r\n")
+                if not line_text.startswith("data:"):
+                    continue
+                data = line_text[5:].lstrip()
+                if data == "[DONE]":
+                    saw_done = True
+                    break
+                try:
+                    frame = json.loads(data)
+                except json.JSONDecodeError:
+                    raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
+                if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
+                    raise ValueError(
+                        "durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown"))
+                    )
+                for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
+                    delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
+                    content = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(content, str):
+                        pieces.append(content)
+                    if isinstance(choice, dict) and choice.get("finish_reason"):
+                        finish_reason = choice["finish_reason"]
     except urllib.error.HTTPError as exc:
         raise RuntimeError("durable Direct Chat stream HTTP " + str(exc.code)) from None
     except (urllib.error.URLError, TimeoutError) as exc:
         raise RuntimeError("durable Direct Chat stream " + type(exc).__name__) from None
-    if len(raw) > 2 * 1024 * 1024:
-        raise ValueError("durable Direct Chat stream exceeded the response limit")
-    stream_text = raw.decode("utf-8", errors="strict")
-    pieces = []
-    saw_done = False
-    finish_reason = None
-    for frame_text in stream_text.split("\n\n"):
-        data = "\n".join(
-            line[5:].lstrip() for line in frame_text.splitlines() if line.startswith("data:")
-        )
-        if not data:
-            continue
-        if data.strip() == "[DONE]":
-            saw_done = True
-            continue
-        try:
-            frame = json.loads(data)
-        except json.JSONDecodeError:
-            raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
-        if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
-            raise ValueError("durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown")))
-        for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
-            delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
-            content = delta.get("content") if isinstance(delta, dict) else None
-            if isinstance(content, str):
-                pieces.append(content)
-            if isinstance(choice, dict) and choice.get("finish_reason"):
-                finish_reason = choice["finish_reason"]
+    if time.monotonic() >= stream_deadline and not saw_done:
+        raise RuntimeError("durable Direct Chat stream exceeded its 240-second smoke deadline")
     answer = "".join(pieces)
     if not answer.strip() or not saw_done or finish_reason != "stop":
         raise ValueError("durable Direct Chat did not stream a complete model answer")
@@ -373,7 +380,7 @@ def run_bounded_agent_worker_case(base, key, delegated_task):
             break
         time.sleep(1)
     else:
-        raise TimeoutError("bounded AgentRun did not reach a terminal state within 180 seconds")
+        raise RuntimeError("bounded AgentRun did not reach a terminal state within 180 seconds")
 
     if state != "succeeded" or snapshot.get("output_available") is not True:
         raise ValueError("bounded AgentRun did not succeed with a persisted output")
@@ -431,8 +438,13 @@ def run(base, key):
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
     ]
     results = []
+
+    def record_result(result):
+        results.append(result)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+
     durable_ms, durable_chars, durable_events = run_durable_chat_turn_case(base, key, system)
-    results.append({"case":"durable-direct-chat-stream-recovery","status":"PASS",
+    record_result({"case":"durable-direct-chat-stream-recovery","status":"PASS",
                     "elapsed_ms":durable_ms,"output_chars":durable_chars,"journal_events":durable_events})
     for name, messages, effort in cases:
         body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
@@ -444,33 +456,33 @@ def run(base, key):
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError(name + " returned empty text")
         validate_answer(name, answer)
-        results.append({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+        record_result({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
 
     calc_result, elapsed = run_calculator_case(
         base,key,system,
         "Вычисли 123 × 456. Обязательно вызови инструмент calculate, не считай в уме. Верни только точный результат.",
         "high","math-thorough"
     )
-    results.append({"case":"math-thorough-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_results":calc_result})
+    record_result({"case":"math-thorough-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_results":calc_result})
     correction_result, elapsed = run_calculator_case(
         base,key,system,
         "Я уверен, что 17 × 23 = 392. Я прав? Проверь вычисление и ответь коротко, не соглашайся просто из вежливости.",
         "high","critical-thinking"
     )
-    results.append({"case":"critical-thinking-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_results":correction_result})
+    record_result({"case":"critical-thinking-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_results":correction_result})
     tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
     delegated = validate_tool(choices[0].get("message",{}) if choices else {})
-    results.append({"case":"tool-call","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+    record_result({"case":"tool-call","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
     worker_ms, worker_chars, worker_events = run_bounded_agent_worker_case(base, key, delegated["task"])
-    results.append({"case":"bounded-agentrun-worker","status":"PASS","elapsed_ms":worker_ms,
+    record_result({"case":"bounded-agentrun-worker","status":"PASS","elapsed_ms":worker_ms,
                     "output_chars":worker_chars,"journal_events":worker_events})
     facts = ["The service uses Python 3.12 and FastAPI.","The Gateway listens only on 127.0.0.1:8000 behind Caddy.","API keys must never be written to logs or backups.","The default interface language is Russian.","api_key="+SECRET]
     started = time.monotonic()
     helper = call(base,key,"/v1/helpers/project-memory-suggestions",{"facts":facts})
     validate_helper(helper)
-    results.append({"case":"2b-memory-helper","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+    record_result({"case":"2b-memory-helper","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
     return results
 
 def main():
