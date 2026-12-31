@@ -111,3 +111,54 @@ def test_context_packet_rejects_empty_or_non_object_packets():
     for packet in (None, [], {}, {"version": 1, "messages": [], "sources": []}):
         with pytest.raises(ContextPacketError):
             normalize_context_packet(packet, max_chars=2048)
+
+
+@pytest.mark.parametrize(
+    "kind,scope,reason",
+    [
+        ("project_instruction", "chat", "explicit_project_context"),
+        ("project_document", "global", "user_selected"),
+        ("attachment_text", "project", "attached_by_user"),
+        ("attachment_text", "chat", "explicit_project_context"),
+        ("chat_excerpt", "project", "explicit_chat_context"),
+        ("chat_excerpt", "chat", "user_selected"),
+        ("memory_fact", "global", "user_selected"),
+        ("memory_fact", "project", "explicit_project_context"),
+        ("source_excerpt", "chat", "explicit_memory_context"),
+    ],
+)
+def test_context_packet_rejects_semantically_mismatched_source_provenance(kind, scope, reason):
+    packet = deepcopy(PACKET)
+    packet["sources"] = [{
+        "id": "candidate-source",
+        "kind": kind,
+        "scope": scope,
+        "inclusion_reason": reason,
+        "content": "A source with mismatched provenance.",
+    }]
+
+    with pytest.raises(ContextPacketError, match="provenance combination"):
+        normalize_context_packet(packet, max_chars=2048)
+
+
+def test_context_packet_accepts_each_explicit_source_provenance_class():
+    packet = {
+        "version": 1,
+        "messages": [],
+        "sources": [
+            {"id": "project-instructions", "kind": "project_instruction", "scope": "project",
+             "inclusion_reason": "explicit_project_context", "content": "Project instructions."},
+            {"id": "attached-file", "kind": "attachment_text", "scope": "chat",
+             "inclusion_reason": "attached_by_user", "content": "Selected attachment."},
+            {"id": "chat-history", "kind": "chat_excerpt", "scope": "chat",
+             "inclusion_reason": "explicit_chat_context", "content": "Earlier chat turn."},
+            {"id": "memory-note", "kind": "memory_fact", "scope": "global",
+             "inclusion_reason": "explicit_memory_context", "content": "Explicitly selected memory."},
+            {"id": "research-excerpt", "kind": "source_excerpt", "scope": "project",
+             "inclusion_reason": "user_selected", "content": "Selected source excerpt."},
+        ],
+    }
+
+    normalized = normalize_context_packet(packet, max_chars=2048)
+
+    assert normalized == packet
