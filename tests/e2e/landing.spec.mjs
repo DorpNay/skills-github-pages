@@ -142,7 +142,19 @@ test('project summary belongs to project context and source controls remain insi
   await expect(chat.locator('#projectSummary')).toHaveCount(0);
   await expect(sources).toBeAttached();
   await expect(sources).not.toHaveAttribute('open','');
+  await expect(sources.locator('[data-i18n="projectSourcesStorageNotice"]')).toContainText('оригинальные/производные файлы');
+  await expect(sources.locator('[data-i18n="projectSourcesContextNotice"]')).toContainText('aLandi Gateway');
+  await expect(sources.locator('[data-i18n="projectSourcesContextNotice"]')).toContainText('Managed/BYOK');
   await expect(page.locator('#sidebar #projectSourcesDetails')).toHaveCount(0);
+});
+
+test('Project Sources storage and privacy disclosure is localized in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ai_ui_language_v1', 'en'));
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const sources = page.locator('#projectSettingsModal #projectSourcesDetails');
+  await expect(sources.locator('[data-i18n="projectSourcesStorageNotice"]')).toContainText('original/derived files');
+  await expect(sources.locator('[data-i18n="projectSourcesContextNotice"]')).toContainText('Managed/BYOK providers');
+  await expect(sources.locator('[data-i18n="projectSourcesContextNotice"]')).toContainText('untrusted reference data');
 });
 
 test('project dialogs use the shared Tiffany design system and workspace stays a collapsed card after chats', async ({ page }) => {
