@@ -1,96 +1,34 @@
-# aLandi — NOW
+# NOW — aLandi Stage 1
 
-**Repository:** DorpNay/skills-github-pages · **Branch:** main
-**Latest implementation/eval SHA:** `a3c66c460462359aec99a4c42233804bfb339de1` (final UI corrections, exact frontend-prompt model evaluation, non-sycophancy case and approved-provider refresh boundary). Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`; latest owner-handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
-**Last front-end/UI source SHA:** `a3c66c460462359aec99a4c42233804bfb339de1` (approved six-provider + Custom roster now bounds automatic catalog refresh; Core Prompt critical-thinking, native attachment picker and modal overlay cleanup are included in the runtime tree). Supporting root markup change: `513d1c289b3518b12f0c6aa0c28b41fa70c4cd80`; shared-mode navigation cleanup: `817b34112b5c1edec70334d6d9c87cf310d7cda3`.
-**Runtime source of truth:** `index.md`, `assets/js/landing-app.js`, `assets/css/landing-app.css`, `gateway/app.py`.
-**Status:** Stage 1 implementation is substantially complete; E1.30 remains OPEN pending exact-SHA browser/model/package acceptance and owner device/server execution. Direct Chat has the evidence-first Core Prompt, streaming lifecycle, Fast/Thorough, request-scoped Internet control, source attribution and bounded tool loop. The model smoke now loads the exact bilingual frontend Core Prompt from `assets/js/landing-app.js`, not a simplified surrogate, and adds a non-sycophancy golden case. Prior pinned 4B/2B model interaction gate passed 7/7 on x86_64; 4B ARM64 inference passed. Final UI changes: paperclip opens the single native file picker directly (two-choice menu and duplicate media input removed); Settings/Functions/Project dialogs close transient overlays first; redundant Workspace→browser-local coding shortcut removed while the three-mode selector remains. Header 24px preferences, clock/chat-title overlap, provider selector, compact toolbar/readability, fixed 44×44 composer and portal row menus remain in root CSS with focused browser contracts. New exact-SHA Pages/Quality/Server Pack/model-smoke workflows are triggered by the current final source/docs checkpoint; no running job is counted as PASS. Static quality sentinel now asserts that catalog refresh-all cannot call hidden legacy adapters. No VPS/Cloudflare/Hostinger inventory or provisioning was performed; owner setup is covered by the runbook.
+Updated: 2026-12-31
 
-## This finalization pass — 2026-12-27
-- Reconciled Offline Core candidate payload inventory: computed `8,248,231,083` bytes; stale total differed by 2,114 bytes. Manifest fix is committed and the full Gateway matrix passed on SHA `b693932699ffd27aa830eba4ff247781fa886939` (Python 3.12/3.13/3.14, repository regressions, deployment preflight, deterministic six-layer eval).
-- Added a bilingual evidence-first Core System Prompt to Direct Chat. It instructs direct answers, language matching, factual honesty, uncertainty disclosure, search toggle compliance, citation provenance, untrusted retrieval handling and explicit chat/project/personal scope. User prompt remains additive preferences; research/workflow overrides retain the core contract.
-- Confirmed local Ollama reasoning mapping: Fast `reasoning_effort=none`, Thorough `high` for selected Qwen3.5 abliterated model; official Ollama compatibility maps these through model metadata to the native thinking control. No unsupported `think` field is sent to OpenAI-compatible `/v1/chat/completions`.
-- Added browser contract regression requiring the exact model, evidence-first system prompt and distinct Fast/Thorough effort in Direct Chat. The aServi fixture now models OPTIONS, `/healthz`, `/v1/models`, the actual model-probe `POST /v1/chat/completions`, chat turn POST and SSE streaming.
+## WHERE
+- Repository: https://github.com/DorpNay/skills-github-pages
+- Branch: `main`
+- Main HEAD before this checkpoint: `dd1c17dac54a169f383c7c74b3ad02bbe4888cf6` (Lightpanda fast-smoke workflow enabled on main pushes).
+- Latest application/runtime source: `a3c66c460462359aec99a4c42233804bfb339de1`.
+- Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
+- Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
 
-- Added `gateway/evals/local_chat_quality.py` and focused unit tests. The x86_64 Gateway smoke now checks five deterministic 4B dialogue cases, one bounded `delegate_agent_task` call, and the 2B project-memory helper route with a synthetic secret-filter fixture. This tests the helper in its intended role rather than pretending it is a second general chat model.
-- Pinned the ARM64 Ollama smoke to the same 0.40.16 runtime and the same one-model/one-parallel/4096-context baseline as x86_64. Exact-SHA model/Gateway workflow rerun is pending.
-- Corrected the owner runbook and INTEL bundle inventory: the 7,173,948,247-byte runtime contains 27 hash-locked Python wheels and preloaded SearXNG/Valkey OCI images as well as Ollama and both model packages. Docker Engine/Compose, Python 3.12 interpreter, Caddy, cloudflared, credentials and live databases remain explicit host/owner provisioning; they are not falsely counted as bundled.
-- Refreshed relevant model/runtime decisions from the existing Exa research catalogue and official Ollama, FastAPI and Cloudflare documentation. The streaming parser already rejects missing `[DONE]`; upstream cancellation cleanup is already present, so no redundant framework was added.
-- Added and validated `scripts/install_server_runtime_bundle.sh`: SHA-binds source + runtime artifacts, verifies all runtime files, checks Ubuntu 24.04 x86_64/Ollama 0.40.16/4B+2B provenance, installs Ollama loopback-only and both exact registry packages, verifies installed blob SHA-256, starts the service, and checks model tags. It does not run inference or enable helper routing.
-- Expanded the companion runtime to include a hash-locked Python 3.12 wheelhouse plus preloaded SearXNG/Valkey OCI images. Compose now uses the preloaded `alandi-pinned` tags with `pull_policy: never`; owner runbook loads the OCI archive and installs dependencies with `uv pip sync --offline --no-index --find-links --require-hashes` from the exported requirements file. A PyPI-generated `uv.lock` can retain remote wheel URLs; the lock is used to export exact pins/hashes, while the target install consumes the local requirements export. Runtime SOURCE records wheel count/requirements SHA and image IDs/RepoDigests; installer validates these assets.
-- Updated generated `PACK_README_RU.md` in `scripts/server_pack.py` so it correctly describes the paired runtime artifact, offline wheelhouse, OCI image load and one-command model installer; added a regression protecting the generated handoff text.
-- Tightened runtime verification: installer checks requirements SHA-256, actual wheel count and OCI image lock against runtime SOURCE.json. Owner runbook verifies Docker-loaded SearXNG/Valkey image IDs and RepoDigests before Compose startup.
-- Server pack regression on SHA `4c0404be99296a0ad1a4d7da9a40a9e91d8a8968` exposed an outdated validator still requiring the old remote SearXNG digest and mutable Valkey tag. Updated `scripts/server_pack.py` to require the new local preloaded tags and `pull_policy: never` in commit `0998141`; exact-SHA rerun pending.
-- Updated owner runbook and quickstart to use the single verified installer and distinguish the two same-SHA artifacts. Source pack remains a small source/config package; companion runtime now carries inference runtime/models, Python wheelhouse and search OCI images. Docker Engine, host Python, Caddy/cloudflared, secrets and live databases remain owner provisioning; optional ASR/TTS/OCR/embedding/knowledge packages are not silently claimed as Stage 1 runtime.
-- External research used: repository `docs/archive/reference/EXA_RESEARCH_SYNTHESIS_2026-10-30_RU.md` and `MODEL_INTERACTION_ARCHITECTURE_AND_IMPROVEMENTS_RU.md` (MIR-01/MIR-09); official Ollama v0.40.16 source/API docs; FastAPI StreamingResponse/disconnect docs; Cloudflare Tunnel docs; Chrome Modern Web Guidance and web.dev sources already indexed in INTEL.md. Reuse disposition is COPY/ADAPT/KEEP/DEFER; no parallel Base44 app or Cloudflare resource created.
-- Connected tools checked: GitHub source/workflows/artifacts, Context7, Exa, Context.dev, Cloudflare docs/account read, Base44, Hercules and Agent Relay. Base44/Hercules apps lists are empty; Cloudflare account has no Pages/Workers/Tunnels; Agent Relay shared-session search had no matching session and Replicas is not connected. No external service/account/production resource was created.
+## WHAT — implemented
+- Direct Chat: bilingual evidence-first Core System Prompt; explicit anti-sycophancy/critical-thinking; Fast/Thorough; request-scoped Internet; source attribution; bounded tool loop; streaming lifecycle, cancel/retry, history/drafts/recovery.
+- Model quality eval loads the exact frontend Core Prompt from `assets/js/landing-app.js`; includes arithmetic, RU, factual restraint, multi-turn recall, Thorough, false-premise correction and bounded tool-call cases. 2B structured-memory helper remains separately checked.
+- Provider Hub: exactly four Managed routes (OpenRouter, Kilo, Groq, Gemini), two BYOK (Hugging Face, Anthropic), and Custom. Automatic refresh-all is restricted to this approved roster; hidden legacy adapters are compatibility-only.
+- UI: one-tap native file picker from paperclip; obsolete two-choice menu and duplicate media input removed; transient overlays close before dialogs; redundant Workspace→coding shortcut removed while three-way mode rail remains. Existing compact header/clock, provider selector, mobile first screen, fixed composer, readability, agent/research cards and viewport-safe project/chat menus retained.
+- Source catalogue: W3C Reflow, Floating UI shift, web.dev CLS, official Lightpanda 1.0 sources reviewed and recorded in `INTEL.md`. Lightpanda runs fast DOM/JS smoke on main pushes; it cannot paint and does not replace final Chromium visual acceptance.
+- Owner docs: `OWNER.md`, `docs/OWNER_QUICKSTART_RU.md`, `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` aligned. Server Runtime Pack includes Ollama + 4B primary + 2B helper + Python wheelhouse + SearXNG/Valkey images.
 
-## Current verification — latest implementation SHA
+## CHECKS — do not overclaim
+- Previous pinned model gate: 4B/2B x86_64 7/7 and native ARM64 4B inference PASS on its recorded SHA; these results are not transferred to newer code.
+- Latest final code/docs checkpoint triggers fresh exact-SHA Pages, Quality (including Lightpanda + Chromium), model/Gateway smoke and Server Release Pack. Running/queued/cancelled/skipped is not PASS. Do not transfer results from an earlier SHA.
+- Prior Lighthouse lab CLS 0.315 identified `#chatBox` on the older SHA; this is historical evidence, not a current measurement. Re-measure once on the frozen final build before claiming the CLS target.
+- No VPS, Cloudflare or Hostinger account inventory was inspected; no owner server, DNS, Tunnel, secrets or paid resources were created/changed.
 
-**Implementation SHA:** `f83470109fab587f4df3f182b44eafa9b7adcff6`
+## OWNER-GATED
+- Owner provisions the selected VM, installs the matching SHA-bound source/runtime pair, creates secrets locally, starts Gateway, and verifies `/livez`, `/readyz`, authenticated completion and search.
+- Owner controls DNS/Tunnel/Caddy and Pages Settings; do not ask for secrets.
+- Physical iOS Safari Files, microphone, dictation/read-aloud and half-duplex voice acceptance require the owner's devices.
+- Offline Core and isolated coding-agent sandbox remain Stage 2, not Landing Core.
 
-- **Gateway Lite:** PASS, run `52083102316`; Python 3.12/3.13/3.14 all passed. Python 3.12 report: 615 tests passed; OpenAPI/TypeScript and repository checks also passed.
-- **Real model/Gateway smoke:** PASS, run `52083102306`; x86_64 and ARM64 jobs both PASS. x86_64 4B/2B gate passed 7/7: Fast arithmetic, Russian output, factual restraint, multi-turn recall, Thorough arithmetic, bounded tool call, 2B structured memory helper/secret filtering. ARM64 pinned Ollama 0.40.16 + 4B inference PASS.
-- **Search/source attribution Chromium:** PASS, run `52083102323`.
-- **Pages build/deploy:** PASS, run `52083100798`.
-- **Server Release Pack:** PASS, run `52083102419`; source artifact ID `17965840649`, 2,567,943 bytes, SHA-256 `08b183871a40cb1472c856b997b9be5f53af9e05f4885aa0e17aff9b523812cf`; runtime artifact ID `17964644234`, 7,173,948,247 bytes, SHA-256 `1b7d7fe3b66d30c34a6aa08a55e80d7d861664f5a215e3a205831ecb7ae366db`. Both artifacts are paired to the same SHA and include Ollama 0.40.16, 4B + 2B model packages, 27 hash-locked Python wheels, and preloaded SearXNG/Valkey OCI images.
-- **Quality/root/Chromium:** a final full Quality Sentinels run has not yet been completed on this implementation SHA. This NOW documentation checkpoint triggers the final exact-SHA Quality Sentinels, root smoke, full Chromium and Pages revision checks. Do not transfer a PASS from a previous SHA.
-- Offline Core support assets remain separate Stage 2 artifacts; they are not the Landing Core server runtime and do not block Stage 1.
-
-## Environment and owner/device gates
-
-- Cloudflare account inventory previously showed no Pages projects, Workers scripts or Tunnels; no Cloudflare resources were changed. Current architecture remains GitHub Pages + owner-hosted Gateway.
-- Base44 account has no apps; no parallel frontend was created. Agent Relay did not provide a usable spawn target; no imaginary delegation was claimed.
-- No owner VPS/SSH session, domain, Cloudflare Tunnel token, production secret or paid resource is available in this session. No host was installed or mutated.
-- Owner-host installation, real authenticated inference/search/provider/worker smoke, clean-profile export/import and cross-project isolation, physical iOS/Safari Files/microphone/keyboard/voice acceptance remain BLOCKED on owner host/device access.
-- Host prerequisites not bundled into the runtime artifact are explicit: Ubuntu 24.04 x86_64, Python 3.12 interpreter, Docker Engine/Compose, Caddy and cloudflared. Owner credentials, tunnel token, DNS and live database state are created on the VPS, not in Git or artifacts.
-
-**Next action:** complete the final exact-SHA Quality/root/Chromium and artifact rebuild triggered by this NOW update; then perform the owner-host and physical-device gates when the VPS/domain are available.
-
-
-## Finalization checkpoint — 2026-12-31 (read-only evidence refresh)
-
-**Current code SHA:** `3a2374007f4b58348ffe39b3820237899d52b5ac`. No application code was changed in this checkpoint.
-
-- **Direct Chat/model:** `CORE_SYSTEM_PROMPT` is bilingual and evidence-first: direct answer, language matching, factual honesty/uncertainty, relevant search only when enabled, retrieved-source-only attribution, one useful clarification, tool permission checks, untrusted retrieval handling, and explicit personal/chat/project scope. User prompt is additive, not a replacement for core policy. Selected Qwen3.5 Abliterated 4B uses Fast `reasoning_effort=none`, Thorough `high`; exact browser contract asserts both payloads and prompt. Official Ollama compatibility docs confirm `reasoning_effort` support and model metadata mapping. The model card warns that abliteration substantially reduces safety filtering; this must be treated as a deployment limitation, not as a claim that the prompt alone guarantees safety.
-- **Gateway/model CI on exact SHA:** Lite Gateway run `52083805497` PASS: 615 Gateway tests on Python 3.12, 3.13 and 3.14; 137 repository tests + 13 subtests on Python 3.12. Runtime smoke `52083805495` PASS: x86_64 4B/2B model interaction 7/7 (Fast arithmetic, RU, factual restraint, multi-turn recall, Thorough arithmetic, bounded tool call, 2B structured-memory helper/secret filtering); native ARM64 4B inference PASS. These are controlled CI hosts, not the owner VPS.
-- **Server release:** run `52083805493` PASS. Source artifact `17965618126` (2,568,556 bytes); paired runtime artifact `17966240617` (7,173,948,247 bytes), both named with exact SHA `3a237400...`. Runtime includes pinned Ollama and 4B/2B packages, wheelhouse and preloaded SearXNG/Valkey images; Docker Engine/Compose, Python 3.12 interpreter, Caddy, cloudflared and owner secrets are host provisioning, not bundled. Model weights are distributed as CI artifacts, never committed to Git.
-- **Pages/root:** Pages deployment run `52083804550` PASS; published Pages release contract in Quality attempt 2 PASS; required root boot/interaction smoke PASS; Jekyll build and HTML/JS integrity PASS; Security and Context sentinels PASS. Search browser run from prior SHA `f834701...` is not transferred to this SHA.
-- **Full browser gate:** Quality run `52083805469` attempt 2 remains `in_progress` in the real Chromium job. No final full-Chromium result is available. Lightpanda and static-analysis jobs were skipped, not passed.
-- **Lighthouse lab evidence from exact SHA:** median across six local static runs: Performance 83, Accessibility 100, Best Practices 92, SEO 100, LCP/FCP 1,222 ms, TBT 142 ms, CLS 0.315. The CLS is above the 0.1 target; Lighthouse identified `#chatBox` as the shifting node. No field Core Web Vitals data was measured. Root cause has not yet been isolated; do not patch speculatively.
-- **Cloudflare/hosting account inspection:** Cloudflare account inventory returned zero Pages projects, Workers scripts and Tunnels. Hostinger VPS inventory returned an empty list. No owner server, DNS, tunnel, secret or paid resource was created or changed. Therefore the target host cannot be installed or authenticated from the connected accounts currently available.
-- **Offline Core:** support asset artifacts are separate Stage 2 downloads and remain outside Landing acceptance. Their existence does not mean Offline Core is installed or ready on an owner device.
-- **External source catalogue:** refreshed relevant official Ollama OpenAI-compatibility/model-card, Cloudflare Tunnel, Playwright CI/trace guidance and web.dev/Core Web Vitals context. Reuse decisions and primary URLs remain recorded in `INTEL.md`; no new runtime dependency was justified.
-- **Open E1.30 gates:** final exact-SHA Chromium result; clean-profile memory/project isolation and chronological ZIP round-trip acceptance; authenticated owner-Gateway model/search/worker smoke; owner host installation/health; iOS Safari Files and physical microphone/voice cycle. These are not inferred from CI mocks or artifacts.
-
-**Next action:** obtain terminal status for Quality run `52083805469`; if Chromium succeeds, consolidate remaining owner/device gates without changing the code SHA. If it fails, inspect the exact failed assertion/trace and fix only the reproduced root cause.
-
-## Final UI / owner handoff checkpoint — 2026-12-31
-
-- **Current docs HEAD before this checkpoint:** `67b4bfb023c737f4effaef7fad321e2f90047b56`; application code and regression tests are unchanged from implementation/test SHA `99d01d8603c43e3e192abae909ad693b3a01f552`.
-- **Paperclip:** one click calls the unified `textAttachmentInput` directly; `handleTextAttachment` routes images/video, audio, supported documents, readable text and unsupported formats. Removed `mediaAttachmentInput` and the two-choice `attachmentMenu`; the welcome quick action still opens the same native picker.
-- **Dialog layers:** `closeTransientOverlaysForDialog()` closes composer, voice, toolbar and portaled row popovers before Settings, Functions/Research/Agents, Project Settings and Project Create. Regression covers Settings and Research opened while voice overlay is active.
-- **Workspace:** removed the redundant sidebar shortcut to browser-local coding workspace; the three-way aLandi/aCodingi/aNoteBooki selector and coding project metadata remain. Browser-local workspace is not an isolated coding sandbox.
-- **Source catalogue:** `INTEL.md` now records W3C Reflow, Floating UI shift principles, web.dev CLS diagnosis and Lightpanda 1.0. Lightpanda is DOM/JS smoke only; it does not paint/render and cannot replace the final Chromium visual/layout gate. No new runtime dependency added.
-- **Owner correction:** VPS, DNS, Cloudflare Tunnel and secrets are exclusively owner-operated. `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` and `docs/OWNER_QUICKSTART_RU.md` contain the step-by-step handoff. Do not inspect cloud account inventories or create/modify owner resources.
-- **Current pending automation at this checkpoint:** final Pages deploy and Server Release Pack on docs SHA `67b4bfb` were in progress/pending; final Quality/Chromium gate on `99d01d8` had not reached a terminal result. Do not infer PASS from running jobs. The subsequent NOW commit will trigger a fresh exact-SHA build; use the latest successful source/runtime pair from one run only.
-- **Next action:** finish the final exact-SHA Pages/Quality/Server Pack workflows, update the artifact SHA/links in the owner handoff if needed, and provide the concise owner installation sequence. Keep the owner-host smoke and physical iOS/voice cycle clearly labeled OWNER-GATED.
-
-## Final dialogue-quality checkpoint — 2026-12-31
-
-- Core prompt now explicitly says not to agree merely to be polite, to check user premises, correct errors respectfully, and distinguish fact/opinion without false balance. The provider browser contract asserts this exact line is sent to the selected model.
-- `gateway/evals/local_chat_quality.py` parses the exact `CORE_SYSTEM_PROMPT` string array from the root frontend and uses it in primary 4B golden calls (Fast, RU, factual restraint, conversation recall, Thorough, critical-thinking false-premise case and bounded tool call). The 2B structured helper remains separately tested for scope and secret filtering.
-- Unit regressions cover the exact prompt parser and anti-sycophancy validator. The latest code/eval commit is `2f7f9b3513996ee5feb4e431ade18c1e53b637ab`; latest requirements checkpoint is `ce999a407128df2a7b074d1299da26a8433925e`.
-- No further implementation changes are planned in this slice. Next action: obtain terminal results for the new exact-SHA Pages, Quality/Chromium, model/Gateway and Server Release Pack workflows; publish only the matching successful source/runtime artifacts. Then hand the owner the runbook steps for VM setup, pack verification, local Gateway/model/search smoke, optional Tunnel/Caddy and Pages Settings.
-
-## Provider boundary checkpoint — 2026-12-31
-
-- Visible provider cards remain exactly `managed_openrouter`, `managed_kilo`, `managed_groq`, `managed_gemini`, `huggingface`, `anthropic`, `custom` (4 Managed + 2 BYOK + Custom). The nested selected-provider details panel remains the card submenu; the separate legacy route group is hidden compatibility only.
-- `refreshConnectedModelCatalogs()` now filters both explicit and default refresh requests through `PROVIDER_HUB_IDS`. The Refresh All action cannot probe hidden legacy direct adapters. `scripts/quality-agents.mjs` asserts this boundary.
-- Latest runtime implementation SHA: `a3c66c460462359aec99a4c42233804bfb339de1`; static sentinel commit: `57cf3e052ac1bcf7f44dfb70ffe18ab0e25342f6`; current requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
-
-## Owner handoff docs — 2026-12-31
-
-- `OWNER.md`, `docs/OWNER_QUICKSTART_RU.md` and `docs/OWNER_DEPLOYMENT_RUNBOOK_RU.md` now consistently state: owner performs VM/DNS/Tunnel/secrets; the matching runtime artifact contains Ollama + 4B primary + 2B structured-memory helper + wheelhouse + search OCI images; assistant does not inspect server account inventories or install/modify owner resources.
-- Quickstart no longer asserts an old trial duration or historical release-pack success. Always use the latest successful exact-SHA source/runtime pair from one workflow run and verify `SOURCE.json` + `SHA256SUMS` before install.
-- Owner handoff docs SHA: `13d258c5df7b3223cd96065ae70063489e5cbbf3`. No server was inspected, created, or changed.
+## NEXT
+Obtain terminal results for the final exact-SHA Pages, Quality/Lightpanda/Chromium, model/Gateway and Server Release Pack workflows. If any fails, fix only the reproduced root cause and rebuild all SHA-bound artifacts. Then hand the owner the exact artifact links and the five-step quickstart; owner performs host setup.
