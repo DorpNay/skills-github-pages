@@ -636,3 +636,50 @@ test('pagehide aborts active browser voice recognition and cancels speech output
   expect(await page.evaluate(() => window.__pagehideRecognition.aborted)).toBe(true);
   expect(await page.evaluate(() => window.speechSynthesis.cancelCount)).toBeGreaterThan(0);
 });
+
+test('local half-duplex voice stops after two consecutive ASR failures instead of recording forever', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }
+    });
+    class FakeMediaRecorder extends EventTarget {
+      constructor(_stream, options = {}) { super(); this.mimeType = options.mimeType || 'audio/webm'; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        const data = new Event('dataavailable');
+        Object.defineProperty(data, 'data', { value: new Blob(['voice turn'], { type: 'audio/webm' }) });
+        this.dispatchEvent(data);
+        this.dispatchEvent(new Event('stop'));
+      }
+    }
+    window.MediaRecorder = FakeMediaRecorder;
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'voice-retry-limit-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: true, speech: true }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  let asrCalls = 0;
+  await page.route('https://api.example.test/v1/audio/transcriptions?lang=auto', route => {
+    asrCalls += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'ASR unavailable' }) });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'voice-retry-limit-model', 'k'.repeat(64));
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await page.locator('[data-action="stop-voice-recording"]').click();
+  await expect.poll(() => asrCalls).toBe(1);
+  await expect(page.locator('#voiceRecordingStatus')).toContainText('Запись');
+  await page.locator('[data-action="stop-voice-recording"]').click();
+  await expect.poll(() => asrCalls).toBe(2);
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+  await expect(page.locator('#toast')).toContainText('последовательных ошибок');
+});
