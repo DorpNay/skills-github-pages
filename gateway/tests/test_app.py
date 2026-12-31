@@ -1431,6 +1431,8 @@ def test_rag_source_records_and_unicode_block_refs_are_stable_and_scoped(tmp_pat
         "scope": "project",
         "scope_id": "alpha",
         "metadata": {
+            "original_name": "../Project brief.txt",
+            "derived_name": "Project brief.pdf",
             "mime_type": "text/plain",
             "size_bytes": len(source_text.encode("utf-8")),
             "sha256": source_hash,
@@ -1485,6 +1487,7 @@ def test_rag_source_records_and_unicode_block_refs_are_stable_and_scoped(tmp_pat
     assert source["schema_version"] == 1
     assert source["source_id"].startswith("sha256:") and len(source["source_id"]) == 71
     assert source["document_id"] == "source-record-alpha"
+    assert source["display_name"] == "Project brief.txt"
     assert source["scope"] == "project" and source["scope_id"] == "alpha"
     assert source["content_sha256"] == source_hash
     assert source["mime_type"] == "text/plain"
