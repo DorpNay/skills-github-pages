@@ -10866,6 +10866,8 @@ async function ensureGatewayRagEnabled(signal) {
     let voiceConversationFailureCount = 0;
     let voiceConversationEngine = 'gateway';
     let activeVoiceBrowserRecognition = null;
+    let voiceBrowserRecognitionOnDevice = false;
+    let voiceBrowserRecognitionPendingLocal = false;
     let voiceBrowserTurnBusy = false;
     let voiceConversationGeneration = 0;
     let voiceConversationBaseUrl = '';
@@ -10894,17 +10896,11 @@ async function ensureGatewayRagEnabled(signal) {
         && currentChatId===voiceConversationChatId
         && getConfiguredAlandiGatewayBaseUrl()===voiceConversationBaseUrl
         && getConfiguredApiKey()===voiceConversationApiKey
-        && (voiceConversationEngine!=='browser'||$('toggleSearch').checked);
+        && (voiceConversationEngine!=='browser'||voiceBrowserRecognitionOnDevice||voiceBrowserRecognitionPendingLocal||$('toggleSearch').checked);
     }
 
     function startBrowserVoiceConversation(baseUrl,key) {
       const english=getUiLanguage()==='en';
-      if(!$('toggleSearch').checked) {
-        showToast(english
-          ? 'Local Gateway ASR/TTS is unavailable. Turn Internet On to use browser voice recognition; browser audio processing may be external.'
-          : 'Локальные ASR/TTS Gateway недоступны. Включи Internet On для браузерного распознавания; браузер может обрабатывать аудио внешне.','error');
-        return false;
-      }
       const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(typeof Recognition!=='function'||!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance!=='function') {
         showToast(english
@@ -10925,8 +10921,8 @@ async function ensureGatewayRagEnabled(signal) {
       $('stopVoiceConversationBtn').classList.remove('hidden');
       setVoiceRecordingStatus('voiceStatusBrowserConnecting');
       showToast(english
-        ? 'Browser voice is enabled. On-device recognition is preferred when its language pack is installed; otherwise the browser may send microphone audio to its recognition service. Internet On is required.'
-        : 'Браузерный голосовой режим включён. При наличии языкового пакета используется локальное распознавание; иначе браузер может передавать аудио своему сервису. Требуется Internet On.','warning');
+        ? 'Browser voice is enabled. An installed on-device language pack works with Internet Off; otherwise browser-service recognition requires Internet On and may send microphone audio externally.'
+        : 'Браузерный голосовой режим включён. Установленный локальный языковой пакет работает и при Internet Off; иначе службе распознавания браузера нужен Internet On, а аудио может передаваться внешне.','warning');
       startBrowserVoiceRecognition();
       return true;
     }
@@ -10959,6 +10955,7 @@ async function ensureGatewayRagEnabled(signal) {
       recognition.maxAlternatives=1;
       const recognitionGeneration=voiceConversationGeneration;
       activeVoiceBrowserRecognition=recognition;
+      voiceBrowserRecognitionPendingLocal=true;
       let onDeviceRecognition=false;
       if(typeof Recognition.available==='function'&&'processLocally' in recognition) {
         try {
@@ -10967,6 +10964,15 @@ async function ensureGatewayRagEnabled(signal) {
         } catch(_) { onDeviceRecognition=false; }
       }
       if(activeVoiceBrowserRecognition!==recognition||!voiceConversationActive||recognitionGeneration!==voiceConversationGeneration)return;
+      voiceBrowserRecognitionPendingLocal=false;
+      voiceBrowserRecognitionOnDevice=onDeviceRecognition;
+      if(!onDeviceRecognition&&!$('toggleSearch').checked) {
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'
+          ? 'No installed on-device language pack is available. Turn Internet On for browser-service recognition or configure local Gateway ASR/TTS.'
+          : 'Нет установленного локального языкового пакета. Включи Internet On для службы браузера или настрой локальные ASR/TTS Gateway.','error');
+        return;
+      }
       if('processLocally' in recognition)recognition.processLocally=onDeviceRecognition;
       recognition.onstart=()=>{
         if(activeVoiceBrowserRecognition===recognition&&voiceConversationActive)setVoiceRecordingStatus(onDeviceRecognition?'voiceStatusListeningOnDevice':'voiceStatusListeningBrowser');
@@ -11112,6 +11118,8 @@ async function ensureGatewayRagEnabled(signal) {
       const wasActive=voiceConversationActive;
       voiceConversationActive=false;
       voiceConversationEngine='';
+      voiceBrowserRecognitionOnDevice=false;
+      voiceBrowserRecognitionPendingLocal=false;
       voiceConversationFailureCount=0;
       voiceBrowserTurnBusy=false;
       voiceConversationGeneration+=1;
@@ -12201,7 +12209,7 @@ async function ensureGatewayRagEnabled(signal) {
     $('modeDeep').addEventListener('click', () => setProcessingMode('deep'));
     $('toggleSearch').addEventListener('change', event => {
       setSearchMode(event.target.checked ? 'normal' : 'offline');
-      if(voiceConversationActive&&voiceConversationEngine==='browser'&&!event.target.checked) {
+      if(voiceConversationActive&&voiceConversationEngine==='browser'&&!voiceBrowserRecognitionOnDevice&&!voiceBrowserRecognitionPendingLocal&&!event.target.checked) {
         stopVoiceConversation(false);
         showToast(getUiLanguage()==='en'?'Internet Off stops browser voice recognition. Voice chat ended.':'При выключении Internet браузерное распознавание остановлено. Голосовой диалог завершён.','warning');
       }
