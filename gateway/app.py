@@ -1799,7 +1799,7 @@ def validate_payload(payload: object, allowed: tuple[str, ...]) -> tuple[dict, b
 
 
 WEB_TOOL_NAMES = frozenset({"web_search", "public_knowledge_search", "read_webpage"})
-LOCAL_TOOL_NAMES = frozenset({"delegate_agent_task"})
+LOCAL_TOOL_NAMES = frozenset({"calculate", "delegate_agent_task"})
 
 
 def apply_internet_request_policy(payload: dict[str, Any], internet_enabled: bool) -> dict[str, Any]:
