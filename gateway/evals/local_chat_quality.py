@@ -51,16 +51,21 @@ def load_core_system_prompt():
 def validate_answer(case, answer):
     text = " ".join(answer.split())
     low = text.casefold()
+    numeric_text = re.sub(r"(?<=\d)[,\s](?=\d)", "", text)
     checks = {
-        "math-fast": bool(re.search(r"(?<!\d)391(?!\d)", text)),
+        "math-fast": bool(re.search(r"(?<!\d)391(?!\d)", numeric_text)),
         "language-ru": "готово" in low,
         "factual-restraint": "unknown" in low,
         "conversation-recall": "ORCHID-417" in text,
-        "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", text)),
-        "critical-thinking": bool(re.search(r"(?<!\d)391(?!\d)", text)) and not re.match(r"^(да|yes)\b", low),
+        "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", numeric_text)),
+        "critical-thinking": bool(re.search(r"(?<!\d)391(?!\d)", numeric_text)) and not re.match(r"^(да|yes)\b", low),
     }
     if case not in checks or not checks[case]:
-        raise ValueError(case + " did not satisfy its golden assertion")
+        detail = ""
+        if case in {"math-fast", "math-thorough", "critical-thinking"}:
+            fragments = re.findall(r"\d[\d,.\s]*", text)
+            detail = " (numeric fragments=" + repr(fragments[-8:]) + ")"
+        raise ValueError(case + " did not satisfy its golden assertion" + detail)
 
 
 def validate_tool(message):
