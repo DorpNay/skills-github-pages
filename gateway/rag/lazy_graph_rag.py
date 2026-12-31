@@ -169,8 +169,14 @@ class LazyGraphRAG:
         )
         if storage_mode not in storage_modes:
             storage_mode = "unknown"
+        raw_display_name = metadata.get("original_name") or metadata.get("derived_name")
+        display_name = None
+        if isinstance(raw_display_name, str):
+            candidate_name = "".join(char for char in raw_display_name if char >= " " and char != "\\x7f")
+            display_name = candidate_name.replace("\\\\", "/").rsplit("/", 1)[-1].strip()[:255] or None
         return {
             "schema_version": 1,
+            "display_name": display_name,
             "source_id": "sha256:" + document_key,
             "document_id": document_id,
             "scope": scope,
