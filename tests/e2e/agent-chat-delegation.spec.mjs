@@ -60,7 +60,6 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
           source_record: { display_name: 'Migration plan.pdf', content_sha256: 'a'.repeat(64) },
           content: 'The project requires a staged migration with a tested rollback path.',
           page_number: 2,
-          source_record: { content_sha256: 'a'.repeat(64) },
           block_ref: { start_offset: 120, end_offset: 188 }
         }],
         retrieval_latency_ms: 1,
@@ -225,7 +224,6 @@ test('Direct Chat adds only scoped project-source excerpts to the local Gateway 
           source_record: { display_name: 'Migration plan.pdf', content_sha256: 'b'.repeat(64) },
           content: 'The approved migration plan requires a staged rollout and a verified rollback path.',
           page_number: 4,
-          source_record: { content_sha256: 'b'.repeat(64) },
           block_ref: { start_offset: 420, end_offset: 508 }
         }],
         retrieval_latency_ms: 1,
