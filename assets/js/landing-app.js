@@ -114,6 +114,15 @@
     function calculateSafeExpression(expression) {
       const source = String(expression || '').trim().replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-');
       if (!source || source.length > 120) throw new Error('Expression must contain 1–120 characters.');
+      const comparison = source.match(/^(.+?)\\s*(?:==|=)\\s*(.+)$/);
+      if (comparison) {
+        const left = Number(calculateSafeExpression(comparison[1]));
+        const right = Number(calculateSafeExpression(comparison[2]));
+        if (!Number.isFinite(left) || !Number.isFinite(right)) throw new Error('Comparison operands must be numeric expressions.');
+        const tolerance = Math.max(1, Math.abs(left), Math.abs(right)) * 1e-12;
+        const format = value => Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(12)));
+        return `${format(left)} ${Math.abs(left - right) <= tolerance ? '=' : '≠'} ${format(right)}`;
+      }
       let index = 0, nodes = 0;
       const skipSpace = () => { while (/\s/.test(source[index] || '')) index++; };
       const checked = value => {
@@ -8405,7 +8414,7 @@ let agentRuntimeRefreshPromise = null;
       const toolDefinitions = calculatorToolEligible ? [{
         type: 'function', function: {
           name: 'calculate',
-          description: 'Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation. Supports decimal numbers, pi, e, parentheses and + - * / % ^. Does not execute code.',
+          description: 'Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation. Supports decimal numbers, pi, e, parentheses, + - * / % ^, and one = / == comparison between expressions. Does not execute code.',
           parameters: { type: 'object', properties: { expression: { type: 'string', minLength: 1, maxLength: 120, description: 'Arithmetic expression, e.g. (123 * 456) / 2' } }, required: ['expression'], additionalProperties: false }
         }
       }] : [];
