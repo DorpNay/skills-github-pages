@@ -260,7 +260,7 @@ def test_thai_short_query_preserves_combining_marks_and_retrieves_scoped_source(
 
 @pytest.mark.parametrize(
     "scope_id",
-    ["", " ", " project-a", "project-a ", "project-a\\n", "../project-a", "проект-a", "project\\x00a", "global"],
+    ["", " ", " project-a", "project-a ", "project-a\\n", "../project-a", "project/child", "проект-a", "project\\x00a", "global"],
 )
 def test_scope_identifier_rejects_ambiguous_or_reserved_values(tmp_path, scope_id):
     rag = LazyGraphRAG(tmp_path / "scope-validation.sqlite3")
