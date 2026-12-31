@@ -10827,13 +10827,13 @@ async function ensureGatewayRagEnabled(signal) {
       $('stopVoiceConversationBtn').classList.remove('hidden');
       setVoiceRecordingStatus('voiceStatusBrowserConnecting');
       showToast(english
-        ? 'Using browser speech recognition and browser/OS speech synthesis. Microphone audio may be processed by the browser service; Internet On is required.'
-        : 'Использую распознавание и озвучивание браузера/ОС. Аудио микрофона может обрабатываться сервисом браузера; требуется Internet On.','warning');
+        ? 'Browser voice is enabled. On-device recognition is preferred when its language pack is installed; otherwise the browser may send microphone audio to its recognition service. Internet On is required.'
+        : 'Браузерный голосовой режим включён. При наличии языкового пакета используется локальное распознавание; иначе браузер может передавать аудио своему сервису. Требуется Internet On.','warning');
       startBrowserVoiceRecognition();
       return true;
     }
 
-    function startBrowserVoiceRecognition() {
+    async function startBrowserVoiceRecognition() {
       if(!voiceConversationActive||voiceConversationEngine!=='browser'||activeVoiceBrowserRecognition)return;
       if(!voiceConversationRouteStillSelected()) {
         stopVoiceConversation(false);
@@ -10859,9 +10859,19 @@ async function ensureGatewayRagEnabled(signal) {
       recognition.continuous=false;
       recognition.interimResults=false;
       recognition.maxAlternatives=1;
+      const recognitionGeneration=voiceConversationGeneration;
       activeVoiceBrowserRecognition=recognition;
+      let onDeviceRecognition=false;
+      if(typeof Recognition.available==='function'&&'processLocally' in recognition) {
+        try {
+          const availability=await Recognition.available({langs:[recognition.lang],processLocally:true});
+          onDeviceRecognition=availability==='available';
+        } catch(_) { onDeviceRecognition=false; }
+      }
+      if(activeVoiceBrowserRecognition!==recognition||!voiceConversationActive||recognitionGeneration!==voiceConversationGeneration)return;
+      if('processLocally' in recognition)recognition.processLocally=onDeviceRecognition;
       recognition.onstart=()=>{
-        if(activeVoiceBrowserRecognition===recognition&&voiceConversationActive)setVoiceRecordingStatus('voiceStatusNextTurn');
+        if(activeVoiceBrowserRecognition===recognition&&voiceConversationActive)setVoiceRecordingStatus(onDeviceRecognition?'voiceStatusListeningOnDevice':'voiceStatusListeningBrowser');
       };
       recognition.onresult=async event=>{
         if(activeVoiceBrowserRecognition!==recognition||!voiceConversationActive||voiceConversationEngine!=='browser')return;
