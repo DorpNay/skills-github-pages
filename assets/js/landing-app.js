@@ -10656,28 +10656,29 @@ async function ensureGatewayRagEnabled(signal) {
       return chunks;
     }
 
-    async function playAssistantMessage(rawText) {
-      const text = String(rawText || '').trim();
-      if (!text) { showToast('В сообщении нет текста для озвучивания.', 'error'); return; }
+    async function playAssistantMessage(rawText,queueContinuation=false) {
+      const text=String(rawText||'').trim();
+      if(!text){showToast('В сообщении нет текста для озвучивания.','error');return;}
+      if(!queueContinuation){voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;}
+      if(currentProvider()!=='alandi') {
+        if(!voiceConversationActive&&playBrowserSpeech(text))return;
+        showToast('Для голосового диалога выбери собственный aLandi gateway.','error');
+        return;
+      }
+      let baseUrl=String(safeGet(STORAGE.baseUrl)||$('baseUrl').value||'').trim();
+      while(baseUrl.endsWith('/'))baseUrl=baseUrl.slice(0,-1);
+      if(baseUrl.endsWith('/chat/completions'))baseUrl=baseUrl.slice(0,-'/chat/completions'.length);
+      const key=getConfiguredApiKey();
+      if(!baseUrl||!key) {
+        if(!voiceConversationActive&&playBrowserSpeech(text))return;
+        showToast('Сначала настрой собственный gateway и его ключ.','error');toggleSettings(true);return;
+      }
       const characterCount=Array.from(text).length;
-      if(characterCount>5000&&voiceConversationActive) {
+      if(characterCount>5000) {
         voiceGatewaySpeechQueue=splitGatewaySpeechText(text);
-        await playAssistantMessage(voiceGatewaySpeechQueue.shift());
+        gatewaySpeechQueueActive=true;
+        await playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
         return;
-      }
-      if (characterCount > 5000) { showToast('Для озвучивания сократи сообщение до 5 000 символов.', 'error'); return; }
-      if (currentProvider() !== 'alandi') {
-        if (!voiceConversationActive && playBrowserSpeech(text)) return;
-        showToast('Для голосового диалога выбери собственный aLandi gateway.', 'error');
-        return;
-      }
-      let baseUrl = String(safeGet(STORAGE.baseUrl) || $('baseUrl').value || '').trim();
-      while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
-      if (baseUrl.endsWith('/chat/completions')) baseUrl = baseUrl.slice(0, -'/chat/completions'.length);
-      const key = getConfiguredApiKey();
-      if (!baseUrl || !key) {
-        if (!voiceConversationActive && playBrowserSpeech(text)) return;
-        showToast('Сначала настрой собственный gateway и его ключ.', 'error'); toggleSettings(true); return;
       }
        await refreshLocalSpeechVoices(baseUrl, key);
       if (activeSpeechController) activeSpeechController.abort();
@@ -10721,7 +10722,11 @@ async function ensureGatewayRagEnabled(signal) {
       } catch (error) {
         if (requestId !== speechRequestGeneration) return;
         const english=getUiLanguage()==='en';
-        if (!voiceConversationActive && playBrowserSpeech(text)) {
+        if (!voiceConversationActive && playBrowserSpeech(text,result=>{
+          if(result==='ended'&&voiceGatewaySpeechQueue.length)void playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
+          else if(result!=='ended'){voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;}
+          else gatewaySpeechQueueActive=false;
+        })) {
           showToast(english ? 'Using the built-in browser/OS voice as a fallback.' : 'Использую встроенный голос браузера/ОС как резервный вариант.');
           return;
         }
@@ -10891,6 +10896,7 @@ async function ensureGatewayRagEnabled(signal) {
     let voiceConversationActive = false;
     let voiceConversationFailureCount = 0;
     let voiceGatewaySpeechQueue = [];
+    let gatewaySpeechQueueActive = false;
     let voiceConversationEngine = 'gateway';
     let activeVoiceBrowserRecognition = null;
     let voiceBrowserRecognitionOnDevice = false;
@@ -11147,6 +11153,7 @@ async function ensureGatewayRagEnabled(signal) {
       voiceConversationActive=false;
       voiceConversationEngine='';
       voiceGatewaySpeechQueue=[];
+      gatewaySpeechQueueActive=false;
       voiceBrowserRecognitionOnDevice=false;
       voiceBrowserRecognitionPendingLocal=false;
       voiceConversationFailureCount=0;
@@ -11355,13 +11362,13 @@ async function ensureGatewayRagEnabled(signal) {
     }
 
     $('ttsAudioPlayer').addEventListener('ended', async () => {
-      if(!voiceConversationActive)return;
-      if(!voiceConversationRouteStillSelected()) {
+      if(!voiceConversationActive&&!voiceGatewaySpeechQueue.length)return;
+      if(voiceConversationActive&&!voiceConversationRouteStillSelected()) {
         stopVoiceConversation(false);
         showToast('Маршрут или чат изменился. Голосовой диалог остановлен.','error');
         return;
       }
-      if($('userInput').value.trim()||pendingComposerAttachments.length||selectedRequestProjectIds.size) {
+      if(voiceConversationActive&&($('userInput').value.trim()||pendingComposerAttachments.length||selectedRequestProjectIds.size)) {
         stopVoiceConversation(false);
         showToast('Есть новый черновик. Голосовой диалог остановлен, чтобы не перезаписать его.','error');
         return;
@@ -11372,10 +11379,12 @@ async function ensureGatewayRagEnabled(signal) {
       player.removeAttribute('src');player.load();
       $('ttsMiniPlayer').classList.add('hidden');
       if(voiceGatewaySpeechQueue.length) {
-        setVoiceRecordingStatus('voiceStatusSpeaking');
-        await playAssistantMessage(voiceGatewaySpeechQueue.shift());
+        if(voiceConversationActive)setVoiceRecordingStatus('voiceStatusSpeaking');
+        await playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
         return;
       }
+      gatewaySpeechQueueActive=false;
+      if(!voiceConversationActive)return;
       $('voiceRecordingActions').classList.remove('hidden');
       setVoiceRecordingStatus('voiceStatusReadyNext');
       await startVoiceMessageRecording({voiceConversation:true});
@@ -11384,6 +11393,7 @@ async function ensureGatewayRagEnabled(signal) {
 
     window.addEventListener('pagehide', () => {
       if(voiceConversationActive)stopVoiceConversation(false);
+      voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;
       if (activeBrowserRecognition) { try { activeBrowserRecognition.abort?.(); } catch (_) {} activeBrowserRecognition = null; }
       if (activeVoiceRecorder && activeVoiceRecorder.state !== 'inactive') {
         discardVoiceRecording = true;
@@ -12017,7 +12027,7 @@ async function ensureGatewayRagEnabled(signal) {
           case 'close-message-viewer': closeMessageViewer(); break;
           case 'jump-to-latest': $('chatBox').scrollTo({top:$('chatBox').scrollHeight,behavior:document.documentElement.dataset.motion==='off'?'auto':'smooth'}); requestAnimationFrame(updateJumpToLatest); break;
           case 'speak-message': await playAssistantMessage(control.dataset.messageText || ''); break;
-          case 'stop-speech': if(voiceConversationActive)stopVoiceConversation();else stopAssistantSpeech(); break;
+          case 'stop-speech': voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;if(voiceConversationActive)stopVoiceConversation();else stopAssistantSpeech(); break;
           case 'stop-voice-conversation': stopVoiceConversation(); break;
           case 'stop-voice-recording': stopVoiceMessageRecording(false); break;
           case 'cancel-voice-recording': stopVoiceMessageRecording(true); if(!voiceConversationActive){activeVoiceStatusKey=null;$('voiceRecordingPanel').classList.add('hidden');} break;
