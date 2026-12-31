@@ -7852,9 +7852,10 @@ let agentRuntimeRefreshPromise = null;
         content = response.text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
       }
       const cap = mode === 'deep' ? 9000 : 3500;
-      if (!content) throw new Error('Не удалось извлечь текст страницы.');
-      return 'URL: ' + response.url + '\nИзвлечённый текст (обрезан до ' + cap + ' символов):\n' + content.slice(0, cap) +
-        (content.length > cap ? '\n[Текст сокращён; уточни, что искать.]' : '');
+      const english = getUiLanguage() === 'en';
+      if (!content) throw new Error(english ? 'Could not extract page text.' : 'Не удалось извлечь текст страницы.');
+      return 'URL: ' + response.url + '\n' + (english ? 'Extracted text (truncated to ' + cap + ' characters):' : 'Извлечённый текст (обрезан до ' + cap + ' символов):') + '\n' + content.slice(0, cap) +
+        (content.length > cap ? (english ? '\n[Text shortened; specify what to look for.]' : '\n[Текст сокращён; уточни, что искать.]') : '');
     }
     const LOCAL_TASK_SKILL_PROMPTS = Object.freeze({
       planning: 'Планирование: сформулируй измеримый результат и ограничения; выбери минимальное число шагов; отдели обратимые действия от необратимых; для каждого шага укажи наблюдаемый критерий завершения и безопасный откат. Не подменяй выполнение планом.',
