@@ -10577,36 +10577,62 @@ async function ensureGatewayRagEnabled(signal) {
     let activeBrowserUtterance = null;
     function playBrowserSpeech(text,onComplete) {
       if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return false;
+      const characters=Array.from(String(text||'').trim());
+      if(!characters.length)return false;
       stopAssistantSpeech();
-      const requestId = speechRequestGeneration;
-      const utterance = new SpeechSynthesisUtterance(String(text).slice(0,5000));
-      const language = getUiLanguage() === 'en' ? 'en' : 'ru';
-      utterance.lang = language === 'en' ? 'en-US' : 'ru-RU';
-      const voices = window.speechSynthesis.getVoices?.() || [];
-      const voice = voices.find(item => String(item.lang || '').toLowerCase().startsWith(language));
-      if (voice) utterance.voice = voice;
-      const status = $('ttsMiniPlayerStatus');
-      const player = $('ttsAudioPlayer');
-      player.pause(); player.removeAttribute('src'); player.load(); player.classList.add('hidden');
+      const requestId=speechRequestGeneration;
+      const chunks=[];
+      let remaining=characters.slice();
+      while(remaining.length) {
+        let boundary=Math.min(3500,remaining.length);
+        if(boundary<remaining.length) {
+          let preferred=-1,space=-1;
+          for(let index=boundary-1;index>=Math.max(1800,boundary-900);index--) {
+            if(/[.!?。！？;；:\n]/.test(remaining[index])){preferred=index+1;break;}
+            if(space<0&&/\s/.test(remaining[index]))space=index;
+          }
+          if(preferred>0)boundary=preferred;
+          else if(space>0)boundary=space;
+        }
+        chunks.push(remaining.slice(0,boundary).join(''));
+        remaining=remaining.slice(boundary);
+      }
+      const language=getUiLanguage()==='en'?'en':'ru';
+      const voices=window.speechSynthesis.getVoices?.()||[];
+      const voice=voices.find(item=>String(item.lang||'').toLowerCase().startsWith(language));
+      const status=$('ttsMiniPlayerStatus');
+      const player=$('ttsAudioPlayer');
+      player.pause();player.removeAttribute('src');player.load();player.classList.add('hidden');
       $('ttsVoiceChoiceWrap').classList.add('hidden');
-      $('ttsMiniPlayer').dataset.speechEngine = 'browser';
+      $('ttsMiniPlayer').dataset.speechEngine='browser';
       $('ttsMiniPlayer').classList.remove('hidden');
-      status.textContent = UI_TEXT[getUiLanguage()]?.browserSpeechStatus || UI_TEXT.ru.browserSpeechStatus;
-      activeBrowserUtterance = utterance;
-      utterance.onend = () => {
-        if (requestId !== speechRequestGeneration || activeBrowserUtterance !== utterance) return;
-        activeBrowserUtterance = null;
+      status.textContent=UI_TEXT[getUiLanguage()]?.browserSpeechStatus||UI_TEXT.ru.browserSpeechStatus;
+      const finish=result=>{
+        if(requestId!==speechRequestGeneration)return;
+        activeBrowserUtterance=null;
         $('ttsMiniPlayer').classList.add('hidden');
-        if(typeof onComplete==='function')onComplete('ended');
+        if(typeof onComplete==='function')onComplete(result);
       };
-      utterance.onerror = () => {
-        if (requestId !== speechRequestGeneration || activeBrowserUtterance !== utterance) return;
-        activeBrowserUtterance = null;
-        status.textContent = getUiLanguage() === 'en' ? 'Browser speech synthesis failed.' : 'Не удалось озвучить текст средствами браузера.';
-        if(typeof onComplete==='function')onComplete('error');
+      const speakChunk=index=>{
+        if(requestId!==speechRequestGeneration)return;
+        const utterance=new SpeechSynthesisUtterance(chunks[index]);
+        utterance.lang=language==='en'?'en-US':'ru-RU';
+        if(voice)utterance.voice=voice;
+        activeBrowserUtterance=utterance;
+        utterance.onend=()=>{
+          if(requestId!==speechRequestGeneration||activeBrowserUtterance!==utterance)return;
+          if(index+1<chunks.length)speakChunk(index+1);
+          else finish('ended');
+        };
+        utterance.onerror=()=>{
+          if(requestId!==speechRequestGeneration||activeBrowserUtterance!==utterance)return;
+          status.textContent=getUiLanguage()==='en'?'Browser speech synthesis failed.':'Не удалось озвучить текст средствами браузера.';
+          finish('error');
+        };
+        try{window.speechSynthesis.speak(utterance);return true;}
+        catch(_){finish('error');return false;}
       };
-      try { window.speechSynthesis.speak(utterance); return true; }
-      catch (_) { activeBrowserUtterance = null; $('ttsMiniPlayer').classList.add('hidden'); return false; }
+      return speakChunk(0);
     }
 
     async function playAssistantMessage(rawText) {
