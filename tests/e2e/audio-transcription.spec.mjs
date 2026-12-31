@@ -406,7 +406,7 @@ test('browser dictation clearly reports when SpeechRecognition is unavailable', 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
-  await expect(page.locator('#toast')).toContainText('нет поддержки диктовки');
+  await expect(page.locator('#toast')).toContainText('Диктовка недоступна');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
 
@@ -682,4 +682,74 @@ test('local half-duplex voice stops after two consecutive ASR failures instead o
   await expect.poll(() => asrCalls).toBe(2);
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('последовательных ошибок');
+});
+
+test('dictation uses an installed on-device language pack even with Internet Off', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { this.processLocally = false; window.__localDictation = this; }
+      start() { this.onstart?.(); }
+      stop() { this.onend?.(); }
+    }
+    FakeSpeechRecognition.available = async () => 'available';
+    window.SpeechRecognition = FakeSpeechRecognition;
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#toggleSearch').uncheck();
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+  await expect.poll(() => page.evaluate(() => !!window.__localDictation)).toBe(true);
+  expect(await page.evaluate(() => window.__localDictation.processLocally)).toBe(true);
+  await expect(page.locator('#voiceRecordingStatus')).toContainText('на устройстве');
+  await page.locator('#stopBrowserDictationButton').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('dictation falls back to authenticated local Gateway ASR on unsupported browsers with Internet Off', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }
+    });
+    class FakeMediaRecorder extends EventTarget {
+      constructor(_stream, options = {}) { super(); this.mimeType = options.mimeType || 'audio/webm'; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        const data = new Event('dataavailable');
+        Object.defineProperty(data, 'data', { value: new Blob(['local dictation'], { type: 'audio/webm' }) });
+        this.dispatchEvent(data);
+        this.dispatchEvent(new Event('stop'));
+      }
+    }
+    window.MediaRecorder = FakeMediaRecorder;
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'gateway-dictation-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: true }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  let transcriptReceived = false;
+  await page.route('https://api.example.test/v1/audio/transcriptions?lang=auto', route => {
+    transcriptReceived = route.request().headers().authorization === 'Bearer ' + 'm'.repeat(64);
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ text: 'Локальная диктовка готова.', language: 'ru', provider: 'local-whisper.cpp' })
+    });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'gateway-dictation-model', 'm'.repeat(64));
+  await page.locator('#toggleSearch').uncheck();
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await page.locator('[data-action="stop-voice-recording"]').click();
+  await expect(page.locator('#userInput')).toHaveValue('Локальная диктовка готова.');
+  expect(transcriptReceived).toBe(true);
 });
