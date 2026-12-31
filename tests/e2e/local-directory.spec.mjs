@@ -646,23 +646,16 @@ test('folder picker runtime NotSupportedError falls back to ZIP', async ({ page 
 });
 
 
-test.skip('portable import reports a partial file-library restore without hiding the successful core import', async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
+
+test('unexpected folder picker failures are not mislabeled as storage quota exhaustion', async ({ page }) => {
   await page.addInitScript(() => {
-    const originalOpen = IDBFactory.prototype.open;
-    IDBFactory.prototype.open = function (name, ...args) {
-      if (name === 'alandi-chat-attachments-v1') throw new Error('simulated local library unavailable');
-      return originalOpen.call(this, name, ...args);
-    };
+    window.showDirectoryPicker = async () => { throw new DOMException('Unexpected picker failure', 'UnknownError'); };
   });
+  await seedPortableData(page);
   await page.goto('/');
   await openTransferPanel(page);
-  page.on('dialog', dialog => dialog.accept());
-  // This scenario needs the archive fixture emitted by the paired export test; it is intentionally not runnable in isolation yet.
-  await expect(page.locator('#alandiPortableStatus')).toContainText('Импорт завершён');
-  await expect(page.locator('#alandiPortableStatus')).toContainText('Основные чаты, проекты и память импортированы');
-  await expect(page.locator('#alandiPortableStatus')).toContainText('simulated local library unavailable');
-  await expect(page.locator('#alandiPortableStatus')).toHaveAttribute('data-state', 'warning');
-  await context.close();
+  await page.locator('#alandiDirectoryButton').click();
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Не удалось выполнить перенос');
+  await expect(page.locator('#alandiPortableStatus')).not.toContainText('Недостаточно места в хранилище');
+  await expect(page.locator('#alandiPortableStatus')).toHaveAttribute('data-state', 'error');
 });
