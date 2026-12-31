@@ -5,9 +5,9 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Main HEAD before this checkpoint: `bb2192d2035ae1fe67a9aec1ccfe751ea08155b9` (calculator safety/unit tests and prompt contract).
-- Latest application/runtime source: `a7c43a286abed295fcab3a10e08fccc20958a13f` (safe calculator tool, Unicode arithmetic operators, CLS viewport-height fix and portal-menu fix). Latest calculator E2E: `92bbbb8c2dbf440098968de5fcf1dbfec45234c6`; latest UI regression test: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
-- Latest model-eval code: `846f7a0bbe0eacca41b55484964dc62c809db04b` (Thorough requires the calculator tool and validates its result); eval unit tests: `bb2192d2035ae1fe67a9aec1ccfe751ea08155b9`.
+- Main HEAD before this checkpoint: `46fd6a86bf0a51e8a88d332d88dd655d24a3b558` (calculator exponent parity and unit regression).
+- Latest application/runtime source: `4f8f8b2ad54e68f6bec7020ca4f8ac18d549c600` (safe calculator tool exposed only on known tool-capable routes; Unicode arithmetic operators, CLS viewport-height fix and portal-menu fix). Latest calculator E2E: `92bbbb8c2dbf440098968de5fcf1dbfec45234c6`; provider prompt contract: `6c4c734e23501ba48427da58488c302e50622c6c`; latest UI regression test: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
+- Latest model-eval code: `3cdd3de873d82c45cd5f9cae48370de7da95f82d` (Thorough requires the calculator tool and validates its result with the same bounded arithmetic rules); eval unit tests: `46fd6a86bf0a51e8a88d332d88dd655d24a3b558`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
 - Offline Core trigger isolation: `286be56fe68fab4b9eae8ee228a06eaaf41f7b2d`.
 - Latest QA workflow correction: `d7d6f59eb4dc701e7af10f40b3e3beb159ed6f40` (Lightpanda manual opt-in only); latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`.
