@@ -346,7 +346,7 @@ def run_bounded_agent_worker_case(base, key, delegated_task):
     run_id = secrets.token_hex(16)
     body = {
         "schema_version": "1.0",
-        "prompt": "Complete this delegated task: " + delegated_task + "\\n\\nInclude this exact verification token in your final response: WORKER-ORCHID-417.",
+        "prompt": "Complete this delegated task: " + delegated_task + "\n\nInclude this exact verification token in your final response: WORKER-ORCHID-417.",
         "scope_kind": "global",
         "scope_id": "global",
         "profile_id": "general",
