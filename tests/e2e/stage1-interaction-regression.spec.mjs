@@ -7,6 +7,22 @@ test('initial layout keeps body height CSS-driven until an editable keyboard is 
   await expect.poll(() => page.evaluate(() => document.body.style.height)).toBe('');
 });
 
+test('request status overlays the composer without resizing the chat area', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const chat = page.locator('#chatBox');
+  const status = page.locator('#searchStatus');
+  await expect(chat).toBeVisible();
+  const before = await chat.boundingBox();
+  await status.evaluate(element => element.classList.remove('hidden'));
+  await expect(status).toBeVisible();
+  await expect(status).toHaveCSS('position', 'absolute');
+  expect(await status.evaluate(element => element.parentElement?.id)).toBe('composerFooter');
+  const after = await chat.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThan(0.5);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(0.5);
+});
+
 test('settings controls and exclusive provider surfaces remain operable', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept());
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
