@@ -982,15 +982,15 @@
           continue;
         }
         const same = (() => { try { return JSON.stringify(local) === JSON.stringify(remote); } catch (_) { return false; } })();
-        const activeConflict = preserveActiveStream && remote.id === activeChatId && !same;
+        const activeConflict = ((preserveActiveStream && remote.id === activeChatId)
+          || (local.activeAgentRunId && local.activeAgentRunId !== remote.activeAgentRunId)) && !same;
         if (activeConflict) {
           merged.push(local);
           let conflictCopy = chats.find(chat => chat?.conflictCopyOf === remote.id);
+          const existingConflictId = typeof conflictCopy?.id === 'string' ? conflictCopy.id : '';
           if (!conflictCopy) conflictCopy = safeAssignOwn({}, remote);
           else safeAssignOwn(conflictCopy, remote);
-          const conflictId = conflictCopy.id && conflictCopy.conflictCopyOf === remote.id
-            ? conflictCopy.id : createChat().id;
-          conflictCopy.id = conflictId;
+          conflictCopy.id = existingConflictId || createChat().id;
           const title = String(remote.title || 'Новый чат').slice(0, 80);
           conflictCopy.title = title + (getUiLanguage() === 'en' ? ' · other-tab copy' : ' · копия из другой вкладки');
           conflictCopy.conflictCopyOf = remote.id;
@@ -1001,6 +1001,7 @@
           delete conflictCopy.activeAgentRunMeta;
           delete conflictCopy.activeAgentRunLastEventSeq;
           delete conflictCopy.activeAgentRunEventTail;
+          conflictCopy.lastContextManifest = null;
           merged.push(conflictCopy);
           preservedConflict = true;
         } else {
