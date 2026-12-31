@@ -8700,12 +8700,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       let remaining=Math.max(0,Math.min(12000,Math.floor(maxChars)));
       const sources=[];
       const cleanText=value=>String(value||'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,' ').trim();
-      const addSource=(id,kind,content)=>{
+      const addSource=(id,kind,content,inclusionReason='explicit_project_context')=>{
         const clean=cleanText(content);
         if(!clean||remaining<1||sources.length>=40)return;
         const bounded=clean.slice(0,remaining);
         if(!bounded.trim())return;
-        sources.push({id,kind,scope:'project',inclusion_reason:'explicit_project_context',content:bounded});
+        sources.push({id,kind,scope:'project',inclusion_reason:inclusionReason,content:bounded});
         remaining-=bounded.length;
       };
       const byId=new Map();
@@ -8726,7 +8726,7 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if(includeMemory&&Array.isArray(project.memory)) {
           for(const [index,item] of project.memory.slice(0,8).entries()) {
             const fact=cleanText(typeof item==='string'?item:item?.text).slice(0,350);
-            if(fact)addSource('project-memory-'+projectIndex+'-'+(index+1),'memory_fact','Project '+String(project.name||'').slice(0,100)+' memory fact:\n'+fact);
+            if(fact)addSource('project-memory-'+projectIndex+'-'+(index+1),'memory_fact','Project '+String(project.name||'').slice(0,100)+' memory fact:\n'+fact,'explicit_memory_context');
           }
         }
       }
