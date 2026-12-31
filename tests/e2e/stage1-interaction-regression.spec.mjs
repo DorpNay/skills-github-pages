@@ -107,7 +107,7 @@ test('mobile header layers clock hands over the chat title and the clip opens th
   ]);
   expect(await chooser.element().evaluate(element => element.id)).toBe('textAttachmentInput');
   expect(chooser.isMultiple()).toBe(true);
-  await expect(page.locator('#attachmentMenu')).toBeHidden();
+  await expect(page.locator('#attachmentMenu')).toHaveCount(0);
   await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-expanded', 'false');
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(390);
