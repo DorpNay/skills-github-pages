@@ -256,3 +256,14 @@ def test_thai_short_query_preserves_combining_marks_and_retrieves_scoped_source(
     assert results[0]["document_id"] == "thai-short-query"
     assert results[0]["scope_id"] == "thai-combining"
     assert "concept_graph" in results[0]["retrieval_path"]
+
+
+@pytest.mark.parametrize(
+    "scope_id",
+    ["", " ", " project-a", "project-a ", "project-a\\n", "../project-a", "проект-a", "project\\x00a", "global"],
+)
+def test_scope_identifier_rejects_ambiguous_or_reserved_values(tmp_path, scope_id):
+    rag = LazyGraphRAG(tmp_path / "scope-validation.sqlite3")
+    rag.initialize()
+    with pytest.raises(ValueError, match="Invalid RAG scope"):
+        rag.list_documents(scope="project", scope_id=scope_id)

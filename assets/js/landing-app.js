@@ -10967,6 +10967,8 @@ async function ensureGatewayRagEnabled(signal) {
       activeVoiceBrowserRecognition=recognition;
       voiceBrowserRecognitionPendingLocal=true;
       let onDeviceRecognition=false;
+      let receivedTranscript=false;
+      let failureHandled=false;
       if(typeof Recognition.available==='function'&&'processLocally' in recognition) {
         try {
           const availability=await Recognition.available({langs:[recognition.lang],processLocally:true});
@@ -10992,6 +10994,8 @@ async function ensureGatewayRagEnabled(signal) {
         const result=event.results?.[event.resultIndex]||event.results?.[event.results.length-1];
         const transcript=String(result?.[0]?.transcript||'').trim();
         if(!transcript)return;
+        receivedTranscript=true;
+        voiceConversationFailureCount=0;
         voiceBrowserTurnBusy=true;
         activeVoiceBrowserRecognition=null;
         try{recognition.stop();}catch(_){}
@@ -11055,15 +11059,28 @@ async function ensureGatewayRagEnabled(signal) {
       recognition.onerror=event=>{
         if(activeVoiceBrowserRecognition===recognition)activeVoiceBrowserRecognition=null;
         if(!voiceConversationActive||voiceConversationEngine!=='browser')return;
-        if(event?.error==='no-speech')return;
+        const reason=String(event?.error||'unknown');
+        failureHandled=true;
+        if(reason==='no-speech'||reason==='network') {
+          retryVoiceConversationAfterFailure(getUiLanguage()==='en'
+            ? (reason==='no-speech'?'No speech was detected.':'Browser recognition network error.')
+            : (reason==='no-speech'?'Речь не распознана.':'Ошибка сети браузерного распознавания.'));
+          return;
+        }
         stopVoiceConversation(false);
         showToast(getUiLanguage()==='en'
-          ? 'Browser speech recognition failed ('+String(event?.error||'unknown')+'). Voice chat stopped.'
-          : 'Ошибка браузерного распознавания ('+String(event?.error||'неизвестно')+'). Голосовой диалог остановлен.','error');
+          ? 'Browser speech recognition failed ('+reason+'). Voice chat stopped.'
+          : 'Ошибка браузерного распознавания ('+reason+'). Голосовой диалог остановлен.','error');
       };
       recognition.onend=()=>{
         if(activeVoiceBrowserRecognition===recognition)activeVoiceBrowserRecognition=null;
         if(!voiceConversationActive||voiceConversationEngine!=='browser'||voiceBrowserTurnBusy)return;
+        if(!receivedTranscript&&!failureHandled) {
+          failureHandled=true;
+          if(!retryVoiceConversationAfterFailure(getUiLanguage()==='en'
+            ? 'Browser recognition ended without a transcript.'
+            : 'Браузерное распознавание завершилось без текста.'))return;
+        }
         window.setTimeout(()=>startBrowserVoiceRecognition(),350);
       };
       try { recognition.start(); }
@@ -11154,7 +11171,7 @@ async function ensureGatewayRagEnabled(signal) {
       $('voiceRecordingActions').classList.remove('hidden');
       $('stopVoiceConversationBtn').classList.add('hidden');
       stopAssistantSpeech();
-      if(wasActive&&showMessage)showToast('Голосовой диалог завершён.');
+      if(wasActive&&showMessage)showToast(getUiLanguage()==='en'?'Voice conversation ended.':'Голосовой диалог завершён.');
     }
 
     async function startVoiceMessageRecording({voiceConversation=false}={}) {

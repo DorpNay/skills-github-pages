@@ -971,3 +971,56 @@ test('read-aloud uses the browser voice when no approved local Piper voice match
   expect(await page.evaluate(() => window.speechSynthesis.spoken[0].text)).toBe('This response should use an English voice.');
   expect(gatewayTtsCalls).toBe(0);
 });
+
+
+test('browser half-duplex voice retries no-speech only once and then stops', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { this.processLocally = false; window.__browserVoiceInstances.push(this); }
+      start() { this.onstart?.(); }
+      stop() { this.onend?.(); }
+    }
+    FakeSpeechRecognition.available = async () => 'unavailable';
+    window.__browserVoiceInstances = [];
+    window.SpeechRecognition = FakeSpeechRecognition;
+    class FakeUtterance { constructor(text) { this.text = text; this.lang = ''; } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [], speak() {}, cancel() {} }
+    });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ data: [{ id: 'browser-voice-retry-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: false, speech: false }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'browser-voice-retry-model', 'w'.repeat(64));
+  await page.evaluate(() => {
+    const toggle = document.querySelector('#toggleSearch');
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect.poll(() => page.evaluate(() => window.__browserVoiceInstances.length)).toBe(1);
+  await page.evaluate(() => {
+    const recognition = window.__browserVoiceInstances[0];
+    recognition.onerror?.({ error: 'no-speech' });
+    recognition.onend?.();
+  });
+  await expect.poll(() => page.evaluate(() => window.__browserVoiceInstances.length)).toBe(2);
+  await page.evaluate(() => {
+    const recognition = window.__browserVoiceInstances[1];
+    recognition.onerror?.({ error: 'no-speech' });
+    recognition.onend?.();
+  });
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+  await expect(page.locator('#toast')).toContainText('последовательных ошибок');
+  await expect.poll(() => page.evaluate(() => window.__browserVoiceInstances.length)).toBe(2);
+});

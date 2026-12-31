@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Latest implementation source HEAD before checkpoint documentation: `7476311cce588db54a0c8918655287dd7b3ba662`.
+- Latest implementation source HEAD before this implementation pass: `60fd010b4873b9f5816bbc0d9f45122516ee5017`.
 - Root storage protection: the Landing control was already wired in `assets/js/landing-app.js`; its existing explicit-click handler is strengthened at `6117f5037365bc964a29088f93672cfade294806`. The temporary duplicate listener in `assets/js/local-directory.js` was removed at `61f3244081e5efd5f6a67b7ccf6884e9a8405047`. It now requests persistence independently of quota estimates, re-reads persisted state, reports approximate quota and 80%/95% warnings, and states that persistence is not a backup.
 - Cross-tab continuity: chat merge/draft preservation/conflict-copy logic in `assets/js/landing-app.js` (`d9714a310508d2124da8940ac8ca9f13b76fa9f2`, `df529d1d8df4de6089d21c17e27c4e8b155e4d27`, `89ee6caa920ed38cba5a8b40fd397c6b6d2d44d6`, `8a6ae8c3885f884f2d40f36c063df03c3cc2da0c`); project merge in `5624d3fcaddb1776fff61d83be8a25b6a51a117b`. Local-only chats/projects are retained rather than silently deleted.
 - Project source context: selected-project retrieval is implemented for aLandi Direct Chat and bounded AgentRun using the existing Gateway `/v1/rag/retrieve`; latest frontend provenance binding is `fc14e84db8c1f85c48760f51e491ca0efbdf48f7`. Retrieval is capability-gated, bounded, scoped to active/selected projects, independent of Internet Off, and not sent to Managed/BYOK providers. Gateway safe source filename metadata: `314d43bbdb14f8e669ee44c5a23da7a7886b804c` + sanitizer `df557a1997e411452a09423cafe788d4c64605c3`.
@@ -60,6 +60,10 @@ Updated: 2026-12-31
 - **Public URL host normalization:** strip a DNS trailing dot before localhost/private-address checks so `localhost.` and `name.local.` cannot bypass suffix checks. IMPLEMENTED; focused regression still needed.
 
 - **Directory partial-write regression:** added a simulated quota failure on the second file close and asserts RU status reports one committed file plus a warning. Authored / NOT RUN.
+
+- **Scope-safe identifiers (E1.16–E1.20):** RAG scope IDs now require a bounded ASCII identifier; whitespace-only, leading/trailing whitespace, control chars, path-like values, Unicode lookalikes and reserved `global` aliases are rejected before scoped storage access. Added parametrized regressions. IMPLEMENTED / NOT RUN.
+
+- **Browser half-duplex retry bound (E1.25–E1.27):** browser ASR no-speech/network failures and silent recognition endings now share the existing one-retry budget; a valid transcript resets the consecutive-failure counter. Permission/device errors stop immediately. Stop confirmation follows RU/EN UI language. Added browser fallback retry regression. IMPLEMENTED / NOT RUN.
 
 ## NEXT
 Continue implementation without waiting for workflows: finish E1.12 tool/skill permission and failure edges; tighten E1.16–E1.20 scope/recovery edges and E1.21–E1.24 portable data; then complete E1.25–E1.27 voice fallback/error handling and E1.28/E1.29 release handoff. Do not run tests or broad verification until the implementation pass is complete. Rebuild source/runtime artifacts and perform consolidated exact-SHA acceptance only afterward. Owner VPS, clean-profile transfer/isolation and physical iOS/Safari acceptance remain separate owner/device gates.
