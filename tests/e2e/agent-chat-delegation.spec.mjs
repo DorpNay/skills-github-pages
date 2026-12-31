@@ -325,3 +325,133 @@ for (const failure of ['http', 'network']) {
     expect(saved.messages.some(message => message.role === 'user' && message.content === draft)).toBe(false);
   });
 }
+async function installBrowserVoiceMocks(page) {
+  await page.addInitScript(() => {
+    window.__voiceRecognitions = [];
+    window.__lastVoiceUtterance = null;
+    class MockSpeechRecognition {
+      constructor() {
+        this.started = false;
+        this.stopped = false;
+        window.__voiceRecognitions.push(this);
+      }
+      start() {
+        this.started = true;
+        window.__activeVoiceRecognition = this;
+        this.onstart?.();
+      }
+      stop() {
+        this.stopped = true;
+        this.onend?.();
+      }
+      emit(text) {
+        const result = [{ transcript: text }];
+        return this.onresult?.({ resultIndex: 0, results: [result] });
+      }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: MockSpeechRecognition });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class MockSpeechSynthesisUtterance { constructor(text) { this.text = text; } }
+    });
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => [],
+        cancel() {},
+        speak(utterance) { window.__lastVoiceUtterance = utterance; }
+      }
+    });
+  });
+}
+
+async function seedBrowserVoiceGatewayChat(page) {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('ai_ui_language_v1', 'en');
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+    localStorage.setItem('ai_web_search_preset_v1', 'offline');
+    localStorage.setItem('ai_web_search', 'false');
+    const now = new Date().toISOString();
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: 'browser-voice-fallback-chat',
+      title: 'Browser voice fallback',
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
+      draft: '',
+      executionMode: 'direct',
+      webSearchEnabled: false
+    }]));
+    localStorage.setItem('ai_current_chat_v87', 'browser-voice-fallback-chat');
+  });
+}
+
+async function openBrowserVoiceChat(page) {
+  await page.locator('#voiceUnavailableButton').click();
+  await page.locator('[data-action="voice-chat-preview"]').click();
+}
+
+test('browser half-duplex fallback runs only with Internet On and stops when it is turned Off', async ({ page }) => {
+  await installBrowserVoiceMocks(page);
+  await seedBrowserVoiceGatewayChat(page);
+  let modelCalls = 0;
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/capabilities') {
+      return route.fulfill({ json: { audio: { transcription: false, speech: false } } });
+    }
+    if (url.pathname === '/v1/chat/completions') {
+      modelCalls += 1;
+      return route.fulfill({ json: {
+        model: 'huihui_ai/qwen3.5-abliterated:4B',
+        choices: [{ finish_reason: 'stop', message: {
+          role: 'assistant',
+          content: 'The browser voice fallback answer is ready.'
+        } }]
+      } });
+    }
+    if (url.pathname === '/v1/models') {
+      return route.fulfill({ json: { data: [{ id: 'huihui_ai/qwen3.5-abliterated:4B' }] } });
+    }
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#toggleSearch').check();
+  await openBrowserVoiceChat(page);
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await expect(page.locator('#voiceRecordingStatus')).toContainText('Starting browser speech recognition');
+  expect(await page.evaluate(() => window.__voiceRecognitions.length)).toBe(1);
+
+  await page.evaluate(() => window.__activeVoiceRecognition.emit('Explain the current migration plan.'));
+  await expect(page.locator('#chatBox')).toContainText('The browser voice fallback answer is ready.');
+  await expect.poll(() => page.evaluate(() => Boolean(window.__lastVoiceUtterance))).toBe(true);
+  expect(await page.evaluate(() => window.__lastVoiceUtterance.text)).toContain('browser voice fallback answer');
+
+  await page.evaluate(() => window.__lastVoiceUtterance.onend?.());
+  await expect.poll(() => page.evaluate(() => window.__voiceRecognitions.length)).toBe(2);
+  await page.locator('#toggleSearch').uncheck();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+  expect(await page.evaluate(() => window.__voiceRecognitions[1].stopped)).toBe(true);
+  expect(modelCalls).toBe(1);
+});
+
+test('browser half-duplex fallback does not start while Internet is Off', async ({ page }) => {
+  await installBrowserVoiceMocks(page);
+  await seedBrowserVoiceGatewayChat(page);
+  await page.route('http://127.0.0.1:4173/v1/capabilities', route =>
+    route.fulfill({ json: { audio: { transcription: false, speech: false } } })
+  );
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#toggleSearch')).not.toBeChecked();
+  await openBrowserVoiceChat(page);
+  await expect(page.getByText(/Turn Internet On to use browser voice recognition/i)).toBeVisible();
+  expect(await page.evaluate(() => window.__voiceRecognitions.length)).toBe(0);
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
