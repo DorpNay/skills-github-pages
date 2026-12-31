@@ -3892,3 +3892,16 @@ The live GitHub source was inspected at the current release/v3.8.57 branch commi
 - **SUPERSEDE — 2B role:** `huihui_ai/qwen3.5-abliterated:2B` is the structured project-memory helper, not a sequential primary-model fallback. Both it and the 4B primary are packaged in the matching Server Runtime Pack.
 - **DEFER — Lightpanda default CI:** after package/setup and mobile sidebar-state failures, keep Lightpanda optional/manual only. It is non-visual and not a reliable substitute for Chromium's single final responsive/layout gate.
 - **OWNER HANDOFF:** VM, DNS, Tunnel, secrets and live Gateway installation are owner-controlled. Assistant prepares the SHA-bound source/runtime pair and step-by-step runbook; it does not inspect or mutate the owner's host/accounts.
+
+### 2026-12-31 — Stage 1 root storage protection control (E1.24)
+
+**Gap found:** the root Landing transfer panel already exposed `data-action="protect-local-storage"` and `#alandiStorageStatus`, but the control had no active listener in the root module. The existing Storage API UI lived under the separate Offline Core panel, so it did not satisfy the Landing Core action.
+
+**Primary sources reviewed:**
+- MDN Storage quotas and eviction criteria, last modified 2026-01-05: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
+- MDN StorageManager.persist(): https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist
+- WebKit storage policy, 2023-08-10: https://webkit.org/blog/14403/updates-to-storage-policy/
+
+**Decision: ADAPT / native platform.** Wire the existing root action inside assets/js/local-directory.js; no dependency, framework, database or background storage request is added. On an explicit owner click only, read navigator.storage.estimate() and persisted(), request persist() when supported and not already granted, then re-read the state. Show RU/EN approximate usage, 80%/95% quota warnings, the actual persistence result, and an explicit reminder that persistent mode is not a backup. A denied/unsupported API remains a visible warning; no durability claim is made. Safari/WebKit grants or denies persistence using browser heuristics, and quota estimates are approximate.
+
+**Implementation:** assets/js/local-directory.js commit 045d8ac4fe669f386127edfeb8614b7e9026cfac. Two focused E2E regressions were authored in tests/e2e/local-directory.spec.mjs commit 86da4befa7ed4233ff7eb9bc6dfdbbb4bfa8c8f7; they have not been executed. No broad checks were started or awaited.
