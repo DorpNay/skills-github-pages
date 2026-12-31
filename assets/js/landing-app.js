@@ -4399,7 +4399,7 @@
       closeComposerPopovers();
       hideVoiceMenu();
       ['searchModeMenu','functionsMenu','agentWorkMenu','languageMenu'].forEach(id=>{const menu=$(id);if(menu)menu.open=false;});
-      document.querySelectorAll('#sidebar .chat-row-menu[open],#sidebar .project-row-menu[open]').forEach(menu=>{menu.open=false;});
+      document.querySelectorAll('.chat-row-menu[open],.project-row-menu[open]').forEach(menu=>{menu.open=false;});
     }
     function toggleSettings(force) {
       const modal=$('settingsModal'),wasOpen=!modal.classList.contains('hidden'),open=typeof force==='boolean'?force:!wasOpen;
