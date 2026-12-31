@@ -228,6 +228,27 @@ test('portable ZIP includes remote Project Source bytes and restores them to the
     } finally { db.close(); }
   });
   expect(count).toBe(1);
+
+  const partialContext = await browser.newContext();
+  const partialPage = await partialContext.newPage();
+  await partialPage.addInitScript(() => {
+    const originalOpen = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, ...args) {
+      if (name === 'alandi-chat-attachments-v1') throw new Error('simulated local library unavailable');
+      return originalOpen.call(this, name, ...args);
+    };
+  });
+  await partialPage.goto('/');
+  await openTransferPanel(partialPage);
+  partialPage.on('dialog', dialog => dialog.accept());
+  await partialPage.locator('#alandiPortableImportFile').setInputFiles({
+    name: 'aLandi-project-sources-partial.zip', mimeType: 'application/zip', buffer: archiveBuffer
+  });
+  await expect(partialPage.locator('#alandiPortableStatus')).toContainText('Импорт завершён');
+  await expect(partialPage.locator('#alandiPortableStatus')).toContainText('Основные чаты, проекты и память импортированы');
+  await expect(partialPage.locator('#alandiPortableStatus')).toContainText('simulated local library unavailable');
+  await expect(partialPage.locator('#alandiPortableStatus')).toHaveAttribute('data-state', 'warning');
+  await partialContext.close();
   await sourceContext.close();
   await targetContext.close();
 });
