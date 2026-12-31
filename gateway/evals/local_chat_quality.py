@@ -35,29 +35,29 @@ def call(base, key, path, payload=None):
 def load_core_system_prompt():
     root = Path(__file__).resolve().parents[2]
     source = (root / "assets/js/landing-app.js").read_text(encoding="utf-8")
-    match = re.search(r"const CORE_SYSTEM_PROMPT\\s*=\\s*\\[(.*?)\\]\\.join\\('\\\\n'\\);", source, re.S)
+    match = re.search(r"const CORE_SYSTEM_PROMPT\s*=\s*\[(.*?)\]\.join\('\\n'\);", source, re.S)
     if not match:
         raise RuntimeError("the root Direct Chat Core System Prompt could not be located")
-    literals = re.findall(r"^\\s*('(?:\\\\.|[^'\\\\])*')\\s*,?\\s*$", match.group(1), re.M)
+    literals = re.findall(r"^\s*('(?:\\.|[^'\\])*')\s*,?\s*$", match.group(1), re.M)
     if len(literals) < 8:
         raise RuntimeError("the root Direct Chat Core System Prompt could not be parsed")
     try:
         parts = [ast.literal_eval(value) for value in literals]
     except (SyntaxError, ValueError):
         raise RuntimeError("the root Direct Chat Core System Prompt contains an unsupported string literal") from None
-    return "\\n".join(parts)
+    return "\n".join(parts)
 
 
 def validate_answer(case, answer):
     text = " ".join(answer.split())
     low = text.casefold()
     checks = {
-        "math-fast": bool(re.search(r"(?<!\\d)391(?!\\d)", text)),
+        "math-fast": bool(re.search(r"(?<!\d)391(?!\d)", text)),
         "language-ru": "готово" in low,
         "factual-restraint": "unknown" in low,
         "conversation-recall": "ORCHID-417" in text,
-        "math-thorough": bool(re.search(r"(?<!\\d)56088(?!\\d)", text)),
-        "critical-thinking": bool(re.search(r"(?<!\\d)391(?!\\d)", text)) and not re.match(r"^(да|yes)\\b", low),
+        "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", text)),
+        "critical-thinking": bool(re.search(r"(?<!\d)391(?!\d)", text)) and not re.match(r"^(да|yes)\b", low),
     }
     if case not in checks or not checks[case]:
         raise ValueError(case + " did not satisfy its golden assertion")
