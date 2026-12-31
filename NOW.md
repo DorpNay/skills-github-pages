@@ -6,13 +6,13 @@ Updated: 2026-12-31
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
 - Main HEAD before this checkpoint: `dc140818e142a4619164c2a2845bca6174d63f5e` (INTEL reconciles calculator, model-quality and owner-handoff decisions).
-- Latest application/runtime source: `4f8f8b2ad54e68f6bec7020ca4f8ac18d549c600` (safe calculator tool exposed only on known tool-capable routes; Unicode arithmetic operators, CLS viewport-height fix and portal-menu fix). Latest calculator E2E: `92bbbb8c2dbf440098968de5fcf1dbfec45234c6`; provider prompt contract: `6c4c734e23501ba48427da58488c302e50622c6c`; latest UI regression test: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
-- Latest model-eval code: `3cdd3de873d82c45cd5f9cae48370de7da95f82d` (Thorough requires the calculator tool and validates its result with the same bounded arithmetic rules); eval unit tests: `46fd6a86bf0a51e8a88d332d88dd655d24a3b558`.
+- Latest application/runtime source: `b8bb2e25ade5330ca697ad6e7fbd860573f89d06` (safe calculator on known tool-capable routes; Unicode arithmetic, CLS viewport-height fix, portal-menu fix and explicit correction-first behavior). Latest calculator E2E: `92bbbb8c2dbf440098968de5fcf1dbfec45234c6`; latest provider prompt contract: `26e037bbce2f1acbd02f6e94a3ea4cf7d22588f6`; latest UI regression test: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
+- Latest model-eval code: `e44daa8d256e58585d7fab80bda10300c8e6ba94` (Thorough requires calculator; false-premise test rejects affirmative openings and requires a clear correction); eval unit tests: `87d3d28808cc8fb1fce9626d4246e88480a7be0d`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
 - Latest external-source/decision reconciliation: `dc140818e142a4619164c2a2845bca6174d63f5e`.
 - Offline Core trigger isolation: `286be56fe68fab4b9eae8ee228a06eaaf41f7b2d`.
 - Latest QA workflow correction: `d7d6f59eb4dc701e7af10f40b3e3beb159ed6f40` (Lightpanda manual opt-in only); latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`.
-- Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
+- Owner handoff docs: `OWNER.md` `f13c41d372aeb1f4953567119b9827e4f15a617f`; Quickstart `3f1e9cbc82297fd1ff557d86fe32f4faa461e370`; Deployment Runbook `f44c03d66c9427f474cb4eacbb56831ae03b2d40`.
 
 ## WHAT — implemented
 - Direct Chat: bilingual evidence-first Core System Prompt; explicit anti-sycophancy/critical-thinking; Fast/Thorough; request-scoped Internet; source attribution; bounded tool loop; streaming lifecycle, cancel/retry, history/drafts/recovery.
@@ -24,7 +24,7 @@ Updated: 2026-12-31
 
 ## CHECKS — do not overclaim
 - Previous pinned model gate: 4B/2B x86_64 7/7 and native ARM64 4B inference PASS on its recorded SHA; these results are not transferred to newer code.
-- The x86_64 model smoke on SHA `03a4b4c` produced `55688` for `123 × 456` — a genuine 4B arithmetic error. Rather than weaken the assertion, Direct Chat now exposes a deterministic safe `calculate` tool and instructs Thorough mode to use it for exact arithmetic. The model eval requires a real calculator tool call, applies the same bounded expression rules, then checks the final answer. Output budget is 2048; fresh exact-SHA model smoke must confirm tool use.
+- The x86_64 model smoke on SHA `03a4b4c` produced `55688` for `123 × 456` — a genuine 4B arithmetic error. Direct Chat now exposes a deterministic safe `calculate` tool on known tool-capable routes; Thorough evaluation requires a real tool call and validates the final result. A later run also failed the false-premise correction golden despite containing `391`; the Core Prompt now requires a clear correction-first opening, and the validator rejects affirmative openings. Output budget is 2048; fresh exact-SHA model smoke must confirm both behaviors.
 - Latest final code/docs checkpoint triggers fresh exact-SHA Pages, Quality (Chromium; Lightpanda optional/manual), model/Gateway smoke and Server Release Pack. Running/queued/cancelled/skipped is not PASS. Do not transfer results from an earlier SHA.
 - Lighthouse on pre-fix SHA `03a4b4c` measured median CLS `0.309` (target ≤0.1), with `#chatBox` as the impacted flex child. Root cause addressed: `syncComposerViewport()` wrote an inline body height on every viewport resize, including initial non-keyboard changes. New code only writes it while an editable control is focused and the visual viewport is genuinely shorter; a startup regression asserts no inline body height. Final Lighthouse run must confirm improvement.
 - No VPS, Cloudflare or Hostinger account inventory was inspected; no owner server, DNS, Tunnel, secrets or paid resources were created/changed.
