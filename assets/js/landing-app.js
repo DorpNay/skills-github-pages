@@ -10548,10 +10548,18 @@ async function ensureGatewayRagEnabled(signal) {
     let activeSpeechObjectUrl = '';
     let activeSpeechController = null;
     let speechRequestGeneration = 0;
-    async function refreshLocalSpeechVoices(baseUrl, key) {
+    function detectSpeechLanguage(text) {
+      const value=String(text||'');
+      return /[\u0E00-\u0E7F]/.test(value)?'th':/[\u0400-\u04FF]/.test(value)?'ru':/[A-Za-z]/.test(value)?'en':getUiLanguage()==='en'?'en':'ru';
+    }
+    async function refreshLocalSpeechVoices(baseUrl,key,preferredLanguage='ru') {
       const select = $('ttsVoiceSelect');
       const wrap = $('ttsVoiceChoiceWrap');
-      if (!select || !wrap) return;
+      if (!select || !wrap) return null;
+      if(!select.dataset.selectionTrackingBound) {
+        select.addEventListener('change',()=>{select.dataset.userSelected='true';});
+        select.dataset.selectionTrackingBound='true';
+      }
       try {
         const response = await fetch(baseUrl + '/capabilities', {
           headers: { 'Authorization': 'Bearer ' + key }, cache: 'no-store'
@@ -10569,9 +10577,19 @@ async function ensureGatewayRagEnabled(signal) {
           select.append(option);
         }
         wrap.classList.toggle('hidden', select.options.length < 2);
-        if (Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+        const options=Array.from(select.options);
+        if(select.dataset.userSelected==='true'&&options.some(option=>option.value===previous)) {
+          select.value=previous;
+          return true;
+        }
+        select.dataset.userSelected='false';
+        const languageVoice=options.find(option=>String(option.value||'').toLowerCase().startsWith(preferredLanguage+'_')||String(option.value||'').toLowerCase().startsWith(preferredLanguage+'-'));
+        if(languageVoice){select.value=languageVoice.value;return true;}
+        if(options.some(option=>option.value===previous))select.value=previous;
+        return options.length?false:null;
       } catch (_) {
         // Voice discovery is best-effort; the gateway still validates the default voice.
+        return null;
       }
     }
     let activeBrowserUtterance = null;
@@ -10598,7 +10616,7 @@ async function ensureGatewayRagEnabled(signal) {
         remaining=remaining.slice(boundary);
       }
       const spokenText=characters.join('');
-      const language=/[\u0E00-\u0E7F]/.test(spokenText)?'th':/[\u0400-\u04FF]/.test(spokenText)?'ru':/[A-Za-z]/.test(spokenText)?'en':getUiLanguage()==='en'?'en':'ru';
+      const language=detectSpeechLanguage(spokenText);
       const voices=window.speechSynthesis.getVoices?.()||[];
       const voice=voices.find(item=>String(item.lang||'').toLowerCase().startsWith(language));
       const status=$('ttsMiniPlayerStatus');
