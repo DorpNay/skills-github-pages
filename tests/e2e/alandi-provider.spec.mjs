@@ -634,6 +634,67 @@ test('aServi web_search tool uses the private SearXNG gateway before external se
 });
 
 
+test('deterministic calculator is available when Internet search is off', async ({ page }) => {
+  const chatPayloads = [];
+  const calculatorResults = [];
+  await page.route('https://alandi.example.test/**', async route => {
+    const request = route.request();
+    const origin = request.headers().origin || 'https://dorpnay.github.io';
+    const cors = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'authorization,content-type',
+      'access-control-max-age': '600'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    if (request.url().endsWith('/healthz')) return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json', body: '{"status":"ok"}'
+    });
+    if (request.url().includes('/v1/models')) return route.fulfill({
+      status: 200, headers: cors, contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'qwen3.5:4b', context_length: 4096 }] })
+    });
+    if (request.url().includes('/v1/chat/completions')) {
+      const payload = request.postDataJSON();
+      chatPayloads.push(payload);
+      const toolResult = payload.messages?.find(message => message.role === 'tool');
+      if (toolResult) {
+        calculatorResults.push(toolResult.content);
+        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+          id: 'aServi-calculator-final', object: 'chat.completion', model: 'qwen3.5:4b',
+          choices: [{ index: 0, message: { role: 'assistant', content: '56088' }, finish_reason: 'stop' }]
+        }) });
+      }
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({
+        id: 'aServi-calculator-tool', object: 'chat.completion', model: 'qwen3.5:4b',
+        choices: [{ index: 0, message: { role: 'assistant', tool_calls: [{
+          id: 'call-calc-1', type: 'function',
+          function: { name: 'calculate', arguments: JSON.stringify({ expression: '123 × 456' }) }
+        }] }, finish_reason: 'tool_calls' }]
+      }) });
+    }
+    return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{}' });
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#providerManagementSwitch [data-provider-management="aservi"]').click();
+  await page.locator('#cloudBaseUrl').fill('https://alandi.example.test/v1');
+  await page.locator('#cloudModel').fill('qwen3.5:4b');
+  await page.locator('#cloudApiKey').fill('e2e-alandi-calculator-placeholder-key-0123456789');
+  await page.locator('[data-action="connect-alandi-aservi"]').click();
+  await expect(page.locator('#cloudStatusDot')).toHaveAttribute('data-state', 'connected');
+  await page.locator('[data-action="close-settings"]').click();
+  await chooseSearchMode(page, 'offline');
+  await page.locator('#userInput').fill('Сколько будет 123 × 456?');
+  await page.locator('#sendBtn').click();
+
+  await expect(page.locator('#chatBox')).toContainText('56088', { timeout: 15000 });
+  expect(chatPayloads[0].tools?.some(tool => tool.function?.name === 'calculate')).toBe(true);
+  expect(chatPayloads[0].tools?.some(tool => tool.function?.name === 'web_search')).toBe(false);
+  expect(calculatorResults).toEqual(['56088']);
+});
+
 test('aServi keyless Tavily fallback is proxied by Gateway and attributed in chat', async ({ page }) => {
   const chatPayloads = [];
   const searchRequests = [];
@@ -2436,6 +2497,7 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
     expect(system).toContain('Ты — aLandi');
     expect(system).toContain('Достоверность: не выдумывай факты');
     expect(system).toContain('Критическое мышление: не соглашайся ради вежливости');
+    expect(system).toContain('Точные вычисления: для нетривиальной арифметики и чисел, где важна точность, обязательно используй инструмент calculate');
     expect(system).toContain('Answer in the language of the latest user message');
   }
   expect(String(deepRequest.messages?.[0]?.content||'')).toContain('Планирование:');
