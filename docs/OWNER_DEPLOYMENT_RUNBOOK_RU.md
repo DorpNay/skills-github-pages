@@ -2,7 +2,7 @@
 
 **Область:** только Landing Core. Полноценный coding agent с изолированной sandbox, Offline Core и расширенная мультиагентность относятся к Этапу 2 и не нужны для первого запуска.
 
-**Статус на 2026-12-27:** Последняя полностью проверенная пара source/runtime собрана на exact SHA `f83470109fab587f4df3f182b44eafa9b7adcff6`. Runtime artifact содержит Ollama 0.40.16, основной 4B checkpoint, 2B helper, 27 hash-locked Python wheels и preloaded SearXNG/Valkey OCI images. Пара прошла CI, но на вашем VPS ещё не установлена. Следующий документационный checkpoint пересобирает оба артефакта на собственном SHA; всегда скачивайте пару из одного workflow run и сверяйте `SOURCE.json.source_commit`.
+**Статус на 2026-12-31:** Это инструкция для самостоятельного выполнения владельцем. Не используйте SHA, скопированный из старого текста: актуальный SHA и ссылки на пару source/runtime находятся в `NOW.md` и в последнем успешном запуске [Server Release Pack](https://github.com/DorpNay/skills-github-pages/actions/workflows/server-release-pack.yml). Скачивайте оба артефакта только из одного успешного workflow run и сверяйте `SOURCE.json.source_commit` и `SHA256SUMS`; оба пакета должны иметь один и тот же полный SHA. Runtime включает pinned Ollama 0.40.16, основной 4B checkpoint, 2B helper, hash-locked Python wheelhouse и preloaded SearXNG/Valkey OCI images. Пакет не означает, что VPS уже создан или установлен: владелец выполняет provisioning, secrets, DNS/Tunnel и live smoke самостоятельно. ChatGPT не проверяет инвентарь облачных аккаунтов и не создаёт/меняет серверные ресурсы.
 
 **Короткий путь:** [OWNER_QUICKSTART_RU.md](OWNER_QUICKSTART_RU.md) — пять owner actions.
 
