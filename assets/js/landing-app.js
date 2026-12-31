@@ -3266,6 +3266,7 @@
       renderProjectUI();
       renderProjectNavigation();
       if (!isGenerating) renderActiveChat();
+      persistProjects();
       showToast(storageMessage(
         merged.retainedLocalProjects
           ? 'Проекты из другой вкладки объединены. Локальные проекты, отсутствовавшие в удалённом списке, сохранены.'
