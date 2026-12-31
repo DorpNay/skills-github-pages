@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Main HEAD before this checkpoint: `dc140818e142a4619164c2a2845bca6174d63f5e` (INTEL reconciles calculator, model-quality and owner-handoff decisions).
+- Main HEAD before this checkpoint: `e81a1f31362263d906064c1433c999faa48d7e93` (adds p75 Lighthouse reporting to the Quality workflow; this is the verified current main HEAD at checkpoint time).
 - Latest application/runtime source: `46a0e9b7366724f85aeb2be9838897894979e2a2` (safe calculator is offered only for arithmetic-intent turns on known tool-capable routes; ordinary aServi text turns retain durable-turn v1). Latest Gateway source: `4b2fc2c2bfb203e6c39e6ab02ea263ceb3188645` (Internet-Off allowlist preserves local calculate). Latest model eval: `1536c1b51a952bdff6abd2a11019d9d14b6af628` (Thorough and false-premise cases both require calculator calls).
 - Latest Gateway test: `cb2507ca56b9eb016e14a49df622f3a3b3fb127c`; calculator/eval unit tests: `12b8e8234a275edb46fad2dfc375b12cf2ee4302`; provider E2E contract: `26e037bbce2f1acbd02f6e94a3ea4cf7d22588f6`; calculator equality E2E: `e7ae2f77c623fb43186e910d5c23daada143dfe6`; UI regression: `58a9d358c1a116b5f92f9174cba8c918d632b516`; status overlay regression: `c93bfbf5585272cf0d22694b9738cede607c5396`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
@@ -25,7 +25,7 @@ Updated: 2026-12-31
 ## CHECKS — do not overclaim
 - Previous pinned model gate: 4B/2B x86_64 7/7 and native ARM64 4B inference PASS on its recorded SHA; these results are not transferred to newer code.
 - Model smoke on older SHAs exposed two real 4B weaknesses: wrong arithmetic (`55688` instead of `56088`) and an unclear affirmative opening on a false-premise correction. Direct Chat now attaches the safe calculator only for arithmetic-intent turns; model eval requires calculator calls for both Thorough arithmetic and false-premise verification, then checks the exact result and correction-first answer. Output budget is 2048. The latest model smoke on the pre-gating SHA failed anti-sycophancy; the fresh exact-SHA run must confirm the new path.
-- Latest final code/docs checkpoint triggers fresh exact-SHA Pages, Quality (Chromium; Lightpanda optional/manual), model/Gateway smoke and Server Release Pack. Running/queued/cancelled/skipped is not PASS. Do not transfer results from an earlier SHA.
+- Final acceptance remains OPEN. The Quality workflow on `e81a1f31362263d906064c1433c999faa48d7e93` was observed running as run `52901522027`; this is not PASS. This NOW checkpoint is intended to trigger a new exact-SHA Quality and Server Release Pack run because both workflows include `NOW.md` in their push path filters. Full Chromium is a separate manual workflow input and must not be assumed to run in the default Quality job. Running/queued/cancelled/skipped/stale-SHA is not PASS.
 - Lighthouse per-run diagnostics showed intermittent `#chatBox` shifts on cold-profile samples 1 and 4 (0.309); the other four samples were zero. The hidden `#searchStatus` was a flex sibling that could expand during initial Gateway status checks. It is now nested in `#composerFooter` and absolutely overlaid above the composer; a mobile regression verifies that revealing it does not change the chat rectangle. Final Lighthouse p75/per-run confirmation remains OPEN.
 - No VPS, Cloudflare or Hostinger account inventory was inspected; no owner server, DNS, Tunnel, secrets or paid resources were created/changed.
 
@@ -36,4 +36,4 @@ Updated: 2026-12-31
 - Offline Core and isolated coding-agent sandbox remain Stage 2, not Landing Core. Stage 2 pack builds no longer trigger on Stage 1 NOW/owner/plan/INTEL documentation changes; they remain manifest/script/manual/asset-driven.
 
 ## NEXT
-Obtain terminal results for the final exact-SHA Pages, Quality/Lightpanda/Chromium, model/Gateway and Server Release Pack workflows. If any fails, fix only the reproduced root cause and rebuild all SHA-bound artifacts. Then hand the owner the exact artifact links and the five-step quickstart; owner performs host setup.
+Collect terminal results for the exact-SHA Quality and Server Release Pack workflows triggered by this checkpoint; separately dispatch the Quality workflow with `run_chromium=true` and `verify_live_pages=true` if the available GitHub action interface supports it. Trigger/obtain exact-SHA Gateway + model x86_64/ARM64 smoke through its configured workflow. Fix only reproduced failures, then rebuild the source/runtime pair on the resulting final SHA. Owner VPS, clean-profile and physical iOS/Safari acceptance remain owner-gated.
