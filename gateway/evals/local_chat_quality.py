@@ -117,7 +117,7 @@ def run(base, key):
         if not isinstance(answer, str) or not answer.strip(): raise ValueError(name + " returned empty text")
         validate_answer(name, answer)
         results.append({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
-    tool = {"model":PRIMARY,"messages":[{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
+    tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
     validate_tool(choices[0].get("message",{}) if choices else {})
