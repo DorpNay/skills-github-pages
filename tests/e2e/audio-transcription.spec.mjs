@@ -471,3 +471,132 @@ test('local ASR server failure leaves the composer intact and releases microphon
   await expect(page.locator('#userInput')).toBeEmpty();
   await expect.poll(() => page.evaluate(() => window.__stoppedVoiceTracks)).toBe(1);
 });
+
+test('browser half-duplex voice prefers installed on-device recognition and speaks the complete response', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() {
+        this.processLocally = false;
+        this.lang = '';
+        window.__voiceRecognitions = window.__voiceRecognitions || [];
+        window.__voiceRecognitions.push(this);
+      }
+      start() { this.onstart?.(); }
+      stop() { this.onend?.(); }
+      emit(text) {
+        const results = [Object.assign([{ transcript: text }], { isFinal: true })];
+        this.onresult?.({ resultIndex: 0, results });
+      }
+    }
+    FakeSpeechRecognition.available = async options => {
+      window.__voiceAvailabilityOptions = options;
+      return 'available';
+    };
+    window.SpeechRecognition = FakeSpeechRecognition;
+    class FakeUtterance { constructor(text) { this.text = text; this.lang = ''; this.voice = null; } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    const spoken = [];
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [], speak: utterance => spoken.push(utterance), cancel() {}, get spoken() { return spoken; } }
+    });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'browser-voice-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: false, speech: false }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  const answer = 'Voice response '.repeat(500);
+  let modelCalls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', async route => {
+    modelCalls += 1;
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'browser-voice-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: answer } }] })
+    });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'browser-voice-model', 'f'.repeat(64));
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__voiceRecognitions?.length || 0)).toBe(1);
+  expect(await page.evaluate(() => window.__voiceAvailabilityOptions.processLocally)).toBe(true);
+  expect(await page.evaluate(() => window.__voiceRecognitions[0].processLocally)).toBe(true);
+  await page.evaluate(() => window.__voiceRecognitions[0].emit('Say hello.'));
+  await expect.poll(() => modelCalls).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.speechSynthesis.spoken.length)).toBeGreaterThan(1);
+  const spoken = await page.evaluate(() => window.speechSynthesis.spoken.map(item => item.text));
+  expect(spoken.join('')).toBe(answer);
+  for (let index = 0; index < spoken.length; index += 1) {
+    expect(spoken[index].length).toBeLessThanOrEqual(3500);
+  }
+  await page.evaluate(() => window.speechSynthesis.spoken.at(-1).onend?.());
+  await expect.poll(() => page.evaluate(() => window.__voiceRecognitions.length)).toBe(2);
+  await page.locator('[data-action="stop-voice-conversation"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('browser half-duplex voice discloses and uses browser service when no on-device language pack is installed', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { this.processLocally = false; window.__remoteRecognition = this; }
+      start() { this.onstart?.(); }
+      stop() { this.onend?.(); }
+    }
+    FakeSpeechRecognition.available = async () => 'downloadable';
+    window.SpeechRecognition = FakeSpeechRecognition;
+    class FakeUtterance { constructor(text) { this.text = text; } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak() {}, cancel() {} } });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'browser-remote-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: false, speech: false }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'browser-remote-model', 'g'.repeat(64));
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect.poll(() => page.evaluate(() => !!window.__remoteRecognition)).toBe(true);
+  expect(await page.evaluate(() => window.__remoteRecognition.processLocally)).toBe(false);
+  await expect(page.locator('#toast')).toContainText(/browser|браузер/i);
+  await page.locator('[data-action="stop-voice-conversation"]').click();
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('browser voice fallback is refused with Internet Off and never starts recognition', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { window.__unexpectedRecognition = true; }
+      start() { this.onstart?.(); }
+    }
+    window.SpeechRecognition = FakeSpeechRecognition;
+    class FakeUtterance { constructor(text) { this.text = text; } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak() {}, cancel() {} } });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'browser-offline-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: false, speech: false }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'browser-offline-model', 'h'.repeat(64));
+  await page.locator('#toggleSearch').uncheck();
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect(page.locator('#toast')).toContainText(/Internet On|Internet On/i);
+  expect(await page.evaluate(() => window.__unexpectedRecognition === true)).toBe(false);
+  await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
