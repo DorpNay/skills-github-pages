@@ -85,6 +85,42 @@ def test_meta4_parser_rejects_metadata_drift(monkeypatch):
         MODULE.fetch_meta4(pack(sha256="0" * 64))
 
 
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        b'<!DOCTYPE metalink [<!ENTITY secret "expanded">]>',
+        b'<!DOCTYPE metalink SYSTEM "file:///etc/passwd">',
+    ],
+)
+def test_meta4_parser_rejects_dtd_and_entity_declarations(monkeypatch, declaration):
+    payload = (
+        b'<?xml version="1.0"?>'
+        + declaration
+        + b'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="fixture.zim"/></metalink>'
+    )
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def geturl(self):
+            return "https://lb.download.kiwix.org/fixture.zim.meta4"
+
+        def read(self, _size=-1):
+            return payload
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Response()
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *_args: Opener())
+    with pytest.raises(ValueError, match="DTD or entity declarations"):
+        MODULE.fetch_meta4(pack())
+
 def test_data_candidates_keep_only_exact_approved_https_mirrors():
     item = pack()
     candidates = MODULE.data_candidates(item, [
