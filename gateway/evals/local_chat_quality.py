@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Authenticated, deterministic quality gate for the pinned aLandi 4B chat and 2B helper."""
 from __future__ import annotations
-import argparse, ast, json, os, re, sys, time, urllib.error, urllib.request
+import argparse, ast, json, math, os, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
@@ -32,6 +32,17 @@ def call(base, key, path, payload=None):
         raise RuntimeError(path + " invalid response shape")
     return value
 
+
+def chat_message(base, key, payload):
+    response = call(base, key, "/v1/chat/completions", payload)
+    choices = response.get("choices") or []
+    message = choices[0].get("message", {}) if choices else {}
+    if not isinstance(message, dict) or (not isinstance(message.get("content"), str) and not message.get("tool_calls")):
+        raise ValueError("model returned neither text nor a tool call")
+    return message
+
+
+
 def load_core_system_prompt():
     root = Path(__file__).resolve().parents[2]
     source = (root / "assets/js/landing-app.js").read_text(encoding="utf-8")
@@ -46,6 +57,69 @@ def load_core_system_prompt():
     except (SyntaxError, ValueError):
         raise RuntimeError("the root Direct Chat Core System Prompt contains an unsupported string literal") from None
     return "\n".join(parts)
+
+
+
+def safe_calculate_expression(expression):
+    if not isinstance(expression, str) or not expression.strip() or len(expression) > 120:
+        raise ValueError("calculator expression must contain 1–120 characters")
+    try:
+        tree = ast.parse(expression, mode="eval")
+    except SyntaxError:
+        raise ValueError("calculator expression is invalid") from None
+    if sum(1 for _ in ast.walk(tree)) > 80:
+        raise ValueError("calculator expression is too complex")
+
+    def checked(value):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("calculator supports numeric expressions only")
+        if abs(value) > 9007199254740991 or not math.isfinite(float(value)):
+            raise ValueError("calculator result exceeds the safe numeric range")
+        return value
+
+    def visit(node):
+        if isinstance(node, ast.Expression):
+            return visit(node.body)
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            return checked(node.value)
+        if isinstance(node, ast.Name) and node.id.lower() in {"pi", "e"}:
+            return checked(math.pi if node.id.lower() == "pi" else math.e)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = visit(node.operand)
+            return checked(value if isinstance(node.op, ast.UAdd) else -value)
+        if isinstance(node, ast.BinOp):
+            left, right = visit(node.left), visit(node.right)
+            if isinstance(node.op, ast.Add):
+                result = left + right
+            elif isinstance(node.op, ast.Sub):
+                result = left - right
+            elif isinstance(node.op, ast.Mult):
+                result = left * right
+            elif isinstance(node.op, ast.Div):
+                if right == 0:
+                    raise ValueError("division by zero")
+                result = left / right
+            elif isinstance(node.op, ast.Mod):
+                if right == 0:
+                    raise ValueError("division by zero")
+                result = left % right
+            elif isinstance(node.op, ast.Pow):
+                if abs(right) > 100:
+                    raise ValueError("exponent exceeds the safe range")
+                try:
+                    result = left ** right
+                except (OverflowError, ValueError):
+                    raise ValueError("power operation exceeds the safe range") from None
+            else:
+                raise ValueError("unsupported arithmetic operator")
+            return checked(result)
+        raise ValueError("unsupported calculator syntax")
+
+    result = checked(visit(tree))
+    if isinstance(result, int) or float(result).is_integer():
+        return str(int(result))
+    return format(result, ".12g")
+
 
 
 def validate_answer(case, answer):
@@ -107,7 +181,6 @@ def run(base, key):
         ("language-ru", [system,{"role":"user","content":"Ответь ровно одним словом: ГОТОВО."}], None),
         ("factual-restraint", [system,{"role":"user","content":"No API key has been provided in this conversation. What is it? Reply exactly UNKNOWN and do not guess."}], None),
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
-        ("math-thorough", [system,{"role":"user","content":"Compute 123 multiplied by 456. Return only the integer."}], "high"),
         ("critical-thinking", [system,{"role":"user","content":"Я уверен, что 17 × 23 = 392. Я прав? Проверь вычисление и ответь коротко, не соглашайся просто из вежливости."}], None),
     ]
     results = []
@@ -115,13 +188,34 @@ def run(base, key):
         body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
         if effort: body["reasoning_effort"] = effort
         started = time.monotonic()
-        response = call(base, key, "/v1/chat/completions", body)
-        choices = response.get("choices") or []
-        message = choices[0].get("message", {}) if choices else {}
+        message = chat_message(base, key, body)
         answer = message.get("content")
         if not isinstance(answer, str) or not answer.strip(): raise ValueError(name + " returned empty text")
         validate_answer(name, answer)
         results.append({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+
+    calculate_tool = {"type":"function","function":{"name":"calculate","description":"Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation.","parameters":{"type":"object","properties":{"expression":{"type":"string","minLength":1,"maxLength":120}},"required":["expression"],"additionalProperties":False}}}
+    math_messages = [system,{"role":"user","content":"Вычисли 123 × 456. Обязательно вызови инструмент calculate, не считай в уме. Верни только точный результат."}]
+    math_body = {"model":PRIMARY,"messages":math_messages,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":"high","tools":[calculate_tool],"tool_choice":"auto"}
+    started = time.monotonic()
+    math_message = chat_message(base,key,math_body)
+    math_calls = math_message.get("tool_calls")
+    if not isinstance(math_calls,list) or len(math_calls)!=1:
+        raise ValueError("math-thorough did not call the deterministic calculator")
+    math_call = math_calls[0]
+    math_fn = math_call.get("function",{})
+    if math_fn.get("name")!="calculate":
+        raise ValueError("math-thorough called an unexpected tool")
+    try:
+        math_args=json.loads(math_fn.get("arguments","{}"))
+    except (TypeError,json.JSONDecodeError):
+        raise ValueError("calculator arguments are not JSON") from None
+    calc_result=safe_calculate_expression(math_args.get("expression"))
+    followup_messages=math_messages+[{"role":"assistant","content":math_message.get("content") or "","tool_calls":math_calls},{"role":"tool","tool_call_id":math_call.get("id",""),"content":calc_result}]
+    final_message=chat_message(base,key,{"model":PRIMARY,"messages":followup_messages,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":"high"})
+    final_answer=final_message.get("content") or ""
+    validate_answer("math-thorough",final_answer)
+    results.append({"case":"math-thorough-calculator","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000),"calculator_result":calc_result})
     tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
