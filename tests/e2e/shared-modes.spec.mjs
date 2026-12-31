@@ -170,7 +170,7 @@ test('shared modes preserve the root frame and scope Notebook chat to checked so
   await expect(input).toHaveValue('keep personal draft');
 });
 
-test('Coding Projects persist in the canonical project store and hand off to the scoped browser workspace', async ({ page }) => {
+test('Coding Projects persist in the canonical store without a redundant Workspace shortcut', async ({ page }) => {
   await page.goto(APP_PATH);const originalTitle=await page.locator('#activeChatTitle').innerText();
   await chooseMode(page, 'coding');await expect(page.locator('#codingProjectCreate')).toBeVisible();
   await expect(page.locator('#codingModePanel details').first()).not.toHaveAttribute('open', '');
@@ -183,18 +183,14 @@ test('Coding Projects persist in the canonical project store and hand off to the
   await expect(page.locator('#sharedCodingProjectList')).toContainText('aLandi coding workspace');
   await expect(page.locator('#codingProjectEditInstructions')).toHaveValue('Keep changes scoped to this project. Preserve a reviewable diff.');
   await expect(page.locator('#activeChatTitle')).toHaveText('Изолированная coding-среда недоступна');
-  const workspaceLink=page.locator('#sharedCodingWorkspaceLink');await expect(workspaceLink).toBeVisible();
-  const workspaceUrl=new URL(await workspaceLink.getAttribute('href')),projectId=workspaceUrl.searchParams.get('projectId');expect(projectId).toBeTruthy();
-  const stored=await page.evaluate(id=>JSON.parse(localStorage.getItem('ai_projects_v1')).find(item=>item.id===id),projectId);
-  expect(stored.kind).toBe('coding');expect(stored.codingWorkspace.schemaVersion).toBe(1);
+  await expect(page.locator('#sharedCodingWorkspaceLink')).toHaveCount(0);
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('ai_projects_v1')||'[]').find(item=>item.name==='aLandi coding workspace'));
+  expect(stored).toBeTruthy();expect(stored.kind).toBe('coding');expect(stored.codingWorkspace.schemaVersion).toBe(1);
   await page.locator('#codingProjectEditName').fill('aLandi coding workspace v2');await page.locator('#codingProjectEdit button[type="submit"]').click();
   await expect(page.locator('#sharedCodingProjectList')).toContainText('aLandi coding workspace v2');
   await page.reload();await expect(page.locator('#codingProjectEditName')).toHaveValue('aLandi coding workspace v2');
-  await workspaceLink.click();await expect(page).toHaveURL(/workspace\/\?projectId=/);
-  await expect(page.locator('#codingProjectContext')).toBeVisible();await expect(page.locator('#codingProjectName')).toHaveText('aLandi coding workspace v2');
-  await expect(page.locator('#workspaceActivityList')).toContainText(/Рабочее пространство открыто|Workspace opened/);
-  await expect(page.locator('#codingProjectInstructions')).toContainText('Keep changes scoped to this project');await expect(page.locator('#chooseFolder')).toBeEnabled();
-  await page.goBack();await page.locator('#codingProjectOpenChat').click();await expect(page.locator('body')).toHaveAttribute('data-app-mode','alandi');
+  await expect(page.locator('#sharedCodingWorkspaceLink')).toHaveCount(0);
+  await page.locator('#codingProjectOpenChat').click();await expect(page.locator('body')).toHaveAttribute('data-app-mode','alandi');
   await expect(page.locator('#activeProjectTitle')).toContainText('aLandi coding workspace v2');
 });
 
