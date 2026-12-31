@@ -8831,7 +8831,7 @@ let agentRuntimeRefreshPromise = null;
         }));
         if (overflowToolCalls > 0 && !toolBudgetNoticeShown) {
           toolBudgetNoticeShown = true;
-          showToast('Модель запросила слишком много инструментов за один ответ. Лишние вызовы остановлены безопасно.', 'error');
+          showToast(getUiLanguage()==='en'?'The model requested too many tools in one response. Excess calls were safely stopped.':'Модель запросила слишком много инструментов за один ответ. Лишние вызовы остановлены безопасно.', 'error');
         }
         if (streamPreview) {
           const row = Array.from($('chatBox').children).find(item => item.dataset.messageId === streamPreview.id);
@@ -8868,7 +8868,7 @@ let agentRuntimeRefreshPromise = null;
             content:getUiLanguage()==='en'?'This tool is not available for the current request.':'Этот инструмент недоступен для текущего запроса.'
           }));
           updateState([...chats]);
-          throw new Error('Модель попыталась вызвать инструмент, который не был разрешён для текущего запроса.');
+          throw new Error(getUiLanguage()==='en'?'The model attempted to call a tool that was not allowed for this request.':'Модель попыталась вызвать инструмент, который не был разрешён для текущего запроса.');
         }
         if (round === maxToolRounds) {
           assistantMessage.content = getUiLanguage() === 'en'
@@ -8888,46 +8888,46 @@ let agentRuntimeRefreshPromise = null;
           const toolSignature = String(name || '') + '|' + String(toolCall.function?.arguments || '{}').trim();
           let result;
           if (signal.aborted) {
-            result = 'Вызов инструмента отменён пользователем.';
+            result = getUiLanguage()==='en'?'Tool call cancelled by the user.':'Вызов инструмента отменён пользователем.';
             chat.messages.push({ role: 'tool', tool_call_id: id, content: result });
             for (let rest = index + 1; rest < toolCalls.length; rest++) {
-              chat.messages.push({ role: 'tool', tool_call_id: toolCalls[rest].id, content: 'Вызов инструмента отменён пользователем.' });
+              chat.messages.push({ role: 'tool', tool_call_id: toolCalls[rest].id, content: getUiLanguage()==='en'?'Tool call cancelled by the user.':'Вызов инструмента отменён пользователем.' });
             }
             updateState([...chats]);
             throw abortError();
           }
           if (seenToolCallKeys.has(toolSignature)) {
-            result = 'Повторный идентичный вызов подавлен, чтобы избежать лишнего обращения к инструменту.';
+            result = getUiLanguage()==='en'?'An identical repeated call was suppressed to avoid an unnecessary tool request.':'Повторный идентичный вызов подавлен, чтобы избежать лишнего обращения к инструменту.';
           } else if (index >= maxToolCallsPerRound || executedToolCalls >= maxToolCallsPerRun) {
-            result = 'Вызов пропущен: достигнут лимит инструментов для текущего запуска.';
+            result = getUiLanguage()==='en'?'Call skipped: the tool budget for this run has been reached.':'Вызов пропущен: достигнут лимит инструментов для текущего запуска.';
           } else if (!allowedToolNames.has(name)) {
-            result = 'Инструмент ' + String(name || 'без имени') + ' не поддерживается.';
+            result = getUiLanguage()==='en'?'Unsupported tool: '+String(name||'unnamed')+'.':'Инструмент ' + String(name || 'без имени') + ' не поддерживается.';
           } else {
             seenToolCallKeys.add(toolSignature);
             executedToolCalls++;
             try {
               const args = JSON.parse(toolCall.function?.arguments || '{}');
               if (name === 'calculate') {
-                if (typeof args.expression !== 'string' || !args.expression.trim()) result = 'Ошибка инструмента: требуется непустое поле expression.';
+                if (typeof args.expression !== 'string' || !args.expression.trim()) result = getUiLanguage()==='en'?'Tool input error: a non-empty expression field is required.':'Ошибка инструмента: требуется непустое поле expression.';
                 else {
                   try { result = calculateSafeExpression(args.expression); }
                   catch (error) { result = (getUiLanguage()==='en'?'Calculation rejected: ':'Вычисление отклонено: ') + String(error?.message || 'invalid expression'); }
                 }
               } else if (name === 'web_search') {
-                if (typeof args.query !== 'string' || !args.query.trim()) result = 'Ошибка инструмента: требуется непустое поле query.';
+                if (typeof args.query !== 'string' || !args.query.trim()) result = getUiLanguage()==='en'?'Tool input error: a non-empty query field is required.':'Ошибка инструмента: требуется непустое поле query.';
                 else result = await performTavilySearch(args.query.trim().slice(0, 500), signal, searchResultMode);
               } else if (name === 'public_knowledge_search') {
-                if (typeof args.query !== 'string' || !args.query.trim() || typeof args.source !== 'string') result = 'Ошибка инструмента: нужны source и непустое поле query.';
+                if (typeof args.query !== 'string' || !args.query.trim() || typeof args.source !== 'string') result = getUiLanguage()==='en'?'Tool input error: source and a non-empty query are required.':'Ошибка инструмента: нужны source и непустое поле query.';
                 else result = await performPublicKnowledgeSearch(args.source, args.query.trim().slice(0, 300), signal, searchResultMode);
               } else if(name==='read_webpage') {
-                if (typeof args.url !== 'string' || !args.url.trim()) result = 'Ошибка инструмента: требуется полный HTTPS URL.';
+                if (typeof args.url !== 'string' || !args.url.trim()) result = getUiLanguage()==='en'?'Tool input error: a complete HTTPS URL is required.':'Ошибка инструмента: требуется полный HTTPS URL.';
                 else result = await readPublicWebpage(args.url.trim().slice(0, 1500), signal, searchResultMode);
               } else if(name==='delegate_agent_task') {
                 result=await runChatAgentTool({task:args.task,chat,requestProjectIds,signal});
               }
             } catch (error) {
               if (error.name === 'AbortError') {
-                chat.messages.push({ role: 'tool', tool_call_id: id, content: 'Вызов инструмента отменён пользователем.' });
+                chat.messages.push({ role: 'tool', tool_call_id: id, content: getUiLanguage()==='en'?'Tool call cancelled by the user.':'Вызов инструмента отменён пользователем.' });
                 for (let rest = index + 1; rest < toolCalls.length; rest++) {
                   chat.messages.push({ role: 'tool', tool_call_id: toolCalls[rest].id, content: 'Вызов инструмента отменён пользователем.' });
                 }
