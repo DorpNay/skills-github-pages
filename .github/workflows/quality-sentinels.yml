@@ -429,7 +429,9 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           expected_title=$(grep -m1 -E '^title: aLandi v[0-9]+[.][0-9]+' index.md | sed 's/^title: //')
-          expected_sha="$GITHUB_SHA"
+          # Resolve main at verification time so a docs-only Pages deploy cannot
+          # make an otherwise valid older app regression fail on a stale SHA.
+          expected_sha="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | awk 'NR == 1 {print $1}')"
           test -n "$expected_title"
           test -n "$expected_sha"
           client_url="https://dorpnay.github.io/skills-github-pages/?smoke=$GITHUB_SHA"
@@ -484,11 +486,14 @@ jobs:
     steps:
       - name: Verify exact main revision and owner-approved UI contract on the live site
         env:
-          EXPECTED_SHA: ${{ github.sha }}
           PUBLISHED_URL: https://dorpnay.github.io/skills-github-pages/
         run: |
           set -euo pipefail
-          cache_url="${PUBLISHED_URL}?smoke=${EXPECTED_SHA}"
+          # A docs-only main commit may deploy while this run is in progress.
+          # Compare the live site with the current main ref, not this older run's SHA.
+          expected_sha="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | awk 'NR == 1 {print $1}')"
+          test -n "$expected_sha"
+          cache_url="${PUBLISHED_URL}?smoke=${expected_sha}"
           cache_sha=""
           canonical_sha=""
           for attempt in $(seq 1 18); do
