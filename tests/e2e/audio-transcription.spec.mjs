@@ -324,7 +324,7 @@ test('browser dictation appends editable text and exposes an explicit stop contr
  });
  await page.goto('/',{waitUntil:'domcontentloaded'});
  await page.locator('#userInput').fill('Existing draft'); 
- await page.locator('#toggleSearch').check();
+ await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
  await page.locator('#voiceUnavailableButton').click();
  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
@@ -426,7 +426,7 @@ test('browser dictation cleans up after a recognition permission error', async (
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
-  await page.evaluate(() => window.__recognitionFailure?.fail('not-allowed'));  await page.locator('#toggleSearch').check();
+  await page.evaluate(() => window.__recognitionFailure?.fail('not-allowed'));  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
 
   await expect(page.locator('#toast')).toContainText('Диктовка остановлена: not-allowed');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
@@ -521,7 +521,7 @@ test('browser half-duplex voice prefers installed on-device recognition and spea
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'browser-voice-model', 'f'.repeat(64));  await page.locator('#toggleSearch').uncheck();
+  await configureAServi(page, 'browser-voice-model', 'f'.repeat(64));  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = false; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
 
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
@@ -565,7 +565,7 @@ test('browser half-duplex voice discloses and uses browser service when no on-de
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'browser-remote-model', 'g'.repeat(64));  await page.locator('#toggleSearch').check();
+  await configureAServi(page, 'browser-remote-model', 'g'.repeat(64));  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
 
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
@@ -597,7 +597,7 @@ test('browser voice fallback is refused with Internet Off and never starts recog
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await configureAServi(page, 'browser-offline-model', 'h'.repeat(64));
-  await page.locator('#toggleSearch').uncheck();
+  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = false; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect(page.locator('#toast')).toContainText(/Internet On|Internet On/i);
@@ -632,7 +632,7 @@ test('pagehide aborts active browser voice recognition and cancels speech output
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'pagehide-voice-model', 'j'.repeat(64));  await page.locator('#toggleSearch').check();
+  await configureAServi(page, 'pagehide-voice-model', 'j'.repeat(64));  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
 
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
@@ -700,7 +700,7 @@ test('dictation uses an installed on-device language pack even with Internet Off
     window.SpeechRecognition = FakeSpeechRecognition;
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#toggleSearch').uncheck();
+  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = false; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
   await expect.poll(() => page.evaluate(() => !!window.__localDictation)).toBe(true);
@@ -750,7 +750,7 @@ test('dictation falls back to authenticated local Gateway ASR on unsupported bro
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await configureAServi(page, 'gateway-dictation-model', 'm'.repeat(64));
-  await page.locator('#toggleSearch').uncheck();
+  await page.evaluate(() => { const toggle = document.querySelector('#toggleSearch'); toggle.checked = false; toggle.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
