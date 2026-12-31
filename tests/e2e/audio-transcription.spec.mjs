@@ -758,3 +758,69 @@ test('dictation falls back to authenticated local Gateway ASR on unsupported bro
   await expect(page.locator('#userInput')).toHaveValue('Локальная диктовка готова.');
   expect(transcriptReceived).toBe(true);
 });
+
+test('local Gateway half-duplex TTS chunks long answers before reopening the microphone', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }
+    });
+    class FakeMediaRecorder extends EventTarget {
+      constructor(_stream, options = {}) { super(); this.mimeType = options.mimeType || 'audio/webm'; this.state = 'inactive'; }
+      static isTypeSupported() { return true; }
+      start() { this.state = 'recording'; }
+      stop() {
+        this.state = 'inactive';
+        const data = new Event('dataavailable');
+        Object.defineProperty(data, 'data', { value: new Blob(['voice question'], { type: 'audio/webm' }) });
+        this.dispatchEvent(data);
+        this.dispatchEvent(new Event('stop'));
+      }
+    }
+    window.MediaRecorder = FakeMediaRecorder;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.id === 'ttsAudioPlayer') setTimeout(() => this.dispatchEvent(new Event('ended')), 25);
+      return Promise.resolve();
+    };
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'long-voice-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: true, speech: true }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  let transcriptionCount = 0;
+  const spokenChunks = [];
+  const answer = 'A complete local voice answer, split only at sentence or word boundaries. '.repeat(100);
+  await page.route('https://api.example.test/v1/audio/transcriptions?lang=auto', route => {
+    transcriptionCount += 1;
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ text: 'Explain the result.', language: 'en', provider: 'local-whisper.cpp' })
+    });
+  });
+  await page.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ model: 'long-voice-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: answer } }] })
+  }));
+  await page.route('https://api.example.test/v1/audio/speech', async route => {
+    spokenChunks.push(route.request().postDataJSON().text);
+    const wav = Buffer.from('524946462400000057415645' + '00'.repeat(32), 'hex');
+    await route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Cache-Control': 'no-store' }, body: wav });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'long-voice-model', 'n'.repeat(64));
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await page.locator('[data-action="stop-voice-recording"]').click();
+  await expect(page.locator('#chatBox')).toContainText('Explain the result.');
+  await expect(page.locator('#chatBox')).toContainText(answer.trim());
+  await expect.poll(() => spokenChunks.length).toBeGreaterThan(1);
+  await expect(page.locator('#voiceRecordingStatus')).toContainText('Запись');
+  expect(spokenChunks.join('')).toBe(answer.trim());
+  expect(spokenChunks.every(chunk => Array.from(chunk).length <= 5000)).toBe(true);
+  expect(transcriptionCount).toBe(1);
+  await page.locator('[data-action="stop-voice-conversation"]').click();
+});
