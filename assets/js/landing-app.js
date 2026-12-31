@@ -668,7 +668,100 @@
       showToast(storageMessage('Браузер сообщает об отсутствии сети. Локальные чаты остаются доступны; облачные провайдеры и сервер могут не отвечать.','Your browser reports no network connection. Local chats remain available; cloud providers and your server may not respond.'), 'error');
     }
     function storageMessage(ru,en){return getUiLanguage()==='en'?en:ru;}
-    async function requestLocalStorageProtection(){const status=$('alandiStorageStatus'),english=getUiLanguage()==='en',button=document.querySelector('[data-action="protect-local-storage"]');if(button)button.disabled=true;try{const storage=navigator.storage;if(!storage?.estimate){if(status)status.textContent=english?'Storage estimates are unavailable.':'Оценка хранилища недоступна.';return false;}let persisted=typeof storage.persisted==='function'?await storage.persisted():false;if(!persisted&&typeof storage.persist==='function')persisted=await storage.persist();const estimate=await storage.estimate(),used=Number.isFinite(estimate.usage)?Math.round(estimate.usage/1048576):null,quota=Number.isFinite(estimate.quota)?Math.round(estimate.quota/1048576):null,usage=used!==null&&quota!==null&&quota>0?(english?' Approx. '+used+' / '+quota+' MB used.':' Примерно занято '+used+' из '+quota+' МБ.'):'',message=persisted?(english?'Persistent storage was granted. This is not a backup.':'Браузер разрешил постоянное хранилище. Это не резервная копия.'):(english?'Persistence was denied or is unsupported. Keep regular exports.':'Постоянное хранилище не разрешено или не поддерживается. Делай регулярный экспорт.');if(status)status.textContent=message+usage;return persisted;}catch(error){console.warn('Persistent storage request failed:',error);if(status)status.textContent=english?'Could not protect storage. Export a backup.':'Не удалось защитить хранилище. Сделай резервный экспорт.';return false;}finally{if(button)button.disabled=false;}}
+    async function requestLocalStorageProtection() {
+      const status = $('alandiStorageStatus');
+      const english = getUiLanguage() === 'en';
+      const button = document.querySelector('[data-action="protect-local-storage"]');
+      const storage = navigator.storage;
+      if (button) {
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+      }
+      try {
+        if (!storage) {
+          if (status) {
+            status.textContent = english
+              ? 'Persistent storage and quota estimates are unavailable in this browser. Export a backup regularly.'
+              : 'Этот браузер не предоставляет Storage API. Регулярно экспортируй резервную копию.';
+            status.dataset.state = 'warning';
+          }
+          return false;
+        }
+        let persistent = null;
+        if (typeof storage.persisted === 'function') {
+          try { persistent = await storage.persisted(); } catch (_) {}
+        }
+        let persistSupported = typeof storage.persist === 'function';
+        if (persistent !== true && persistSupported) {
+          try {
+            const granted = await storage.persist();
+            if (typeof granted === 'boolean') persistent = granted;
+          } catch (_) {}
+          if (typeof storage.persisted === 'function') {
+            try { persistent = await storage.persisted(); } catch (_) {}
+          }
+        }
+        let estimate = null;
+        if (typeof storage.estimate === 'function') {
+          try { estimate = await storage.estimate(); } catch (_) {}
+        }
+        const usage = Number(estimate?.usage);
+        const quota = Number(estimate?.quota);
+        const parts = [];
+        let ratio = null;
+        if (Number.isFinite(usage) && usage >= 0 && Number.isFinite(quota) && quota > 0) {
+          ratio = Math.min(100, Math.round((usage / quota) * 100));
+          const usedMb = (usage / 1048576).toFixed(1);
+          const quotaMb = (quota / 1048576).toFixed(1);
+          parts.push(english
+            ? 'Approx. ' + usedMb + ' / ' + quotaMb + ' MB used (' + ratio + '%); estimate only.'
+            : 'Занято примерно ' + usedMb + ' из ' + quotaMb + ' МБ (' + ratio + '%); это оценка.');
+          if (ratio >= 95) parts.push(english
+            ? 'Critical: at least 95% of the estimated quota is in use. Export your data and free space now.'
+            : 'Критически мало места: занято не менее 95% оценочной квоты. Сначала экспортируй данные и освободи место.');
+          else if (ratio >= 80) parts.push(english
+            ? 'At least 80% of the estimated quota is in use. Keep a current export.'
+            : 'Занято не менее 80% оценочной квоты. Сохраняй актуальную резервную копию.');
+        } else {
+          parts.push(english ? 'A storage quota estimate is unavailable.' : 'Оценка квоты хранилища недоступна.');
+        }
+        if (persistent === true) {
+          parts.push(english
+            ? 'The browser confirmed persistent storage. This reduces automatic-eviction risk but is not a backup.'
+            : 'Браузер подтвердил постоянное хранение. Это снижает риск автоматического вытеснения, но не заменяет резервную копию.');
+        } else if (!persistSupported) {
+          parts.push(english
+            ? 'This browser cannot request persistent storage; browser-managed data may be evicted.'
+            : 'Этот браузер не поддерживает запрос постоянного хранения; браузер может удалить локальные данные.');
+        } else {
+          parts.push(english
+            ? 'Persistent storage was not granted; browser-managed data may be evicted.'
+            : 'Браузер не разрешил постоянное хранение; локальные данные могут быть удалены браузером.');
+        }
+        parts.push(english
+          ? 'Keep a ZIP/folder export outside this browser profile.'
+          : 'Храни ZIP/папку отдельно от этого профиля браузера.');
+        if (status) {
+          status.textContent = parts.join(' ');
+          status.dataset.state = persistent === true && (ratio === null || ratio < 95) ? 'success' : 'warning';
+        }
+        return persistent === true;
+      } catch (error) {
+        console.warn('Persistent storage request failed:', error);
+        if (status) {
+          status.textContent = english
+            ? 'Could not read or protect browser storage. Export a backup and check available space.'
+            : 'Не удалось получить сведения или защитить хранилище. Экспортируй резервную копию и проверь свободное место.';
+          status.dataset.state = 'error';
+        }
+        return false;
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+        }
+      }
+    }
     function safeSet(key, value) {
       try { localStorage.setItem(key, value); return true; }
       catch (error) {
