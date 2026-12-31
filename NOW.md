@@ -9,6 +9,7 @@ Updated: 2026-12-31
 - Latest application/runtime source: `af1388c69267a2dff930515cf2ee95ed19856527` (global close of portaled project/chat row menus before dialogs).
 - Latest model-eval code: `7a336b8062e2dcdc0f955526c09f9d7ae55d9254`; eval unit tests: `deebbba6e16b878d583fab99b31540d5a918d57f`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
+- Offline Core trigger isolation: `286be56fe68fab4b9eae8ee228a06eaaf41f7b2d`.
 - Latest QA workflow correction: `0639fc63b7d70c59baa5f9134df6793c6e8a9f54`; latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`; Lightpanda smoke viewport fix: `c5173eb51ce694cf14b29c4a4504dd6ae4bede6f`.
 - Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
 
@@ -31,7 +32,7 @@ Updated: 2026-12-31
 - Owner provisions the selected VM, installs the matching SHA-bound source/runtime pair, creates secrets locally, starts Gateway, and verifies `/livez`, `/readyz`, authenticated completion and search.
 - Owner controls DNS/Tunnel/Caddy and Pages Settings; do not ask for secrets.
 - Physical iOS Safari Files, microphone, dictation/read-aloud and half-duplex voice acceptance require the owner's devices.
-- Offline Core and isolated coding-agent sandbox remain Stage 2, not Landing Core.
+- Offline Core and isolated coding-agent sandbox remain Stage 2, not Landing Core. Stage 2 pack builds no longer trigger on Stage 1 NOW/owner/plan/INTEL documentation changes; they remain manifest/script/manual/asset-driven.
 
 ## NEXT
 Obtain terminal results for the final exact-SHA Pages, Quality/Lightpanda/Chromium, model/Gateway and Server Release Pack workflows. If any fails, fix only the reproduced root cause and rebuild all SHA-bound artifacts. Then hand the owner the exact artifact links and the five-step quickstart; owner performs host setup.
