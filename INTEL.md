@@ -3935,3 +3935,5 @@ The live GitHub source was inspected at the current release/v3.8.57 branch commi
 - **No new dependency/runtime:** browser APIs are reused directly; no package, provider, worker or model download was added.
 - **Implementation commits:** `437f849fc121e850c37bbe0f66a35d1bceaf313d` (local-pack preference), `e70e99fbf26e17ed97501a7761bb5227a7961001` (status copy), `9ff04dfeb12b06a9418172c93661bf17c37ca04d` (long-response chunking), `2236358f77dcd9b8772ef6cd2b83136643dbc25c` (pagehide cleanup/language selection), `b16be5d7235871ec13716dcb6a661958720553ff` and `57e4f94133ebd3dba4a48b0d2113a230332fcc16` (focused E2E contracts).
 - **Status:** IMPLEMENTED; E2E authored, NOT VERIFIED until the consolidated exact-SHA Stage 1 acceptance and physical device/browser matrix.
+
+- **Bounded recovery:** voice-conversation empty/oversized recordings and Gateway ASR/server/timeouts now have at most one automatic retry; a second consecutive failure stops the loop instead of leaving an unattended microphone cycle. Focused regression authored in `tests/e2e/audio-transcription.spec.mjs` (`96f33c70672ded9f4f17bcdc3d7c055214e34e0a`). Status IMPLEMENTED / NOT VERIFIED.
