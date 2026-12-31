@@ -4,17 +4,17 @@
 
 ## Current Stage 1 target (owner decisions, 2026-12-20)
 
-- **Gateway host:** Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM. Initial 30-day evaluation inside the official $300 / 90-day Free Trial. The trial has **not** been activated and no VM has been created. Region remains owner choice after price/availability review. Hostinger KVM4 is superseded.
-- **Primary model:** huihui_ai/qwen3.5-abliterated:4B (Q4_K_M, Apache-2.0); begin at 4096 context and one inference at a time. The 2B model is an optional sequential fallback, not a concurrent helper. No model is installed on the owner host.
+- **Gateway host:** Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, 100 GB `pd-balanced`, CPU-only. Region, current trial eligibility and pricing are owner decisions to verify before provisioning. Hostinger KVM4 is superseded. Current VM/trial state is owner-managed and is not inspected by ChatGPT.
+- **Primary model:** `huihui_ai/qwen3.5-abliterated:4B` (Q4_K_M, Apache-2.0); begin at 4096 context and one inference at a time. The pinned `huihui_ai/qwen3.5-abliterated:2B` is the small structured project-memory helper. Both model assets are bundled in the matching Server Runtime Pack; the owner installs them on the chosen host. Host installation status is owner-managed and not inspected by ChatGPT.
 - **Optional cloud route:** one OpenRouter key, stored only in Gateway environment as ALANDI_PROVIDER_OPENROUTER_API_KEY, with a $10 usage limit and no auto top-up. No other provider account is required for the first launch.
-- **Domain/Cloudflare:** no domain purchase, DNS change, Tunnel token or public deployment has been performed. A stable named Tunnel requires an owner-controlled domain.
+- **Domain/Cloudflare:** domain, DNS, Tunnel token and public exposure are owner-controlled. A stable named Tunnel requires an owner-controlled domain. ChatGPT prepares instructions but does not inspect account inventories or create/modify these resources.
 - **Safety/availability boundary:** abliterated model has reduced safety filtering; use only behind the authenticated private Gateway. CPU performance and device voice acceptance are still unverified.
 
 ## Before first server run
 
 - [x] Целевая платформа зафиксирована: Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM; 100 GB pd-balanced из runbook. Не создавать VM автоматически: регион, eligibility и фактическую стоимость нужно проверить перед активацией trial.
-- [ ] Подтвердить основной маршрут для первого smoke: локальный Ollama с выбранной моделью; OpenRouter — optional managed fallback через Gateway. Дополнительные provider keys не требуются для первого запуска.
-- [ ] Если используется локальная модель — отдельно установить runtime и веса после проверки лицензии, размера и ресурсов. Server Release Pack их не содержит.
+- [ ] Подтвердить основной маршрут для первого smoke: локальный Ollama с выбранной моделью. Внешние маршруты Provider Hub (4 Managed + 2 BYOK + Custom) настраиваются отдельно и не требуются для первого локального smoke.
+- [ ] Скачать source и runtime artifacts из одного успешного Server Release Pack run. Runtime artifact содержит pinned Ollama, 4B primary, 2B helper, locked Python wheelhouse и preloaded SearXNG/Valkey OCI images; source artifact содержит код/конфигурацию. Проверить совпадение полного SHA, `SOURCE.json` и `SHA256SUMS`.
 - [ ] Скачать artifact Server Release Pack, чей `SOURCE.json` совпадает с точным release SHA; выполнить `sha256sum -c SHA256SUMS` и `server_pack.py verify`.
 - [ ] Сохранить backup текущих конфигурации и данных, выполнить installer dry-run и preflight; только после этого владелец решает, применять ли установку.
 - [ ] Создать `ALANDI_API_KEY` локально на хосте и заполнить `/etc/alandi-gateway.env`. Не отправлять ключи в Git, issue или чат.
