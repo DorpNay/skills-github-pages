@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, validate_answer, validate_helper, validate_tool
+from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, safe_calculate_expression, validate_answer, validate_helper, validate_tool
 
 
 @pytest.mark.parametrize(
@@ -75,3 +75,11 @@ def test_model_eval_uses_the_exact_root_dialogue_prompt():
     assert "Критическое мышление: не соглашайся ради вежливости" in prompt
     assert "Достоверность: не выдумывай факты" in prompt
     assert "Answer in the language of the latest user message" in prompt
+
+
+def test_safe_calculator_is_exact_and_rejects_code():
+    assert safe_calculate_expression("123 × 456") == "56088"
+    assert safe_calculate_expression("(10 + 2) * 3") == "36"
+    assert safe_calculate_expression("pi * 2")
+    with pytest.raises(ValueError):
+        safe_calculate_expression("__import__('os').system('echo unsafe')")
