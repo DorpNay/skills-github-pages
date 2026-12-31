@@ -274,8 +274,9 @@ def validate_tool(message):
         args = json.loads(fn.get("arguments", "{}"))
     except (TypeError, json.JSONDecodeError):
         raise ValueError("tool arguments are not JSON") from None
-    if not isinstance(args, dict) or "ORCHID-417" not in str(args.get("task", "")):
+    if not isinstance(args, dict) or not isinstance(args.get("task"), str) or "ORCHID-417" not in args["task"]:
         raise ValueError("tool task omitted the required code")
+    return args
 
 def validate_helper(payload):
     candidates = payload.get("candidates")
@@ -340,12 +341,12 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
 
 
 
-def run_bounded_agent_worker_case(base, key):
+def run_bounded_agent_worker_case(base, key, delegated_task):
     """Exercise the real, tool-free AgentRun worker against the pinned local model."""
     run_id = secrets.token_hex(16)
     body = {
         "schema_version": "1.0",
-        "prompt": "Return exactly this verification token and nothing else: WORKER-ORCHID-417.",
+        "prompt": "Complete this delegated task: " + delegated_task + "\\n\\nInclude this exact verification token in your final response: WORKER-ORCHID-417.",
         "scope_kind": "global",
         "scope_id": "global",
         "profile_id": "general",
@@ -460,9 +461,9 @@ def run(base, key):
     tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
-    validate_tool(choices[0].get("message",{}) if choices else {})
+    delegated = validate_tool(choices[0].get("message",{}) if choices else {})
     results.append({"case":"tool-call","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
-    worker_ms, worker_chars, worker_events = run_bounded_agent_worker_case(base, key)
+    worker_ms, worker_chars, worker_events = run_bounded_agent_worker_case(base, key, delegated["task"])
     results.append({"case":"bounded-agentrun-worker","status":"PASS","elapsed_ms":worker_ms,
                     "output_chars":worker_chars,"journal_events":worker_events})
     facts = ["The service uses Python 3.12 and FastAPI.","The Gateway listens only on 127.0.0.1:8000 behind Caddy.","API keys must never be written to logs or backups.","The default interface language is Russian.","api_key="+SECRET]
