@@ -669,7 +669,7 @@ test('deterministic calculator is available when Internet search is off', async 
         id: 'aServi-calculator-tool', object: 'chat.completion', model: 'qwen3.5:4b',
         choices: [{ index: 0, message: { role: 'assistant', tool_calls: [{
           id: 'call-calc-1', type: 'function',
-          function: { name: 'calculate', arguments: JSON.stringify({ expression: '123 × 456' }) }
+          function: { name: 'calculate', arguments: JSON.stringify({ expression: '123 × 456 = 56088' }) }
         }] }, finish_reason: 'tool_calls' }]
       }) });
     }
@@ -692,7 +692,7 @@ test('deterministic calculator is available when Internet search is off', async 
   await expect(page.locator('#chatBox')).toContainText('56088', { timeout: 15000 });
   expect(chatPayloads[0].tools?.some(tool => tool.function?.name === 'calculate')).toBe(true);
   expect(chatPayloads[0].tools?.some(tool => tool.function?.name === 'web_search')).toBe(false);
-  expect(calculatorResults).toEqual(['56088']);
+  expect(calculatorResults).toEqual(['56088 = 56088']);
 });
 
 test('aServi keyless Tavily fallback is proxied by Gateway and attributed in chat', async ({ page }) => {
