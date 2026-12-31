@@ -10574,7 +10574,7 @@ async function ensureGatewayRagEnabled(signal) {
       }
     }
     let activeBrowserUtterance = null;
-    function playBrowserSpeech(text) {
+    function playBrowserSpeech(text,onComplete) {
       if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return false;
       stopAssistantSpeech();
       const requestId = speechRequestGeneration;
@@ -10596,11 +10596,13 @@ async function ensureGatewayRagEnabled(signal) {
         if (requestId !== speechRequestGeneration || activeBrowserUtterance !== utterance) return;
         activeBrowserUtterance = null;
         $('ttsMiniPlayer').classList.add('hidden');
+        if(typeof onComplete==='function')onComplete('ended');
       };
       utterance.onerror = () => {
         if (requestId !== speechRequestGeneration || activeBrowserUtterance !== utterance) return;
         activeBrowserUtterance = null;
         status.textContent = getUiLanguage() === 'en' ? 'Browser speech synthesis failed.' : 'Не удалось озвучить текст средствами браузера.';
+        if(typeof onComplete==='function')onComplete('error');
       };
       try { window.speechSynthesis.speak(utterance); return true; }
       catch (_) { activeBrowserUtterance = null; $('ttsMiniPlayer').classList.add('hidden'); return false; }
