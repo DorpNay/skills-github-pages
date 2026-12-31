@@ -8908,6 +8908,7 @@ let agentRuntimeRefreshPromise = null;
             executedToolCalls++;
             try {
               const args = JSON.parse(toolCall.function?.arguments || '{}');
+              if (!args || typeof args !== 'object' || Array.isArray(args)) throw new SyntaxError('Tool arguments must be a JSON object.');
               if (name === 'calculate') {
                 if (typeof args.expression !== 'string' || !args.expression.trim()) result = getUiLanguage()==='en'?'Tool input error: a non-empty expression field is required.':'Ошибка инструмента: требуется непустое поле expression.';
                 else {
@@ -8930,14 +8931,16 @@ let agentRuntimeRefreshPromise = null;
               if (error.name === 'AbortError') {
                 chat.messages.push({ role: 'tool', tool_call_id: id, content: getUiLanguage()==='en'?'Tool call cancelled by the user.':'Вызов инструмента отменён пользователем.' });
                 for (let rest = index + 1; rest < toolCalls.length; rest++) {
-                  chat.messages.push({ role: 'tool', tool_call_id: toolCalls[rest].id, content: 'Вызов инструмента отменён пользователем.' });
+                  chat.messages.push({ role: 'tool', tool_call_id: toolCalls[rest].id, content: getUiLanguage()==='en'?'Tool call cancelled by the user.':'Вызов инструмента отменён пользователем.' });
                 }
                 updateState([...chats]);
                 throw abortError();
               }
-              result = name==='delegate_agent_task'
-                ? agentRuntimeErrorText(error)
-                : (getUiLanguage()==='en'?'The public tool failed. Check the URL and network connection, then try again.':'Не удалось выполнить публичный инструмент. Проверьте URL и сетевое соединение, затем повторите попытку.');
+              result = error instanceof SyntaxError
+                ? (getUiLanguage()==='en'?'Tool input error: arguments must be a valid JSON object.':'Ошибка инструмента: аргументы должны быть корректным JSON-объектом.')
+                : name==='delegate_agent_task'
+                  ? agentRuntimeErrorText(error)
+                  : (getUiLanguage()==='en'?'The public tool failed. Check the URL and network connection, then try again.':'Не удалось выполнить публичный инструмент. Проверьте URL и сетевое соединение, затем повторите попытку.');
             }
           }
           chat.messages.push({ role: 'tool', tool_call_id: id, content: result });
