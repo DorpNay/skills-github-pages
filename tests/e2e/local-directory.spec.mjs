@@ -575,3 +575,55 @@ test('storage protection still requests persistence when quota estimation is una
   await expect(page.locator('#alandiStorageStatus')).toContainText('Браузер подтвердил постоянное хранение');
   expect(await page.evaluate(() => window.__storagePersistRequests())).toBe(1);
 });
+
+
+test('folder export reports committed files when a later file write fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    let closedWrites = 0;
+    const makeDirectory = name => ({
+      name,
+      directories: new Map(),
+      files: new Map(),
+      async getDirectoryHandle(child, options = {}) {
+        if (!this.directories.has(child)) {
+          if (!options.create) throw new DOMException('Not found', 'NotFoundError');
+          this.directories.set(child, makeDirectory(child));
+        }
+        return this.directories.get(child);
+      },
+      async getFileHandle(filename, options = {}) {
+        if (!this.files.has(filename)) {
+          if (!options.create) throw new DOMException('Not found', 'NotFoundError');
+          const file = {
+            name: filename,
+            content: '',
+            async createWritable() {
+              const target = this;
+              return {
+                async write(value) { target.content = typeof value === 'string' ? value : new TextDecoder().decode(value); },
+                async close() {
+                  closedWrites += 1;
+                  if (closedWrites === 2) throw new DOMException('Simulated device storage full', 'QuotaExceededError');
+                },
+                async abort() {}
+              };
+            }
+          };
+          this.files.set(filename, file);
+        }
+        return this.files.get(filename);
+      },
+      async queryPermission() { return 'granted'; }
+    });
+    window.__aLandiParent = makeDirectory('Downloads');
+    window.showDirectoryPicker = async () => window.__aLandiParent;
+  });
+  await seedPortableData(page);
+  await page.goto('/');
+  await openTransferPanel(page);
+  await page.locator('#alandiDirectoryButton').click();
+  const status = page.locator('#alandiPortableStatus');
+  await expect(status).toContainText('Папка заполнена частично');
+  await expect(status).toContainText('файлов — 1');
+  await expect(status).toHaveAttribute('data-state', 'warning');
+});
