@@ -3464,7 +3464,7 @@ test('voice mode menu opens with one tap and keeps gateway setup explicit', asyn
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect(page.locator('#voiceMenu')).toBeHidden();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#toast')).toContainText('Сначала настрой адрес и ключ собственного gateway.');
+  await expect(page.locator('#toast')).toContainText('Сначала настрой адрес и ключ собственного Gateway.');
 });
 
 
