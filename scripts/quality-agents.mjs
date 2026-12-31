@@ -136,6 +136,8 @@ const suites = {
       assert.deepEqual([...customRouteGroup.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]),['custom'],'The Custom OpenAI-compatible route must remain selectable in its own group.');
       const legacyRouteGroup = extractGroup('legacyProviderCompatibility');
       assert.ok(/^<optgroup[^>]*\bhidden\b/.test(legacyRouteGroup),'Legacy adapters must stay inside the hidden compatibility group and never widen the visible roster.');
+      includes("const PROVIDER_HUB_IDS = Object.freeze(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom'])", 'Catalog refresh must be bounded to the six approved providers plus Custom.');
+      includes('requestedProviders.filter(provider=>PROVIDER_HUB_IDS.includes(provider))', 'Legacy adapters must never be included in the automatic refresh-all path.');
       includes("const peerSettingsGroups=[$('legacyProviderSettings'),$('additionalSettings')]", 'aServi must be mutually exclusive with third-party and additional settings; those two sections may coexist.');
       assert.equal((source.match(/id="cloudConnect"/g) || []).length, 0, 'The retired cloud connection element ID must remain absent.');
       includes('function connectAlandiAServi()', 'The aServi UI must verify a real model response before showing connected.');
