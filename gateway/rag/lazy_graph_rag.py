@@ -172,8 +172,8 @@ class LazyGraphRAG:
         raw_display_name = metadata.get("original_name") or metadata.get("derived_name")
         display_name = None
         if isinstance(raw_display_name, str):
-            candidate_name = "".join(char for char in raw_display_name if char >= " " and char != "\\x7f")
-            display_name = candidate_name.replace("\\\\", "/").rsplit("/", 1)[-1].strip()[:255] or None
+            candidate_name = "".join(char for char in raw_display_name if char.isprintable())
+            display_name = candidate_name.replace("\\", "/").rsplit("/", 1)[-1].strip()[:255] or None
         return {
             "schema_version": 1,
             "display_name": display_name,
