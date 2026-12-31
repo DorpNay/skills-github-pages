@@ -7,6 +7,7 @@ Updated: 2026-12-31
 - Branch: `main`
 - Main HEAD before this checkpoint: `73c572b261cdf13c44a14bbeccb84b42a83d3190` (portaled chat-menu dialog regression added after the modal-layer fix).
 - Latest application/runtime source: `af1388c69267a2dff930515cf2ee95ed19856527` (global close of portaled project/chat row menus before dialogs).
+- Latest model-eval code: `7a336b8062e2dcdc0f955526c09f9d7ae55d9254`; eval unit tests: `deebbba6e16b878d583fab99b31540d5a918d57f`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
 - Latest QA workflow correction: `0639fc63b7d70c59baa5f9134df6793c6e8a9f54`; latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`.
 - Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
@@ -21,6 +22,7 @@ Updated: 2026-12-31
 
 ## CHECKS — do not overclaim
 - Previous pinned model gate: 4B/2B x86_64 7/7 and native ARM64 4B inference PASS on its recorded SHA; these results are not transferred to newer code.
+- An intermediate model smoke failed the `math-thorough` golden. The eval had a 512-token Thorough output cap; it is now 2048 and accepts comma/space thousands separators without relaxing the numeric assertion. A fresh exact-SHA model smoke must confirm the actual 4B behavior.
 - Latest final code/docs checkpoint triggers fresh exact-SHA Pages, Quality (including Lightpanda + Chromium), model/Gateway smoke and Server Release Pack. Running/queued/cancelled/skipped is not PASS. Do not transfer results from an earlier SHA.
 - Prior Lighthouse lab CLS 0.315 identified `#chatBox` on the older SHA; this is historical evidence, not a current measurement. Re-measure once on the frozen final build before claiming the CLS target.
 - No VPS, Cloudflare or Hostinger account inventory was inspected; no owner server, DNS, Tunnel, secrets or paid resources were created/changed.
