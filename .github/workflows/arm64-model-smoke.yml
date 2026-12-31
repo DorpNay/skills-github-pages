@@ -71,7 +71,7 @@ jobs:
       - name: Exercise both models through the authenticated Gateway
         env:
           ALANDI_ALLOWED_MODELS: huihui_ai/qwen3.5-abliterated:4B,huihui_ai/qwen3.5-abliterated:2B
-          ALANDI_CHAT_TURNS_ENABLED: "false"
+          ALANDI_CHAT_TURNS_ENABLED: "true"
           ALANDI_CACHE_ENABLED: "false"
           ALANDI_MAX_INFLIGHT_REQUESTS: "1"
           ALANDI_HELPER_MODEL: huihui_ai/qwen3.5-abliterated:2B
@@ -80,6 +80,7 @@ jobs:
           OLLAMA_BASE_URL: http://127.0.0.1:11434
         run: |
           export ALANDI_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          export ALANDI_AGENT_RUNS_PATH="$RUNNER_TEMP/alandi-agent-runs.sqlite3"
           ( cd gateway && nohup python -m uvicorn app:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/alandi-gateway.log" 2>&1 & )
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8000/livez >/dev/null; then break; fi
