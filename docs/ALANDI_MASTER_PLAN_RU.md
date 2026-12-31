@@ -106,9 +106,9 @@ Entry points: `index.md`, `gateway/agent_runtime/context.py`, `gateway/memory/`,
 Entry points: `assets/js/local-directory.js`, `assets/js/portable-archive.mjs`, `assets/js/browser-local-provider.js`, `tests/e2e/local-directory.spec.mjs`, `tests/portable-archive.test.mjs`.
 
 ### F. Dictation, read-aloud, voice — E1.25–E1.27
-- [x] **E1.25 Dictation — IMPLEMENTED / DEVICE PENDING.** Browser SpeechRecognition + Gateway transcription. Проверить permission denied, unsupported, partial/final, stop, edit-before-send, RU/EN.
-- [x] **E1.26 Read-aloud — IMPLEMENTED / DEVICE PENDING.** Browser SpeechSynthesis + Gateway TTS fallback, stop/cancel, long text, timeout/error, missing voice pack, RU/EN.
-- [x] **E1.27 Half-duplex — IMPLEMENTED / DEVICE ACCEPTANCE PENDING.** Gateway local ASR/TTS — preferred; при отсутствии audio capability browser SpeechRecognition → Gateway answer → browser/OS SpeechSynthesis → next utterance. Fallback работает только при Internet On для этого чата; переключение в Off останавливает распознавание. Browser recognition может быть remote/browser-managed и не является offline/on-device guarantee. Focused regression contracts добавлены, NOT VERIFIED. Full duplex/AEC/barge-in — Stage 2.
+- [x] **E1.25 Dictation — IMPLEMENTED / DEVICE PENDING.** Browser SpeechRecognition dictation is distinct from Gateway `/v1/audio/transcriptions` used for selected audio attachments/voice messages when capability is enabled. Browser/OS processing is not claimed on-device; Gateway ASR is local to the configured host. Проверить permission denied, unsupported, partial/final, stop, edit-before-send, RU/EN.
+- [x] **E1.26 Read-aloud — IMPLEMENTED / DEVICE PENDING.** Gateway `/v1/audio/speech` TTS when enabled; browser/OS SpeechSynthesis for ordinary read-aloud and browser half-duplex fallback. Stop/cancel, long text, timeout/error, missing voice pack and RU/EN copy paths exist.
+- [x] **E1.27 Half-duplex — IMPLEMENTED / DEVICE ACCEPTANCE PENDING.** Gateway local ASR/TTS — preferred; если любой capability отсутствует, browser SpeechRecognition → aLandi Gateway answer → browser/OS SpeechSynthesis → next utterance. Fallback работает только при Internet On; переключение в Off, смена provider или chat немедленно останавливает распознавание/озвучивание. Browser recognition может быть remote/browser-managed и не является offline/on-device guarantee. Focused fallback regressions authored, NOT VERIFIED. Full duplex/AEC/barge-in — Stage 2.
 
 Entry points: `gateway/voice/`, audio tests, `evals/voice/`, `tests/e2e/audio-transcription.spec.mjs`.
 
