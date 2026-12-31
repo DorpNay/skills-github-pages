@@ -75,7 +75,7 @@ test('project and chat action menus stay in the viewport and their actions are c
   await expect(page.locator('#chatActionModal')).toBeHidden();
 });
 
-test('mobile header layers the clock hands over the chat title and attachment opens one menu', async ({ page }) => {
+test('mobile header layers clock hands over the chat title and the clip opens the native file picker directly', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
@@ -83,7 +83,6 @@ test('mobile header layers the clock hands over the chat title and attachment op
   const project = page.locator('#activeProjectTitle');
   const chat = page.locator('#activeChatTitle');
   const clock = page.locator('#aLandiClock');
-  const hand = page.locator('#clockMinute');
   const chatBounds = await chat.boundingBox();
   const projectBounds = await project.boundingBox();
   const clockBounds = await clock.boundingBox();
@@ -102,15 +101,43 @@ test('mobile header layers the clock hands over the chat title and attachment op
   expect(Number(layers.hand)).toBeGreaterThan(Number(layers.chat));
   expect(layers.handBlend).toBe('difference');
 
-  await page.locator('#attachTextButton').click();
-  const attachmentMenu = page.locator('#attachmentMenu');
-  await expect(attachmentMenu).toBeVisible();
-  await expect(attachmentMenu).toBeInViewport();
-  await expect(page.locator('#attachTextButton')).toBeInViewport();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#attachTextButton').click()
+  ]);
+  expect(await chooser.element().evaluate(element => element.id)).toBe('textAttachmentInput');
+  expect(chooser.isMultiple()).toBe(true);
+  await expect(page.locator('#attachmentMenu')).toBeHidden();
+  await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-expanded', 'false');
   const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(documentWidth).toBeLessThanOrEqual(390);
-  await expect(attachmentMenu.locator('[data-action="choose-media"]')).toBeVisible();
-  await expect(attachmentMenu.locator('[data-action="choose-any-file"]')).toBeVisible();
+});
+
+test('opening a dialog closes transient composer overlays before interaction', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#voiceUnavailableButton').click();
+  await expect(page.locator('#voiceMenu')).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector('.app-header [data-action="toggle-settings"]')
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  await expect(page.locator('#voiceMenu')).toBeHidden();
+  await expect(page.locator('#composerPopoverScrim')).toBeHidden();
+  await page.locator('#providerManagementSwitch [data-provider-management="models"]').click();
+  await expect(page.locator('#providerManagementSwitch')).toHaveAttribute('data-active-mode', 'models');
+  await expect(page.locator('#providerHubPanel')).toBeVisible();
+  await page.locator('[data-action="close-settings"]').click();
+
+  await page.locator('#voiceUnavailableButton').click();
+  await expect(page.locator('#voiceMenu')).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector('#functionsMenu [data-action="open-function-panel"][data-function="research"]')
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await expect(page.locator('#functionPanelModal')).toBeVisible();
+  await expect(page.locator('#voiceMenu')).toBeHidden();
+  await expect(page.locator('#composerPopoverScrim')).toBeHidden();
 });
 
 test('mobile empty-chat welcome keeps the Direct Chat path inside the first viewport', async ({ page }) => {
