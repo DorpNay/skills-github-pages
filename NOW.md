@@ -5,10 +5,10 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Main HEAD before this checkpoint: `0ab5d6b2c7d510edf14e2e080485cae360cde1b7` (Lightpanda fast-smoke now installs pinned binary under supported Node 22).
+- Main HEAD before this checkpoint: `09d57eb8787e279c1d1f61345bffe4c457824c90` (Lightpanda uses its bundled binary under supported Node 22; removed invalid explicit release-version download).
 - Latest application/runtime source: `a3c66c460462359aec99a4c42233804bfb339de1`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
-- Latest QA workflow correction: `0ab5d6b2c7d510edf14e2e080485cae360cde1b7`.
+- Latest QA workflow correction: `09d57eb8787e279c1d1f61345bffe4c457824c90`.
 - Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
 
 ## WHAT — implemented
