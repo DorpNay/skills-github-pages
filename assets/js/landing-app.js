@@ -10561,11 +10561,16 @@ async function ensureGatewayRagEnabled(signal) {
         select.dataset.selectionTrackingBound='true';
       }
       try {
-        const response = await fetch(baseUrl + '/capabilities', {
-          headers: { 'Authorization': 'Bearer ' + key }, cache: 'no-store'
-        });
-        if (!response.ok) return;
-        const payload = await response.json();
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),5000);
+        let response;
+        try {
+          response=await fetch(baseUrl+'/capabilities',{
+            headers:{'Authorization':'Bearer '+key},cache:'no-store',signal:controller.signal
+          });
+        } finally { clearTimeout(timeout); }
+        if(!response.ok)return null;
+        const payload=await response.json();
         const voices = Array.isArray(payload?.audio?.speech_voices) ? payload.audio.speech_voices : [];
         const previous = select.value;
         select.replaceChildren();
