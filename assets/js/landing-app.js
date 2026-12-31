@@ -8400,7 +8400,8 @@ let agentRuntimeRefreshPromise = null;
       const agentToolEligible=selectedProvider==='alandi'&&requestImages.length===0
         &&!chat.activeAgentRunId&&!agentRuntimeActiveRun&&(mode==='deep'||agentDelegationRequested);
       if(agentToolEligible)await ensureAgentRuntimeCapability({force:agentDelegationRequested});
-      const calculatorToolEligible = selectedProvider === 'alandi' || selectedProvider === 'anthropic' || selectedProvider.startsWith('managed_');
+      const calculatorIntent = requestImages.length === 0 && /(?:\d+(?:[.,]\d+)?\s*(?:[+\-−×·*/÷%^]|\b(?:times|multiplied\s+by|divided\s+by|plus|minus|умнож\w*\s+на|разделить\s+на|плюс|минус)\b)\s*\d+(?:[.,]\d+)?|\b(?:calculate|calculator|compute|вычисли|посчитай|калькулятор|сколько\s+будет)\b)/i.test(String(latestUserMessage || ''));
+      const calculatorToolEligible = calculatorIntent && (selectedProvider === 'alandi' || selectedProvider === 'anthropic' || selectedProvider.startsWith('managed_'));
       const toolDefinitions = calculatorToolEligible ? [{
         type: 'function', function: {
           name: 'calculate',
