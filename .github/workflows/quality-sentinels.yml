@@ -411,7 +411,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for attempt in $(seq 1 18); do
-            if curl --fail --silent --show-error --location --max-time 15 "https://dorpnay.github.io/skills-github-pages/?smoke=$expected_sha" -o /dev/null; then
+            if curl --fail --silent --show-error --location --max-time 15 "https://dorpnay.github.io/skills-github-pages/?smoke=$GITHUB_SHA" -o /dev/null; then
               echo "Published GitHub Pages responds successfully."
               exit 0
             fi
