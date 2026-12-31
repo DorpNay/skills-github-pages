@@ -411,7 +411,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           for attempt in $(seq 1 18); do
-            if curl --fail --silent --show-error --location --max-time 15 "https://dorpnay.github.io/skills-github-pages/?smoke=$GITHUB_SHA" -o /dev/null; then
+            if curl --fail --silent --show-error --location --max-time 15 "https://dorpnay.github.io/skills-github-pages/?smoke=$expected_sha" -o /dev/null; then
               echo "Published GitHub Pages responds successfully."
               exit 0
             fi
@@ -434,7 +434,7 @@ jobs:
           expected_sha="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | awk 'NR == 1 {print $1}')"
           test -n "$expected_title"
           test -n "$expected_sha"
-          client_url="https://dorpnay.github.io/skills-github-pages/?smoke=$GITHUB_SHA"
+          client_url="https://dorpnay.github.io/skills-github-pages/?smoke=$expected_sha"
           for attempt in $(seq 1 18); do
             if curl --fail --silent --show-error --location --max-time 15 "$client_url" -o /tmp/live-client.html &&
                grep --fixed-strings --quiet "$expected_title" /tmp/live-client.html &&
@@ -503,14 +503,14 @@ jobs:
             if curl --fail --silent --show-error --location --max-time 20 "$PUBLISHED_URL" -o /tmp/alandi-canonical.html; then
               canonical_sha="$(grep -oE '<meta name="alandi-build-revision" content="[0-9a-f]+"' /tmp/alandi-canonical.html | sed -E 's/.*content="([^"]+)".*/\1/' | head -n 1 || true)"
             fi
-            if [ "$cache_sha" = "$EXPECTED_SHA" ] && [ "$canonical_sha" = "$EXPECTED_SHA" ]; then
+            if [ "$cache_sha" = "$expected_sha" ] && [ "$canonical_sha" = "$expected_sha" ]; then
               break
             fi
-            echo "Published revision not current yet (attempt $attempt/18): cache=$cache_sha canonical=$canonical_sha expected=$EXPECTED_SHA"
+            echo "Published revision not current yet (attempt $attempt/18): cache=$cache_sha canonical=$canonical_sha expected=$expected_sha"
             sleep 10
           done
-          test "$cache_sha" = "$EXPECTED_SHA"
-          test "$canonical_sha" = "$EXPECTED_SHA"
+          test "$cache_sha" = "$expected_sha"
+          test "$canonical_sha" = "$expected_sha"
 
           html=/tmp/alandi-canonical.html
           for required in 'id="aserviSettingsGroup"' 'data-i18n="thirdPartySettingsTitle"' 'id="additionalSettings"' 'id="uiLanguage"' 'id="memoryStatusLine"' 'id="projectRecoveryBackupButton"' 'class="hidden composer-stop' 'id="functionsMenu"' 'data-action="open-function-panel" data-function="agents"' 'data-action="open-function-panel" data-function="research"' 'data-action="open-function-panel" data-function="skills"'; do
@@ -525,7 +525,7 @@ jobs:
           status_line="$(grep -bo 'id="memoryStatusLine"' "$html" | head -n 1 | cut -d: -f1)"
           memory_details="$(grep -bo 'id="memoryToolsDetails"' "$html" | head -n 1 | cut -d: -f1)"
           test -n "$status_line" && test -n "$memory_details" && test "$status_line" -lt "$memory_details"
-          echo "Live Pages serves exact main SHA $EXPECTED_SHA and the owner-approved UI contract."
+          echo "Live Pages serves exact main SHA $expected_sha and the owner-approved UI contract."
 
 
   static-analysis:
