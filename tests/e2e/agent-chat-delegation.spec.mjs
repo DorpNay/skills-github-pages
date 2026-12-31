@@ -272,3 +272,56 @@ test('Direct Chat adds only scoped project-source excerpts to the local Gateway 
     })
   ]));
 });
+
+for (const failure of ['http', 'network']) {
+  test(`selected research skill fails closed on ${failure} failure and preserves the draft`, async ({ page }) => {
+    const draft = 'Compare the two migration strategies and cite sources.';
+    await page.addInitScript(() => {
+      localStorage.clear();
+      localStorage.setItem('ai_ui_language_v1', 'en');
+      localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+      localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+      localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+      localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+      localStorage.setItem('ai_api_provider', 'alandi');
+      localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+      const now = new Date().toISOString();
+      localStorage.setItem('ai_chats_v87', JSON.stringify([{
+        id: 'skill-fail-closed-chat',
+        title: 'Skill fail-closed',
+        messages: [],
+        createdAt: now,
+        updatedAt: now,
+        draft: '',
+        skillPreset: 'research',
+        executionMode: 'direct'
+      }]));
+      localStorage.setItem('ai_current_chat_v87', 'skill-fail-closed-chat');
+    });
+
+    let modelCalls = 0;
+    await page.route('http://127.0.0.1:4173/skills/research.txt', route =>
+      failure === 'http' ? route.fulfill({ status: 503, contentType: 'text/plain', body: 'temporarily unavailable' }) : route.abort('failed')
+    );
+    await page.route('http://127.0.0.1:4173/v1/chat/completions', async route => {
+      modelCalls += 1;
+      return route.fulfill({ json: {
+        model: 'huihui_ai/qwen3.5-abliterated:4B',
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'This must not be returned.' } }]
+      } });
+    });
+
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#userInput').fill(draft);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('#userInput')).toHaveValue(draft);
+    await expect(page.getByText(/selected research skill could not be loaded/i)).toBeVisible();
+    expect(modelCalls).toBe(0);
+    const saved = await page.evaluate(() => {
+      const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+      return chats.find(chat => chat.id === 'skill-fail-closed-chat');
+    });
+    expect(saved.draft).toBe(draft);
+    expect(saved.messages.some(message => message.role === 'user' && message.content === draft)).toBe(false);
+  });
+}
