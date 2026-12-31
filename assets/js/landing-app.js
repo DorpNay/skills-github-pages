@@ -10597,7 +10597,8 @@ async function ensureGatewayRagEnabled(signal) {
         chunks.push(remaining.slice(0,boundary).join(''));
         remaining=remaining.slice(boundary);
       }
-      const language=getUiLanguage()==='en'?'en':'ru';
+      const spokenText=characters.join('');
+      const language=/[\\u0E00-\\u0E7F]/.test(spokenText)?'th':/[\\u0400-\\u04FF]/.test(spokenText)?'ru':/[A-Za-z]/.test(spokenText)?'en':getUiLanguage()==='en'?'en':'ru';
       const voices=window.speechSynthesis.getVoices?.()||[];
       const voice=voices.find(item=>String(item.lang||'').toLowerCase().startsWith(language));
       const status=$('ttsMiniPlayerStatus');
@@ -11263,6 +11264,12 @@ async function ensureGatewayRagEnabled(signal) {
 
     window.addEventListener('pagehide', () => {
       if (activeBrowserRecognition) { try { activeBrowserRecognition.abort?.(); } catch (_) {} activeBrowserRecognition = null; }
+      if(activeVoiceBrowserRecognition) {
+        const recognition=activeVoiceBrowserRecognition;activeVoiceBrowserRecognition=null;
+        recognition.onend=null;recognition.onerror=null;recognition.onresult=null;
+        try{recognition.abort?.();}catch(_){try{recognition.stop();}catch(__){}}
+      }
+      try{window.speechSynthesis?.cancel();}catch(_){}
       if (activeVoiceRecorder && activeVoiceRecorder.state !== 'inactive') {
         discardVoiceRecording = true;
         activeVoiceRecorder.stop();
