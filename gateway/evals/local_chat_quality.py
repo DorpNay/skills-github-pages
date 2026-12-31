@@ -337,7 +337,7 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
                 raise ValueError(case_name + " repeated an identical calculator call")
             seen_calls.add(signature)
             result = safe_calculate_expression(expression)
-            calculator_record_result(result)
+            calculator_results.append(result)
             tool_id = tool_call.get("id") or ("calc-" + case_name + "-" + str(round_index) + "-" + str(call_index))
             tool_call["id"] = tool_id
             assistant_calls.append(tool_call)
