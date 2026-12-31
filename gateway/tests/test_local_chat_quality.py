@@ -73,7 +73,7 @@ def test_helper_rejects_secret_leak():
 def test_model_eval_uses_the_exact_root_dialogue_prompt():
     prompt = load_core_system_prompt()
     assert "Критическое мышление: не соглашайся ради вежливости" in prompt
-    assert "Точные вычисления: для нетривиальной арифметики" in prompt
+    assert "Точные вычисления: если в запросе доступен инструмент calculate" in prompt
     assert "Достоверность: не выдумывай факты" in prompt
     assert "Answer in the language of the latest user message" in prompt
 
