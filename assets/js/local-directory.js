@@ -54,6 +54,7 @@ const COPY = {
     entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.',
     storageFull: 'Недостаточно места в хранилище браузера или на устройстве. Перенос остановлен; часть данных могла успеть восстановиться. aLandi ничего автоматически не удалял. Проверь данные, создай резервную копию и освободи место перед повтором.',
     partialWrite: 'Папка заполнена частично: успешно записано файлов — {count}. Последний файл мог записаться не полностью. Проверь экспорт и повтори операцию после устранения причины. Деталь: ',
+    importPartial: 'Основные чаты, проекты и память импортированы, но локальные файлы восстановлены не полностью. Повтори перенос файлов отдельно после устранения причины. Деталь: ',
   },
   en: {
     libraryHeading: 'Local attachment library',
@@ -102,6 +103,7 @@ const COPY = {
     entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.',
     storageFull: 'Browser or device storage is full. The transfer stopped; some data may already have been restored. aLandi did not delete anything automatically. Check your data, create a backup and free space before retrying.',
     partialWrite: 'The folder is only partially populated: {count} file(s) were written successfully. The last file may be incomplete. Review the export and retry after fixing the cause. Detail: ',
+    importPartial: 'Chats, projects and memory were imported, but local files were not fully restored. Retry the file transfer after fixing the cause. Detail: ',
   }
 };
 
@@ -593,18 +595,25 @@ async function importFile(file) {
   const message = copy('confirmImport', { chats: snapshot.chats.length, projects: snapshot.projects.length, memory: memoryCount });
   if (!window.confirm(message)) return;
   const result = await window.AlandiPortableTransfer.importSnapshot(snapshot);
-  const attachmentsRestored = archiveEntries && attachmentIndex
-    ? await restoreLocalAttachments(attachmentIndex, archiveEntries, new Set(snapshot.chats.map(chat => chat.id)))
-    : 0;
-  const projectSourcesRestored = archiveEntries && projectSourceIndex
-    ? await restoreProjectSourceArtifacts(projectSourceIndex, archiveEntries, new Set(snapshot.projects.map(project => project.id)))
-    : 0;
-  setStatus(copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 })
+  let attachmentsRestored = 0;
+  let projectSourcesRestored = 0;
+  const restoreWarnings = [];
+  if (archiveEntries && attachmentIndex) {
+    try { attachmentsRestored = await restoreLocalAttachments(attachmentIndex, archiveEntries, new Set(snapshot.chats.map(chat => chat.id))); }
+    catch (error) { restoreWarnings.push(String(error?.message || error).slice(0, 180)); }
+  }
+  if (archiveEntries && projectSourceIndex) {
+    try { projectSourcesRestored = await restoreProjectSourceArtifacts(projectSourceIndex, archiveEntries, new Set(snapshot.projects.map(project => project.id))); }
+    catch (error) { restoreWarnings.push(String(error?.message || error).slice(0, 180)); }
+  }
+  const summary = copy('importDone', { chats: result.chatsAdded, projects: result.projectsAdded, memory: result.memoryAdded, chatsSkipped: result.chatsSkipped || 0, projectsSkipped: result.projectsSkipped || 0 })
     + (attachmentsRestored ? ' · ' + (language() === 'en' ? attachmentsRestored + ' attachment(s) restored' : 'Восстановлено вложений: ' + attachmentsRestored) : '')
-    + (projectSourcesRestored ? ' · ' + (language() === 'en' ? projectSourcesRestored + ' Project Source file(s) restored to local Library' : 'Восстановлено файлов Project Sources: ' + projectSourcesRestored) : ''), 'success');
+    + (projectSourcesRestored ? ' · ' + (language() === 'en' ? projectSourcesRestored + ' Project Source file(s) restored to local Library' : 'Восстановлено файлов Project Sources: ' + projectSourcesRestored) : '');
+  setStatus(summary + (restoreWarnings.length ? ' · ' + copy('importPartial') + restoreWarnings.join('; ') : ''),
+    restoreWarnings.length ? 'warning' : 'success');
 }
 
-async function isStorageQuotaError(error) {
+function isStorageQuotaError(error) {
   return error?.name === 'QuotaExceededError' || error?.code === 22
     || /quota(?: exceeded)?|storage (?:is )?full|disk full/i.test(String(error?.message || error || ''));
 }

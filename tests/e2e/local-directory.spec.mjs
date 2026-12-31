@@ -644,3 +644,25 @@ test('folder picker runtime NotSupportedError falls back to ZIP', async ({ page 
   await expect(page.locator('#alandiPortableStatus')).toContainText('Выбор папки недоступен');
   await expect(page.locator('#alandiPortableStatus')).toContainText('ZIP-архив aLandi скачан');
 });
+
+
+test.skip('portable import reports a partial file-library restore without hiding the successful core import', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const originalOpen = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, ...args) {
+      if (name === 'alandi-chat-attachments-v1') throw new Error('simulated local library unavailable');
+      return originalOpen.call(this, name, ...args);
+    };
+  });
+  await page.goto('/');
+  await openTransferPanel(page);
+  page.on('dialog', dialog => dialog.accept());
+  // This scenario needs the archive fixture emitted by the paired export test; it is intentionally not runnable in isolation yet.
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Импорт завершён');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Основные чаты, проекты и память импортированы');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('simulated local library unavailable');
+  await expect(page.locator('#alandiPortableStatus')).toHaveAttribute('data-state', 'warning');
+  await context.close();
+});
