@@ -175,6 +175,10 @@ jobs:
               const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
               return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null;
             };
+            const percentile75 = values => {
+              const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+              return sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.75) - 1)] : null;
+            };
             const metric = (report, id) => report.audits[id]?.numericValue ?? null;
             const score = (report, id) => report.categories[id]?.score == null ? null : Math.round(report.categories[id].score * 100);
             const first = reports[0];
@@ -246,6 +250,11 @@ jobs:
                 tbtMs: median(reports.map(report => metric(report, "total-blocking-time"))),
                 inpMs: median(reports.map(report => metric(report, "interaction-to-next-paint"))),
                 fcpMs: median(reports.map(report => metric(report, "first-contentful-paint")))
+              },
+              p75: {
+                lcpMs: percentile75(reports.map(report => metric(report, "largest-contentful-paint"))),
+                cls: percentile75(reports.map(report => metric(report, "cumulative-layout-shift"))),
+                tbtMs: percentile75(reports.map(report => metric(report, "total-blocking-time")))
               },
               firstRunOpportunities: opportunities,
               firstRunAccessibilityIssues: accessibilityIssues,
