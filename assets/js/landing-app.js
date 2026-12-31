@@ -10645,7 +10645,7 @@ async function ensureGatewayRagEnabled(signal) {
           let sentence=-1,space=-1;
           for(let index=boundary-1;index>=Math.max(2400,boundary-1000);index--) {
             if(/[.!?。！？;；:\n]/.test(remaining[index])){sentence=index+1;break;}
-            if(space<0&&/\\s/.test(remaining[index]))space=index;
+            if(space<0&&/\s/.test(remaining[index]))space=index;
           }
           if(sentence>0)boundary=sentence;
           else if(space>0)boundary=space;
