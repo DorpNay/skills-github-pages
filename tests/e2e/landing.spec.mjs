@@ -360,10 +360,14 @@ test('compact navigation, unified attachment and context disclosure stay coheren
   expect(titleStyle.whiteSpace).toBe('nowrap');
   expect(titleStyle.textOverflow).toBe('ellipsis');
   expect(await page.locator('#agentWorkMenu').evaluate(el => el.closest('.app-header'))).toBeNull();
-  await page.locator('#attachTextButton').click();
-  await expect(page.locator('#attachmentMenu')).toBeVisible();
-  await expect(page.locator('#attachmentMenu [data-action="choose-media"]')).toBeVisible();
-  await expect(page.locator('#attachmentMenu [data-action="choose-any-file"]')).toBeVisible();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#attachTextButton').click()
+  ]);
+  expect(await chooser.element().evaluate(element => element.id)).toBe('textAttachmentInput');
+  expect(chooser.isMultiple()).toBe(true);
+  await expect(page.locator('#attachmentMenu')).toBeHidden();
+  await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('research and agent panels distinguish available workflow from planned capability catalogue', async ({ page }) => {
