@@ -967,6 +967,7 @@
         ), 'error');
         return null;
       }
+      const beforeMerge = (() => { try { return JSON.stringify(chats); } catch (_) { return ''; } })();
       const input = $('userInput');
       const currentDraft = input && composerDraftChatId === currentChatId
         ? String(input.value || '').slice(0, MAX_CHAT_DRAFT_CHARS) : null;
@@ -1017,7 +1018,8 @@
         const active = chats.find(chat => chat.id === currentChatId);
         if (active) active.draft = currentDraft;
       }
-      return { merged: true, preservedConflict };
+      const afterMerge = (() => { try { return JSON.stringify(chats); } catch (_) { return ''; } })();
+      return { merged: true, changed: beforeMerge !== afterMerge, preservedConflict };
     }
 
     window.addEventListener('storage', event => {
@@ -1032,18 +1034,16 @@
         return;
       }
       const merged = reconcileExternalChatStorage(false);
-      if (!merged?.merged) return;
+      if (!merged?.merged || !merged.changed) return;
       const box = $('chatBox');
       const previousScrollTop = box?.scrollTop || 0;
       renderChatList();
       renderActiveChat();
       if (box) box.scrollTop = previousScrollTop;
-      if (persistChats()) {
-        showToast(storageMessage(
-          'Изменения чатов из другой вкладки объединены. Текущий выбранный чат и черновик сохранены.',
-          'Chat changes from the other tab were merged. This tab’s selected chat and draft were preserved.'
-        ), 'success');
-      }
+      showToast(storageMessage(
+        'Изменения чатов из другой вкладки объединены. Текущий выбранный чат и черновик сохранены.',
+        'Chat changes from the other tab were merged. This tab’s selected chat and draft were preserved.'
+      ), 'success');
     });
     function safeAssignOwn(target, source) {
       if (!target || typeof target !== 'object' || !source || typeof source !== 'object') return target;
