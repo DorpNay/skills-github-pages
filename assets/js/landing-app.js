@@ -1012,6 +1012,7 @@
         }
         localById.delete(remote.id);
       }
+      const retainedLocalChats = localById.size;
       for (const local of localById.values()) merged.push(local);
       chats = merged;
       if (currentDraft !== null) {
@@ -1019,7 +1020,13 @@
         if (active) active.draft = currentDraft;
       }
       const afterMerge = (() => { try { return JSON.stringify(chats); } catch (_) { return ''; } })();
-      return { merged: true, changed: beforeMerge !== afterMerge, preservedConflict };
+      return {
+        merged: true,
+        changed: beforeMerge !== afterMerge,
+        preservedConflict,
+        retainedLocalChats,
+        needsPersist: retainedLocalChats > 0 || preservedConflict
+      };
     }
 
     window.addEventListener('storage', event => {
@@ -1040,9 +1047,14 @@
       renderChatList();
       renderActiveChat();
       if (box) box.scrollTop = previousScrollTop;
+      if (merged.needsPersist) persistChats();
       showToast(storageMessage(
-        'Изменения чатов из другой вкладки объединены. Текущий выбранный чат и черновик сохранены.',
-        'Chat changes from the other tab were merged. This tab’s selected chat and draft were preserved.'
+        merged.retainedLocalChats
+          ? 'Изменения объединены; локальные чаты, отсутствовавшие в другой вкладке, сохранены.'
+          : 'Изменения чатов из другой вкладки объединены. Текущий выбранный чат и черновик сохранены.',
+        merged.retainedLocalChats
+          ? 'Changes were merged; local chats missing from the other tab were retained.'
+          : 'Chat changes from the other tab were merged. This tab’s selected chat and draft were preserved.'
       ), 'success');
     });
     function safeAssignOwn(target, source) {
