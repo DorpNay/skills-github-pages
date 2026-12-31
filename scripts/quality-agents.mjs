@@ -163,6 +163,7 @@ const suites = {
       includes("data-action=\"save-shared-memory\"", 'The user must be able to save a fact directly to the separate shared store.');
       includes('function loadProjects()', 'Project data must have a bounded and validated loader.');
       includes('chat.projectMemoryEnabled&&activeProject', 'Project memory must be opt-in at chat scope.');
+      includes("fact,'explicit_memory_context');", 'Project memory passed to AgentRun must retain explicit-memory provenance.');
       includes('data-action="export-project"', 'Project bundle export must be available.');
       includes('chat.projectId', 'Project associations must be modeled on chats.');
       includes('projectInstructionContext', 'Project instructions must be included only for the selected project.');
