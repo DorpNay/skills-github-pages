@@ -11285,19 +11285,14 @@ async function ensureGatewayRagEnabled(signal) {
     });
 
     window.addEventListener('pagehide', () => {
+      if(voiceConversationActive)stopVoiceConversation(false);
       if (activeBrowserRecognition) { try { activeBrowserRecognition.abort?.(); } catch (_) {} activeBrowserRecognition = null; }
-      if(activeVoiceBrowserRecognition) {
-        const recognition=activeVoiceBrowserRecognition;activeVoiceBrowserRecognition=null;
-        recognition.onend=null;recognition.onerror=null;recognition.onresult=null;
-        try{recognition.abort?.();}catch(_){try{recognition.stop();}catch(__){}}
-      }
-      try{window.speechSynthesis?.cancel();}catch(_){}
       if (activeVoiceRecorder && activeVoiceRecorder.state !== 'inactive') {
         discardVoiceRecording = true;
         activeVoiceRecorder.stop();
       }
       if (activeVoiceStream) activeVoiceStream.getTracks().forEach(track => track.stop());
-      if (activeSpeechObjectUrl) URL.revokeObjectURL(activeSpeechObjectUrl);
+      stopAssistantSpeech();
     });
 
     function showTrace(trace) {
