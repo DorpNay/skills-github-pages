@@ -53,6 +53,7 @@ const COPY = {
     sizeLimit: 'Архив превышает допустимый размер 64 МиБ.',
     entryLimit: 'В архиве слишком много файлов и папок; раздели перенос на несколько экспортов.',
     storageFull: 'Недостаточно места в хранилище браузера или на устройстве. Перенос остановлен; часть данных могла успеть восстановиться. aLandi ничего автоматически не удалял. Проверь данные, создай резервную копию и освободи место перед повтором.',
+    partialWrite: 'Папка заполнена частично: успешно записано файлов — {count}. Последний файл мог записаться не полностью. Проверь экспорт и повтори операцию после устранения причины. Деталь: ',
   },
   en: {
     libraryHeading: 'Local attachment library',
@@ -100,6 +101,7 @@ const COPY = {
     sizeLimit: 'The archive exceeds the 64 MiB limit.',
     entryLimit: 'The archive contains too many files and folders; split the transfer into smaller exports.',
     storageFull: 'Browser or device storage is full. The transfer stopped; some data may already have been restored. aLandi did not delete anything automatically. Check your data, create a backup and free space before retrying.',
+    partialWrite: 'The folder is only partially populated: {count} file(s) were written successfully. The last file may be incomplete. Review the export and retry after fixing the cause. Detail: ',
   }
 };
 
@@ -488,20 +490,29 @@ async function writeDirectory(parent, files) {
     throw new DOMException('Cancelled', 'AbortError');
   }
 
-  for (const [path, content] of files) {
-    const parts = path.split('/').slice(1);
-    const filename = parts.pop();
-    let directory = root;
-    for (const segment of parts) directory = await directory.getDirectoryHandle(segment, { create: true });
-    const file = await directory.getFileHandle(filename, { create: true });
-    const writable = await file.createWritable();
-    try {
-      await writable.write(content);
-      await writable.close();
-    } catch (error) {
-      try { await writable.abort?.(); } catch (_) {}
-      throw error;
+  let written = 0;
+  try {
+    for (const [path, content] of files) {
+      const parts = path.split('/').slice(1);
+      const filename = parts.pop();
+      let directory = root;
+      for (const segment of parts) directory = await directory.getDirectoryHandle(segment, { create: true });
+      const file = await directory.getFileHandle(filename, { create: true });
+      const writable = await file.createWritable();
+      try {
+        await writable.write(content);
+        await writable.close();
+        written += 1;
+      } catch (error) {
+        try { await writable.abort?.(); } catch (_) {}
+        throw error;
+      }
     }
+  } catch (error) {
+    if (error?.name === 'AbortError' || written === 0) throw error;
+    const partial = new Error(String(error?.message || error), { cause: error });
+    partial.partialFilesWritten = written;
+    throw partial;
   }
 }
 
@@ -592,6 +603,7 @@ async function withBusy(operation) {
   try { await operation(); }
   catch (error) {
     if (error?.name === 'AbortError') setStatus(copy('cancelled'));
+    else if (Number.isInteger(error?.partialFilesWritten)) setStatus(copy('partialWrite', { count: error.partialFilesWritten }) + String(error?.message || error), 'warning');
     else if (isStorageQuotaError(error)) setStatus(copy('storageFull'), 'error');
     else setStatus(copy('failed') + String(error?.message || error), 'error');
   } finally { setBusy(false); }

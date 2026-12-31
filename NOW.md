@@ -47,5 +47,7 @@ Updated: 2026-12-31
 
 - **Custom Skills locale fix (2026-12-31):** custom skill metadata now follows the active RU/EN UI language, including labels, output-format descriptions and safety framing. User-authored custom instructions remain verbatim. IMPLEMENTED; focused E2E not yet authored/run.
 
+- **Directory export partial-write reporting (2026-12-31):** folder export counts successfully closed files and, after a later write failure, reports the exact completed-file count plus warns that the active file may be incomplete. RU/EN. No rollback/deletion is attempted; export remains safely retryable. IMPLEMENTED; not verified.
+
 ## NEXT
 Continue implementation without waiting for workflows: complete the remaining E1.3 copy/accessibility and E1.12 skill/tool edge cases; finish E1.17–E1.24 clean-profile portability/recovery details and E1.25–E1.27 voice fallbacks; then consolidate E1.28/E1.29 exact-SHA pack and handoff changes. Do not run tests or broad verification until the implementation pass is complete. Rebuild source/runtime artifacts and perform consolidated exact-SHA acceptance only afterward. Owner VPS, clean-profile transfer/isolation and physical iOS/Safari acceptance remain separate owner/device gates.
