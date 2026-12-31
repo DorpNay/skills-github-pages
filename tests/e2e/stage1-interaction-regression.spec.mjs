@@ -304,3 +304,27 @@ test('automatic motion follows the operating-system reduced-motion preference', 
   expect(motion.scroll).toBe('auto');
   expect(motion.transition.split(',').every(value => Number.parseFloat(value) <= 0.001)).toBe(true);
 });
+
+
+test('custom agent blueprint textareas keep explicit accessible names in Russian and English', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+
+  await page.locator('#functionsMenu > summary').click();
+  await page.locator('#functionsMenu [data-action="open-function-panel"][data-function="agents"]').click();
+  const panel = page.locator('#functionPanelModal');
+  await expect(panel).toBeVisible();
+  await page.locator('#agentRolePreset').selectOption('custom');
+  const scenario = page.locator('#agentTeamCustomScenario');
+  const roles = page.locator('#agentCustomRoles');
+  await expect(scenario).toBeVisible();
+  await expect(roles).toBeVisible();
+  await expect(scenario).toHaveAttribute('aria-label', 'Опиши сценарий команды');
+  await expect(roles).toHaveAttribute('aria-label', 'Роли и обязанности, по одной на строку');
+
+  await page.locator('#uiLanguage').selectOption('en');
+  await expect(scenario).toHaveAttribute('aria-label', 'Describe the team scenario');
+  await expect(roles).toHaveAttribute('aria-label', 'Roles and responsibilities, one per line');
+  await expect(scenario).toHaveAttribute('placeholder', 'Describe the team scenario');
+  await expect(roles).toHaveAttribute('placeholder', 'Roles and responsibilities, one per line');
+});
