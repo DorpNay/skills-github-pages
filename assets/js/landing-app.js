@@ -7978,7 +7978,8 @@ let agentRuntimeRefreshPromise = null;
         const response = await fetch(new URL('skills/' + selectedSkill + '.txt', document.baseURI), { cache: 'force-cache', signal });
         if (!response.ok) throw skillLoadFailure(response.status);
         const skillText = (await response.text()).slice(0, 5000);
-        if (!skillText.trim() || /^\\s*(?:<!doctype html|<html)/i.test(skillText)) throw skillLoadFailure(response.status);
+        const trimmedSkillText = skillText.trimStart().toLowerCase();
+        if (!trimmedSkillText || trimmedSkillText.startsWith('<!doctype html') || trimmedSkillText.startsWith('<html')) throw skillLoadFailure(response.status);
         return skillText;
       } catch (error) {
         if (signal?.aborted || error?.name === 'AbortError') throw error;
