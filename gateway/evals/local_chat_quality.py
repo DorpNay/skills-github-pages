@@ -65,7 +65,7 @@ def safe_calculate_expression(expression):
     if not isinstance(expression, str) or not expression.strip() or len(expression) > 120:
         raise ValueError("calculator expression must contain 1–120 characters")
     expression = expression.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
-    comparison = re.fullmatch(r"(.+?)\\s*(?:==|=)\\s*(.+)", expression)
+    comparison = re.fullmatch(r"(.+?)\s*(?:==|=)\s*(.+)", expression)
     if comparison:
         left = safe_calculate_expression(comparison.group(1))
         right = safe_calculate_expression(comparison.group(2))
