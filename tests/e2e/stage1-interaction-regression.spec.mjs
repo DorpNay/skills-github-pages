@@ -248,3 +248,59 @@ test('static Direct Chat welcome reserves the hydrated mobile welcome geometry',
   expect(Math.abs(bootMetrics.hero.height - hydratedMetrics.hero.height)).toBeLessThanOrEqual(2);
   await hydratedPage.close();
 });
+
+test('welcome screen stays chat-first and removes duplicate or inert action panels', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#chatBox .chat-welcome-shell')).toBeVisible();
+  await expect(page.locator('#chatWelcomeTitle')).toHaveText(/С чего начнём\?|What shall we do\?/);
+  await expect(page.locator('.chat-welcome-quick-actions')).toHaveCount(0);
+  await expect(page.locator('.chat-welcome-action')).toHaveCount(0);
+  await expect(page.locator('.chat-welcome-features')).toHaveCount(0);
+  await expect(page.locator('.chat-welcome-side > .chat-welcome-side-card')).toHaveCount(2);
+  await expect(page.locator('.chat-welcome-new-chat')).toHaveAccessibleName(/Новый чат|New chat/);
+});
+
+test('icon-only primary controls expose their controlled surfaces and usable hit targets', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#contextPickerButton')).toHaveAttribute('aria-controls', 'composerPlusMenu');
+  await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-controls', 'textAttachmentInput');
+  await expect(page.locator('#voiceUnavailableButton')).toHaveAttribute('aria-controls', 'voiceMenu');
+  await expect(page.locator('.app-header [data-action="toggle-settings"]')).toHaveAttribute('aria-controls', 'settingsModal');
+  const targets = await page.locator('#contextPickerButton,#attachTextButton,#voiceUnavailableButton').evaluateAll(nodes =>
+    nodes.map(node => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height }; })
+  );
+  expect(targets).toHaveLength(3);
+  for (const target of targets) {
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('explicit reduced motion is global even when the operating system allows motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('.app-header [data-action="toggle-settings"]').click();
+  await page.locator('#settingsAppearanceGroup > summary').click();
+  await page.locator('#uiMotion').selectOption('reduced');
+  const motion = await page.evaluate(() => ({
+    preference: document.documentElement.dataset.motion,
+    transition: getComputedStyle(document.querySelector('.chat-welcome-new-chat')).transitionDuration,
+    scroll: getComputedStyle(document.documentElement).scrollBehavior
+  }));
+  expect(motion.preference).toBe('reduced');
+  expect(motion.scroll).toBe('auto');
+  expect(motion.transition.split(',').every(value => Number.parseFloat(value) <= 0.001)).toBe(true);
+});
+
+test('automatic motion follows the operating-system reduced-motion preference', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const motion = await page.evaluate(() => ({
+    preference: document.documentElement.dataset.motion,
+    transition: getComputedStyle(document.querySelector('.chat-welcome-new-chat')).transitionDuration,
+    scroll: getComputedStyle(document.documentElement).scrollBehavior
+  }));
+  expect(motion.preference).toBe('auto');
+  expect(motion.scroll).toBe('auto');
+  expect(motion.transition.split(',').every(value => Number.parseFloat(value) <= 0.001)).toBe(true);
+});

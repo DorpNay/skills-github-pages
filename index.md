@@ -78,7 +78,7 @@ permalink: /
           <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="research"><span class="alandi-nav-icon" aria-hidden="true">⌕</span><span data-i18n="functionDeepResearch">Исследования</span></button>
           <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="skills"><span class="alandi-nav-icon" aria-hidden="true">✦</span><span data-i18n="functionSkills">Скиллы</span></button>
           <button type="button" class="alandi-sidebar-link" data-action="open-function-panel" data-function="connectors"><span class="alandi-nav-icon" aria-hidden="true">⌘</span><span data-i18n="functionConnectors">Интеграции</span></button>
-          <button type="button" class="alandi-sidebar-link" data-action="toggle-settings"><span class="alandi-nav-icon" aria-hidden="true">⚙</span><span data-i18n="settingsTitle">Настройки</span></button>
+          <button type="button" class="alandi-sidebar-link" data-action="toggle-settings" aria-haspopup="dialog" aria-controls="settingsModal"><span class="alandi-nav-icon" aria-hidden="true">⚙</span><span data-i18n="settingsTitle">Настройки</span></button>
         </nav>
         <div class="alandi-sidebar-offline">
           <div><span id="sidebarOfflineLabel">Офлайн-режим</span><small id="sidebarOfflineStatus" aria-live="polite">Веб-инструменты включены</small></div>
@@ -411,7 +411,7 @@ permalink: /
       </span>
     </span>
     <button type="button" id="brandLogoSwitch" data-action="toggle-logo-variant" aria-label="Переключить вариант логотипа" title="Переключить вариант логотипа" aria-pressed="false">⇄</button>
-    <div class="header-preferences flex items-center gap-1.5 shrink-0"><div class="header-preference-stack"><label class="header-language"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-language-select">☼</button></div><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon">⚙️</button></div>
+    <div class="header-preferences flex items-center gap-1.5 shrink-0"><div class="header-preference-stack"><label class="header-language"><select id="uiLanguage" class="header-language-select" aria-label="Язык"><option value="ru">RU</option><option value="en">EN</option></select></label><button type="button" data-action="toggle-theme-cycle" id="homeThemeToggle" aria-label="Сменить тему" title="Сменить тему" class="header-language-select">☼</button></div><button type="button" data-action="toggle-settings" aria-label="Настройки" class="header-icon" aria-haspopup="dialog" aria-controls="settingsModal">⚙️</button></div>
   </header>
   <div class="agent-work-dock" role="region" aria-label="Инструменты агентов"><details id="agentWorkMenu" class="toolbar-menu agent-work-menu shrink-0">
         <summary id="agentWorkSummary" class="toolbar-menu-summary" title="Состояние работы агентов">
@@ -495,14 +495,12 @@ permalink: /
         <div class="chat-welcome-primary">
           <section class="chat-welcome-hero">
             <svg class="chat-welcome-emblem" viewBox="0 0 120 120" aria-hidden="true"><use href="assets/brand/alandi-logos.svg#alandi-welcome-mark"></use></svg>
-            <div class="chat-welcome-copy"><h2 id="chatWelcomeTitle">Привет! 👋</h2><p>Готов к новым задачам, идеям и открытиям.</p></div>
+            <div class="chat-welcome-copy"><h2 id="chatWelcomeTitle">С чего начнём?</h2></div>
             <label class="chat-welcome-prompt" for="userInput"><span class="chat-welcome-prompt-icon" aria-hidden="true">✦</span><span class="chat-welcome-prompt-copy">Задайте вопрос или начните работу…</span><span class="chat-welcome-prompt-send" aria-hidden="true">➤</span></label>
-            <button type="button" class="chat-welcome-new-chat" data-action="new-chat"><span aria-hidden="true">＋</span><span>Новый чат</span></button>
+            <button type="button" class="chat-welcome-new-chat" data-action="new-chat" aria-label="Новый чат" title="Новый чат"><span aria-hidden="true">＋</span></button>
           </section>
-          <details class="chat-welcome-quick-actions compact-explainer"><summary class="chat-welcome-quick-actions-summary">Быстрые действия</summary><div class="chat-welcome-actions"><button class="chat-welcome-action" type="button">⚡ Быстрый старт</button><button class="chat-welcome-action" type="button">◈ Агенты</button><button class="chat-welcome-action" type="button">▤ Работа с файлами</button><button class="chat-welcome-action" type="button">🎙 Голос и аудио</button></div></details>
-          <section class="chat-welcome-features" aria-hidden="true"><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">✦</span><h3>Прямой чат</h3><p>Общайся с выбранной моделью без лишней оркестрации.</p></article><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">◈</span><h3>Агенты</h3><p>Запускай ограниченные задачи, когда нужно выполнение.</p></article><article class="chat-welcome-feature"><span class="chat-welcome-feature-icon">&lt;/&gt;</span><h3>Разработка</h3><p>Пиши, анализируй и улучшай свой код.</p></article></section>
         </div>
-        <aside class="chat-welcome-side" aria-hidden="true"><section class="chat-welcome-side-card"><div class="chat-welcome-section-heading"><h3>Недавние проекты</h3></div><div class="chat-welcome-projects"><div class="chat-welcome-project-empty">Создай проект, чтобы объединить связанные чаты и правила проекта.</div></div></section><section class="chat-welcome-side-card"><h3>Быстрые действия</h3></section><section class="chat-welcome-side-card chat-welcome-network-card" id="chatWelcomeNetworkStatus"><h3>Состояние подключения</h3><div class="chat-welcome-network-row"><span class="chat-welcome-network-indicator"></span><div class="chat-welcome-network-copy"><strong id="chatWelcomeNetworkLabel">Проверяется…</strong><small id="chatWelcomeNetworkDetail"></small></div></div></section></aside>
+        <aside class="chat-welcome-side" aria-hidden="true"><section class="chat-welcome-side-card"><div class="chat-welcome-section-heading"><h3>Недавние проекты</h3></div><div class="chat-welcome-projects"><div class="chat-welcome-project-empty">Пока нет проектов.</div></div></section><section class="chat-welcome-side-card chat-welcome-network-card" id="chatWelcomeNetworkStatus"><h3>Состояние подключения</h3><div class="chat-welcome-network-row"><span class="chat-welcome-network-indicator"></span><div class="chat-welcome-network-copy"><strong id="chatWelcomeNetworkLabel">Проверяется…</strong><small id="chatWelcomeNetworkDetail"></small></div></div></section></aside>
       </div>
     </section>
   </main>
@@ -541,11 +539,11 @@ permalink: /
     <div id="requestContextPins" class="hidden flex flex-wrap gap-1.5 pb-1" role="group" aria-label="Прикреплённый контекст"></div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
-      <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1" aria-hidden="true">0</span></button>
+      <button id="contextPickerButton" type="button" data-action="toggle-composer-plus" aria-label="Дополнительные действия" aria-expanded="false" title="Дополнительные действия" class="composer-tool composer-plus-trigger rounded-xl border border-gray-700 px-3 py-2.5 relative" aria-controls="composerPlusMenu">＋<span id="requestContextCount" class="hidden absolute -top-1 -right-1 min-w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-bold items-center justify-center px-1" aria-hidden="true">0</span></button>
       <button id="executionModeToggle" type="button" data-mode="direct" aria-label="Режим выполнения Direct. Переключить на AgentRun" title="Расширенное делегирование следующего сообщения через Gateway" class="hidden composer-tool rounded-xl border border-gray-700 px-2 py-2.5 w-[38px] min-w-[38px] text-[11px] font-semibold">D</button>
-      <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Прикрепить файл, фото или видео" data-i18n-aria-label="attachUnifiedAria" title="Прикрепить файл, фото или видео" aria-expanded="false" class="composer-tool composer-attach-button rounded-xl border border-gray-700 px-2.5 py-2">📎</button>
+      <button type="button" data-action="attach-text-file" id="attachTextButton" aria-label="Прикрепить файл, фото или видео" data-i18n-aria-label="attachUnifiedAria" title="Прикрепить файл, фото или видео" aria-expanded="false" class="composer-tool composer-attach-button rounded-xl border border-gray-700 px-2.5 py-2" aria-controls="textAttachmentInput">📎</button>
       <input type="file" id="textAttachmentInput" class="hidden" multiple>
-      <button id="voiceUnavailableButton" type="button" aria-label="Открыть режимы голоса" aria-expanded="false" title="Нажми, чтобы открыть режимы голоса" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5">🎙</button>
+      <button id="voiceUnavailableButton" type="button" aria-label="Открыть режимы голоса" aria-expanded="false" title="Нажми, чтобы открыть режимы голоса" class="composer-tool rounded-xl border border-gray-700 px-3 py-2.5" aria-controls="voiceMenu">🎙</button>
       <textarea id="userInput" rows="1" maxlength="30000" placeholder="Напиши сообщение..." aria-label="Сообщение" data-i18n-placeholder="composerPlaceholder" class="flex-1 min-w-0 bg-gray-900 border border-gray-700 px-3 py-2.5 rounded-xl text-base outline-none resize-none max-h-32"></textarea>
       <button id="sendBtn" type="button" data-action="send" class="bg-blue-600 hover:bg-blue-500 px-3 py-2.5 rounded-xl font-bold text-sm shrink-0" aria-label="Отправить сообщение">➤</button>
       <button id="stopBtn" type="button" data-action="stop" class="hidden composer-stop px-3 py-2.5 rounded-xl font-bold text-sm shrink-0" aria-label="Остановить генерацию">⏹</button>
@@ -1327,8 +1325,8 @@ permalink: /
     .chat-welcome-prompt-icon{font-size:16px!important}
     .chat-welcome-prompt-copy{font-size:11px!important}
     .chat-welcome-prompt-send{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:14px!important}
-    .chat-welcome-quick-actions,.chat-welcome-features,.chat-welcome-side{display:none!important}
-    .chat-welcome-new-chat{display:inline-flex!important;min-height:34px!important;margin-top:4px!important;padding:6px 12px!important;font-size:11px!important;line-height:1.2!important}
+    
+    .chat-welcome-new-chat{display:inline-grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;margin-top:4px!important;padding:0!important;font-size:18px!important;line-height:1!important}
   }
   @media(prefers-reduced-motion:reduce){.chat-boot-placeholder,.chat-welcome-hero{transition:none!important;animation:none!important}}
   /* Preserve a clear size hierarchy: major settings groups > nested disclosures. */

@@ -101,3 +101,39 @@ The supplied interaction catalogue is a source of patterns, not a checklist to i
 - prefers-reduced-motion, the in-app Motion = Off setting, and existing Auto behavior suppress the new effects.
 - Motion must not affect chat scroll anchoring, streaming, focus restoration, touch hit areas, or accessible status text.
 - Verify the rendered effect in Chromium and a real iOS Safari pass before calling the design acceptance complete.
+
+
+## 2026-12-31 — 18-point Landing UI finish (IMPLEMENTED; tests not run)
+
+### 1. Эргономика и управление — 6 решений
+1. **Одна главная задача:** Direct Chat остаётся единственным доминирующим действием; удалены дублирующие быстрые действия. Источник: [Impeccable](https://github.com/pbakaus/impeccable) — critique against generic/overloaded layouts.
+2. **Без мёртвых/пустых панелей:** удалены inert static shortcuts и повторяющаяся карточка «Быстрые действия»; остаются только реальные недавние проекты и честный browser-network статус. Источник: [Taste Skill](https://github.com/Leonxlnx/taste-skill) — art direction from the actual product job, not a generic feature grid.
+3. **Короткий первый экран:** приветствие сведено к «С чего начнём?» / “What shall we do?”; декоративные feature cards удалены; высота hero сокращена с 480 до 360 px (mobile 300 px). Источники: Impeccable + Taste Skill.
+4. **Связанные управляющие элементы:** composer, attachment, voice и settings triggers получили явные `aria-controls`; settings trigger сообщает `aria-haspopup="dialog"`. Источник: [Astryx](https://github.com/meta/astryx) — semantic component contracts (адаптировано без React/StyleX).
+5. **Иконка без потери доступности:** «Новый чат» стал 44×44 icon-only control с `aria-label` и `title`. Источники: Astryx + Impeccable.
+6. **Клавиатура и touch:** расширен `:focus-visible` на `select`, `summary`, ссылки и role-buttons; composer icon targets — минимум 44×44; добавлен `touch-action: manipulation`. Источник: Astryx; без блокировки zoom/paste.
+
+### 2. Анимации и визуальный стиль — 6 решений
+7. **Без лишнего animation engine:** сравнен Anime.js 5.1.0; для коротких UI transitions оставлен CSS, существующий View Transitions API — progressive enhancement. Источник: [Anime.js](https://github.com/juliangarnier/anime), MIT; runtime dependency не добавлялась.
+8. **Композиция вместо спецэффектов:** сохранены брендовые поверхности/градиенты aLandi, убраны повторные marketing cards; новые состояния не используют layout animation. Источник: [Magic UI](https://github.com/magicuidesign/magicui), MIT; React/Tailwind runtime не переносился.
+9. **Нет бесконечного pulse на активной точке агента:** статус остаётся видимым статически; состояние не зависит от анимации. Источник: Magic UI — motion as state feedback, адаптировано нативным CSS.
+10. **Прерываемость и compositor-friendly свойства:** новые/существующие microinteractions ограничены цветом, opacity и transform; `transition: all` не добавлялся. Источник: Anime.js / native CSS-WAAPI comparison.
+11. **Явный Motion=Reduce:** пользовательская настройка теперь сокращает все CSS animations/transitions, даже если OS разрешает движение. Источник: [Hallmark](https://github.com/Nutlope/hallmark) — accessibility Floor.
+12. **Motion=Auto/Off честны:** Auto следует системному `prefers-reduced-motion`; Off отключает анимацию/переходы и smooth scrolling. Источник: Hallmark — reduced-motion release gate.
+
+### 3. UI-инженерия и совокупная система — 6 решений
+13. **Static/hydrated parity:** initial HTML и JS welcome renderer теперь используют одинаковую краткую иерархию и доступную icon-only кнопку. Источник: [Playwright](https://github.com/microsoft/playwright) — browser-observable contract.
+14. **Гонка browser connectivity:** `updateWelcomeNetworkStatus` больше не обращается к необязательным/ещё не созданным узлам; DOM обновляется через null-safe references. Источник: [GoogleChrome Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) — resilient native DOM patterns.
+15. **Удаление лишнего DOM:** удалены `makeAction`, duplicate quick-actions builder, feature-card builder и лишние network timestamp/disclaimer nodes; сеть явно маркируется как browser-only hint, не Gateway health. Источник: Modern Web Guidance.
+16. **Первый экран и CWV:** сокращены DOM и высота welcome hero; не добавлялись runtime analytics, сторонние шрифты или тяжёлые пакеты. Источник: [web-vitals](https://github.com/GoogleChrome/web-vitals) — LCP/INP/CLS budgets, без отправки пользовательской телеметрии.
+17. **Регрессии на семантику и поведение:** добавлены Playwright web-first tests для chat-first welcome, `aria-controls`, доступного имени и 44px targets. Источник: Playwright; не запускались.
+18. **Регрессии motion:** добавлены Playwright tests для явного Reduce и OS Reduce в Auto; финальные p75 CWV остаются release acceptance, а не неподтверждённым обещанием. Источник: web-vitals + Playwright; не запускались.
+
+### Upstream review — 9 репозиториев / 3 направления
+| Направление | Репозитории и лицензии | Решение |
+|---|---|---|
+| Эргономика | [Impeccable](https://github.com/pbakaus/impeccable) — Apache-2.0; [Taste Skill](https://github.com/Leonxlnx/taste-skill) — MIT; [Astryx](https://github.com/meta/astryx) — MIT | INSPIRE/ADAPT; Astryx построен на React 19 + StyleX (beta), поэтому runtime не переносится. |
+| Motion / visual | [Anime.js](https://github.com/juliangarnier/anime) v5.1.0 — MIT; [Magic UI](https://github.com/magicuidesign/magicui) — MIT; [Hallmark](https://github.com/Nutlope/hallmark) — MIT | INSPIRE/ADAPT; Anime.js/Magic UI не добавлены в runtime: нативный CSS и имеющийся View Transitions проще и быстрее. |
+| Инженерия | [Playwright](https://github.com/microsoft/playwright) — Apache-2.0; [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) v1.0.5 — Apache-2.0; [web-vitals](https://github.com/GoogleChrome/web-vitals) v6.2.3 — Apache-2.0 | ADAPT; Playwright остаётся pinned; Modern Web Guidance не устанавливается (Node 22+ CLI/agent skill не нужен); web-vitals используется как критерий CWV, не как внешний telemetry SDK. |
+
+**Итог:** 18/18 UI-улучшений IMPLEMENTED в исходниках; 4 новых Playwright regressions AUTHORED / NOT RUN. Это не означает VERIFIED и не закрывает остальные Stage 1 или owner/device acceptance gates. Код upstream не копировался; лицензии и README проверены; новые runtime dependencies = 0.
