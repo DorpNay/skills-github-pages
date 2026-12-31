@@ -21,7 +21,7 @@
 
 ## Что не требуется для первого запуска
 
-Для первого запуска не нужны дополнительные аккаунты Groq/Gemini/Kilo/Hugging Face/Tavily, GitHub PAT/App, Google Drive OAuth, Cloudflare Workers/Pages/D1/KV/R2, Offline Core и coding sandbox. Основная модель 4B обязательна; 2B helper, embeddings, OCR, ASR/TTS — отдельные условные runtime assets, не устанавливаются автоматически и включаются только после проверки аппаратуры, лицензий и соответствующих smoke tests.
+Для первого запуска не нужны дополнительные аккаунты Groq/Gemini/Kilo/Hugging Face/Tavily, GitHub PAT/App, Google Drive OAuth, Cloudflare Workers/Pages/D1/KV/R2, Offline Core и coding sandbox. Основная модель 4B обязательна. Веса 2B helper также входят в matching Runtime Pack и устанавливаются вместе с 4B; сам helper route выключен по умолчанию и включается владельцем только после локальной проверки. Embeddings, OCR и ASR/TTS остаются отдельными optional runtime assets.
 
 ## Стоп-условия
 
