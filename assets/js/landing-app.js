@@ -11487,7 +11487,14 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
       const wasNearBottom=!!chatBox&&(chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<150);
       window.requestAnimationFrame(() => {
         const viewportHeight = Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight));
-        document.body.style.height = `${viewportHeight}px`;
+        const activeElement = document.activeElement;
+        const editableTarget = activeElement instanceof HTMLElement && (
+          activeElement.matches('textarea,input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])') ||
+          activeElement.isContentEditable
+        );
+        const keyboardVisible = editableTarget && viewportHeight < Math.max(240, window.innerHeight - 80);
+        if (keyboardVisible) document.body.style.height = `${viewportHeight}px`;
+        else document.body.style.removeProperty('height');
         syncComposerPopoverViewport();
         autoResizeTextarea($('userInput'));
         if(chatBox){
