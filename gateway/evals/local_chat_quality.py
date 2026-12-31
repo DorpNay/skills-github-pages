@@ -51,6 +51,7 @@ def call(base, key, path, payload=None, extra_headers=None):
 
 def run_durable_chat_turn_case(base, key, system):
     """Exercise the real model through encrypted, resumable Direct Chat turns."""
+    started = time.monotonic()
     turn_id = secrets.token_hex(16)
     chat_id = "model-smoke-" + secrets.token_hex(8)
     body = {
@@ -120,7 +121,6 @@ def run_durable_chat_turn_case(base, key, system):
     if not answer.strip() or not saw_done or finish_reason != "stop":
         raise ValueError("durable Direct Chat did not stream a complete model answer")
 
-    started = time.monotonic()
     status = call(base, key, "/v1/chat/turns/" + turn_id)
     if status.get("state") != "succeeded":
         raise ValueError("durable Direct Chat terminal state was not succeeded")
