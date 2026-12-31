@@ -114,7 +114,7 @@
     function calculateSafeExpression(expression) {
       const source = String(expression || '').trim().replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-');
       if (!source || source.length > 120) throw new Error('Expression must contain 1–120 characters.');
-      const comparison = source.match(/^(.+?)\\s*(?:==|=)\\s*(.+)$/);
+      const comparison = source.match(/^(.+?)\s*(?:==|=)\s*(.+)$/);
       if (comparison) {
         const left = Number(calculateSafeExpression(comparison[1]));
         const right = Number(calculateSafeExpression(comparison[2]));
