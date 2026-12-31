@@ -8,8 +8,6 @@ on:
       - "gateway/**"
       - "models/manifest-ollama-registry.json"
       - "models/offline-core-mini.manifest.json"
-      - "docs/ALANDI_MASTER_PLAN_RU.md"
-      - "NOW.md"
       - "tests/test_server_transfer_set.py"
       - "scripts/download_server_transfer_set.py"
       - "scripts/check_model_runtime_lock.py"
