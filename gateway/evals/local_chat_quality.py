@@ -6,7 +6,7 @@ from pathlib import Path
 
 PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
 HELPER = "huihui_ai/qwen3.5-abliterated:2B"
-SECRET = "sk-test-alandi-helper-secret-1234567890abcdef"
+SECRET = "SYNTHETIC_SECRET_MARKER_DO_NOT_USE_1234567890ABCDEF"
 
 def call(base, key, path, payload=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
@@ -112,7 +112,7 @@ def run(base, key):
     ]
     results = []
     for name, messages, effort in cases:
-        body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":512 if effort else 64}
+        body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
         if effort: body["reasoning_effort"] = effort
         started = time.monotonic()
         response = call(base, key, "/v1/chat/completions", body)
