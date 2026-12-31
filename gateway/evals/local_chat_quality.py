@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
 """Authenticated, deterministic quality gate for the pinned aLandi 4B chat and 2B helper."""
 from __future__ import annotations
-import argparse, ast, json, math, os, re, sys, time, urllib.error, urllib.request
+import argparse
+import ast
+import ipaddress
+import json
+import math
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlsplit
 
 PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
 HELPER = "huihui_ai/qwen3.5-abliterated:2B"
@@ -235,7 +246,37 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
     raise ValueError(case_name + " exhausted the calculator tool loop without a final answer")
 
 
+def validate_gateway_base_url(base):
+    try:
+        parsed = urlsplit(base)
+        hostname = parsed.hostname
+        port = parsed.port
+    except (TypeError, ValueError):
+        raise ValueError("Gateway base URL must be a valid HTTP(S) origin") from None
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise ValueError("Gateway base URL must be an HTTP(S) origin without credentials, path, query or fragment")
+    if parsed.scheme == "http":
+        normalized_host = hostname.rstrip(".").lower()
+        try:
+            loopback = ipaddress.ip_address(normalized_host).is_loopback
+        except ValueError:
+            loopback = normalized_host == "localhost"
+        if not loopback:
+            raise ValueError("non-loopback Gateway base URLs must use HTTPS")
+    return base.rstrip("/")
+
+
 def run(base, key):
+    base = validate_gateway_base_url(base)
     models = call(base, key, "/v1/models")
     available = {x.get("id") for x in models.get("data", []) if isinstance(x, dict)}
     if PRIMARY not in available:
@@ -250,11 +291,13 @@ def run(base, key):
     results = []
     for name, messages, effort in cases:
         body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
-        if effort: body["reasoning_effort"] = effort
+        if effort:
+            body["reasoning_effort"] = effort
         started = time.monotonic()
         message = chat_message(base, key, body)
         answer = message.get("content")
-        if not isinstance(answer, str) or not answer.strip(): raise ValueError(name + " returned empty text")
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError(name + " returned empty text")
         validate_answer(name, answer)
         results.append({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
 
@@ -288,10 +331,13 @@ def main():
     args=parser.parse_args()
     key=os.getenv("ALANDI_API_KEY","")
     if not key:
-        print("FAIL: ALANDI_API_KEY is required; its value is never printed.",file=sys.stderr); return 2
-    try: results=run(args.base_url,key)
-    except (RuntimeError,ValueError) as exc:
-        print("FAIL: "+str(exc),file=sys.stderr); return 1
+        print("FAIL: ALANDI_API_KEY is required; its value is never printed.", file=sys.stderr)
+        return 2
+    try:
+        results = run(args.base_url, key)
+    except (RuntimeError, ValueError) as exc:
+        print("FAIL: " + str(exc), file=sys.stderr)
+        return 1
     print(json.dumps({"status":"PASS","models":[PRIMARY,HELPER],"cases":results},ensure_ascii=False))
     return 0
 
