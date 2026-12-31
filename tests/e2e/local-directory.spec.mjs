@@ -627,3 +627,20 @@ test('folder export reports committed files when a later file write fails', asyn
   await expect(status).toContainText('файлов — 1');
   await expect(status).toHaveAttribute('data-state', 'warning');
 });
+
+
+test('folder picker runtime NotSupportedError falls back to ZIP', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = async () => { throw new DOMException('Directory access is not supported here', 'NotSupportedError'); };
+  });
+  await seedPortableData(page);
+  await page.goto('/');
+  await openTransferPanel(page);
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#alandiDirectoryButton').click();
+  const download = await downloadPromise;
+  const archive = readZip(new Uint8Array(await readFile(await download.path())));
+  expect(archive.has('aLandi/Backups/backup.json')).toBe(true);
+  await expect(page.locator('#alandiPortableStatus')).toContainText('Выбор папки недоступен');
+  await expect(page.locator('#alandiPortableStatus')).toContainText('ZIP-архив aLandi скачан');
+});

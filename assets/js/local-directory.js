@@ -523,7 +523,18 @@ async function createDirectory() {
     setStatus(copy('unsupported') + ' ' + copy('zipDone'), 'success');
     return;
   }
-  const parent = await window.showDirectoryPicker({ id: 'alandi-workspace', mode: 'readwrite' });
+  let parent;
+  try {
+    parent = await window.showDirectoryPicker({ id: 'alandi-workspace', mode: 'readwrite' });
+  } catch (error) {
+    if (['NotSupportedError', 'SecurityError'].includes(error?.name)) {
+      setStatus(copy('unsupported'), 'warning');
+      await exportZip();
+      setStatus(copy('unsupported') + ' ' + copy('zipDone'), 'success');
+      return;
+    }
+    throw error;
+  }
   let permission = await parent.queryPermission?.({ mode: 'readwrite' });
   if (permission !== 'granted') permission = await parent.requestPermission?.({ mode: 'readwrite' });
   if (permission !== 'granted') throw new Error('Folder write permission was not granted.');
