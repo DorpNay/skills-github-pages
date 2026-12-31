@@ -510,3 +510,47 @@ test('local File Library lists, downloads and deletes attachment bytes without c
   });
   expect(state).toEqual({ chatTitle: 'Portable chat', attachmentCount: 0 });
 });
+
+
+test('root storage protection requests persistent mode only after explicit action and reports quota', async ({ page }) => {
+  await page.addInitScript(() => {
+    let granted = false;
+    let requests = 0;
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        async estimate() { return { usage: 900, quota: 1000 }; },
+        async persisted() { return granted; },
+        async persist() { requests += 1; granted = true; return true; }
+      }
+    });
+    window.__storagePersistRequests = () => requests;
+  });
+  await page.goto('/');
+  await openTransferPanel(page);
+  expect(await page.evaluate(() => window.__storagePersistRequests())).toBe(0);
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('90%');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('режим постоянного хранения');
+  expect(await page.evaluate(() => window.__storagePersistRequests())).toBe(1);
+});
+
+test('root storage protection explains denial and critical quota without claiming safety', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        async estimate() { return { usage: 960, quota: 1000 }; },
+        async persisted() { return false; },
+        async persist() { return false; }
+      }
+    });
+  });
+  await page.goto('/');
+  await openTransferPanel(page);
+  await page.locator('[data-action="protect-local-storage"]').click();
+  await expect(page.locator('#alandiStorageStatus')).toContainText('96%');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('Критически мало свободного места');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('не подтвердил постоянное хранение');
+  await expect(page.locator('#alandiStorageStatus')).toContainText('не является резервной копией');
+});
