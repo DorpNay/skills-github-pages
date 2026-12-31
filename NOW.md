@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Latest implementation source HEAD before checkpoint documentation: `3d0bb21d78f754efed259719bbffd8c9f3193710`.
+- Latest implementation source HEAD before checkpoint documentation: `7476311cce588db54a0c8918655287dd7b3ba662`.
 - Root storage protection: the Landing control was already wired in `assets/js/landing-app.js`; its existing explicit-click handler is strengthened at `6117f5037365bc964a29088f93672cfade294806`. The temporary duplicate listener in `assets/js/local-directory.js` was removed at `61f3244081e5efd5f6a67b7ccf6884e9a8405047`. It now requests persistence independently of quota estimates, re-reads persisted state, reports approximate quota and 80%/95% warnings, and states that persistence is not a backup.
 - Cross-tab continuity: chat merge/draft preservation/conflict-copy logic in `assets/js/landing-app.js` (`d9714a310508d2124da8940ac8ca9f13b76fa9f2`, `df529d1d8df4de6089d21c17e27c4e8b155e4d27`, `89ee6caa920ed38cba5a8b40fd397c6b6d2d44d6`, `8a6ae8c3885f884f2d40f36c063df03c3cc2da0c`); project merge in `5624d3fcaddb1776fff61d83be8a25b6a51a117b`. Local-only chats/projects are retained rather than silently deleted.
 - Project source context: selected-project retrieval is implemented for aLandi Direct Chat and bounded AgentRun using the existing Gateway `/v1/rag/retrieve`; latest frontend provenance binding is `fc14e84db8c1f85c48760f51e491ca0efbdf48f7`. Retrieval is capability-gated, bounded, scoped to active/selected projects, independent of Internet Off, and not sent to Managed/BYOK providers. Gateway safe source filename metadata: `314d43bbdb14f8e669ee44c5a23da7a7886b804c` + sanitizer `df557a1997e411452a09423cafe788d4c64605c3`.
@@ -56,6 +56,8 @@ Updated: 2026-12-31
 - **Directory picker runtime fallback:** `NotSupportedError` and `SecurityError` now fall back to ZIP even when `showDirectoryPicker` exists but is blocked at runtime. User cancellation and permission denial are still respected. Added browser regression. IMPLEMENTED / NOT RUN.
 
 - **RU/EN tool feedback:** chat tool overflow, disallowed/duplicate/limited calls, cancellation and argument validation now follow the active UI language; public HTTPS webpage extraction headings and empty-page errors are bilingual. IMPLEMENTED / NOT RUN.
+
+- **Public URL host normalization:** strip a DNS trailing dot before localhost/private-address checks so `localhost.` and `name.local.` cannot bypass suffix checks. IMPLEMENTED; focused regression still needed.
 
 - **Directory partial-write regression:** added a simulated quota failure on the second file close and asserts RU status reports one committed file plus a warning. Authored / NOT RUN.
 
