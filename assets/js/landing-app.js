@@ -10659,7 +10659,7 @@ async function ensureGatewayRagEnabled(signal) {
     async function playAssistantMessage(rawText,queueContinuation=false) {
       const text=String(rawText||'').trim();
       if(!text){showToast('В сообщении нет текста для озвучивания.','error');return;}
-      if(!queueContinuation){voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;}
+      if(!queueContinuation){voiceGatewaySpeechQueue=[];}
       if(currentProvider()!=='alandi') {
         if(!voiceConversationActive&&playBrowserSpeech(text))return;
         showToast('Для голосового диалога выбери собственный aLandi gateway.','error');
@@ -10676,7 +10676,7 @@ async function ensureGatewayRagEnabled(signal) {
       const characterCount=Array.from(text).length;
       if(characterCount>5000) {
         voiceGatewaySpeechQueue=splitGatewaySpeechText(text);
-        gatewaySpeechQueueActive=true;
+        
         await playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
         return;
       }
@@ -10724,8 +10724,8 @@ async function ensureGatewayRagEnabled(signal) {
         const english=getUiLanguage()==='en';
         if (!voiceConversationActive && playBrowserSpeech(text,result=>{
           if(result==='ended'&&voiceGatewaySpeechQueue.length)void playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
-          else if(result!=='ended'){voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;}
-          else gatewaySpeechQueueActive=false;
+          else if(result!=='ended'){voiceGatewaySpeechQueue=[];}
+          else 
         })) {
           showToast(english ? 'Using the built-in browser/OS voice as a fallback.' : 'Использую встроенный голос браузера/ОС как резервный вариант.');
           return;
@@ -10896,7 +10896,6 @@ async function ensureGatewayRagEnabled(signal) {
     let voiceConversationActive = false;
     let voiceConversationFailureCount = 0;
     let voiceGatewaySpeechQueue = [];
-    let gatewaySpeechQueueActive = false;
     let voiceConversationEngine = 'gateway';
     let activeVoiceBrowserRecognition = null;
     let voiceBrowserRecognitionOnDevice = false;
@@ -11153,7 +11152,7 @@ async function ensureGatewayRagEnabled(signal) {
       voiceConversationActive=false;
       voiceConversationEngine='';
       voiceGatewaySpeechQueue=[];
-      gatewaySpeechQueueActive=false;
+      
       voiceBrowserRecognitionOnDevice=false;
       voiceBrowserRecognitionPendingLocal=false;
       voiceConversationFailureCount=0;
@@ -11383,7 +11382,7 @@ async function ensureGatewayRagEnabled(signal) {
         await playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
         return;
       }
-      gatewaySpeechQueueActive=false;
+      
       if(!voiceConversationActive)return;
       $('voiceRecordingActions').classList.remove('hidden');
       setVoiceRecordingStatus('voiceStatusReadyNext');
@@ -11393,7 +11392,7 @@ async function ensureGatewayRagEnabled(signal) {
 
     window.addEventListener('pagehide', () => {
       if(voiceConversationActive)stopVoiceConversation(false);
-      voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;
+      voiceGatewaySpeechQueue=[];
       if (activeBrowserRecognition) { try { activeBrowserRecognition.abort?.(); } catch (_) {} activeBrowserRecognition = null; }
       if (activeVoiceRecorder && activeVoiceRecorder.state !== 'inactive') {
         discardVoiceRecording = true;
@@ -12027,7 +12026,7 @@ async function ensureGatewayRagEnabled(signal) {
           case 'close-message-viewer': closeMessageViewer(); break;
           case 'jump-to-latest': $('chatBox').scrollTo({top:$('chatBox').scrollHeight,behavior:document.documentElement.dataset.motion==='off'?'auto':'smooth'}); requestAnimationFrame(updateJumpToLatest); break;
           case 'speak-message': await playAssistantMessage(control.dataset.messageText || ''); break;
-          case 'stop-speech': voiceGatewaySpeechQueue=[];gatewaySpeechQueueActive=false;if(voiceConversationActive)stopVoiceConversation();else stopAssistantSpeech(); break;
+          case 'stop-speech': voiceGatewaySpeechQueue=[];if(voiceConversationActive)stopVoiceConversation();else stopAssistantSpeech(); break;
           case 'stop-voice-conversation': stopVoiceConversation(); break;
           case 'stop-voice-recording': stopVoiceMessageRecording(false); break;
           case 'cancel-voice-recording': stopVoiceMessageRecording(true); if(!voiceConversationActive){activeVoiceStatusKey=null;$('voiceRecordingPanel').classList.add('hidden');} break;
