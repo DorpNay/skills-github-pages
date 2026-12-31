@@ -35,7 +35,7 @@ Browser
 - **Внешний доступ к Gateway:** Cloudflare Tunnel → Caddy на 127.0.0.1:8080. Caddy проксирует только Gateway API на 127.0.0.1:8000. Ollama остаётся только на 127.0.0.1:11434; порты 8000/8080/8888/11434 не публиковать в GCP firewall.
 - **Домен:** стабильный Cloudflare Public Hostname требует домен/zone, который выбирает и контролирует владелец. Покупку домена и DNS изменения не выполнять автоматически. Quick Tunnel допустим только для временного smoke: его URL не является постоянным endpoint.
 - **Внутренний chat-native agent:** bounded AgentRun на том же Gateway, один run и без shell/filesystem/network/Git tools. Это не coding sandbox.
-- **Voice:** браузерная диктовка и озвучка; поддержка зависит от браузера/ОС. Browser SpeechRecognition не гарантирует on-device обработку; локальный Gateway ASR/TTS остаётся выключенным до отдельной установки и проверки.
+- **Voice:** браузерная диктовка предпочитает уже установленный on-device speech pack; удалённый browser SpeechRecognition разрешается только при Internet On и сопровождается предупреждением. Если браузер не поддерживает SpeechRecognition или Internet Off блокирует удалённый ASR, Landing использует авторизованный локальный Gateway ASR только при `audio.transcription === true`; иначе честно сообщает о недоступности. Read-aloud автоматически выбирает установленный RU/EN Piper voice по языку ответа, если он включён и allowlisted; без совпадающего голоса использует browser/OS TTS. Gateway ASR/TTS остаются выключенными до отдельной установки и проверки; физические iOS/Android разрешения и качество не считаются подтверждёнными CI.
 - **Файлы:** browser IndexedDB, ZIP export/import и поддерживаемый браузером directory picker. Для iOS — ZIP/file-picker fallback.
 
 
