@@ -10598,7 +10598,7 @@ async function ensureGatewayRagEnabled(signal) {
         remaining=remaining.slice(boundary);
       }
       const spokenText=characters.join('');
-      const language=/[\\u0E00-\\u0E7F]/.test(spokenText)?'th':/[\\u0400-\\u04FF]/.test(spokenText)?'ru':/[A-Za-z]/.test(spokenText)?'en':getUiLanguage()==='en'?'en':'ru';
+      const language=/[\u0E00-\u0E7F]/.test(spokenText)?'th':/[\u0400-\u04FF]/.test(spokenText)?'ru':/[A-Za-z]/.test(spokenText)?'en':getUiLanguage()==='en'?'en':'ru';
       const voices=window.speechSynthesis.getVoices?.()||[];
       const voice=voices.find(item=>String(item.lang||'').toLowerCase().startsWith(language));
       const status=$('ttsMiniPlayerStatus');
@@ -10617,7 +10617,7 @@ async function ensureGatewayRagEnabled(signal) {
       const speakChunk=index=>{
         if(requestId!==speechRequestGeneration)return;
         const utterance=new SpeechSynthesisUtterance(chunks[index]);
-        utterance.lang=language==='en'?'en-US':'ru-RU';
+        utterance.lang=language==='en'?'en-US':language==='th'?'th-TH':'ru-RU';
         if(voice)utterance.voice=voice;
         activeBrowserUtterance=utterance;
         utterance.onend=()=>{
