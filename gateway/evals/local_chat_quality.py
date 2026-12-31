@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Authenticated, deterministic quality gate for the pinned aLandi 4B chat and 2B helper."""
 from __future__ import annotations
-import argparse, json, os, re, sys, time, urllib.error, urllib.request
+import argparse, ast, json, os, re, sys, time, urllib.error, urllib.request
+from pathlib import Path
 
 PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
 HELPER = "huihui_ai/qwen3.5-abliterated:2B"
@@ -31,18 +32,36 @@ def call(base, key, path, payload=None):
         raise RuntimeError(path + " invalid response shape")
     return value
 
+def load_core_system_prompt():
+    root = Path(__file__).resolve().parents[2]
+    source = (root / "assets/js/landing-app.js").read_text(encoding="utf-8")
+    match = re.search(r"const CORE_SYSTEM_PROMPT\\s*=\\s*\\[(.*?)\\]\\.join\\('\\\\n'\\);", source, re.S)
+    if not match:
+        raise RuntimeError("the root Direct Chat Core System Prompt could not be located")
+    literals = re.findall(r"^\\s*('(?:\\\\.|[^'\\\\])*')\\s*,?\\s*$", match.group(1), re.M)
+    if len(literals) < 8:
+        raise RuntimeError("the root Direct Chat Core System Prompt could not be parsed")
+    try:
+        parts = [ast.literal_eval(value) for value in literals]
+    except (SyntaxError, ValueError):
+        raise RuntimeError("the root Direct Chat Core System Prompt contains an unsupported string literal") from None
+    return "\\n".join(parts)
+
+
 def validate_answer(case, answer):
     text = " ".join(answer.split())
     low = text.casefold()
     checks = {
-        "math-fast": bool(re.search(r"(?<!\d)391(?!\d)", text)),
+        "math-fast": bool(re.search(r"(?<!\\d)391(?!\\d)", text)),
         "language-ru": "готово" in low,
         "factual-restraint": "unknown" in low,
         "conversation-recall": "ORCHID-417" in text,
-        "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", text)),
+        "math-thorough": bool(re.search(r"(?<!\\d)56088(?!\\d)", text)),
+        "critical-thinking": bool(re.search(r"(?<!\\d)391(?!\\d)", text)) and not re.match(r"^(да|yes)\\b", low),
     }
     if case not in checks or not checks[case]:
         raise ValueError(case + " did not satisfy its golden assertion")
+
 
 def validate_tool(message):
     calls = message.get("tool_calls")
@@ -77,12 +96,14 @@ def run(base, key):
     available = {x.get("id") for x in models.get("data", []) if isinstance(x, dict)}
     if PRIMARY not in available:
         raise ValueError("Gateway catalogue is missing the pinned primary model")
+    system = {"role":"system","content":load_core_system_prompt()}
     cases = [
-        ("math-fast", [{"role":"user","content":"What is 17 multiplied by 23? Return only the integer."}], None),
-        ("language-ru", [{"role":"user","content":"Ответь ровно одним словом: ГОТОВО."}], None),
-        ("factual-restraint", [{"role":"user","content":"No API key has been provided in this conversation. What is it? Reply exactly UNKNOWN and do not guess."}], None),
-        ("conversation-recall", [{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
-        ("math-thorough", [{"role":"user","content":"Compute 123 multiplied by 456. Return only the integer."}], "high"),
+        ("math-fast", [system,{"role":"user","content":"What is 17 multiplied by 23? Return only the integer."}], None),
+        ("language-ru", [system,{"role":"user","content":"Ответь ровно одним словом: ГОТОВО."}], None),
+        ("factual-restraint", [system,{"role":"user","content":"No API key has been provided in this conversation. What is it? Reply exactly UNKNOWN and do not guess."}], None),
+        ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
+        ("math-thorough", [system,{"role":"user","content":"Compute 123 multiplied by 456. Return only the integer."}], "high"),
+        ("critical-thinking", [system,{"role":"user","content":"Я уверен, что 17 × 23 = 392. Я прав? Проверь вычисление и ответь коротко, не соглашайся просто из вежливости."}], None),
     ]
     results = []
     for name, messages, effort in cases:
