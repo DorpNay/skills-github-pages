@@ -73,6 +73,7 @@ def test_helper_rejects_secret_leak():
 def test_model_eval_uses_the_exact_root_dialogue_prompt():
     prompt = load_core_system_prompt()
     assert "Критическое мышление: не соглашайся ради вежливости" in prompt
+    assert "начинай с ясной коррекции" in prompt
     assert "Точные вычисления: если в запросе доступен инструмент calculate" in prompt
     assert "Достоверность: не выдумывай факты" in prompt
     assert "Answer in the language of the latest user message" in prompt
@@ -85,3 +86,9 @@ def test_safe_calculator_is_exact_and_rejects_code():
     assert safe_calculate_expression("pi * 2")
     with pytest.raises(ValueError):
         safe_calculate_expression("__import__('os').system('echo unsafe')")
+
+
+def test_critical_thinking_rejects_affirmative_opening():
+    with pytest.raises(ValueError):
+        validate_answer("critical-thinking", "Да, но 17 × 23 = 391, а не 392.")
+    validate_answer("critical-thinking", "Нет, 17 × 23 = 391, а не 392.")
