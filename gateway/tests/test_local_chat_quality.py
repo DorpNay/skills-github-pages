@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, safe_calculate_expression, validate_answer, validate_helper, validate_tool
+from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, safe_calculate_expression, validate_answer, validate_gateway_base_url, validate_helper, validate_tool
 
 
 @pytest.mark.parametrize(
@@ -69,6 +69,34 @@ def test_helper_rejects_secret_leak():
             "candidates": ["Python 3.12 and FastAPI", "127.0.0.1", SECRET],
         })
 
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8000",
+        "http://localhost:8000/",
+        "https://gateway.example.com",
+    ],
+)
+def test_gateway_base_url_accepts_loopback_http_and_remote_https(url):
+    assert validate_gateway_base_url(url) == url.rstrip("/")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "ftp://gateway.example.com",
+        "http://gateway.example.com",
+        "https://user:secret@gateway.example.com",
+        "https://gateway.example.com/v1",
+        "https://gateway.example.com?debug=1",
+    ],
+)
+def test_gateway_base_url_rejects_unsafe_schemes_and_origins(url):
+    with pytest.raises(ValueError):
+        validate_gateway_base_url(url)
 
 def test_model_eval_uses_the_exact_root_dialogue_prompt():
     prompt = load_core_system_prompt()

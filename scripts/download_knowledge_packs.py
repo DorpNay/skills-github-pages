@@ -125,7 +125,7 @@ def fetch_meta4(item: dict[str, Any]) -> list[str]:
         body = response.read(META4_MAX_BYTES + 1)
     if len(body) > META4_MAX_BYTES:
         raise ValueError("Kiwix META4 document exceeds the 8 MiB metadata limit")
-    if re.search(rb"<!\\s*(?:DOCTYPE|ENTITY)\\b", body, re.IGNORECASE):
+    if re.search(rb"<!\s*(?:DOCTYPE|ENTITY)\b", body, re.IGNORECASE):
         raise ValueError("Kiwix META4 must not contain DTD or entity declarations")
     try:
         document = ET.fromstring(body)  # nosec B314 -- DTD/entities are rejected above; input is size-bounded.
