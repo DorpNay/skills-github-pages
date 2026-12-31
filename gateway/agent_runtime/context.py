@@ -14,6 +14,14 @@ _MESSAGE_ROLES = frozenset({"user", "assistant"})
 _SOURCE_KINDS = frozenset({"project_instruction", "project_document", "attachment_text", "source_excerpt", "chat_excerpt", "memory_fact"})
 _SOURCE_SCOPES = frozenset({"chat", "project", "global"})
 _INCLUSION_REASONS = frozenset({"user_selected", "attached_by_user", "explicit_chat_context", "explicit_project_context", "explicit_memory_context"})
+_SOURCE_POLICY = {
+    "project_instruction": (frozenset({"project"}), frozenset({"user_selected", "explicit_project_context"})),
+    "project_document": (frozenset({"project"}), frozenset({"user_selected", "explicit_project_context"})),
+    "attachment_text": (frozenset({"chat"}), frozenset({"user_selected", "attached_by_user"})),
+    "chat_excerpt": (frozenset({"chat"}), frozenset({"explicit_chat_context"})),
+    "memory_fact": (frozenset({"chat", "project", "global"}), frozenset({"explicit_memory_context"})),
+    "source_excerpt": (frozenset({"chat", "project", "global"}), frozenset({"user_selected", "explicit_chat_context", "explicit_project_context"})),
+}
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 _MAX_MESSAGES = 40
 _MAX_SOURCES = 40
@@ -80,6 +88,11 @@ def normalize_context_packet(packet: object, *, max_chars: int) -> dict[str, Any
             raise ContextPacketError(f"sources[{index}].scope is unsupported")
         if not isinstance(reason, str) or reason not in _INCLUSION_REASONS:
             raise ContextPacketError(f"sources[{index}].inclusion_reason is unsupported")
+        allowed_scopes, allowed_reasons = _SOURCE_POLICY[kind]
+        if scope not in allowed_scopes or reason not in allowed_reasons:
+            raise ContextPacketError(
+                f"sources[{index}] kind, scope and inclusion_reason do not form an allowed provenance combination"
+            )
         content = _bounded_text(item.get("content"), field=f"sources[{index}].content", max_chars=min(max_chars, _MAX_ITEM_CHARS))
         total_chars += len(content)
         clean_sources.append({"id": item_id, "kind": kind, "scope": scope, "inclusion_reason": reason, "content": content})
