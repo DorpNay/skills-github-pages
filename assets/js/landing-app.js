@@ -11360,7 +11360,14 @@ async function ensureGatewayRagEnabled(signal) {
     }
 
     $('ttsAudioPlayer').addEventListener('ended', async () => {
-      if(!voiceConversationActive&&!voiceGatewaySpeechQueue.length)return;
+      if(!voiceConversationActive&&!voiceGatewaySpeechQueue.length) {
+        if(activeSpeechObjectUrl)URL.revokeObjectURL(activeSpeechObjectUrl);
+        activeSpeechObjectUrl='';
+        const finishedPlayer=$('ttsAudioPlayer');
+        finishedPlayer.removeAttribute('src');finishedPlayer.load();
+        $('ttsMiniPlayer').classList.add('hidden');
+        return;
+      }
       if(voiceConversationActive&&!voiceConversationRouteStillSelected()) {
         stopVoiceConversation(false);
         showToast('Маршрут или чат изменился. Голосовой диалог остановлен.','error');
