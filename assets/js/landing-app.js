@@ -10777,6 +10777,9 @@ async function ensureGatewayRagEnabled(signal) {
     let voiceRecordingLimitTimer = null;
     let discardVoiceRecording = false;
     let voiceConversationActive = false;
+    let voiceConversationEngine = 'gateway';
+    let activeVoiceBrowserRecognition = null;
+    let voiceBrowserTurnBusy = false;
     let voiceConversationGeneration = 0;
     let voiceConversationBaseUrl = '';
     let voiceConversationApiKey = '';
@@ -10790,7 +10793,8 @@ async function ensureGatewayRagEnabled(signal) {
       return voiceConversationActive && currentProvider()==='alandi'
         && currentChatId===voiceConversationChatId
         && getConfiguredAlandiGatewayBaseUrl()===voiceConversationBaseUrl
-        && getConfiguredApiKey()===voiceConversationApiKey;
+        && getConfiguredApiKey()===voiceConversationApiKey
+        && (voiceConversationEngine!=='browser'||$('toggleSearch').checked);
     }
 
     async function startVoiceConversation() {
@@ -10815,12 +10819,14 @@ async function ensureGatewayRagEnabled(signal) {
         finally { clearTimeout(timeout); }
         const capabilities=await response.json().catch(()=>({}));
         if(!response.ok)throw new Error(capabilities?.detail||'Не удалось проверить возможности gateway.');
-        if(capabilities?.audio?.transcription!==true||capabilities?.audio?.speech!==true) {
-          showToast('Для голосового диалога включи локальные ASR и TTS на gateway.','error');return;
-        }
         if(currentProvider()!=='alandi'||getConfiguredAlandiGatewayBaseUrl()!==baseUrl||getConfiguredApiKey()!==key) {
           showToast('Настройки gateway изменились. Проверь маршрут и начни диалог снова.','error');return;
         }
+        if(capabilities?.audio?.transcription!==true||capabilities?.audio?.speech!==true) {
+          startBrowserVoiceConversation(baseUrl,key);
+          return;
+        }
+        voiceConversationEngine='gateway';
         voiceConversationActive=true;
         voiceConversationGeneration+=1;
         voiceConversationBaseUrl=baseUrl;
@@ -10842,7 +10848,15 @@ async function ensureGatewayRagEnabled(signal) {
     function stopVoiceConversation(showMessage=true) {
       const wasActive=voiceConversationActive;
       voiceConversationActive=false;
+      voiceConversationEngine='';
+      voiceBrowserTurnBusy=false;
       voiceConversationGeneration+=1;
+      if(activeVoiceBrowserRecognition) {
+        const recognition=activeVoiceBrowserRecognition;
+        activeVoiceBrowserRecognition=null;
+        recognition.onend=null;recognition.onerror=null;recognition.onresult=null;
+        try{recognition.stop();}catch(_){ }
+      }
       if(activeVoiceTranscriptionController){activeVoiceTranscriptionController.abort();activeVoiceTranscriptionController=null;}
       if(activeController&&wasActive)activeController.abort();
       if(activeVoiceRecorder)stopVoiceMessageRecording(true);
