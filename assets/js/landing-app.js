@@ -1107,6 +1107,10 @@
       }
       const retainedLocalChats = localById.size;
       for (const local of localById.values()) merged.push(local);
+      const chatTimestamp = value => Number.isFinite(value) ? value : (Date.parse(value || '') || 0);
+      merged.sort((left, right) =>
+        chatTimestamp(right.updatedAt || right.createdAt) - chatTimestamp(left.updatedAt || left.createdAt)
+      );
       chats = merged;
       if (currentDraft !== null) {
         const active = chats.find(chat => chat.id === currentChatId);
