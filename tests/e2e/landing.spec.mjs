@@ -923,3 +923,49 @@ test('chat changes from another browser tab merge without dropping the local dra
   expect(merged).toContain('cross-tab-remote-chat');
   await secondTab.close();
 });
+
+test('project updates from another browser tab reconcile into the navigation', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const now = new Date().toISOString();
+    localStorage.setItem('ai_projects_v1', JSON.stringify([{
+      id: 'cross-tab-project',
+      kind: 'general',
+      name: 'Shared project',
+      description: '',
+      instructions: '',
+      memoryScope: 'project-only',
+      memory: [],
+      createdAt: now,
+      updatedAt: now
+    }]));
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  const secondTab = await context.newPage();
+  await secondTab.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await secondTab.evaluate(() => {
+    const projects = JSON.parse(localStorage.getItem('ai_projects_v1') || '[]');
+    const now = new Date(Date.now() + 1000).toISOString();
+    projects[0].name = 'Updated from other tab';
+    projects[0].updatedAt = now;
+    projects.push({
+      id: 'cross-tab-new-project',
+      kind: 'general',
+      name: 'Remote new project',
+      description: '',
+      instructions: '',
+      memoryScope: 'project-only',
+      memory: [],
+      createdAt: now,
+      updatedAt: now
+    });
+    localStorage.setItem('ai_projects_v1', JSON.stringify(projects));
+  });
+  await expect(page.locator('#projectNavigationList')).toContainText('Updated from other tab');
+  await expect(page.locator('#projectNavigationList')).toContainText('Remote new project');
+  await expect.poll(async () => secondTab.evaluate(() =>
+    JSON.parse(localStorage.getItem('ai_projects_v1') || '[]').map(project => project.id)
+  )).toContain('cross-tab-new-project');
+  await secondTab.close();
+});
