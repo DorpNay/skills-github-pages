@@ -2,6 +2,7 @@
 """Authenticated, deterministic quality gate for the pinned aLandi 4B chat and 2B helper."""
 from __future__ import annotations
 import argparse, ast, json, math, os, re, sys, time, urllib.error, urllib.request
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
@@ -63,7 +64,17 @@ def load_core_system_prompt():
 def safe_calculate_expression(expression):
     if not isinstance(expression, str) or not expression.strip() or len(expression) > 120:
         raise ValueError("calculator expression must contain 1–120 characters")
-    expression = expression.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("^", "**")
+    expression = expression.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
+    comparison = re.fullmatch(r"(.+?)\\s*(?:==|=)\\s*(.+)", expression)
+    if comparison:
+        left = safe_calculate_expression(comparison.group(1))
+        right = safe_calculate_expression(comparison.group(2))
+        try:
+            equal = Decimal(left) == Decimal(right)
+        except InvalidOperation:
+            raise ValueError("comparison operands must be numeric expressions") from None
+        return f"{left} {'=' if equal else '≠'} {right}"
+    expression = expression.replace("^", "**")
     try:
         tree = ast.parse(expression, mode="eval")
     except SyntaxError:
@@ -178,7 +189,7 @@ def validate_helper(payload):
 
 
 def run_calculator_case(base, key, system, user_text, effort, case_name):
-    tool = {"type":"function","function":{"name":"calculate","description":"Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation; pass only the expression, without surrounding text or an equals-sign claim.","parameters":{"type":"object","properties":{"expression":{"type":"string","minLength":1,"maxLength":120}},"required":["expression"],"additionalProperties":False}}}
+    tool = {"type":"function","function":{"name":"calculate","description":"Deterministic arithmetic calculator. Use for exact arithmetic; supports bounded arithmetic and a single equality comparison. Pass only the expression, without surrounding text.","parameters":{"type":"object","properties":{"expression":{"type":"string","minLength":1,"maxLength":120}},"required":["expression"],"additionalProperties":False}}}
     messages = [system, {"role":"user","content":user_text}]
     calculator_results = []
     seen_calls = set()
