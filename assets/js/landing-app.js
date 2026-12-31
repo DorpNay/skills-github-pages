@@ -3211,13 +3211,70 @@
         return [];
       }
     }
+    let pendingExternalProjectStorageRaw = null;
     function persistProjects(){
       if (projectStorageCorruptNotBackedUp) {
         showToast(storageMessage('Повреждённые данные проектов не перезаписываются: резервная копия не сохранилась. Освободи место и перезагрузи страницу.','Corrupted project data was not overwritten because its recovery backup could not be saved. Free browser storage and reload.'), 'error');
         return false;
       }
+      reconcileExternalProjectStorage();
       return safeSet(STORAGE.projects, JSON.stringify(projects));
     }
+
+    function reconcileExternalProjectStorage() {
+      const raw = pendingExternalProjectStorageRaw;
+      if (typeof raw !== 'string') return null;
+      pendingExternalProjectStorageRaw = null;
+      let remoteProjects;
+      try {
+        remoteProjects = JSON.parse(raw);
+        if (!Array.isArray(remoteProjects) || remoteProjects.length > 200) throw new Error('invalid-project-list');
+      } catch (_) {
+        showToast(storageMessage(
+          'Другая вкладка изменила список проектов некорректными данными. Текущая копия сохранена.',
+          'Another tab wrote an invalid project list. This tab kept its current copy.'
+        ), 'error');
+        return null;
+      }
+      const beforeMerge = (() => { try { return JSON.stringify(projects); } catch (_) { return ''; } })();
+      const localById = new Map(projects.filter(project => project && typeof project.id === 'string').map(project => [project.id, project]));
+      const merged = [];
+      for (const remote of remoteProjects) {
+        if (!remote || typeof remote !== 'object' || typeof remote.id !== 'string' || !remote.id || remote.id.length > 128
+            || typeof remote.name !== 'string' || remote.name.length > 100) continue;
+        const local = localById.get(remote.id);
+        if (!local) merged.push(remote);
+        else {
+          const remoteTime = Date.parse(remote.updatedAt || remote.createdAt || '') || 0;
+          const localTime = Date.parse(local.updatedAt || local.createdAt || '') || 0;
+          merged.push(remoteTime >= localTime ? remote : local);
+        }
+        localById.delete(remote.id);
+      }
+      // A remote deletion is not propagated automatically: retain local-only projects to avoid orphaning chats.
+      for (const local of localById.values()) merged.push(local);
+      projects = merged;
+      const afterMerge = (() => { try { return JSON.stringify(projects); } catch (_) { return ''; } })();
+      return { merged: true, changed: beforeMerge !== afterMerge, retainedLocalProjects: localById.size };
+    }
+
+    window.addEventListener('storage', event => {
+      if (event.key !== STORAGE.projects || event.newValue === event.oldValue) return;
+      pendingExternalProjectStorageRaw = typeof event.newValue === 'string' ? event.newValue : '[]';
+      const merged = reconcileExternalProjectStorage();
+      if (!merged?.merged || !merged.changed) return;
+      renderProjectUI();
+      renderProjectNavigation();
+      if (!isGenerating) renderActiveChat();
+      showToast(storageMessage(
+        merged.retainedLocalProjects
+          ? 'Проекты из другой вкладки объединены. Локальные проекты, отсутствовавшие в удалённом списке, сохранены.'
+          : 'Изменения проектов из другой вкладки объединены.',
+        merged.retainedLocalProjects
+          ? 'Projects from the other tab were merged. Local-only projects were retained rather than deleted.'
+          : 'Project changes from the other tab were merged.'
+      ), 'success');
+    });
     function persistProjectsAndChats() {
       let previousProjectsRaw;
       try { previousProjectsRaw = localStorage.getItem(STORAGE.projects); }
