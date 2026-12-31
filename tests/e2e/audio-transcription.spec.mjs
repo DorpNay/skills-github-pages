@@ -902,11 +902,16 @@ test('Gateway read-aloud auto-selects the matching RU/EN Piper voice and respect
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await configureAServi(page, 'language-voice-model', 'q'.repeat(64));
+  let sentCount = 0;
   const sendAndSpeak = async prompt => {
+    const expectedAnswer = answers[sentCount];
     await page.locator('#userInput').fill(prompt);
     await page.locator('#sendBtn').click();
+    await expect.poll(() => answerIndex).toBe(sentCount + 1);
+    await expect(page.locator('#chatBox')).toContainText(expectedAnswer);
     await page.locator('#chatBox [data-action="speak-message"]').last().click();
-    await expect.poll(() => spokenVoices.length).toBe(answerIndex);
+    await expect.poll(() => spokenVoices.length).toBe(sentCount + 1);
+    sentCount += 1;
     await page.locator('#ttsMiniPlayer [data-action="stop-speech"]').click();
   };
   await sendAndSpeak('Answer in English.');
