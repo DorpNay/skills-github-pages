@@ -10674,6 +10674,31 @@ async function ensureGatewayRagEnabled(signal) {
       return chunks;
     }
 
+    function continueAfterBrowserSpeech(result) {
+      if(result!=='ended') {
+        voiceGatewaySpeechQueue=[];
+        if(voiceConversationActive) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'Browser speech failed. Voice conversation stopped.':'Не удалось озвучить ответ браузером. Голосовой диалог остановлен.','error');
+        }
+        return;
+      }
+      if(voiceGatewaySpeechQueue.length) {
+        void playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
+        return;
+      }
+      if(voiceConversationActive) {
+        if(!voiceConversationRouteStillSelected()||$('userInput').value.trim()||pendingComposerAttachments.length||selectedRequestProjectIds.size) {
+          stopVoiceConversation(false);
+          return;
+        }
+        setVoiceRecordingStatus('voiceStatusReadyNext');
+        void startVoiceMessageRecording({voiceConversation:true}).then(()=>{
+          if(voiceConversationActive&&!activeVoiceRecorder)stopVoiceConversation(false);
+        });
+      }
+    }
+
     async function playAssistantMessage(rawText,queueContinuation=false) {
       const text=String(rawText||'').trim();
       if(!text){showToast('В сообщении нет текста для озвучивания.','error');return;}
@@ -10698,7 +10723,20 @@ async function ensureGatewayRagEnabled(signal) {
         await playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
         return;
       }
-       await refreshLocalSpeechVoices(baseUrl, key);
+      const localVoiceMatches=await refreshLocalSpeechVoices(baseUrl,key,detectSpeechLanguage(text));
+      if(localVoiceMatches===false) {
+        if(playBrowserSpeech(text,continueAfterBrowserSpeech)) {
+          showToast(getUiLanguage()==='en'
+            ? 'No installed local voice matches this language; using browser/OS speech.'
+            : 'Нет установленного локального голоса для этого языка; использую озвучивание браузера/ОС.','warning');
+          return;
+        }
+        if(voiceConversationActive)stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'
+          ? 'No installed local voice matches this language and browser speech is unavailable.'
+          : 'Нет локального голоса для этого языка и недоступно озвучивание браузером.','error');
+        return;
+      }
       if (activeSpeechController) activeSpeechController.abort();
       const requestId = ++speechRequestGeneration;
       const controller = new AbortController();
