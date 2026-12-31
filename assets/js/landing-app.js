@@ -8751,6 +8751,7 @@ let agentRuntimeRefreshPromise = null;
             ...directProjectDocuments.map(document => {
               const reference = [
                 'Project ' + document.projectName,
+                'file ' + (document.sourceName || document.documentId),
                 'document ' + document.documentId,
                 'chunk ' + document.chunkId,
                 document.pageNumber !== null ? 'page ' + document.pageNumber : '',
@@ -9092,6 +9093,7 @@ async function ensureGatewayRagEnabled(signal) {
               projectName: String(project?.name || result.value.projectId).slice(0, 100),
               inclusionReason: result.value.projectId === chat?.projectId ? 'explicit_project_context' : 'user_selected',
               documentId: String(chunk.document_id || '').slice(0, 100),
+              sourceName: typeof sourceRecord.display_name === 'string' ? sourceRecord.display_name.slice(0, 255) : '',
               chunkId: String(chunk.chunk_id || '').slice(0, 100),
               pageNumber: Number.isInteger(chunk.page_number) ? chunk.page_number : null,
               startOffset: Number.isInteger(blockRef.start_offset) ? blockRef.start_offset : null,
@@ -9160,6 +9162,7 @@ async function ensureGatewayRagEnabled(signal) {
       for (const [index, document] of (Array.isArray(projectDocuments) ? projectDocuments : []).slice(0, 8).entries()) {
         const location = [
           'Project ' + String(document.projectName || document.projectId || '').slice(0, 100),
+          'file ' + String(document.sourceName || document.documentId || 'unknown').slice(0, 255),
           'document ' + String(document.documentId || 'unknown').slice(0, 100),
           'chunk ' + String(document.chunkId || 'unknown').slice(0, 100),
           document.pageNumber !== null && document.pageNumber !== undefined ? 'page ' + document.pageNumber : '',
