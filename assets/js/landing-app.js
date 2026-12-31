@@ -1882,7 +1882,7 @@
       updateOfflineUI();updateModeUI();updateHomeThemeButton();
       renderProjectNavigation();renderChatList();renderDraftAttachments();renderRequestProjectChoices();
       // Rebuilt locale-sensitive content must not desynchronize disclosure semantics.
-      for(const [triggerId,menuId] of [['attachTextButton','attachmentMenu'],['contextPickerButton','requestContextMenu'],['voiceUnavailableButton','voiceMenu']]){
+      for(const [triggerId,menuId] of [['contextPickerButton','requestContextMenu'],['voiceUnavailableButton','voiceMenu']]){
         const trigger=$(triggerId),menu=$(menuId);
         if(trigger&&menu)trigger.setAttribute('aria-expanded',String(!menu.classList.contains('hidden')));
       }
@@ -2200,19 +2200,19 @@
       const viewportTop=viewport?.offsetTop||0,viewportHeight=viewport?.height||window.innerHeight;
       const footerTop=footer.getBoundingClientRect().top;
       const maxHeight=Math.max(0,Math.min(viewportHeight-16,footerTop-viewportTop-16));
-      ['composerPlusMenu','attachmentMenu','requestContextMenu','voiceMenu'].forEach(id=>{
+      ['composerPlusMenu','requestContextMenu','voiceMenu'].forEach(id=>{
         const menu=$(id);if(!menu||menu.classList.contains('hidden'))return;
         menu.style.maxHeight=maxHeight+'px';menu.style.overflowY='auto';menu.style.overscrollBehavior='contain';
       });
     }
     function syncComposerPopoverScrim() {
-      const open = ['composerPlusMenu','attachmentMenu','requestContextMenu','voiceMenu'].some(id => !$(id).classList.contains('hidden'));
+      const open = ['composerPlusMenu','requestContextMenu','voiceMenu'].some(id => !$(id).classList.contains('hidden'));
       $('composerPopoverScrim').classList.toggle('hidden', !open);
       $('composerFooter').classList.toggle('composer-popover-layer', open);
       if(open)requestAnimationFrame(syncComposerPopoverViewport);
     }
     function closeComposerPopovers() {
-      ['composerPlusMenu','attachmentMenu','requestContextMenu'].forEach(id=>{
+      ['composerPlusMenu','requestContextMenu'].forEach(id=>{
         const menu=$(id);menu.classList.add('hidden');menu.style.maxHeight='';menu.style.overflowY='';menu.style.overscrollBehavior='';
       });
       $('attachTextButton').setAttribute('aria-expanded','false');
@@ -2220,7 +2220,7 @@
       syncComposerPopoverScrim();
     }
     function activeComposerPopover(){
-      for(const [id,triggerId] of [['composerPlusMenu','contextPickerButton'],['attachmentMenu','attachTextButton'],['requestContextMenu','contextPickerButton'],['voiceMenu','voiceUnavailableButton']]){
+      for(const [id,triggerId] of [['composerPlusMenu','contextPickerButton'],['requestContextMenu','contextPickerButton'],['voiceMenu','voiceUnavailableButton']]){
         const menu=$(id);if(menu&&!menu.classList.contains('hidden'))return {menu,trigger:$(triggerId)};
       }
       return null;
@@ -2261,10 +2261,6 @@
       renderDraftAttachments();
       composerAttachmentsByChat.set(chatId,pendingComposerAttachments.slice());
       await persistComposerAttachments(chatId,pendingComposerAttachments);
-    }
-    async function handleMediaAttachment() {
-      const input=$('mediaAttachmentInput'),files=Array.from(input.files||[]);input.value='';
-      if(files.length)await addMediaFiles(files);
     }
     async function handleTextAttachment() {
       const chatId=currentChatId;
@@ -10999,8 +10995,6 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
             if(picker)picker.click();
             break;
           }
-          case 'choose-media': closeComposerPopovers();$('mediaAttachmentInput').click();break;
-          case 'choose-any-file': closeComposerPopovers();$('textAttachmentInput').click();break;
           case 'toggle-request-context': {
             const menu=$('requestContextMenu'),open=menu.classList.contains('hidden');hideVoiceMenu();closeComposerPopovers();if(open){menu.classList.remove('hidden');$('contextPickerButton').setAttribute('aria-expanded','true');renderRequestProjectChoices();syncComposerPopoverScrim();requestAnimationFrame(()=>{syncComposerPopoverViewport();menu.querySelector('button:not([disabled]),input:not([disabled])')?.focus({preventScroll:true});});}break;
           }
@@ -11310,10 +11304,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
     $('apiKey').addEventListener('input',()=>{if(currentProvider()!=='pollinations')safeSet(providerModelCatalogStaleKey(currentProvider()),'true');safeSessionRemove(providerModelHealthKey(currentProvider()));providerModelHealthCache.delete(currentProvider());populateModelPresets(currentProvider(),'');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();syncProviderHubDisconnectControl();scheduleProviderAutoConnect();});
     $('baseUrl').addEventListener('input',()=>{safeSet(providerModelCatalogStaleKey(currentProvider()),'true');updateModelCatalogStatus(currentProvider());safeSet('ai_provider_connection_'+currentProvider(),'');refreshApiKeyLamp();scheduleProviderAutoConnect();});
     $('textAttachmentInput').addEventListener('change',handleTextAttachment);
-    $('mediaAttachmentInput').addEventListener('change',handleMediaAttachment);
     document.addEventListener('pointerdown',event=>{
       if(event.target===$('composerPopoverScrim'))return;
-      if(!$('attachmentMenu').classList.contains('hidden')&&!$('attachmentMenu').contains(event.target)&&!$('attachTextButton').contains(event.target))closeComposerPopovers();
       if(!$('requestContextMenu').classList.contains('hidden')&&!$('requestContextMenu').contains(event.target)&&!$('contextPickerButton').contains(event.target))closeComposerPopovers();
     });
     $('modelSearch').addEventListener('input',()=>populateModelPresets(currentProvider(),$('modelName').value));
