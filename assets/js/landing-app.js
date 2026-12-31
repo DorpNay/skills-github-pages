@@ -7967,11 +7967,25 @@ let agentRuntimeRefreshPromise = null;
       }
       if (LOCAL_TASK_SKILL_PROMPTS[selectedSkill]) return LOCAL_TASK_SKILL_PROMPTS[selectedSkill];
       if (!['research', 'multimodal'].includes(selectedSkill)) return '';
+      const skillLoadFailure = status => {
+        const error = new Error('skill_load_failed');
+        error.failureType = 'skill-load-failed';
+        error.skill = selectedSkill;
+        if (Number.isInteger(status)) error.status = status;
+        return error;
+      };
       try {
         const response = await fetch(new URL('skills/' + selectedSkill + '.txt', document.baseURI), { cache: 'force-cache', signal });
-        if (!response.ok) return '';
-        return (await response.text()).slice(0, 5000);
-      } catch (error) { console.warn('Не удалось загрузить навык из репозитория:', selectedSkill, error); return ''; }
+        if (!response.ok) throw skillLoadFailure(response.status);
+        const skillText = (await response.text()).slice(0, 5000);
+        if (!skillText.trim() || /^\\s*(?:<!doctype html|<html)/i.test(skillText)) throw skillLoadFailure(response.status);
+        return skillText;
+      } catch (error) {
+        if (signal?.aborted || error?.name === 'AbortError') throw error;
+        if (error?.failureType === 'skill-load-failed') throw error;
+        console.warn('Не удалось загрузить навык из репозитория:', selectedSkill, error?.message || error);
+        throw skillLoadFailure();
+      }
     }
     function getApiCandidates(requestedModel) {
       const selectedProvider=safeGet(STORAGE.provider)||'alandi';
@@ -9753,7 +9767,7 @@ async function ensureGatewayRagEnabled(signal) {
           selectedRequestProjectIds.clear();requestProjectIds.forEach(id=>selectedRequestProjectIds.add(id));
           pendingComposerAttachments=chosenAttachments.slice();saveRequestContextForActiveChat();renderDraftAttachments();renderRequestProjectChoices();
         }
-        if (['consent-denied','consent-unavailable','local-only-data'].includes(error?.failureType)) {
+        if (['consent-denied','consent-unavailable','local-only-data','skill-load-failed'].includes(error?.failureType)) {
           if (!isRetry) {
             const lastMessage=chat.messages[chat.messages.length-1];
             if(lastMessage?.role==='user'&&lastMessage.content===userContent)chat.messages.pop();
@@ -9762,9 +9776,13 @@ async function ensureGatewayRagEnabled(signal) {
             updateState([...chats]);
           }
           const english=getUiLanguage()==='en';
+          const skillStatus=Number.isInteger(error?.status)?' (HTTP '+error.status+')':'';
+          const skillName=String(error?.skill||'task').slice(0,40);
           const notice=error.failureType==='local-only-data'
             ? (english?'This request contains personal memory or attachments that remain local-only. No cross-provider transfer was made.':'Запрос содержит личную память или вложения, которые остаются локальными. Межпровайдерная передача не выполнена.')
-            : (english?'No alternate transfer was made. Your draft and selected route were preserved.':'Передача не выполнена. Черновик и выбранный маршрут сохранены.');
+            : error.failureType==='skill-load-failed'
+              ? (english?'The selected '+skillName+' skill could not be loaded'+skillStatus+'. No model request was sent; your draft and attachments were preserved.':'Не удалось загрузить выбранный навык «'+skillName+'»'+skillStatus+'. Запрос модели не отправлен; черновик и вложения сохранены.')
+              : (english?'No alternate transfer was made. Your draft and selected route were preserved.':'Передача не выполнена. Черновик и выбранный маршрут сохранены.');
           showToast(notice,'warning');
         } else if (error.name === 'AbortError') {
           hideStatus();
