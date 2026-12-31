@@ -22,7 +22,7 @@ AgentRunStrategyIdV1 = Literal["single", "team_review", "coder_review"]
 AgentRunModelId = Annotated[str, Field(min_length=1, max_length=180)]
 AgentRunIdentifier = Annotated[
     str,
-    Field(min_length=1, max_length=160, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$"),
+    Field(min_length=1, max_length=160, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"),
 ]
 AgentRunIdempotencyKey = Annotated[
     str,

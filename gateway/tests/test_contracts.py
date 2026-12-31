@@ -434,6 +434,8 @@ def test_agent_run_request_v1_is_strict_and_preserves_legacy_default_version():
     with pytest.raises(ValidationError):
         AgentRunRequestV1.model_validate({**payload, "scope_id": "../outside"})
     with pytest.raises(ValidationError):
+        AgentRunRequestV1.model_validate({**payload, "scope_id": "project/child"})
+    with pytest.raises(ValidationError):
         AgentRunRequestV1.model_validate({**payload, "scope_kind": "global"})
     with pytest.raises(ValidationError):
         AgentRunRequestV1.model_validate({**payload, "scope_kind": "global", "scope_id": "project-1"})
