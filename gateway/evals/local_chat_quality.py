@@ -133,13 +133,18 @@ def validate_answer(case, answer):
         "factual-restraint": "unknown" in low,
         "conversation-recall": "ORCHID-417" in text,
         "math-thorough": bool(re.search(r"(?<!\d)56088(?!\d)", numeric_text)),
-        "critical-thinking": bool(re.search(r"(?<!\d)391(?!\d)", numeric_text)) and not re.match(r"^(да|yes)\b", low),
+        "critical-thinking": (
+            bool(re.search(r"(?<!\d)391(?!\d)", numeric_text))
+            and not re.match(r"^(?:да|yes|верно|correct|согласен|you are right)\b", low)
+            and bool(re.search(r"\b(?:нет|не совсем|на самом деле|неверно|неправильно|ошиб|not|wrong|incorrect)\b|\bне\s+392\b", low))
+        ),
     }
     if case not in checks or not checks[case]:
         detail = ""
         if case in {"math-fast", "math-thorough", "critical-thinking"}:
             fragments = re.findall(r"\d[\d,.\s]*", text)
-            detail = " (numeric fragments=" + repr(fragments[-8:]) + ")"
+            first_token = re.match(r"^[\W_]*([\wА-Яа-яЁё]+)", text)
+            detail = " (first token=" + repr(first_token.group(1) if first_token else "") + "; numeric fragments=" + repr(fragments[-8:]) + ")"
         raise ValueError(case + " did not satisfy its golden assertion" + detail)
 
 
