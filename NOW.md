@@ -5,10 +5,10 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Main HEAD before this checkpoint: `09d57eb8787e279c1d1f61345bffe4c457824c90` (Lightpanda uses its bundled binary under supported Node 22; removed invalid explicit release-version download).
+- Main HEAD before this checkpoint: `0639fc63b7d70c59baa5f9134df6793c6e8a9f54` (Lightpanda package pinned to current `2.0.6` with bundled browser under Node 22).
 - Latest application/runtime source: `a3c66c460462359aec99a4c42233804bfb339de1`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
-- Latest QA workflow correction: `09d57eb8787e279c1d1f61345bffe4c457824c90`.
+- Latest QA workflow correction: `0639fc63b7d70c59baa5f9134df6793c6e8a9f54`.
 - Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
 
 ## WHAT — implemented
