@@ -10724,8 +10724,7 @@ async function ensureGatewayRagEnabled(signal) {
         const english=getUiLanguage()==='en';
         if (!voiceConversationActive && playBrowserSpeech(text,result=>{
           if(result==='ended'&&voiceGatewaySpeechQueue.length)void playAssistantMessage(voiceGatewaySpeechQueue.shift(),true);
-          else if(result!=='ended'){voiceGatewaySpeechQueue=[];}
-          else 
+          else if(result!=='ended')voiceGatewaySpeechQueue=[];
         })) {
           showToast(english ? 'Using the built-in browser/OS voice as a fallback.' : 'Использую встроенный голос браузера/ОС как резервный вариант.');
           return;
