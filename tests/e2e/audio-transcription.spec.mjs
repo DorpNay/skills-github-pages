@@ -863,3 +863,57 @@ test('ordinary Gateway read-aloud speaks the full long answer in sequential chun
   expect(spokenChunks.join('')).toBe(answer.trim());
   expect(spokenChunks.every(chunk => Array.from(chunk).length <= 5000)).toBe(true);
 });
+
+test('Gateway read-aloud auto-selects the matching RU/EN Piper voice and respects manual choice', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'language-voice-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({
+      audio: {
+        speech: true,
+        speech_voices: [
+          { id: 'ru_RU-dmitri-medium', label: 'Русский' },
+          { id: 'en_US-joe-medium', label: 'English' }
+        ]
+      },
+      documents: { extraction: false }, search: { searxng: false }
+    })
+  }));
+  let answerIndex = 0;
+  const answers = ['Hello, this is an English response.', 'Привет, это ответ на русском языке.', 'Ещё один ответ на русском.'];
+  await page.route('https://api.example.test/v1/chat/completions', route => {
+    const answer = answers[answerIndex++] || answers[2];
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ model: 'language-voice-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: answer } }] })
+    });
+  });
+  const spokenVoices = [];
+  await page.route('https://api.example.test/v1/audio/speech', async route => {
+    spokenVoices.push(route.request().postDataJSON().voice);
+    const wav = Buffer.from('524946462400000057415645' + '00'.repeat(32), 'hex');
+    await route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Cache-Control': 'no-store' }, body: wav });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'language-voice-model', 'q'.repeat(64));
+  const sendAndSpeak = async prompt => {
+    await page.locator('#userInput').fill(prompt);
+    await page.locator('#sendBtn').click();
+    await page.locator('#chatBox [data-action="speak-message"]').last().click();
+    await expect.poll(() => spokenVoices.length).toBe(answerIndex);
+    await page.locator('#ttsMiniPlayer [data-action="stop-speech"]').click();
+  };
+  await sendAndSpeak('Answer in English.');
+  expect(spokenVoices[0]).toBe('en_US-joe-medium');
+  await sendAndSpeak('Ответь по-русски.');
+  expect(spokenVoices[1]).toBe('ru_RU-dmitri-medium');
+  await page.locator('#ttsVoiceSelect').selectOption('en_US-joe-medium');
+  await sendAndSpeak('Ещё ответь по-русски.');
+  expect(spokenVoices[2]).toBe('en_US-joe-medium');
+});
