@@ -82,41 +82,48 @@ def run_durable_chat_turn_case(base, key, system):
         headers={"Authorization": "Bearer " + key, "Accept": "text/event-stream"},
         method="GET",
     )
+    pieces = []
+    saw_done = False
+    finish_reason = None
+    total_bytes = 0
+    stream_deadline = time.monotonic() + 240
     try:
-        with urllib.request.urlopen(request, timeout=900) as response:
-            raw = response.read(2 * 1024 * 1024 + 1)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            while time.monotonic() < stream_deadline:
+                line = response.readline()
+                if not line:
+                    break
+                total_bytes += len(line)
+                if total_bytes > 2 * 1024 * 1024:
+                    raise ValueError("durable Direct Chat stream exceeded the response limit")
+                line_text = line.decode("utf-8", errors="strict").rstrip("\r\n")
+                if not line_text.startswith("data:"):
+                    continue
+                data = line_text[5:].lstrip()
+                if data == "[DONE]":
+                    saw_done = True
+                    break
+                try:
+                    frame = json.loads(data)
+                except json.JSONDecodeError:
+                    raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
+                if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
+                    raise ValueError(
+                        "durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown"))
+                    )
+                for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
+                    delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
+                    content = delta.get("content") if isinstance(delta, dict) else None
+                    if isinstance(content, str):
+                        pieces.append(content)
+                    if isinstance(choice, dict) and choice.get("finish_reason"):
+                        finish_reason = choice["finish_reason"]
     except urllib.error.HTTPError as exc:
         raise RuntimeError("durable Direct Chat stream HTTP " + str(exc.code)) from None
     except (urllib.error.URLError, TimeoutError) as exc:
         raise RuntimeError("durable Direct Chat stream " + type(exc).__name__) from None
-    if len(raw) > 2 * 1024 * 1024:
-        raise ValueError("durable Direct Chat stream exceeded the response limit")
-    stream_text = raw.decode("utf-8", errors="strict")
-    pieces = []
-    saw_done = False
-    finish_reason = None
-    for frame_text in stream_text.split("\n\n"):
-        data = "\n".join(
-            line[5:].lstrip() for line in frame_text.splitlines() if line.startswith("data:")
-        )
-        if not data:
-            continue
-        if data.strip() == "[DONE]":
-            saw_done = True
-            continue
-        try:
-            frame = json.loads(data)
-        except json.JSONDecodeError:
-            raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
-        if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
-            raise ValueError("durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown")))
-        for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
-            delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
-            content = delta.get("content") if isinstance(delta, dict) else None
-            if isinstance(content, str):
-                pieces.append(content)
-            if isinstance(choice, dict) and choice.get("finish_reason"):
-                finish_reason = choice["finish_reason"]
+    if time.monotonic() >= stream_deadline and not saw_done:
+        raise RuntimeError("durable Direct Chat stream exceeded its 240-second smoke deadline")
     answer = "".join(pieces)
     if not answer.strip() or not saw_done or finish_reason != "stop":
         raise ValueError("durable Direct Chat did not stream a complete model answer")
@@ -330,7 +337,7 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
                 raise ValueError(case_name + " repeated an identical calculator call")
             seen_calls.add(signature)
             result = safe_calculate_expression(expression)
-            calculator_results.append(result)
+            calculator_record_result(result)
             tool_id = tool_call.get("id") or ("calc-" + case_name + "-" + str(round_index) + "-" + str(call_index))
             tool_call["id"] = tool_id
             assistant_calls.append(tool_call)
@@ -373,7 +380,7 @@ def run_bounded_agent_worker_case(base, key, delegated_task):
             break
         time.sleep(1)
     else:
-        raise TimeoutError("bounded AgentRun did not reach a terminal state within 180 seconds")
+        raise RuntimeError("bounded AgentRun did not reach a terminal state within 180 seconds")
 
     if state != "succeeded" or snapshot.get("output_available") is not True:
         raise ValueError("bounded AgentRun did not succeed with a persisted output")
@@ -431,6 +438,11 @@ def run(base, key):
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
     ]
     results = []
+
+    def record_result(result):
+        results.append(result)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+
     durable_ms, durable_chars, durable_events = run_durable_chat_turn_case(base, key, system)
     results.append({"case":"durable-direct-chat-stream-recovery","status":"PASS",
                     "elapsed_ms":durable_ms,"output_chars":durable_chars,"journal_events":durable_events})
