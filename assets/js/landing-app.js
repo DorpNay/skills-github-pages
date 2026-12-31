@@ -109,6 +109,7 @@
       alandi: { label: 'aServi', docsUrl: 'https://github.com/DorpNay/skills-github-pages/blob/main/docs/ALANDI_IMPLEMENTATION_GUIDE_RU.md', baseUrl: '', models: [['huihui_ai/qwen3.5-abliterated:4B','Qwen3.5 4B · локальный сервер']] },
       custom: { label: 'Свой API', baseUrl: '', docsUrl: '', models: [['custom','Ввести имя модели вручную']] }
     };
+    const PROVIDER_HUB_IDS = Object.freeze(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']);
     const MAX_TOOL_ROUNDS = 4;
     const MAX_TOOL_CALLS_PER_RESPONSE = 8;
     const MAX_TOOL_CALLS_PER_DEEP_ROUND = 3;
@@ -5439,9 +5440,10 @@
       const quiet = options.quiet !== false;
       const force = options.force === true;
       const current = currentProvider();
-      const candidateProviders = Array.isArray(options.providers)
-        ? [...new Set(options.providers.filter(provider=>PROVIDERS[provider]))]
-        : options.includeOtherProviders === false ? [current] : Object.keys(PROVIDERS);
+      const requestedProviders = Array.isArray(options.providers)
+        ? options.providers
+        : options.includeOtherProviders === false ? [current] : PROVIDER_HUB_IDS;
+      const candidateProviders = [...new Set(requestedProviders.filter(provider=>PROVIDER_HUB_IDS.includes(provider)))];
       const providers = candidateProviders.filter(provider => {
         if (provider === 'custom') return provider === current && Boolean($('apiKey').value.trim() || getProviderRequestKey(provider));
         if (PROVIDERS[provider]?.managed===true) return Boolean(getProviderRequestKey(provider));
