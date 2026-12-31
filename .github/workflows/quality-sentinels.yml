@@ -24,7 +24,6 @@ on:
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
       - 'lighthouserc.cjs'
-      - 'NOW.md'
       - '.github/workflows/quality-sentinels.yml'
   pull_request:
     branches: [main]
@@ -49,7 +48,6 @@ on:
       - 'scripts/provider-smoke*.mjs'
       - 'scripts/diagnose_model_runtime.sh'
       - 'lighthouserc.cjs'
-      - 'NOW.md'
       - '.github/workflows/quality-sentinels.yml'
   workflow_dispatch:
     inputs:
@@ -144,6 +142,11 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund tailwindcss@3.4.17
           npx tailwindcss -c tailwind.config.cjs -i assets/css/tailwind.input.css -o assets/css/tailwind.generated.css --minify
           node scripts/verify-tailwind-output.mjs assets/css/tailwind.generated.css
+          if ! git diff --quiet -- assets/css/tailwind.generated.css; then
+            echo "::error::Committed Tailwind CSS is stale; regenerate assets/css/tailwind.generated.css from the current repository sources."
+            git --no-pager diff --stat -- assets/css/tailwind.generated.css
+            exit 1
+          fi
       - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1
         with:
           source: ./
