@@ -366,7 +366,7 @@ test('compact navigation, unified attachment and context disclosure stay coheren
   ]);
   expect(await chooser.element().evaluate(element => element.id)).toBe('textAttachmentInput');
   expect(chooser.isMultiple()).toBe(true);
-  await expect(page.locator('#attachmentMenu')).toBeHidden();
+  await expect(page.locator('#attachmentMenu')).toHaveCount(0);
   await expect(page.locator('#attachTextButton')).toHaveAttribute('aria-expanded', 'false');
 });
 
