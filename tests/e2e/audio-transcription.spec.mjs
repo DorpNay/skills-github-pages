@@ -922,3 +922,52 @@ test('Gateway read-aloud auto-selects the matching RU/EN Piper voice and respect
   await sendAndSpeak('Ещё ответь по-русски.');
   expect(spokenVoices[2]).toBe('en_US-joe-medium');
 });
+
+test('read-aloud uses the browser voice when no approved local Piper voice matches the response language', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeUtterance {
+      constructor(text) { this.text = text; this.lang = ''; this.voice = null; }
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    const spoken = [];
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => [],
+        speak: utterance => { spoken.push(utterance); setTimeout(() => utterance.onend?.(), 0); },
+        cancel() {},
+        get spoken() { return spoken; }
+      }
+    });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'english-browser-tts-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({
+      audio: { speech: true, speech_voices: [{ id: 'ru_RU-dmitri-medium', label: 'Русский' }] },
+      documents: { extraction: false }, search: { searxng: false }
+    })
+  }));
+  let gatewayTtsCalls = 0;
+  await page.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ model: 'english-browser-tts-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'This response should use an English voice.' } }] })
+  }));
+  await page.route('https://api.example.test/v1/audio/speech', route => {
+    gatewayTtsCalls += 1;
+    return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'english-browser-tts-model', 'r'.repeat(64));
+  await page.locator('#userInput').fill('Answer in English.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('This response should use an English voice.');
+  await page.locator('#chatBox [data-action="speak-message"]').last().click();
+  await expect.poll(() => page.evaluate(() => window.speechSynthesis.spoken.length)).toBe(1);
+  expect(await page.evaluate(() => window.speechSynthesis.spoken[0].lang)).toBe('en-US');
+  expect(await page.evaluate(() => window.speechSynthesis.spoken[0].text)).toBe('This response should use an English voice.');
+  expect(gatewayTtsCalls).toBe(0);
+});
