@@ -690,7 +690,8 @@ class AgentRunStore:
                 raise AgentRunError("a task cannot depend on itself")
             if dependency_ids:
                 placeholders = ",".join("?" for _ in dependency_ids)
-                rows = db.execute(f"SELECT task_id,run_id,state FROM agent_tasks WHERE task_id IN ({placeholders})",
+                query = f"SELECT task_id,run_id,state FROM agent_tasks WHERE task_id IN ({placeholders})"  # nosec B608  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+                rows = db.execute(query,
                                   tuple(dependency_ids)).fetchall()
                 if len(rows) != len(dependency_ids):
                     db.rollback()
