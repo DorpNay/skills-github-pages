@@ -824,3 +824,42 @@ test('local Gateway half-duplex TTS chunks long answers before reopening the mic
   expect(transcriptionCount).toBe(1);
   await page.locator('[data-action="stop-voice-conversation"]').click();
 });
+
+test('ordinary Gateway read-aloud speaks the full long answer in sequential chunks', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      if (this.id === 'ttsAudioPlayer') setTimeout(() => this.dispatchEvent(new Event('ended')), 25);
+      return Promise.resolve();
+    };
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'long-read-aloud-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { speech: true, speech_voices: [] }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  const answer = 'Long read-aloud sentence with complete words and punctuation. '.repeat(130);
+  const spokenChunks = [];
+  await page.route('https://api.example.test/v1/chat/completions', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ model: 'long-read-aloud-model', choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: answer } }] })
+  }));
+  await page.route('https://api.example.test/v1/audio/speech', async route => {
+    spokenChunks.push(route.request().postDataJSON().text);
+    const wav = Buffer.from('524946462400000057415645' + '00'.repeat(32), 'hex');
+    await route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'Cache-Control': 'no-store' }, body: wav });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'long-read-aloud-model', 'p'.repeat(64));
+  await page.locator('#userInput').fill('Read this long response aloud.');
+  await page.locator('#sendBtn').click();
+  const assistant = page.locator('#chatBox .assistant-content').filter({ hasText: 'Long read-aloud sentence' });
+  await expect(assistant).toBeVisible();
+  await page.locator('#chatBox [data-action="speak-message"]').last().click();
+  await expect.poll(() => spokenChunks.length).toBeGreaterThan(1);
+  await expect(page.locator('#ttsMiniPlayer')).toBeHidden();
+  expect(spokenChunks.join('')).toBe(answer.trim());
+  expect(spokenChunks.every(chunk => Array.from(chunk).length <= 5000)).toBe(true);
+});
