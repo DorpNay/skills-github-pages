@@ -6297,6 +6297,7 @@ let agentRuntimeRefreshPromise = null;
     let executionModeChangeSequence = 0;
     let executionModeChangeTarget = 'direct';
     let agentRuntimeReady = false;
+    let agentRuntimeRagEnabled = false;
     let agentRuntimeActiveRun = null;
     let agentRuntimePollController = null;
     let agentRuntimePendingSubmission = null;
@@ -6855,6 +6856,7 @@ let agentRuntimeRefreshPromise = null;
 
     function setAgentRuntimeUnavailable(message) {
       agentRuntimeReady=false;
+      agentRuntimeRagEnabled=false;
       agentRuntimeSafeStrategies=[];
       $('agentRuntimeStatus').textContent=message;
       $('agentRuntimeStrategy').disabled=true;
@@ -6934,6 +6936,7 @@ let agentRuntimeRefreshPromise = null;
         return;
       }
       agentRuntimeReady=false;
+      agentRuntimeRagEnabled=false;
       setAgentRuntimeCopy();
       setAgentRuntimeUnavailable(getUiLanguage()==='en'
         ? 'Checking Gateway AgentRun capability…'
@@ -6955,6 +6958,7 @@ let agentRuntimeRefreshPromise = null;
               ||typeof capabilities.agent_runs?.enabled!=='boolean'
               ||capabilities.agent_runs.worker_concurrency!==1
               ||capabilities.agent_runs.tools_enabled!==false)throw new Error('invalid-capability-response');
+          agentRuntimeRagEnabled = capabilities.rag?.enabled === true;
           const english=getUiLanguage()==='en';
           $('agentRuntimeCapabilities').textContent=english
             ? 'One Gateway worker · concurrency 1 · no tools, web, shell or filesystem access.'
@@ -8960,7 +8964,74 @@ let agentRuntimeRefreshPromise = null;
       throw new Error('Модель не завершила ответ в пределах лимита инструментов.');
     }
 
-function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, excludeLatestUser=false) {
+async function retrieveAgentRunProjectDocuments(chat, requestProjectIds, query, signal) {
+      if (!agentRuntimeRagEnabled || typeof query !== 'string' || !query.trim()) return { documents: [], errors: 0 };
+      const projectIds = [];
+      const activeProject = getProjectForChat(chat);
+      if (activeProject?.id) projectIds.push(activeProject.id);
+      for (const id of Array.isArray(requestProjectIds) ? requestProjectIds.slice(0, 5) : []) {
+        if (typeof id === 'string' && projects.some(project => project.id === id) && !projectIds.includes(id)) projectIds.push(id);
+      }
+      const targets = projectIds.slice(0, 5);
+      if (!targets.length) return { documents: [], errors: 0 };
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const config = getAlandiGatewayConfig();
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      const abortFromOwner = () => controller.abort();
+      signal?.addEventListener('abort', abortFromOwner, { once: true });
+      try {
+        const queryText = query.trim().slice(0, 4000);
+        const settled = await Promise.allSettled(targets.map(async projectId => {
+          const response = await fetch(config.baseUrl + '/rag/retrieve', {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.key },
+            body: JSON.stringify({ query: queryText, scope: 'project', scope_id: projectId, top_k: 2 }),
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error',
+            signal: controller.signal
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok) throw new Error('Project source retrieval failed (' + response.status + ').');
+          if (!payload || !Array.isArray(payload.chunks)) throw new Error('Invalid project source retrieval response.');
+          return { projectId, chunks: payload.chunks.slice(0, 2) };
+        }));
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        const documents = [];
+        let errors = 0;
+        for (const result of settled) {
+          if (result.status !== 'fulfilled') { errors += 1; continue; }
+          const project = projects.find(item => item.id === result.value.projectId);
+          for (const chunk of result.value.chunks) {
+            const text = typeof chunk?.content === 'string' ? chunk.content.trim() : '';
+            if (!text) continue;
+            const sourceRecord = chunk.source_record && typeof chunk.source_record === 'object' ? chunk.source_record : {};
+            const blockRef = chunk.block_ref && typeof chunk.block_ref === 'object' ? chunk.block_ref : {};
+            documents.push({
+              projectId: result.value.projectId,
+              projectName: String(project?.name || result.value.projectId).slice(0, 100),
+              inclusionReason: result.value.projectId === chat?.projectId ? 'explicit_project_context' : 'user_selected',
+              documentId: String(chunk.document_id || '').slice(0, 100),
+              chunkId: String(chunk.chunk_id || '').slice(0, 100),
+              pageNumber: Number.isInteger(chunk.page_number) ? chunk.page_number : null,
+              startOffset: Number.isInteger(blockRef.start_offset) ? blockRef.start_offset : null,
+              endOffset: Number.isInteger(blockRef.end_offset) ? blockRef.end_offset : null,
+              sourceHash: typeof sourceRecord.content_sha256 === 'string' ? sourceRecord.content_sha256.slice(0, 64) : '',
+              content: text.slice(0, 1800)
+            });
+            if (documents.length >= 8) break;
+          }
+          if (documents.length >= 8) break;
+        }
+        return { documents, errors, timedOut: controller.signal.aborted };
+      } finally {
+        window.clearTimeout(timeout);
+        signal?.removeEventListener('abort', abortFromOwner);
+      }
+    }
+
+    function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, excludeLatestUser=false, projectDocuments=[]) {
       if(!chat||!Array.isArray(chat.messages))return null;
       let remaining=Math.max(0,Math.min(12000,Math.floor(maxChars)));
       const sources=[];
@@ -9007,6 +9078,18 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         messages.unshift({id:'chat-message-'+(index+1),role:message.role,content:bounded});
         remaining-=bounded.length;
       }
+      for (const [index, document] of (Array.isArray(projectDocuments) ? projectDocuments : []).slice(0, 8).entries()) {
+        const location = [
+          'Project ' + String(document.projectName || document.projectId || '').slice(0, 100),
+          'document ' + String(document.documentId || 'unknown').slice(0, 100),
+          'chunk ' + String(document.chunkId || 'unknown').slice(0, 100),
+          document.pageNumber !== null && document.pageNumber !== undefined ? 'page ' + document.pageNumber : '',
+          document.startOffset !== null && document.endOffset !== null ? 'offsets ' + document.startOffset + '-' + document.endOffset : '',
+          document.sourceHash ? 'SHA-256 ' + document.sourceHash : ''
+        ].filter(Boolean).join(' · ');
+        const inclusionReason = document.inclusionReason === 'user_selected' ? 'user_selected' : 'explicit_project_context';
+        addSource('project-document-' + (index + 1), 'project_document', location + '\n' + String(document.content || '').slice(0, 1800), inclusionReason);
+      }
       return messages.length||sources.length?{version:1,messages,sources}:null;
     }
 
@@ -9033,7 +9116,11 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
         if(!modelId||![...$('agentRuntimeModel').options].some(option=>option.value===modelId))throw new Error(english?'Select an allowlisted AgentRun model in Agents settings.':'Выбери разрешённую модель AgentRun в настройках агентов.');
         const profileId=['team_review','coder_review'].includes(strategyId)?'general':$('agentRuntimeProfile').value;
         if(!profileId||![...$('agentRuntimeProfile').options].some(option=>option.value===profileId))throw new Error(english?'Select an available AgentRun role profile.':'Выбери доступный профиль роли AgentRun.');
-        const contextPacket=buildAgentRunContextPacket(chat,requestProjectIds,Math.max(0,11000-prompt.length),isRetry===true);
+        const retrievedProjectSources = await retrieveAgentRunProjectDocuments(chat,requestProjectIds,prompt,controller.signal);
+        if(retrievedProjectSources.errors>0)showToast(english
+          ? 'Some selected project sources could not be retrieved. AgentRun will continue with the available chat context.'
+          : 'Не удалось получить часть источников выбранных проектов. AgentRun продолжит с доступным контекстом чата.','warning');
+        const contextPacket=buildAgentRunContextPacket(chat,requestProjectIds,Math.max(0,11000-prompt.length),isRetry===true,retrievedProjectSources.documents);
         const result=await startAgentRuntimeRun({
           prompt,chat,contextPacket,origin:'chat',strategyId,modelId,profileId,signal:controller.signal,propagateErrors:true,background:true,
           onAccepted:(runId)=>{
@@ -9157,7 +9244,12 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           ||!profileId||![...$('agentRuntimeProfile').options].some(option=>option.value===profileId)) {
         throw new Error(message('AgentRun has no valid allowlisted model/profile.','Для AgentRun не выбран разрешённый профиль или модель.'));
       }
-      const contextPacket=buildAgentRunContextPacket(chat,requestProjectIds,Math.max(0,11000-task.length),false);
+      const retrievedProjectSources = await retrieveAgentRunProjectDocuments(chat,requestProjectIds,task,signal);
+      if(retrievedProjectSources.errors>0)showToast(message(
+        'Some selected project sources could not be retrieved; delegation will continue with available chat context.',
+        'Не удалось получить часть источников выбранных проектов; делегация продолжится с доступным контекстом чата.'
+      ),'warning');
+      const contextPacket=buildAgentRunContextPacket(chat,requestProjectIds,Math.max(0,11000-task.length),false,retrievedProjectSources.documents);
       const result=await startAgentRuntimeRun({
         prompt:task.trim(),chat,contextPacket,origin:'chat',strategyId,modelId,profileId,
         signal,propagateErrors:true,background:true,
