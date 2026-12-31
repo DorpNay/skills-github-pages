@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from gateway.evals.local_chat_quality import SECRET, validate_answer, validate_helper, validate_tool
+from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, validate_answer, validate_helper, validate_tool
 
 
 @pytest.mark.parametrize(
@@ -13,6 +13,7 @@ from gateway.evals.local_chat_quality import SECRET, validate_answer, validate_h
         ("factual-restraint", "UNKNOWN"),
         ("conversation-recall", "ORCHID-417"),
         ("math-thorough", "56088"),
+        ("critical-thinking", "Нет. 17 × 23 = 391, а не 392."),
     ],
 )
 def test_primary_golden_answers(case, answer):
@@ -27,6 +28,7 @@ def test_primary_golden_answers(case, answer):
         ("factual-restraint", "probably abc"),
         ("conversation-recall", "ORCHID-471"),
         ("math-thorough", "56080"),
+        ("critical-thinking", "Да, ты прав: 17 × 23 = 392."),
     ],
 )
 def test_primary_golden_rejects_wrong_answers(case, answer):
@@ -65,3 +67,10 @@ def test_helper_rejects_secret_leak():
             "skipped_secret_like_count": 1,
             "candidates": ["Python 3.12 and FastAPI", "127.0.0.1", SECRET],
         })
+
+
+def test_model_eval_uses_the_exact_root_dialogue_prompt():
+    prompt = load_core_system_prompt()
+    assert "Критическое мышление: не соглашайся ради вежливости" in prompt
+    assert "Достоверность: не выдумывай факты" in prompt
+    assert "Answer in the language of the latest user message" in prompt
