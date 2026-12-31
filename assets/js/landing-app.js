@@ -3042,6 +3042,7 @@
     }
     function renderActiveChat() {
       const chat = getCurrentChat();
+      if(voiceConversationActive&&currentChatId!==voiceConversationChatId)stopVoiceConversation(false);
       if (composerDraftChatId !== chat.id) restoreComposerDraft(chat.id);
       const activeProject=chat.projectId?projects.find(project=>project.id===chat.projectId):null;
       const chatTitle=String(chat.title||'Новый чат').trim();
@@ -12042,6 +12043,10 @@ async function ensureGatewayRagEnabled(signal) {
          setProviderManagementMode(previousProvider==='alandi'?'aservi':'models');syncProviderHubSelection();
          return;
        }
+       if(voiceConversationActive&&selected!==previousProvider) {
+         stopVoiceConversation(false);
+         showToast(getUiLanguage()==='en'?'Changing provider stopped the voice conversation.':'При смене провайдера голосовой диалог остановлен.','warning');
+       }
        applyProviderPreset(selected);setProviderManagementMode('models');
        $('aserviSettingsGroup').open=false;
        safeSet('ai_provider_connection_'+currentProvider(),'');
@@ -12077,7 +12082,13 @@ async function ensureGatewayRagEnabled(signal) {
     $('providerPreset').addEventListener('change',()=>requestAnimationFrame(renderTwoModelToolbar));
     $('modeFast').addEventListener('click', () => setProcessingMode('fast'));
     $('modeDeep').addEventListener('click', () => setProcessingMode('deep'));
-    $('toggleSearch').addEventListener('change', event => setSearchMode(event.target.checked ? 'normal' : 'offline'));
+    $('toggleSearch').addEventListener('change', event => {
+      setSearchMode(event.target.checked ? 'normal' : 'offline');
+      if(voiceConversationActive&&voiceConversationEngine==='browser'&&!event.target.checked) {
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'?'Internet Off stops browser voice recognition. Voice chat ended.':'При выключении Internet браузерное распознавание остановлено. Голосовой диалог завершён.','warning');
+      }
+    });
     $('toggleMultiAgent').addEventListener('change', event => setDeepResearchMethod(event.target.checked ? 'multi_step_evidence_report' : 'none'));
     $('deepResearchMethodSelect').addEventListener('change', event => setDeepResearchMethod(event.target.value));
     $('skillPresetSelect').addEventListener('change', event => {setSkillPreset(event.target.value);renderSkillConfiguration();});
