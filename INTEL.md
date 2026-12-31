@@ -3893,15 +3893,35 @@ The live GitHub source was inspected at the current release/v3.8.57 branch commi
 - **DEFER — Lightpanda default CI:** after package/setup and mobile sidebar-state failures, keep Lightpanda optional/manual only. It is non-visual and not a reliable substitute for Chromium's single final responsive/layout gate.
 - **OWNER HANDOFF:** VM, DNS, Tunnel, secrets and live Gateway installation are owner-controlled. Assistant prepares the SHA-bound source/runtime pair and step-by-step runbook; it does not inspect or mutate the owner's host/accounts.
 
-### 2026-12-31 — Stage 1 root storage protection control (E1.24)
+### 2026-12-31 — Landing storage protection status (E1.24)
 
-**Gap found:** the root Landing transfer panel already exposed `data-action="protect-local-storage"` and `#alandiStorageStatus`, but the control had no active listener in the root module. The existing Storage API UI lived under the separate Offline Core panel, so it did not satisfy the Landing Core action.
+**Correction to initial inspection:** the root Landing button was already wired through the delegated `requestLocalStorageProtection()` handler in `assets/js/landing-app.js`. The initial search missed that handler; the temporary second listener added to `assets/js/local-directory.js` was removed. The final change improves the existing handler rather than creating a second owner.
 
 **Primary sources reviewed:**
-- MDN Storage quotas and eviction criteria, last modified 2026-01-05: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
+- MDN Storage quotas and eviction criteria: https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
 - MDN StorageManager.persist(): https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist
-- WebKit storage policy, 2023-08-10: https://webkit.org/blog/14403/updates-to-storage-policy/
+- WebKit storage policy: https://webkit.org/blog/14403/updates-to-storage-policy/
 
-**Decision: ADAPT / native platform.** Wire the existing root action inside assets/js/local-directory.js; no dependency, framework, database or background storage request is added. On an explicit owner click only, read navigator.storage.estimate() and persisted(), request persist() when supported and not already granted, then re-read the state. Show RU/EN approximate usage, 80%/95% quota warnings, the actual persistence result, and an explicit reminder that persistent mode is not a backup. A denied/unsupported API remains a visible warning; no durability claim is made. Safari/WebKit grants or denies persistence using browser heuristics, and quota estimates are approximate.
+**Decision: ADAPT / native platform.** Keep the existing explicit-click flow. Request persistent mode independently of `estimate()` availability, re-read `persisted()` after the request, show approximate quota usage with 80%/95% warnings, and state clearly that persistent mode is not a backup. No automatic permission prompt, dependency, framework or storage backend was added. Browser heuristics and approximate quota reporting mean this is risk reduction, not a durability guarantee.
 
-**Implementation:** assets/js/local-directory.js commit 045d8ac4fe669f386127edfeb8614b7e9026cfac. Two focused E2E regressions were authored in tests/e2e/local-directory.spec.mjs commit 86da4befa7ed4233ff7eb9bc6dfdbbb4bfa8c8f7; they have not been executed. No broad checks were started or awaited.
+**Implementation:** `assets/js/landing-app.js` commit `6117f5037365bc964a29088f93672cfade294806`; duplicate listener removal `61f3244081e5efd5f6a67b7ccf6884e9a8405047`. Focused E2E coverage authored in `tests/e2e/local-directory.spec.mjs` commits `86da4befa7ed4233ff7eb9bc6dfdbbb4bfa8c8f7` and `d986374be2180b0f1848e467ed7527dbd693d562`; not executed.
+
+### 2026-12-31 — Same-origin chat/project tab reconciliation (E1.19/E1.20)
+
+**Gap found:** the existing IndexedDB Direct Chat lease prevented duplicate concurrent turns, but Landing did not reconcile the chat/project snapshots written by another tab.
+
+**Primary source:** MDN Window.storage event semantics: https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event (the event is delivered to other same-origin documents, not the document that performed the write).
+
+**Decision: ADAPT native StorageEvent; no library.** Reconcile chat records by `updatedAt`, preserve this tab's selected chat and in-progress composer draft, keep local-only chats instead of propagating a remote deletion, and keep the list newest-first. If the same active chat changes during a stream, retain the local stream and preserve the other tab's version as a separate conflict copy with a new ID and cleared stale run/context metadata. Reconcile project records by `updatedAt`; retain local-only projects to avoid orphaning chats. Cross-tab deletions are deliberately non-destructive and may be restored while another tab remains open; this is same-origin browser continuity, not multi-user sync.
+
+**Implementation:** chat reconciliation `d9714a310508d2124da8940ac8ca9f13b76fa9f2`, event-loop fix `df529d1d8df4de6089d21c17e27c4e8b155e4d27`, local-only preservation `89ee6caa920ed38cba5a8b40fd397c6b6d2d44d6`, newest-first ordering `8a6ae8c3885f884f2d40f36c063df03c3cc2da0c`; project reconciliation `5624d3fcaddb1776fff61d83be8a25b6a51a117b`. Regressions authored in `tests/e2e/landing.spec.mjs`: chat/draft `95dc8fb77b6e868226f4ca3cb10e0c4d0335832c`, project `f5be34acf97ebc7129de63d6abc06ef9567fcf73`. Not executed.
+
+### 2026-12-31 — Selected Project Sources in Direct Chat and AgentRun (E1.13/E1.16)
+
+**Gap found:** project source files could be indexed and managed by the Gateway, but the root Direct Chat and bounded AgentRun context did not retrieve relevant chunks from explicitly selected projects.
+
+**Decision: ADAPT the existing Gateway SQLite FTS5 + lexical concept graph.** Reuse the existing authenticated `POST /v1/rag/retrieve` endpoint; do not add a vector database, embedding service, external provider or dependency. Retrieval is capability-gated, scoped to the active project plus at most five explicitly selected projects, and bounded to two chunks per project with a five-second retrieval timeout. Results are distributed across project scopes before the eight-excerpt cap. Direct Chat includes at most six excerpts and only when the selected route is the aLandi Gateway, avoiding a new cross-provider data transfer. Excerpts are appended as untrusted reference data with a system trust boundary; the context manifest records project scope, inclusion reason and digest. AgentRun receives bounded `project_document` sources with document/chunk/page/offset/hash provenance. Internet Off remains independent: this is private project retrieval through the configured Gateway, not web search. The worker itself remains without tools, web, filesystem or network.
+
+**Provenance improvement:** RAG `source_record` now exposes an optional sanitized basename `display_name` derived from `original_name`/`derived_name`; paths and non-printable characters are removed. Direct Chat and AgentRun cite the filename together with document ID, chunk ID, page and SHA-256.
+
+**Implementation:** AgentRun context `e045c1ff0a45d19ef62eb77495999760ec87196b`; Direct Chat retrieval `ec18ae72326512b81f5fe952dafd450b4e70f51c`; balanced multi-project retrieval `bd1beb8bec2a72276e77a805c5df1b120742dd72`; Gateway display name `314d43bbdb14f8e669ee44c5a23da7a7886b804c` and sanitizer `df557a1997e411452a09423cafe788d4c64605c3`; API documentation `18064d1c8ea56d1c40995f0ff52ae7dc37059b55`. Tests authored but not executed: AgentRun context `0c9bfa480ca4744266879abbd1da545b153dfd5b`, Direct Chat context `70b5cff0da982b911a43c9d1ce1e2e4feb72946e`, source filename assertion `bfca548fcf8ba8481947740a7f66d771df6de928`, Gateway filename sanitization `3e9128aa96289bc58f5ac17395acd6b8158b769d`.
