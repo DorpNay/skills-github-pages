@@ -18,6 +18,7 @@ try {
   browser = await chromium.connectOverCDP(`http://${host}:${port}`);
   const context = browser.contexts()[0] || await browser.newContext();
   const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
   page.setDefaultTimeout(8000);
 
   const response = await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
