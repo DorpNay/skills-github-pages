@@ -7,9 +7,9 @@ Updated: 2026-12-31
 - Branch: `main`
 - Main HEAD before this checkpoint: `dc140818e142a4619164c2a2845bca6174d63f5e` (INTEL reconciles calculator, model-quality and owner-handoff decisions).
 - Latest application/runtime source: `46a0e9b7366724f85aeb2be9838897894979e2a2` (safe calculator is offered only for arithmetic-intent turns on known tool-capable routes; ordinary aServi text turns retain durable-turn v1). Latest Gateway source: `4b2fc2c2bfb203e6c39e6ab02ea263ceb3188645` (Internet-Off allowlist preserves local calculate). Latest model eval: `1536c1b51a952bdff6abd2a11019d9d14b6af628` (Thorough and false-premise cases both require calculator calls).
-- Latest Gateway test: `cb2507ca56b9eb016e14a49df622f3a3b3fb127c`; eval unit tests: `87d3d28808cc8fb1fce9626d4246e88480a7be0d`; provider E2E contract: `26e037bbce2f1acbd02f6e94a3ea4cf7d22588f6`; calculator E2E: `92bbbb8c2dbf440098968de5fcf1dbfec45234c6`; UI regression: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
+- Latest Gateway test: `cb2507ca56b9eb016e14a49df622f3a3b3fb127c`; calculator/eval unit tests: `12b8e8234a275edb46fad2dfc375b12cf2ee4302`; provider E2E contract: `26e037bbce2f1acbd02f6e94a3ea4cf7d22588f6`; calculator equality E2E: `e7ae2f77c623fb43186e910d5c23daada143dfe6`; UI regression: `58a9d358c1a116b5f92f9174cba8c918d632b516`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
-- Latest external-source/decision reconciliation: `684676ce8fc1a3c9446dd10760f510e157eb0606`.
+- Latest external-source/decision reconciliation: `1b880fe1ff9cebc27a88d564f5a4235685401cde`.
 - Offline Core trigger isolation: `286be56fe68fab4b9eae8ee228a06eaaf41f7b2d`.
 - Latest QA workflow correction: `d7d6f59eb4dc701e7af10f40b3e3beb159ed6f40` (Lightpanda manual opt-in only); latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`.
 - Owner handoff docs: `OWNER.md` `f13c41d372aeb1f4953567119b9827e4f15a617f`; Quickstart `3f1e9cbc82297fd1ff557d86fe32f4faa461e370`; Deployment Runbook `f44c03d66c9427f474cb4eacbb56831ae03b2d40`.
