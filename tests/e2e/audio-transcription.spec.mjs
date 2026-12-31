@@ -530,7 +530,7 @@ test('browser half-duplex voice prefers installed on-device recognition and spea
   await expect.poll(() => modelCalls).toBe(1);
   await expect.poll(() => page.evaluate(() => window.speechSynthesis.spoken.length)).toBeGreaterThan(1);
   const spoken = await page.evaluate(() => window.speechSynthesis.spoken.map(item => item.text));
-  expect(spoken.join('')).toBe(answer);
+  expect(spoken.join('')).toBe(answer.trim());
   for (let index = 0; index < spoken.length; index += 1) {
     expect(spoken[index].length).toBeLessThanOrEqual(3500);
   }
@@ -599,4 +599,40 @@ test('browser voice fallback is refused with Internet Off and never starts recog
   await expect(page.locator('#toast')).toContainText(/Internet On|Internet On/i);
   expect(await page.evaluate(() => window.__unexpectedRecognition === true)).toBe(false);
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
+});
+
+test('pagehide aborts active browser voice recognition and cancels speech output', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeSpeechRecognition {
+      constructor() { window.__pagehideRecognition = this; this.processLocally = false; }
+      start() { this.onstart?.(); }
+      stop() { this.stopped = true; this.onend?.(); }
+      abort() { this.aborted = true; this.onend?.(); }
+    }
+    FakeSpeechRecognition.available = async () => 'downloadable';
+    window.SpeechRecognition = FakeSpeechRecognition;
+    class FakeUtterance { constructor(text) { this.text = text; } }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: FakeUtterance });
+    let cancelCount = 0;
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { getVoices: () => [], speak() {}, cancel() { cancelCount += 1; }, get cancelCount() { return cancelCount; } }
+    });
+  });
+  await page.route('https://api.example.test/v1/models', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'pagehide-voice-model' }] })
+  }));
+  await page.route('https://api.example.test/v1/capabilities', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({ audio: { transcription: false, speech: false }, documents: { extraction: false }, search: { searxng: false } })
+  }));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
+  await configureAServi(page, 'pagehide-voice-model', 'j'.repeat(64));
+  await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
+  await page.locator('[data-action="voice-chat-preview"]').click();
+  await expect.poll(() => page.evaluate(() => !!window.__pagehideRecognition)).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  expect(await page.evaluate(() => window.__pagehideRecognition.aborted)).toBe(true);
+  expect(await page.evaluate(() => window.speechSynthesis.cancelCount)).toBeGreaterThan(0);
 });
