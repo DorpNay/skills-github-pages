@@ -63,6 +63,7 @@ def load_core_system_prompt():
 def safe_calculate_expression(expression):
     if not isinstance(expression, str) or not expression.strip() or len(expression) > 120:
         raise ValueError("calculator expression must contain 1–120 characters")
+    expression = expression.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
     try:
         tree = ast.parse(expression, mode="eval")
     except SyntaxError:
