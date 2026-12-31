@@ -14,6 +14,31 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     localStorage.setItem('ai_web_search_preset_v1', 'offline');
     localStorage.setItem('ai_web_search', 'false');
     localStorage.setItem('ai_offline_mode', 'true');
+    const now = new Date().toISOString();
+    localStorage.setItem('ai_projects_v1', JSON.stringify([{
+      id: 'project-agent-run',
+      kind: 'general',
+      name: 'AgentRun RAG project',
+      description: '',
+      instructions: 'Keep project changes reversible.',
+      memoryScope: 'project-only',
+      memory: [],
+      createdAt: now,
+      updatedAt: now
+    }]));
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: 'agent-run-project-chat',
+      title: 'Project chat',
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
+      draft: '',
+      projectId: 'project-agent-run',
+      projectMemoryEnabled: true,
+      executionMode: 'direct',
+      privateMemoryUsed: false
+    }]));
+    localStorage.setItem('ai_current_chat_v87', 'agent-run-project-chat');
   });
 
   let mainCalls = 0;
@@ -22,8 +47,25 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
   await page.route('http://127.0.0.1:4173/v1/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/v1/capabilities') return route.fulfill({ json: {
-      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false }
+      agent_runs: { enabled: true, worker_concurrency: 1, tools_enabled: false },
+      rag: { enabled: true }
     } });
+    if (url.pathname === '/v1/rag/retrieve' && route.request().method() === 'POST') {
+      const request = route.request().postDataJSON();
+      expect(request).toMatchObject({ scope: 'project', scope_id: 'project-agent-run', top_k: 2 });
+      return route.fulfill({ json: {
+        chunks: [{
+          chunk_id: 'chunk-0001',
+          document_id: 'document-project-1',
+          content: 'The project requires a staged migration with a tested rollback path.',
+          page_number: 2,
+          source_record: { content_sha256: 'a'.repeat(64) },
+          block_ref: { start_offset: 120, end_offset: 188 }
+        }],
+        retrieval_latency_ms: 1,
+        algorithm: 'sqlite_fts5_plus_lexical_concept_graph'
+      } });
+    }
     if (url.pathname === '/v1/agent-runs/profiles') return route.fulfill({ json: {
       schema_version: '1.0',
       profiles: [{ id: 'general', label: 'General', description: 'Bounded specialist', status: 'configured', tools: [], filesystem: false, network: false, independent_process: false }],
@@ -97,8 +139,26 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     model_id: 'huihui_ai/qwen3.5-abliterated:4B',
     strategy_id: 'single'
   });
-  expect(submitted.scope_id).toBeTruthy();
+  expect(submitted.scope_id).toBe('agent-run-project-chat');
   expect(submitted.context_packet.messages.some(message => message.content.includes('Please delegate an independent review'))).toBe(true);
+  expect(submitted.context_packet.sources).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      id: 'project-instruction-1',
+      kind: 'project_instruction',
+      scope: 'project',
+      inclusion_reason: 'explicit_project_context'
+    }),
+    expect.objectContaining({
+      id: 'project-document-1',
+      kind: 'project_document',
+      scope: 'project',
+      inclusion_reason: 'explicit_project_context'
+    })
+  ]));
+  expect(submitted.context_packet.sources.find(source => source.id === 'project-document-1').content)
+    .toContain('staged migration with a tested rollback path');
+  expect(submitted.context_packet.sources.find(source => source.id === 'project-document-1').content)
+    .toContain('page 2');
   const chat = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     return chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
