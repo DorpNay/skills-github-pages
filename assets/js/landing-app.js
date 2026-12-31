@@ -10636,10 +10636,36 @@ async function ensureGatewayRagEnabled(signal) {
       return speakChunk(0);
     }
 
+    function splitGatewaySpeechText(text,maxCharacters=4800) {
+      const remaining=Array.from(String(text||'').trim());
+      const chunks=[];
+      while(remaining.length) {
+        let boundary=Math.min(maxCharacters,remaining.length);
+        if(boundary<remaining.length) {
+          let sentence=-1,space=-1;
+          for(let index=boundary-1;index>=Math.max(2400,boundary-1000);index--) {
+            if(/[.!?。！？;；:\n]/.test(remaining[index])){sentence=index+1;break;}
+            if(space<0&&/\\s/.test(remaining[index]))space=index;
+          }
+          if(sentence>0)boundary=sentence;
+          else if(space>0)boundary=space;
+        }
+        chunks.push(remaining.slice(0,boundary).join(''));
+        remaining.splice(0,boundary);
+      }
+      return chunks;
+    }
+
     async function playAssistantMessage(rawText) {
       const text = String(rawText || '').trim();
       if (!text) { showToast('В сообщении нет текста для озвучивания.', 'error'); return; }
-      if (text.length > 5000) { showToast('Для озвучивания сократи сообщение до 5 000 символов.', 'error'); return; }
+      const characterCount=Array.from(text).length;
+      if(characterCount>5000&&voiceConversationActive) {
+        voiceGatewaySpeechQueue=splitGatewaySpeechText(text);
+        await playAssistantMessage(voiceGatewaySpeechQueue.shift());
+        return;
+      }
+      if (characterCount > 5000) { showToast('Для озвучивания сократи сообщение до 5 000 символов.', 'error'); return; }
       if (currentProvider() !== 'alandi') {
         if (!voiceConversationActive && playBrowserSpeech(text)) return;
         showToast('Для голосового диалога выбери собственный aLandi gateway.', 'error');
@@ -10864,6 +10890,7 @@ async function ensureGatewayRagEnabled(signal) {
     let discardVoiceRecording = false;
     let voiceConversationActive = false;
     let voiceConversationFailureCount = 0;
+    let voiceGatewaySpeechQueue = [];
     let voiceConversationEngine = 'gateway';
     let activeVoiceBrowserRecognition = null;
     let voiceBrowserRecognitionOnDevice = false;
@@ -11119,6 +11146,7 @@ async function ensureGatewayRagEnabled(signal) {
       const wasActive=voiceConversationActive;
       voiceConversationActive=false;
       voiceConversationEngine='';
+      voiceGatewaySpeechQueue=[];
       voiceBrowserRecognitionOnDevice=false;
       voiceBrowserRecognitionPendingLocal=false;
       voiceConversationFailureCount=0;
@@ -11343,6 +11371,11 @@ async function ensureGatewayRagEnabled(signal) {
       activeSpeechObjectUrl='';
       player.removeAttribute('src');player.load();
       $('ttsMiniPlayer').classList.add('hidden');
+      if(voiceGatewaySpeechQueue.length) {
+        setVoiceRecordingStatus('voiceStatusSpeaking');
+        await playAssistantMessage(voiceGatewaySpeechQueue.shift());
+        return;
+      }
       $('voiceRecordingActions').classList.remove('hidden');
       setVoiceRecordingStatus('voiceStatusReadyNext');
       await startVoiceMessageRecording({voiceConversation:true});
