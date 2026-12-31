@@ -10989,7 +10989,8 @@ function buildAgentRunContextPacket(chat, requestProjectIds=[], maxChars=8000, e
           case 'toggle-composer-pin': { const next=$('composerPosition').value==='top'?'bottom':'top';$('composerPosition').value=next;applyComposerPosition(next);safeSet(STORAGE.composerPosition,next);const english=getUiLanguage()==='en';showToast(english?(next==='top'?'Composer pinned above the chat.':'Composer returned to the bottom.'):(next==='top'?'Поле ввода закреплено сверху.':'Поле ввода возвращено вниз.'));closeComposerPopovers();break; }
           case 'show-request-projects': { const box=$('requestProjectChecks');box.classList.remove('hidden');renderRequestProjectChoices();box.querySelector('input:not([disabled])')?.focus({preventScroll:true});break; }
           case 'remove-request-project-context': { selectedRequestProjectIds.delete(control.dataset.projectId);saveRequestContextForActiveChat();updateRequestContextButton();renderRequestProjectChoices();break; }
-          case 'attach-text-file': {
+          case 'attach-text-file':
+          case 'choose-any-file': {
             hideVoiceMenu();closeComposerPopovers();
             const picker=$('textAttachmentInput');
             if(picker)picker.click();
