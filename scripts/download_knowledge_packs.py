@@ -9,7 +9,7 @@ import re
 import shutil
 import sys
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 -- DTD/entity declarations are rejected before parsing
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -125,8 +125,10 @@ def fetch_meta4(item: dict[str, Any]) -> list[str]:
         body = response.read(META4_MAX_BYTES + 1)
     if len(body) > META4_MAX_BYTES:
         raise ValueError("Kiwix META4 document exceeds the 8 MiB metadata limit")
+    if re.search(rb"<!\\s*(?:DOCTYPE|ENTITY)\\b", body, re.IGNORECASE):
+        raise ValueError("Kiwix META4 must not contain DTD or entity declarations")
     try:
-        document = ET.fromstring(body)
+        document = ET.fromstring(body)  # nosec B314 -- DTD/entities are rejected above; input is size-bounded.
     except ET.ParseError as exc:
         raise ValueError(f"Invalid Kiwix META4 XML: {exc}") from exc
 
