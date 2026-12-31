@@ -47,3 +47,13 @@ test('ZIP reader rejects unsupported compressed entries', () => {
   view.setUint16(offset + 10, 8, true);
   assert.throws(() => readZip(archive), /compressed/i);
 });
+
+test('ZIP reader rejects local-header size or checksum metadata that differs from the central directory', () => {
+  for (const fieldOffset of [14, 18, 22]) {
+    const archive = createZip(new Map([['aLandi/Backups/backup.json', 'safe data']]));
+    const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+    assert.equal(view.getUint32(0, true), 0x04034b50);
+    view.setUint32(fieldOffset, view.getUint32(fieldOffset, true) + 1, true);
+    assert.throws(() => readZip(archive), /local and central entry metadata differ/i);
+  }
+});

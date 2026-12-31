@@ -185,9 +185,16 @@ export function readZip(input) {
     if (localOffset + 30 > centralOffset || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('ZIP local entry is malformed.');
     const localFlags = view.getUint16(localOffset + 6, true);
     const localMethod = view.getUint16(localOffset + 8, true);
+    const localChecksum = view.getUint32(localOffset + 14, true);
+    const localCompressedSize = view.getUint32(localOffset + 18, true);
+    const localUncompressedSize = view.getUint32(localOffset + 22, true);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
-    if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength) throw new Error('ZIP local and central entry metadata differ.');
+    if (localFlags !== flags || localMethod !== method || localChecksum !== checksum
+        || localCompressedSize !== compressedSize || localUncompressedSize !== uncompressedSize
+        || localNameLength !== nameLength || localOffset + 30 + localNameLength + localExtraLength > centralOffset) {
+      throw new Error('ZIP local and central entry metadata differ.');
+    }
     const localName = decoder.decode(bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength));
     if (localName !== path) throw new Error('ZIP local and central paths differ.');
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;

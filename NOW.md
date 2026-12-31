@@ -51,5 +51,7 @@ Updated: 2026-12-31
 
 - **Custom Skills locale regression:** authored an E2E contract that configures a custom profile with English UI and verifies outbound system-prompt labels, output-format description and preservation of user-authored instructions. NOT RUN by instruction.
 
+- **Portable ZIP header integrity:** importer now requires local-header CRC32 and compressed/uncompressed sizes to match the central directory, and bounds the local name/extra header before data access. Added corruption regressions for all three fields. IMPLEMENTED / NOT RUN.
+
 ## NEXT
 Continue implementation without waiting for workflows: complete the remaining E1.3 copy/accessibility and E1.12 skill/tool edge cases; finish E1.17–E1.24 clean-profile portability/recovery details and E1.25–E1.27 voice fallbacks; then consolidate E1.28/E1.29 exact-SHA pack and handoff changes. Do not run tests or broad verification until the implementation pass is complete. Rebuild source/runtime artifacts and perform consolidated exact-SHA acceptance only afterward. Owner VPS, clean-profile transfer/isolation and physical iOS/Safari acceptance remain separate owner/device gates.
