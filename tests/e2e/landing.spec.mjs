@@ -969,3 +969,38 @@ test('project updates from another browser tab reconcile into the navigation', a
   )).toContain('cross-tab-new-project');
   await secondTab.close();
 });
+
+for (const locale of ['ru', 'en']) {
+  test(`Direct Chat error copy and live announcements stay localized (${locale})`, async ({ page }) => {
+    await page.addInitScript(language => {
+      localStorage.clear();
+      localStorage.setItem('ai_ui_language_v1', language);
+      localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+      localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+      localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+      localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+      localStorage.setItem('ai_api_provider', 'alandi');
+      localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+      localStorage.setItem('ai_web_search_preset_v1', 'offline');
+      localStorage.setItem('ai_web_search', 'false');
+    }, locale);
+    await page.route('http://127.0.0.1:4173/v1/chat/completions', route =>
+      route.fulfill({ status: 503, json: { detail: 'upstream temporarily unavailable' } })
+    );
+    await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+    await page.locator('#userInput').fill('Keep this request in the conversation history.');
+    await page.locator('#sendBtn').click();
+
+    const errorCopy = locale === 'en'
+      ? 'Request failed (HTTP 503). Check provider settings and connection. Your original text was preserved.'
+      : 'Запрос не выполнен (HTTP 503). Проверьте настройки провайдера и подключение. Исходный текст сохранён.';
+    const announcement = locale === 'en'
+      ? 'Response failed. See the error message.'
+      : 'Ответ не получен. Проверьте сообщение об ошибке.';
+    await expect(page.locator('#chatBox')).toContainText(errorCopy);
+    await expect(page.locator('#chatBox')).toContainText('Keep this request in the conversation history.');
+    await expect(page.locator('#chatAnnouncement')).toHaveAttribute('role', 'status');
+    await expect(page.locator('#chatAnnouncement')).toHaveAttribute('aria-live', 'polite');
+    await expect(page.locator('#chatAnnouncement')).toContainText(announcement);
+  });
+}
