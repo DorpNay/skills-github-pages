@@ -227,6 +227,12 @@ jobs:
                 id, title: audit.title, score: audit.score, displayValue: audit.displayValue ?? null,
                 details: JSON.stringify(audit.details?.items ?? audit.details ?? null).slice(0, 1800)
               }));
+            const perRunClsDiagnostics = reports.map((report, index) => ({
+              run: index + 1,
+              cls: metric(report, "cumulative-layout-shift"),
+              layoutShifts: JSON.stringify(report.audits["layout-shifts"]?.details?.items ?? report.audits["layout-shifts"]?.details ?? null).slice(0, 3000),
+              clsDetails: JSON.stringify(report.audits["cumulative-layout-shift"]?.details?.items ?? report.audits["cumulative-layout-shift"]?.details ?? null).slice(0, 1600)
+            }));
             console.log(JSON.stringify({
               labOnly: true,
               runs: reports.length,
@@ -245,6 +251,7 @@ jobs:
               firstRunAccessibilityIssues: accessibilityIssues,
               firstRunLcpDiagnostics: lcpDiagnostics,
               firstRunClsDiagnostics: layoutShiftAudits,
+              perRunClsDiagnostics,
               firstRunUnusedJavaScriptDetails: unusedJavaScriptDetails
             }));
           '
