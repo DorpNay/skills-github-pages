@@ -13,6 +13,7 @@ from gateway.evals.local_chat_quality import SECRET, load_core_system_prompt, va
         ("factual-restraint", "UNKNOWN"),
         ("conversation-recall", "ORCHID-417"),
         ("math-thorough", "56088"),
+        ("math-thorough", "The result is 56,088."),
         ("critical-thinking", "Нет. 17 × 23 = 391, а не 392."),
     ],
 )
