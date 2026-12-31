@@ -10797,6 +10797,156 @@ async function ensureGatewayRagEnabled(signal) {
         && (voiceConversationEngine!=='browser'||$('toggleSearch').checked);
     }
 
+    function startBrowserVoiceConversation(baseUrl,key) {
+      const english=getUiLanguage()==='en';
+      if(!$('toggleSearch').checked) {
+        showToast(english
+          ? 'Local Gateway ASR/TTS is unavailable. Turn Internet On to use browser voice recognition; browser audio processing may be external.'
+          : 'Локальные ASR/TTS Gateway недоступны. Включи Internet On для браузерного распознавания; браузер может обрабатывать аудио внешне.','error');
+        return false;
+      }
+      const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(typeof Recognition!=='function'||!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance!=='function') {
+        showToast(english
+          ? 'Browser voice fallback is unsupported here. Use Gateway ASR/TTS or a supported browser.'
+          : 'Браузерный голосовой режим здесь не поддерживается. Используй Gateway ASR/TTS или совместимый браузер.','error');
+        return false;
+      }
+      voiceConversationEngine='browser';
+      voiceConversationActive=true;
+      voiceConversationGeneration+=1;
+      voiceConversationBaseUrl=baseUrl;
+      voiceConversationApiKey=key;
+      voiceConversationChatId=currentChatId;
+      $('voiceMenu').classList.add('hidden');
+      $('voiceRecordingPanel').classList.remove('hidden');
+      $('voiceRecordingActions').classList.add('hidden');
+      $('stopVoiceConversationBtn').classList.remove('hidden');
+      setVoiceRecordingStatus('voiceStatusBrowserConnecting');
+      showToast(english
+        ? 'Using browser speech recognition and browser/OS speech synthesis. Microphone audio may be processed by the browser service; Internet On is required.'
+        : 'Использую распознавание и озвучивание браузера/ОС. Аудио микрофона может обрабатываться сервисом браузера; требуется Internet On.','warning');
+      startBrowserVoiceRecognition();
+      return true;
+    }
+
+    function startBrowserVoiceRecognition() {
+      if(!voiceConversationActive||voiceConversationEngine!=='browser'||activeVoiceBrowserRecognition)return;
+      if(!voiceConversationRouteStillSelected()) {
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'
+          ? 'Internet or the selected route changed. Browser voice recognition was stopped.'
+          : 'Настройки Internet или маршрут изменились. Браузерное распознавание остановлено.','warning');
+        return;
+      }
+      const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(typeof Recognition!=='function') {
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'?'Browser speech recognition is no longer available.':'Браузерное распознавание речи больше недоступно.','error');
+        return;
+      }
+      let recognition;
+      try { recognition=new Recognition(); }
+      catch(_) {
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'?'Could not initialize browser speech recognition.':'Не удалось запустить браузерное распознавание речи.','error');
+        return;
+      }
+      recognition.lang=getUiLanguage()==='en'?'en-US':'ru-RU';
+      recognition.continuous=false;
+      recognition.interimResults=false;
+      recognition.maxAlternatives=1;
+      activeVoiceBrowserRecognition=recognition;
+      recognition.onstart=()=>{
+        if(activeVoiceBrowserRecognition===recognition&&voiceConversationActive)setVoiceRecordingStatus('voiceStatusNextTurn');
+      };
+      recognition.onresult=async event=>{
+        if(activeVoiceBrowserRecognition!==recognition||!voiceConversationActive||voiceConversationEngine!=='browser')return;
+        const result=event.results?.[event.resultIndex]||event.results?.[event.results.length-1];
+        const transcript=String(result?.[0]?.transcript||'').trim();
+        if(!transcript)return;
+        voiceBrowserTurnBusy=true;
+        activeVoiceBrowserRecognition=null;
+        try{recognition.stop();}catch(_){}
+        if(!voiceConversationRouteStillSelected()) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'The selected route changed; no transcript was sent.':'Маршрут изменился; распознанный текст не отправлен.','error');
+          return;
+        }
+        const field=$('userInput');
+        if(field.value.trim()||pendingComposerAttachments.length||selectedRequestProjectIds.size) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'A draft, attachment or one-time context was added. It was preserved; voice chat stopped.':'Появился черновик, файл или разовый контекст. Данные сохранены, голосовой диалог остановлен.','warning');
+          return;
+        }
+        if(isGenerating||isPreparingDocumentAttachments) {
+          voiceBrowserTurnBusy=false;
+          setVoiceRecordingStatus('voiceStatusNextTurn');
+          window.setTimeout(()=>startBrowserVoiceRecognition(),500);
+          return;
+        }
+        field.value=transcript;
+        autoResizeTextarea(field);
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        setVoiceRecordingStatus('voiceStatusSendingModel');
+        const activeChat=getCurrentChat();
+        const previousMessageCount=activeChat?.messages.length||0;
+        await sendMessage(false);
+        if(!voiceConversationRouteStillSelected()) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'The selected route or chat changed. Voice chat stopped.':'Маршрут или чат изменился. Голосовой диалог остановлен.','error');
+          return;
+        }
+        const updatedChat=getCurrentChat();
+        const newMessages=(updatedChat?.messages||[]).slice(previousMessageCount);
+        const answer=newMessages.slice().reverse().find(message=>message.role==='assistant'&&typeof message.content==='string'&&message.content.trim()&&!message.error);
+        if(!answer) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'The model turn did not produce a speakable answer. Your transcript remains in chat.':'Модель не вернула ответ для озвучивания. Распознанный текст сохранён в чате.','error');
+          return;
+        }
+        setVoiceRecordingStatus('voiceStatusSpeakingBrowser');
+        const started=playBrowserSpeech(answer.content,result=>{
+          if(!voiceConversationActive||voiceConversationEngine!=='browser')return;
+          if(result!=='ended') {
+            stopVoiceConversation(false);
+            showToast(getUiLanguage()==='en'?'Browser speech synthesis failed. Voice chat stopped.':'Не удалось озвучить ответ браузером. Голосовой диалог остановлен.','error');
+            return;
+          }
+          voiceBrowserTurnBusy=false;
+          if(!voiceConversationRouteStillSelected()) {
+            stopVoiceConversation(false);
+            return;
+          }
+          startBrowserVoiceRecognition();
+        });
+        if(!started) {
+          stopVoiceConversation(false);
+          showToast(getUiLanguage()==='en'?'Browser speech synthesis could not start.':'Не удалось запустить озвучивание браузером.','error');
+        }
+      };
+      recognition.onerror=event=>{
+        if(activeVoiceBrowserRecognition===recognition)activeVoiceBrowserRecognition=null;
+        if(!voiceConversationActive||voiceConversationEngine!=='browser')return;
+        if(event?.error==='no-speech')return;
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'
+          ? 'Browser speech recognition failed ('+String(event?.error||'unknown')+'). Voice chat stopped.'
+          : 'Ошибка браузерного распознавания ('+String(event?.error||'неизвестно')+'). Голосовой диалог остановлен.','error');
+      };
+      recognition.onend=()=>{
+        if(activeVoiceBrowserRecognition===recognition)activeVoiceBrowserRecognition=null;
+        if(!voiceConversationActive||voiceConversationEngine!=='browser'||voiceBrowserTurnBusy)return;
+        window.setTimeout(()=>startBrowserVoiceRecognition(),350);
+      };
+      try { recognition.start(); }
+      catch(_) {
+        if(activeVoiceBrowserRecognition===recognition)activeVoiceBrowserRecognition=null;
+        stopVoiceConversation(false);
+        showToast(getUiLanguage()==='en'?'Could not start browser microphone recognition.':'Не удалось запустить распознавание с микрофона браузера.','error');
+      }
+    }
+
     async function startVoiceConversation() {
       $('voiceMenu').classList.add('hidden');
       $('voiceUnavailableButton').setAttribute('aria-expanded','false');
