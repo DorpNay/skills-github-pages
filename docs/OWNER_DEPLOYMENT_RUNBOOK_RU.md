@@ -20,7 +20,8 @@ Browser
        ├─ aLandi local route → Cloudflare Tunnel → Caddy → Gateway → Ollama
        │                                               └─ huihui_ai/qwen3.5-abliterated:4B
        ├─ Internet On → Gateway → private SearXNG + Valkey → public search engines
-       └─ optional cloud route → Gateway → OpenRouter Auto
+       ├─ Provider Hub Managed → Gateway → OpenRouter / Kilo / Groq / Google AI Studio
+       └─ Provider Hub BYOK → browser → Hugging Face / Anthropic (current-tab keys only)
 ```
 
 - **Frontend:** текущий GitHub Pages, без миграции на Cloudflare Pages.
