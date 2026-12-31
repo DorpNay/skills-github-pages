@@ -2,7 +2,7 @@
 
 Этот список содержит только действия, которые требуют выбора или доступа владельца. Разработка готовит пакет и инструкции, но не выполняет эти действия без отдельного прямого разрешения.
 
-## Current Stage 1 target (owner decisions, 2026-12-20)
+## Current Stage 1 target (owner-controlled setup, refreshed 2026-12-31)
 
 - **Gateway host:** Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, 100 GB `pd-balanced`, CPU-only. Region, current trial eligibility and pricing are owner decisions to verify before provisioning. Hostinger KVM4 is superseded. Current VM/trial state is owner-managed and is not inspected by ChatGPT.
 - **Primary model:** `huihui_ai/qwen3.5-abliterated:4B` (Q4_K_M, Apache-2.0); begin at 4096 context and one inference at a time. The pinned `huihui_ai/qwen3.5-abliterated:2B` is the small structured project-memory helper. Both model assets are bundled in the matching Server Runtime Pack; the owner installs them on the chosen host. Host installation status is owner-managed and not inspected by ChatGPT.
@@ -15,7 +15,6 @@
 - [x] Целевая платформа зафиксирована: Google Cloud Compute Engine e2-standard-4, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM; 100 GB pd-balanced из runbook. Не создавать VM автоматически: регион, eligibility и фактическую стоимость нужно проверить перед активацией trial.
 - [ ] Подтвердить основной маршрут для первого smoke: локальный Ollama с выбранной моделью. Внешние маршруты Provider Hub (4 Managed + 2 BYOK + Custom) настраиваются отдельно и не требуются для первого локального smoke.
 - [ ] Скачать source и runtime artifacts из одного успешного Server Release Pack run. Runtime artifact содержит pinned Ollama, 4B primary, 2B helper, locked Python wheelhouse и preloaded SearXNG/Valkey OCI images; source artifact содержит код/конфигурацию. Проверить совпадение полного SHA, `SOURCE.json` и `SHA256SUMS`.
-- [ ] Скачать artifact Server Release Pack, чей `SOURCE.json` совпадает с точным release SHA; выполнить `sha256sum -c SHA256SUMS` и `server_pack.py verify`.
 - [ ] Сохранить backup текущих конфигурации и данных, выполнить installer dry-run и preflight; только после этого владелец решает, применять ли установку.
 - [ ] Создать `ALANDI_API_KEY` локально на хосте и заполнить `/etc/alandi-gateway.env`. Не отправлять ключи в Git, issue или чат.
 - [ ] Настроить точный `ALANDI_CORS_ORIGINS` для опубликованного Pages/custom origin и ограниченный `ALANDI_ALLOWED_MODELS`.
