@@ -8,7 +8,7 @@
 - Gateway: Google Cloud Compute Engine **e2-standard-4**, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, 100 GB `pd-balanced`, CPU-only.
 - Trial: проверить актуальные условия Free Trial, eligibility, регион и стоимость непосредственно в аккаунте владельца перед созданием VM. Это не постоянный free tier; не включать Paid billing без отдельного решения.
 - Main model: `huihui_ai/qwen3.5-abliterated:4B` (Ollama, Q4_K_M, Apache-2.0). Начать с 4096 context, 1 parallel request, 1 loaded model.
-- Optional external route: один OpenRouter key на сервере, лимит $10, без auto top-up. Для первого local smoke не обязателен.
+- Optional Provider Hub routes: четыре Managed (OpenRouter, Kilo, Groq, Google AI Studio) используют серверные ключи в `/etc/alandi-gateway.env`; два BYOK (Hugging Face, Anthropic) используют ключ только в текущей вкладке; Custom — произвольный OpenAI-compatible endpoint. Все внешние маршруты необязательны для первого local smoke.
 - Stable API hostname через Cloudflare Tunnel требует домен/zone владельца. DNS не менять без отдельного решения.
 
 ## Пять действий владельца
