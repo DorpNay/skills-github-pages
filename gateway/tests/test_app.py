@@ -392,6 +392,7 @@ def test_internet_off_is_default_and_strips_tool_capabilities_before_upstream():
         "tools": [
             {"type": "function", "function": {"name": "web_search", "parameters": {"type": "object"}}},
             {"type": "function", "function": {"name": "delegate_agent_task", "parameters": {"type": "object"}}},
+            {"type": "function", "function": {"name": "calculate", "parameters": {"type": "object"}}},
         ],
         "tool_choice": "auto",
         "parallel_tool_calls": True,
@@ -410,14 +411,14 @@ def test_internet_off_is_default_and_strips_tool_capabilities_before_upstream():
 
     assert default_off.status_code == explicit_off.status_code == explicit_on.status_code == 200
     for payload in forwarded[:2]:
-        assert [tool["function"]["name"] for tool in payload["tools"]] == ["delegate_agent_task"]
+        assert [tool["function"]["name"] for tool in payload["tools"]] == ["delegate_agent_task", "calculate"]
         assert payload["tool_choice"] == "auto"
         assert payload["parallel_tool_calls"] is True
         assert "functions" not in payload
         assert "function_call" not in payload
         assert payload["messages"] == request_payload["messages"]
     assert [tool["function"]["name"] for tool in forwarded[2]["tools"]] == [
-        "web_search", "delegate_agent_task"
+        "web_search", "delegate_agent_task", "calculate"
     ]
     assert forwarded[2]["tool_choice"] == "auto"
     assert any(message["role"] == "tool" for message in forwarded[2]["messages"])
