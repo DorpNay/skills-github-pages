@@ -10,7 +10,7 @@ Updated: 2026-12-31
 - Latest model-eval code: `7a336b8062e2dcdc0f955526c09f9d7ae55d9254`; eval unit tests: `deebbba6e16b878d583fab99b31540d5a918d57f`.
 - Latest requirements checkpoint: `b3aae38d5f718b76198a1fc3d5a50bdac7ee9b7a`.
 - Offline Core trigger isolation: `286be56fe68fab4b9eae8ee228a06eaaf41f7b2d`.
-- Latest QA workflow correction: `0639fc63b7d70c59baa5f9134df6793c6e8a9f54`; latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`; Lightpanda smoke viewport fix: `c5173eb51ce694cf14b29c4a4504dd6ae4bede6f`.
+- Latest QA workflow correction: `d7d6f59eb4dc701e7af10f40b3e3beb159ed6f40` (Lightpanda manual opt-in only); latest focused browser test: `73c572b261cdf13c44a14bbeccb84b42a83d3190`.
 - Owner handoff docs: `13d258c5df7b3223cd96065ae70063489e5cbbf3`.
 
 ## WHAT — implemented
