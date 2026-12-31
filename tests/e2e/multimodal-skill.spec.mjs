@@ -75,6 +75,7 @@ test('custom skill prompt metadata follows the active English UI locale', async 
   await page.locator('#customSkillInstructions').fill('Preserve code identifiers exactly.');
   await page.locator('#customSkillOutput').fill('Include a concise risk note.');
   await page.locator('[data-action="apply-skill-quiz"]').click();
+  await page.locator('[data-action="close-function-panel"]').click();
 
   await page.locator('.app-header [data-action="toggle-settings"]').click();
   await page.locator('#legacyProviderSettings > summary').click();
