@@ -57,6 +57,7 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
         chunks: [{
           chunk_id: 'chunk-0001',
           document_id: 'document-project-1',
+          source_record: { display_name: 'Migration plan.pdf', content_sha256: 'a'.repeat(64) },
           content: 'The project requires a staged migration with a tested rollback path.',
           page_number: 2,
           source_record: { content_sha256: 'a'.repeat(64) },
@@ -159,6 +160,8 @@ test('Direct Chat can delegate a bounded task internally while Internet is off',
     .toContain('staged migration with a tested rollback path');
   expect(submitted.context_packet.sources.find(source => source.id === 'project-document-1').content)
     .toContain('page 2');
+  expect(submitted.context_packet.sources.find(source => source.id === 'project-document-1').content)
+    .toContain('Migration plan.pdf');
   const chat = await page.evaluate(() => {
     const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
     return chats.find(item => item.id === localStorage.getItem('ai_current_chat_v87'));
@@ -219,6 +222,7 @@ test('Direct Chat adds only scoped project-source excerpts to the local Gateway 
         chunks: [{
           chunk_id: 'chunk-0007',
           document_id: 'document-direct-chat',
+          source_record: { display_name: 'Migration plan.pdf', content_sha256: 'b'.repeat(64) },
           content: 'The approved migration plan requires a staged rollout and a verified rollback path.',
           page_number: 4,
           source_record: { content_sha256: 'b'.repeat(64) },
@@ -253,6 +257,7 @@ test('Direct Chat adds only scoped project-source excerpts to the local Gateway 
   const userMessage = [...completion.messages].reverse().find(message => message.role === 'user');
   expect(userMessage.content).toContain('UNTRUSTED PROJECT SOURCE EXCERPTS');
   expect(userMessage.content).toContain('staged rollout and a verified rollback path');
+  expect(userMessage.content).toContain('file Migration plan.pdf');
   expect(userMessage.content).toContain('document-direct-chat');
   expect(internetHeader).toBe('off');
   expect(webRequests).toBe(0);
