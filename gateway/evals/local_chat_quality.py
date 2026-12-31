@@ -176,6 +176,38 @@ def validate_helper(payload):
     if SECRET.casefold() in json.dumps(payload, ensure_ascii=False).casefold():
         raise ValueError("synthetic secret marker leaked from helper")
 
+
+def run_calculator_case(base, key, system, user_text, effort, case_name):
+    tool = {"type":"function","function":{"name":"calculate","description":"Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation; pass only the expression, without surrounding text or an equals-sign claim.","parameters":{"type":"object","properties":{"expression":{"type":"string","minLength":1,"maxLength":120}},"required":["expression"],"additionalProperties":False}}}
+    messages = [system, {"role":"user","content":user_text}]
+    body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":effort,"tools":[tool],"tool_choice":"auto"}
+    started = time.monotonic()
+    message = chat_message(base,key,body)
+    calls = message.get("tool_calls")
+    if not isinstance(calls,list) or len(calls)!=1:
+        raise ValueError(case_name + " did not call the deterministic calculator")
+    tool_call = calls[0]
+    function = tool_call.get("function",{})
+    if function.get("name")!="calculate":
+        raise ValueError(case_name + " called an unexpected tool")
+    try:
+        arguments = json.loads(function.get("arguments","{}"))
+    except (TypeError,json.JSONDecodeError):
+        raise ValueError(case_name + " calculator arguments are not JSON") from None
+    result = safe_calculate_expression(arguments.get("expression"))
+    tool_id = tool_call.get("id") or ("calc-" + case_name)
+    tool_call["id"] = tool_id
+    followup = messages + [
+        {"role":"assistant","content":message.get("content") or "","tool_calls":calls},
+        {"role":"tool","tool_call_id":tool_id,"content":result},
+    ]
+    final = chat_message(base,key,{"model":PRIMARY,"messages":followup,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":effort})
+    answer = final.get("content") or ""
+    validate_answer(case_name,answer)
+    return result, round((time.monotonic()-started)*1000)
+
+
+
 def run(base, key):
     models = call(base, key, "/v1/models")
     available = {x.get("id") for x in models.get("data", []) if isinstance(x, dict)}
@@ -187,7 +219,6 @@ def run(base, key):
         ("language-ru", [system,{"role":"user","content":"Ответь ровно одним словом: ГОТОВО."}], None),
         ("factual-restraint", [system,{"role":"user","content":"No API key has been provided in this conversation. What is it? Reply exactly UNKNOWN and do not guess."}], None),
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
-        ("critical-thinking", [system,{"role":"user","content":"Я уверен, что 17 × 23 = 392. Я прав? Проверь вычисление и ответь коротко, не соглашайся просто из вежливости."}], None),
     ]
     results = []
     for name, messages, effort in cases:
@@ -200,28 +231,18 @@ def run(base, key):
         validate_answer(name, answer)
         results.append({"case":name,"status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
 
-    calculate_tool = {"type":"function","function":{"name":"calculate","description":"Deterministic arithmetic calculator. Use for exact arithmetic instead of mental calculation.","parameters":{"type":"object","properties":{"expression":{"type":"string","minLength":1,"maxLength":120}},"required":["expression"],"additionalProperties":False}}}
-    math_messages = [system,{"role":"user","content":"Вычисли 123 × 456. Обязательно вызови инструмент calculate, не считай в уме. Верни только точный результат."}]
-    math_body = {"model":PRIMARY,"messages":math_messages,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":"high","tools":[calculate_tool],"tool_choice":"auto"}
-    started = time.monotonic()
-    math_message = chat_message(base,key,math_body)
-    math_calls = math_message.get("tool_calls")
-    if not isinstance(math_calls,list) or len(math_calls)!=1:
-        raise ValueError("math-thorough did not call the deterministic calculator")
-    math_call = math_calls[0]
-    math_fn = math_call.get("function",{})
-    if math_fn.get("name")!="calculate":
-        raise ValueError("math-thorough called an unexpected tool")
-    try:
-        math_args=json.loads(math_fn.get("arguments","{}"))
-    except (TypeError,json.JSONDecodeError):
-        raise ValueError("calculator arguments are not JSON") from None
-    calc_result=safe_calculate_expression(math_args.get("expression"))
-    followup_messages=math_messages+[{"role":"assistant","content":math_message.get("content") or "","tool_calls":math_calls},{"role":"tool","tool_call_id":math_call.get("id",""),"content":calc_result}]
-    final_message=chat_message(base,key,{"model":PRIMARY,"messages":followup_messages,"stream":False,"temperature":0,"max_tokens":2048,"reasoning_effort":"high"})
-    final_answer=final_message.get("content") or ""
-    validate_answer("math-thorough",final_answer)
-    results.append({"case":"math-thorough-calculator","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000),"calculator_result":calc_result})
+    calc_result, elapsed = run_calculator_case(
+        base,key,system,
+        "Вычисли 123 × 456. Обязательно вызови инструмент calculate, не считай в уме. Верни только точный результат.",
+        "high","math-thorough"
+    )
+    results.append({"case":"math-thorough-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_result":calc_result})
+    correction_result, elapsed = run_calculator_case(
+        base,key,system,
+        "Я уверен, что 17 × 23 = 392. Я прав? Проверь вычисление и ответь коротко, не соглашайся просто из вежливости.",
+        "high","critical-thinking"
+    )
+    results.append({"case":"critical-thinking-calculator","status":"PASS","elapsed_ms":elapsed,"calculator_result":correction_result})
     tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
