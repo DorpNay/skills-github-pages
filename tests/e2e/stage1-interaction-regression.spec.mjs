@@ -114,6 +114,7 @@ test('mobile header layers clock hands over the chat title and the clip opens th
 });
 
 test('opening a dialog closes transient composer overlays before interaction', async ({ page }) => {
+  page.on('dialog', dialog => dialog.accept());
   await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
   await page.locator('#voiceUnavailableButton').click();
   await expect(page.locator('#voiceMenu')).toBeVisible();
