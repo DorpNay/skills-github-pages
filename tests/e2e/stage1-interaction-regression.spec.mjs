@@ -65,6 +65,15 @@ test('project and chat action menus stay in the viewport and their actions are c
   await chatTrigger.click();
   const chatPanel = page.locator('.chat-row-menu-panel[data-portal-open="true"]');
   await expect(chatPanel).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector('.app-header [data-action="toggle-settings"]')
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await expect(page.locator('#settingsModal')).toBeVisible();
+  await expect(chatPanel).toBeHidden();
+  await page.locator('[data-action="close-settings"]').click();
+  await chatTrigger.click();
+  await expect(chatPanel).toBeVisible();
   await chatPanel.evaluate(el => { el.scrollTop = el.scrollHeight; });
   const moveAction = chatPanel.locator('[data-action="chat-project"]');
   await moveAction.scrollIntoViewIfNeeded();
