@@ -26,7 +26,7 @@ Browser
 - **Frontend:** текущий GitHub Pages, без миграции на Cloudflare Pages.
 - **Первый Gateway host:** Google Cloud Compute Engine **e2-standard-4**, Ubuntu 24.04 LTS x86_64, 4 vCPU / 16 GB RAM, начальный диск 100 GB pd-balanced, без GPU. Это CPU-first стартовый профиль; реальную скорость модели измерить после запуска.
 - **Trial window:** план владельца — примерно 30 дней начальной эксплуатации внутри Google Cloud Free Trial. Официальная программа даёт новым eligible customers $300 на 90 дней; это не бесплатный постоянный тариф и не обещание, что любой набор ресурсов уложится в кредит. Не включать Paid billing и не продолжать платное использование без отдельного решения владельца.
-- **Основная модель:** `huihui_ai/qwen3.5-abliterated:4B`, pinned registry package, Apache-2.0, 3,315,333,475 bytes. Это выбранный Stage 1 checkpoint. Контекст начать с 4096 токенов, один параллельный запрос, одна загруженная модель. `huihui_ai/qwen3.5-abliterated:2B` — установленный необязательный последовательный fallback/helper; автоматический helper route выключен до отдельного smoke.
+- **Основная модель:** `huihui_ai/qwen3.5-abliterated:4B`, pinned registry package, Apache-2.0, 3,315,333,475 bytes. Это выбранный Stage 1 checkpoint. Контекст начать с 4096 токенов, один параллельный запрос, одна загруженная основная модель. `huihui_ai/qwen3.5-abliterated:2B` — отдельный read-only helper структурированных предложений памяти, не fallback и не вторая чат-модель; helper route выключен по умолчанию и включается только после отдельного owner-run smoke.
 - **Ограничение модели:** upstream model card прямо предупреждает о существенно сниженном safety filtering и отсутствии стандартных гарантий безопасности. Использовать только за аутентифицированным личным Gateway, не открывать анонимный inference endpoint; результат модели остаётся на ответственности владельца.
 - **Внешняя модель:** OpenRouter Auto — optional managed route через Gateway. Один OpenRouter API key хранится только на сервере в ALANDI_PROVIDER_OPENROUTER_API_KEY; не вводить его в публичный frontend и не хранить в Git. Другие provider accounts для первого запуска не нужны.
 - **Provider Hub Stage 1:** фиксированный UI-список — OpenRouter, Kilo, Groq, Google AI Studio/Gemini (managed через Gateway), Hugging Face и Anthropic (BYOK текущей вкладки), плюс Custom. Для первого smoke достаточно Ollama; OpenRouter остаётся необязательным внешним маршрутом. Остальные провайдеры могут честно оставаться не настроенными до ввода владельцем соответствующих ключей.
@@ -294,8 +294,11 @@ ALANDI_MAX_INFLIGHT_REQUESTS=1
 ALANDI_MODEL_CONTEXT_LENGTH_TOKENS=4096
 ALANDI_CHAT_TURNS_ENABLED=true
 
-# Optional server-managed OpenRouter route; leave blank if not configured.
+# Optional server-managed routes; keep blank until each provider is configured and probed.
 ALANDI_PROVIDER_OPENROUTER_API_KEY=<optional OpenRouter key>
+ALANDI_PROVIDER_KILO_API_KEY=<optional Kilo key>
+ALANDI_PROVIDER_GROQ_API_KEY=<optional Groq key>
+ALANDI_PROVIDER_GEMINI_API_KEY=<optional Google AI Studio key>
 
 ALANDI_SEARXNG_ENABLED=true
 ALANDI_SEARXNG_BASE_URL=http://127.0.0.1:8888
@@ -348,7 +351,7 @@ unset ALANDI_API_KEY
 sudo bash -c 'set -a; . /etc/alandi-gateway.env; set +a; /opt/alandi/venv/bin/python /opt/alandi/skills-github-pages/gateway/evals/local_chat_quality.py --base-url http://127.0.0.1:8000'
 ```
 
-Скрипт проверяет 4B арифметику, русский ответ, фактическую сдержанность, контекст между сообщениями, Thorough, формирование bounded tool call и 2B helper/secret filtering. Он печатает только ID проверок и задержки: содержимое ответов и ключ не выводятся. Tool-call сценарий проверяет формирование вызова, но не исполняет worker; helper route возвращает предложения и не изменяет память. При PASS можно оставить 2B включённым; при ошибке удалите переменную и перезапустите Gateway — основной 4B Direct Chat продолжит работать.
+Скрипт проверяет 4B arithmetic, русский ответ, фактическую сдержанность, контекст между сообщениями, Thorough через реальный вызов bounded `calculate`, критическое исправление ложной предпосылки, bounded worker-tool call и 2B helper/secret filtering. Он печатает только ID проверок, задержки и детерминированный результат калькулятора; сырые ответы модели и ключи не выводятся. Калькулятор выполняет ограниченное арифметическое выражение без `eval`. Worker-tool сценарий проверяет формирование вызова, но не запускает worker; helper route возвращает предложения и не изменяет память. При PASS можно оставить 2B включённым; при ошибке удалите переменную и перезапустите Gateway — основной 4B Direct Chat продолжит работать.
 
 ## 11. Установить Caddy и настроить внутренний front door
 
@@ -399,10 +402,13 @@ Cloudflare Tunnel должен вести только на Caddy. Не напр
 
 Сохраните и проверьте соединение. Gateway URL — публичная конфигурация, API key — секрет. Ключ остаётся в сессии текущей вкладки; при новой вкладке/сессии может понадобиться повторный ввод.
 
-Для optional OpenRouter managed route:
-- В /etc/alandi-gateway.env должен быть задан ALANDI_PROVIDER_OPENROUTER_API_KEY.
-- В Settings → Provider Hub выберите **OpenRouter**, нажмите отдельный **Connect** и дождитесь успешного probe.
-- Model: openrouter/auto, если присутствует в live catalogue.
+Для дополнительных моделей Provider Hub показывает фиксированный roster: четыре Managed маршрута (OpenRouter, Kilo, Groq, Google AI Studio), два BYOK (Hugging Face, Anthropic) и Custom OpenAI-compatible endpoint.
+
+- Managed ключи хранятся только на Gateway в `/etc/alandi-gateway.env`: `ALANDI_PROVIDER_OPENROUTER_API_KEY`, `ALANDI_PROVIDER_KILO_API_KEY`, `ALANDI_PROVIDER_GROQ_API_KEY`, `ALANDI_PROVIDER_GEMINI_API_KEY`. Оставьте неиспользуемые ключи пустыми; наличие ключа не равно успешному probe.
+- Для Managed route выберите карточку в Settings → Provider Hub, нажмите **Connect** и дождитесь успешного probe/live catalog. Для Kilo публичный каталог доступен без ключа, inference требует серверный ключ.
+- BYOK Hugging Face и Anthropic используют собственные ключи в текущей вкладке браузера; они отправляются напрямую выбранному провайдеру и не помещаются в Gateway `.env`. Не используйте такие ключи с ограничениями, запрещающими browser-origin.
+- Custom endpoint может не поддерживать tools; не предполагайте наличие tool calling без проверки. Инструмент `calculate` показывается только на известных tool-capable маршрутах.
+- Для первого запуска достаточно локального aServi + 4B; внешние ключи необязательны.
 
 Не вводите managed OpenRouter key в браузер. OpenRouter route внешний: запрос передаётся выбранному upstream provider. Для приватного контекста/памяти оставайтесь на aLandi, если не согласны передавать данные внешнему провайдеру. Внутренний chat-native AgentRun работает только на провайдере aLandi.
 
