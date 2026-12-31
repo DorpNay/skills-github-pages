@@ -81,6 +81,7 @@ def test_model_eval_uses_the_exact_root_dialogue_prompt():
 def test_safe_calculator_is_exact_and_rejects_code():
     assert safe_calculate_expression("123 × 456") == "56088"
     assert safe_calculate_expression("(10 + 2) * 3") == "36"
+    assert safe_calculate_expression("2^3") == "8"
     assert safe_calculate_expression("pi * 2")
     with pytest.raises(ValueError):
         safe_calculate_expression("__import__('os').system('echo unsafe')")
