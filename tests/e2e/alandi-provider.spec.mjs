@@ -2497,6 +2497,7 @@ test('aServi Direct Chat sends the built-in evidence-first dialogue contract to 
     expect(system).toContain('Ты — aLandi');
     expect(system).toContain('Достоверность: не выдумывай факты');
     expect(system).toContain('Критическое мышление: не соглашайся ради вежливости');
+    expect(system).toContain('начинай с ясной коррекции');
     expect(system).toContain('Точные вычисления: если в запросе доступен инструмент calculate');
     expect(system).toContain('Answer in the language of the latest user message');
   }
