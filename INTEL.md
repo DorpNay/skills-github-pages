@@ -3937,3 +3937,5 @@ The live GitHub source was inspected at the current release/v3.8.57 branch commi
 - **Status:** IMPLEMENTED; E2E authored, NOT VERIFIED until the consolidated exact-SHA Stage 1 acceptance and physical device/browser matrix.
 
 - **Bounded recovery:** voice-conversation empty/oversized recordings and Gateway ASR/server/timeouts now have at most one automatic retry; a second consecutive failure stops the loop instead of leaving an unattended microphone cycle. Focused regression authored in `tests/e2e/audio-transcription.spec.mjs` (`96f33c70672ded9f4f17bcdc3d7c055214e34e0a`). Status IMPLEMENTED / NOT VERIFIED.
+
+- **Long-response TTS:** Gateway `/v1/audio/speech` remains capped at 5,000 characters per request. Landing now chunks longer half-duplex answers into sequential requests (4,800 code points), preserves the full response and only reopens the microphone after the final chunk; browser TTS uses the same sentence/word-boundary principle. Regression authored in `tests/e2e/audio-transcription.spec.mjs` (`f3f679e13fe8176f392c4ae0a12a4762815c8e9d`). No TTS request/runtime behavior was changed; no new dependency.
