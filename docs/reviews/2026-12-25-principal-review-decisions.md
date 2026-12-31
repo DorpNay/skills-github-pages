@@ -80,3 +80,12 @@ Lightpanda и static analysis в этом workflow были skipped по input-g
 3. После последнего docs/runtime изменения зафиксировать один release SHA и запустить Quality Sentinels + full Chromium + Pages exact-revision + server release pack на одном SHA.
 4. Продолжить независимую работу над серверным Internet Off enforcement и его deterministic Gateway test; это не требует живых credentials.
 5. Сохранить E1.30 OPEN до exact-SHA evidence и owner/device gates. Наличие кода не равно VERIFIED.
+
+
+## 7. Reconciliation — 2026-12-31
+
+- The earlier Internet Off concern is resolved at the Gateway boundary: missing/invalid/off request policy strips web tool capabilities before local and Managed inference, and /v1/search/web rejects before outbound I/O. The guarantee is intentionally scoped to web/search/fetch tools; a selected remote model/catalog remains networked by design. Deterministic coverage is in Gateway tests, not inferred from the client toggle alone.
+- On code SHA 9d5c0a9937d8415e0fe41d63cb11441c53328ef2: Gateway contract/security suite passed 652 tests (2 warnings) on Python 3.12, 3.13 and 3.14; repository tests passed 137 plus 13 subtests; deployment preflight and six-layer offline smoke passed; Search Browser Regression passed 5/5.
+- Authenticated live model/Gateway smoke passed on x86_64 and ARM64. The x86_64 run exercised the exact frontend Core System Prompt, durable Direct Chat SSE/status/event/idempotent replay, Fast, Russian response, factual restraint, conversation recall, Thorough calculator (56088), non-sycophantic correction (391), model-generated delegation followed by a real bounded AgentRun worker, and the 2B memory helper. The actual worker completed with persisted output and 7 journal events. ARM64 native 4B inference passed.
+- The exact-SHA source/runtime release pair built successfully; source archive checksums were independently verified, runtime model/wheelhouse/image checksums passed in the build job, and the artifacts contain no secrets or user data. No owner host, DNS, Tunnel, billing or production secrets were touched.
+- Remaining gates are exact-SHA full Chromium/root/Pages acceptance on the final closeout commit, then owner-host installation, live SearXNG/Tunnel/UI connection, clean-profile portability/scope isolation and physical iOS/Safari microphone/files/voice. These are not represented as PASS.
