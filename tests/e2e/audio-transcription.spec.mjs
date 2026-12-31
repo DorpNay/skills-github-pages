@@ -323,7 +323,8 @@ test('browser dictation appends editable text and exposes an explicit stop contr
   window.SpeechRecognition=FakeSpeechRecognition;
  });
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await page.locator('#userInput').fill('Existing draft');
+ await page.locator('#userInput').fill('Existing draft'); 
+ await page.locator('#toggleSearch').check();
  await page.locator('#voiceUnavailableButton').click();
  await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
  await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
@@ -425,7 +426,8 @@ test('browser dictation cleans up after a recognition permission error', async (
   await page.locator('#voiceUnavailableButton').click();
   await page.locator('#voiceMenu [data-action="browser-dictation"]').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
-  await page.evaluate(() => window.__recognitionFailure?.fail('not-allowed'));
+  await page.evaluate(() => window.__recognitionFailure?.fail('not-allowed'));  await page.locator('#toggleSearch').check();
+
   await expect(page.locator('#toast')).toContainText('Диктовка остановлена: not-allowed');
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
@@ -519,7 +521,8 @@ test('browser half-duplex voice prefers installed on-device recognition and spea
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'browser-voice-model', 'f'.repeat(64));
+  await configureAServi(page, 'browser-voice-model', 'f'.repeat(64));  await page.locator('#toggleSearch').uncheck();
+
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect(page.locator('#voiceRecordingPanel')).toBeVisible();
@@ -562,7 +565,8 @@ test('browser half-duplex voice discloses and uses browser service when no on-de
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'browser-remote-model', 'g'.repeat(64));
+  await configureAServi(page, 'browser-remote-model', 'g'.repeat(64));  await page.locator('#toggleSearch').check();
+
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect.poll(() => page.evaluate(() => !!window.__remoteRecognition)).toBe(true);
@@ -628,7 +632,8 @@ test('pagehide aborts active browser voice recognition and cancels speech output
   }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
-  await configureAServi(page, 'pagehide-voice-model', 'j'.repeat(64));
+  await configureAServi(page, 'pagehide-voice-model', 'j'.repeat(64));  await page.locator('#toggleSearch').check();
+
   await page.locator('#voiceMenu').evaluate(el => el.classList.remove('hidden'));
   await page.locator('[data-action="voice-chat-preview"]').click();
   await expect.poll(() => page.evaluate(() => !!window.__pagehideRecognition)).toBe(true);
