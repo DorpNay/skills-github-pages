@@ -112,7 +112,7 @@
     };
     const PROVIDER_HUB_IDS = Object.freeze(['managed_openrouter','managed_kilo','managed_groq','managed_gemini','huggingface','anthropic','custom']);
     function calculateSafeExpression(expression) {
-      const source = String(expression || '').trim();
+      const source = String(expression || '').trim().replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–]/g, '-');
       if (!source || source.length > 120) throw new Error('Expression must contain 1–120 characters.');
       let index = 0, nodes = 0;
       const skipSpace = () => { while (/\s/.test(source[index] || '')) index++; };
