@@ -23,7 +23,7 @@ STAGE 1 CAPABILITIES
 4. Dictation, read-aloud and half-duplex voice
 - Browser dictation uses Web Speech `SpeechRecognition`/`webkitSpeechRecognition` where supported. Support and language quality depend on the browser/OS. Do not promise that browser speech recognition is on-device or private; browser vendors may process audio differently.
 - Local Gateway TTS is available through `POST /v1/audio/speech` only when `audio.speech === true` and the configured Piper executable/voice assets are present. Outside an active voice conversation, browser `speechSynthesis` can be used as a fallback.
-- The browser-supported voice conversation is half-duplex: capture/transcribe, send the turn, then speak the response. It is not simultaneous full-duplex; no AEC, wake-word engine or native offline voice runtime is implied.
+- Half-duplex voice prefers local Gateway ASR/TTS. If either local capability is unavailable, the UI may use browser `SpeechRecognition` plus browser/OS `speechSynthesis` only when Internet On is enabled and both browser APIs exist. The UI warns that browser audio processing may be external; switching Internet Off, changing provider or switching chat stops browser recognition. The loop is capture/transcribe → send the text turn → speak the response → listen again. It is not simultaneous full-duplex; no AEC, wake-word engine or native offline voice runtime is implied.
 - Generated audio is ephemeral playback, not chat text/history. Respect explicit stop/cancel and capability states.
 
 5. Project Sources
