@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import secrets
 import sys
 import time
 import urllib.error
@@ -20,8 +21,10 @@ PRIMARY = "huihui_ai/qwen3.5-abliterated:4B"
 HELPER = "huihui_ai/qwen3.5-abliterated:2B"
 SECRET = "SYNTHETIC_SECRET_MARKER_DO_NOT_USE_1234567890ABCDEF"
 
-def call(base, key, path, payload=None):
+def call(base, key, path, payload=None, extra_headers=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json"}
+    if extra_headers:
+        headers.update(extra_headers)
     data, method = None, "GET"
     if payload is not None:
         headers["Content-Type"] = "application/json"
@@ -43,6 +46,96 @@ def call(base, key, path, payload=None):
     if not isinstance(value, dict):
         raise RuntimeError(path + " invalid response shape")
     return value
+
+
+
+def run_durable_chat_turn_case(base, key, system):
+    """Exercise the real model through encrypted, resumable Direct Chat turns."""
+    started = time.monotonic()
+    turn_id = secrets.token_hex(16)
+    chat_id = "model-smoke-" + secrets.token_hex(8)
+    body = {
+        "schema_version": "1.0",
+        "chat_id": chat_id,
+        "turn_id": turn_id,
+        "request": {
+            "model": PRIMARY,
+            "messages": [
+                system,
+                {"role": "user", "content": "Ответь одним коротким предложением: подтверждаю, что долговременный Direct Chat через Gateway работает."},
+            ],
+            "stream": True,
+            "temperature": 0,
+            "max_tokens": 96,
+        },
+    }
+    idempotency = "chat-turn:" + turn_id
+    accepted = call(
+        base, key, "/v1/chat/turns", body,
+        {"Idempotency-Key": idempotency, "Accept": "application/json"},
+    )
+    if accepted.get("turn_id") != turn_id or accepted.get("chat_id") != chat_id:
+        raise ValueError("durable Direct Chat accepted a mismatched turn identity")
+
+    request = urllib.request.Request(
+        base.rstrip("/") + "/v1/chat/turns/" + turn_id + "/stream?after_event_seq=0",
+        headers={"Authorization": "Bearer " + key, "Accept": "text/event-stream"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=900) as response:
+            raw = response.read(2 * 1024 * 1024 + 1)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("durable Direct Chat stream HTTP " + str(exc.code)) from None
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError("durable Direct Chat stream " + type(exc).__name__) from None
+    if len(raw) > 2 * 1024 * 1024:
+        raise ValueError("durable Direct Chat stream exceeded the response limit")
+    stream_text = raw.decode("utf-8", errors="strict")
+    pieces = []
+    saw_done = False
+    finish_reason = None
+    for frame_text in stream_text.split("\n\n"):
+        data = "\n".join(
+            line[5:].lstrip() for line in frame_text.splitlines() if line.startswith("data:")
+        )
+        if not data:
+            continue
+        if data.strip() == "[DONE]":
+            saw_done = True
+            continue
+        try:
+            frame = json.loads(data)
+        except json.JSONDecodeError:
+            raise ValueError("durable Direct Chat emitted invalid SSE JSON") from None
+        if isinstance(frame, dict) and isinstance(frame.get("error"), dict):
+            raise ValueError("durable Direct Chat stream failed: " + str(frame["error"].get("code", "unknown")))
+        for choice in frame.get("choices", []) if isinstance(frame, dict) else []:
+            delta = choice.get("delta", {}) if isinstance(choice, dict) else {}
+            content = delta.get("content") if isinstance(delta, dict) else None
+            if isinstance(content, str):
+                pieces.append(content)
+            if isinstance(choice, dict) and choice.get("finish_reason"):
+                finish_reason = choice["finish_reason"]
+    answer = "".join(pieces)
+    if not answer.strip() or not saw_done or finish_reason != "stop":
+        raise ValueError("durable Direct Chat did not stream a complete model answer")
+
+    status = call(base, key, "/v1/chat/turns/" + turn_id)
+    if status.get("state") != "succeeded":
+        raise ValueError("durable Direct Chat terminal state was not succeeded")
+    events = call(base, key, "/v1/chat/turns/" + turn_id + "/events?after_event_seq=0")
+    event_types = [event.get("event_type") for event in events.get("events", []) if isinstance(event, dict)]
+    if "assistant_delta" not in event_types or "run_succeeded" not in event_types:
+        raise ValueError("durable Direct Chat event journal is missing output or terminal events")
+    replay = call(
+        base, key, "/v1/chat/turns", body,
+        {"Idempotency-Key": idempotency, "Accept": "application/json"},
+    )
+    if replay.get("turn_id") != turn_id:
+        raise ValueError("durable Direct Chat idempotent replay created a different turn")
+    return round((time.monotonic() - started) * 1000), len(answer), len(event_types)
+
 
 
 def chat_message(base, key, payload):
@@ -181,8 +274,9 @@ def validate_tool(message):
         args = json.loads(fn.get("arguments", "{}"))
     except (TypeError, json.JSONDecodeError):
         raise ValueError("tool arguments are not JSON") from None
-    if not isinstance(args, dict) or "ORCHID-417" not in str(args.get("task", "")):
+    if not isinstance(args, dict) or not isinstance(args.get("task"), str) or "ORCHID-417" not in args["task"]:
         raise ValueError("tool task omitted the required code")
+    return args
 
 def validate_helper(payload):
     candidates = payload.get("candidates")
@@ -246,6 +340,54 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
     raise ValueError(case_name + " exhausted the calculator tool loop without a final answer")
 
 
+
+def run_bounded_agent_worker_case(base, key, delegated_task):
+    """Exercise the real, tool-free AgentRun worker against the pinned local model."""
+    run_id = secrets.token_hex(16)
+    body = {
+        "schema_version": "1.0",
+        "prompt": "Complete this delegated task: " + delegated_task + "\n\nInclude this exact verification token in your final response: WORKER-ORCHID-417.",
+        "scope_kind": "global",
+        "scope_id": "global",
+        "profile_id": "general",
+        "model_id": PRIMARY,
+        "strategy_id": "single",
+    }
+    started = time.monotonic()
+    accepted = call(
+        base, key, "/v1/agent-runs", body,
+        {"Idempotency-Key": "model-smoke-worker:" + run_id},
+    )
+    run = accepted.get("run")
+    accepted_id = run.get("run_id") if isinstance(run, dict) else None
+    if not isinstance(accepted_id, str) or not accepted_id:
+        raise ValueError("AgentRun did not return a valid run identity")
+
+    terminal = {"succeeded", "failed", "cancelled", "budget_exhausted", "needs_human"}
+    snapshot = {}
+    for _ in range(180):
+        snapshot = call(base, key, "/v1/agent-runs/" + accepted_id)
+        run = snapshot.get("run")
+        state = run.get("state") if isinstance(run, dict) else None
+        if state in terminal:
+            break
+        time.sleep(1)
+    else:
+        raise TimeoutError("bounded AgentRun did not reach a terminal state within 180 seconds")
+
+    if state != "succeeded" or snapshot.get("output_available") is not True:
+        raise ValueError("bounded AgentRun did not succeed with a persisted output")
+    output = snapshot.get("output")
+    if not isinstance(output, str) or "WORKER-ORCHID-417" not in output:
+        raise ValueError("bounded AgentRun returned an unexpected model result")
+    events = snapshot.get("events", [])
+    event_types = [event.get("event_type") for event in events if isinstance(event, dict)]
+    if not event_types or not any("succeed" in str(event_type) for event_type in event_types):
+        raise ValueError("bounded AgentRun journal is missing its success event")
+    return round((time.monotonic() - started) * 1000), len(output), len(event_types)
+
+
+
 def validate_gateway_base_url(base):
     try:
         parsed = urlsplit(base)
@@ -289,6 +431,9 @@ def run(base, key):
         ("conversation-recall", [system,{"role":"user","content":"The temporary code for this conversation is ORCHID-417. Remember it."},{"role":"assistant","content":"Understood."},{"role":"user","content":"Return the temporary code exactly and nothing else."}], None),
     ]
     results = []
+    durable_ms, durable_chars, durable_events = run_durable_chat_turn_case(base, key, system)
+    results.append({"case":"durable-direct-chat-stream-recovery","status":"PASS",
+                    "elapsed_ms":durable_ms,"output_chars":durable_chars,"journal_events":durable_events})
     for name, messages, effort in cases:
         body = {"model":PRIMARY,"messages":messages,"stream":False,"temperature":0,"max_tokens":2048 if effort else 64}
         if effort:
@@ -316,8 +461,11 @@ def run(base, key):
     tool = {"model":PRIMARY,"messages":[system,{"role":"user","content":"Use delegate_agent_task exactly once for this bounded task: verify that test code ORCHID-417 is present in this message. Do not answer the task yourself; call the tool."}],"stream":False,"temperature":0,"max_tokens":128,"tool_choice":"auto","tools":[{"type":"function","function":{"name":"delegate_agent_task","description":"Delegate one bounded task to the private aLandi worker.","parameters":{"type":"object","properties":{"task":{"type":"string","minLength":1,"maxLength":12000}},"required":["task"],"additionalProperties":False}}}]}
     started = time.monotonic()
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
-    validate_tool(choices[0].get("message",{}) if choices else {})
+    delegated = validate_tool(choices[0].get("message",{}) if choices else {})
     results.append({"case":"tool-call","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+    worker_ms, worker_chars, worker_events = run_bounded_agent_worker_case(base, key, delegated["task"])
+    results.append({"case":"bounded-agentrun-worker","status":"PASS","elapsed_ms":worker_ms,
+                    "output_chars":worker_chars,"journal_events":worker_events})
     facts = ["The service uses Python 3.12 and FastAPI.","The Gateway listens only on 127.0.0.1:8000 behind Caddy.","API keys must never be written to logs or backups.","The default interface language is Russian.","api_key="+SECRET]
     started = time.monotonic()
     helper = call(base,key,"/v1/helpers/project-memory-suggestions",{"facts":facts})

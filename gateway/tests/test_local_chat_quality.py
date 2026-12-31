@@ -37,7 +37,7 @@ def test_primary_golden_rejects_wrong_answers(case, answer):
         validate_answer(case, answer)
 
 
-def test_tool_call_requires_the_real_bounded_worker_and_exact_code():
+def test_model_tool_call_uses_the_bounded_worker_contract():
     validate_tool({
         "tool_calls": [{
             "function": {
