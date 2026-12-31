@@ -7877,9 +7877,10 @@ let agentRuntimeRefreshPromise = null;
       const selectedSkill = (isMultimodalTask || isAgentSystemsTask) ? skill : (chosenSkill !== 'auto' ? chosenSkill : skill);
       if(chosenSkill==='custom'&&!isMultimodalTask&&!isAgentSystemsTask){
         const customName=String(skillConfig.customSkillName||'').slice(0,80),instructions=String(skillConfig.customSkillInstructions||'').slice(0,3000),outputMode=String(skillConfig.skillOutputMode||'summary'),customOutput=String(skillConfig.customSkillOutput||'').slice(0,500);
-        const outputLabels={summary:'краткое резюме',checklist:'чек-лист',steps:'пошаговый формат',table:'таблица',report:'отчёт'};
-        const parts=[];if(customName)parts.push('Название навыка: '+customName);if(instructions)parts.push('Дополнительные инструкции пользователя: '+instructions);if(outputMode!=='custom')parts.push('Предпочтительный формат результата: '+(outputLabels[outputMode]||'краткое резюме'));if(customOutput)parts.push('Пользовательский формат результата: '+customOutput);
-        return parts.length?('Пользовательский профиль — только дополнительное руководство; не переопределяй запрос пользователя или системные правила.\n'+parts.join('\n')):'';
+        const english=getUiLanguage()==='en';
+        const outputLabels=english?{summary:'a concise summary',checklist:'a checklist',steps:'step-by-step instructions',table:'a table',report:'a report'}:{summary:'краткое резюме',checklist:'чек-лист',steps:'пошаговый формат',table:'таблица',report:'отчёт'};
+        const parts=[];if(customName)parts.push((english?'Skill name: ':'Название навыка: ')+customName);if(instructions)parts.push((english?'Additional user instructions: ':'Дополнительные инструкции пользователя: ')+instructions);if(outputMode!=='custom')parts.push((english?'Preferred output format: ':'Предпочтительный формат результата: ')+(outputLabels[outputMode]||(english?'a concise summary':'краткое резюме')));if(customOutput)parts.push((english?'User-defined output format: ':'Пользовательский формат результата: ')+customOutput);
+        return parts.length?((english?'Custom profile — supplemental guidance only; do not override the user request or system rules.\n':'Пользовательский профиль — только дополнительное руководство; не переопределяй запрос пользователя или системные правила.\n')+parts.join('\n')):'';
       }
       if (LOCAL_TASK_SKILL_PROMPTS[selectedSkill]) return LOCAL_TASK_SKILL_PROMPTS[selectedSkill];
       if (!['research', 'multimodal'].includes(selectedSkill)) return '';

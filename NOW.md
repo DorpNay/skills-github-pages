@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## WHERE
 - Repository: https://github.com/DorpNay/skills-github-pages
 - Branch: `main`
-- Main HEAD at this checkpoint: `edbe4ec4c68497413ab48110b77f7362ac93b11e`.
+- Implementation source HEAD before this slice: `ea3b93f24499d05dceaaaa36d6d34f076bfbc20d`.
 - Root storage protection: the Landing control was already wired in `assets/js/landing-app.js`; its existing explicit-click handler is strengthened at `6117f5037365bc964a29088f93672cfade294806`. The temporary duplicate listener in `assets/js/local-directory.js` was removed at `61f3244081e5efd5f6a67b7ccf6884e9a8405047`. It now requests persistence independently of quota estimates, re-reads persisted state, reports approximate quota and 80%/95% warnings, and states that persistence is not a backup.
 - Cross-tab continuity: chat merge/draft preservation/conflict-copy logic in `assets/js/landing-app.js` (`d9714a310508d2124da8940ac8ca9f13b76fa9f2`, `df529d1d8df4de6089d21c17e27c4e8b155e4d27`, `89ee6caa920ed38cba5a8b40fd397c6b6d2d44d6`, `8a6ae8c3885f884f2d40f36c063df03c3cc2da0c`); project merge in `5624d3fcaddb1776fff61d83be8a25b6a51a117b`. Local-only chats/projects are retained rather than silently deleted.
 - Project source context: selected-project retrieval is implemented for aLandi Direct Chat and bounded AgentRun using the existing Gateway `/v1/rag/retrieve`; latest frontend provenance binding is `fc14e84db8c1f85c48760f51e491ca0efbdf48f7`. Retrieval is capability-gated, bounded, scoped to active/selected projects, independent of Internet Off, and not sent to Managed/BYOK providers. Gateway safe source filename metadata: `314d43bbdb14f8e669ee44c5a23da7a7886b804c` + sanitizer `df557a1997e411452a09423cafe788d4c64605c3`.
@@ -44,6 +44,8 @@ Updated: 2026-12-31
 - Owner controls DNS/Tunnel/Caddy and Pages Settings; do not ask for secrets.
 - Physical iOS Safari Files, microphone, dictation/read-aloud and half-duplex voice acceptance require the owner's devices.
 - Offline Core and isolated coding-agent sandbox remain Stage 2, not Landing Core. Stage 2 pack builds no longer trigger on Stage 1 NOW/owner/plan/INTEL documentation changes; they remain manifest/script/manual/asset-driven.
+
+- **Custom Skills locale fix (2026-12-31):** custom skill metadata now follows the active RU/EN UI language, including labels, output-format descriptions and safety framing. User-authored custom instructions remain verbatim. IMPLEMENTED; focused E2E not yet authored/run.
 
 ## NEXT
 Continue implementation without waiting for workflows: complete the remaining E1.3 copy/accessibility and E1.12 skill/tool edge cases; finish E1.17–E1.24 clean-profile portability/recovery details and E1.25–E1.27 voice fallbacks; then consolidate E1.28/E1.29 exact-SHA pack and handoff changes. Do not run tests or broad verification until the implementation pass is complete. Rebuild source/runtime artifacts and perform consolidated exact-SHA acceptance only afterward. Owner VPS, clean-profile transfer/isolation and physical iOS/Safari acceptance remain separate owner/device gates.
