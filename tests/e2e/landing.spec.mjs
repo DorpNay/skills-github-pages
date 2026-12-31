@@ -872,3 +872,54 @@ test('Markdown runtime loads on demand when assistant content is present', async
   await expect.poll(() => page.evaluate(() => Boolean(window.marked?.parse && window.DOMPurify?.sanitize))).toBe(true);
   await expect(page.locator('#chatBox strong')).toHaveText('Lazy Markdown');
 });
+
+test('chat changes from another browser tab merge without dropping the local draft', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('ai_ui_language_v1', 'ru');
+    const now = new Date().toISOString();
+    localStorage.setItem('ai_chats_v87', JSON.stringify([{
+      id: 'cross-tab-local-chat',
+      title: 'Local tab chat',
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
+      draft: '',
+      projectId: null,
+      projectMemoryEnabled: false,
+      executionMode: 'direct',
+      privateMemoryUsed: false
+    }]));
+    localStorage.setItem('ai_current_chat_v87', 'cross-tab-local-chat');
+  });
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#userInput').fill('Черновик первой вкладки');
+
+  const secondTab = await context.newPage();
+  await secondTab.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await secondTab.evaluate(() => {
+    const chats = JSON.parse(localStorage.getItem('ai_chats_v87') || '[]');
+    const now = new Date(Date.now() + 1000).toISOString();
+    chats.push({
+      id: 'cross-tab-remote-chat',
+      title: 'Remote tab chat',
+      messages: [],
+      createdAt: now,
+      updatedAt: now,
+      draft: '',
+      projectId: null,
+      projectMemoryEnabled: false,
+      executionMode: 'direct',
+      privateMemoryUsed: false
+    });
+    localStorage.setItem('ai_chats_v87', JSON.stringify(chats));
+  });
+
+  await expect(page.locator('#chatList')).toContainText('Remote tab chat');
+  await expect(page.locator('#userInput')).toHaveValue('Черновик первой вкладки');
+  const merged = await page.evaluate(() => JSON.parse(localStorage.getItem('ai_chats_v87') || '[]').map(chat => chat.id));
+  expect(merged).toContain('cross-tab-local-chat');
+  expect(merged).toContain('cross-tab-remote-chat');
+  await secondTab.close();
+});
