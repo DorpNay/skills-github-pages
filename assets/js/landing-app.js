@@ -7754,7 +7754,7 @@ let agentRuntimeRefreshPromise = null;
       let url;
       try { url = new URL(rawUrl); } catch (_) { throw new Error('Нужен корректный полный URL.'); }
       if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Разрешены только публичные HTTPS-ссылки без логина и пароля.');
-      const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
       if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
           /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
           /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === '::1' || host.includes(':') || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:') ||
