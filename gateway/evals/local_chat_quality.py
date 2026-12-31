@@ -339,6 +339,54 @@ def run_calculator_case(base, key, system, user_text, effort, case_name):
     raise ValueError(case_name + " exhausted the calculator tool loop without a final answer")
 
 
+
+def run_bounded_agent_worker_case(base, key):
+    """Exercise the real, tool-free AgentRun worker against the pinned local model."""
+    run_id = secrets.token_hex(16)
+    body = {
+        "schema_version": "1.0",
+        "prompt": "Return exactly this verification token and nothing else: WORKER-ORCHID-417.",
+        "scope_kind": "global",
+        "scope_id": "global",
+        "profile_id": "general",
+        "model_id": PRIMARY,
+        "strategy_id": "single",
+    }
+    started = time.monotonic()
+    accepted = call(
+        base, key, "/v1/agent-runs", body,
+        {"Idempotency-Key": "model-smoke-worker:" + run_id},
+    )
+    run = accepted.get("run")
+    accepted_id = run.get("run_id") if isinstance(run, dict) else None
+    if not isinstance(accepted_id, str) or not accepted_id:
+        raise ValueError("AgentRun did not return a valid run identity")
+
+    terminal = {"succeeded", "failed", "cancelled", "budget_exhausted", "needs_human"}
+    snapshot = {}
+    for _ in range(180):
+        snapshot = call(base, key, "/v1/agent-runs/" + accepted_id)
+        run = snapshot.get("run")
+        state = run.get("state") if isinstance(run, dict) else None
+        if state in terminal:
+            break
+        time.sleep(1)
+    else:
+        raise TimeoutError("bounded AgentRun did not reach a terminal state within 180 seconds")
+
+    if state != "succeeded" or snapshot.get("output_available") is not True:
+        raise ValueError("bounded AgentRun did not succeed with a persisted output")
+    output = snapshot.get("output")
+    if not isinstance(output, str) or "WORKER-ORCHID-417" not in output:
+        raise ValueError("bounded AgentRun returned an unexpected model result")
+    events = snapshot.get("events", [])
+    event_types = [event.get("event_type") for event in events if isinstance(event, dict)]
+    if not event_types or not any("succeed" in str(event_type) for event_type in event_types):
+        raise ValueError("bounded AgentRun journal is missing its success event")
+    return round((time.monotonic() - started) * 1000), len(output), len(event_types)
+
+
+
 def validate_gateway_base_url(base):
     try:
         parsed = urlsplit(base)
@@ -414,6 +462,9 @@ def run(base, key):
     choices = call(base,key,"/v1/chat/completions",tool).get("choices") or []
     validate_tool(choices[0].get("message",{}) if choices else {})
     results.append({"case":"tool-call","status":"PASS","elapsed_ms":round((time.monotonic()-started)*1000)})
+    worker_ms, worker_chars, worker_events = run_bounded_agent_worker_case(base, key)
+    results.append({"case":"bounded-agentrun-worker","status":"PASS","elapsed_ms":worker_ms,
+                    "output_chars":worker_chars,"journal_events":worker_events})
     facts = ["The service uses Python 3.12 and FastAPI.","The Gateway listens only on 127.0.0.1:8000 behind Caddy.","API keys must never be written to logs or backups.","The default interface language is Russian.","api_key="+SECRET]
     started = time.monotonic()
     helper = call(base,key,"/v1/helpers/project-memory-suggestions",{"facts":facts})
