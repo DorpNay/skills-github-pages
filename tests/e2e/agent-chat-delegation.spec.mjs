@@ -455,3 +455,58 @@ test('browser half-duplex fallback does not start while Internet is Off', async 
   expect(await page.evaluate(() => window.__voiceRecognitions.length)).toBe(0);
   await expect(page.locator('#voiceRecordingPanel')).toBeHidden();
 });
+
+
+test('malformed tool arguments fail closed with a specific validation result', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.clear();
+    localStorage.setItem('ai_alandi_cloud_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key_alandi', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_base_url', 'http://127.0.0.1:4173/v1');
+    localStorage.setItem('ai_api_key', 'e2e-gateway-placeholder-key');
+    localStorage.setItem('ai_api_provider', 'alandi');
+    localStorage.setItem('ai_model_name', 'huihui_ai/qwen3.5-abliterated:4B');
+    localStorage.setItem('ai_ui_language_v1', 'en');
+  });
+
+  let calls = 0;
+  let toolResult = null;
+  await page.route('http://127.0.0.1:4173/v1/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/v1/chat/completions') {
+      calls += 1;
+      const body = route.request().postDataJSON();
+      if (calls === 1) {
+        expect((body.tools || []).map(tool => tool.function?.name)).toContain('calculate');
+        return route.fulfill({ json: {
+          model: 'huihui_ai/qwen3.5-abliterated:4B',
+          choices: [{ finish_reason: 'tool_calls', message: {
+            role: 'assistant',
+            content: null,
+            tool_calls: [{ id: 'malformed-calc-call', type: 'function', function: {
+              name: 'calculate',
+              arguments: '{"expression":'
+            } }]
+          } }]
+        } });
+      }
+      toolResult = body.messages.find(message => message.role === 'tool'
+        && message.tool_call_id === 'malformed-calc-call')?.content || null;
+      return route.fulfill({ json: {
+        model: 'huihui_ai/qwen3.5-abliterated:4B',
+        choices: [{ finish_reason: 'stop', message: {
+          role: 'assistant',
+          content: 'The malformed request was rejected safely.'
+        } }]
+      } });
+    }
+    return route.fulfill({ status: 404, json: { detail: 'not found' } });
+  });
+
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await page.locator('#userInput').fill('Calculate 12 * 3.');
+  await page.locator('#sendBtn').click();
+  await expect(page.locator('#chatBox')).toContainText('The malformed request was rejected safely.');
+  expect(calls).toBe(2);
+  expect(toolResult).toBe('Tool input error: arguments must be a valid JSON object.');
+});
