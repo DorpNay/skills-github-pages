@@ -533,10 +533,10 @@ permalink: /
       <div class="space-y-1"><strong class="text-[10px] font-semibold" data-i18n="agentRuntimeTimelineTitle">Хронология событий</strong><ol id="agentRunChatEvents" class="max-h-24 overflow-y-auto space-y-1 text-[10px] text-gray-400" data-i18n-aria-label="agentRunChatEventsAria" aria-label="Последние события AgentRun"></ol></div>
     </div>
   </section>
-  <div id="searchStatus" data-tone="info" class="hidden px-4 py-2 bg-gray-800/80 border-t border-gray-700 text-xs text-blue-300 flex items-center gap-2 shrink-0" role="status" aria-live="polite">
-    <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
-  </div>
   <footer id="composerFooter" class="px-3 py-2 bg-gray-800/95 border-t border-gray-700 shrink-0 safe-bottom">
+    <div id="searchStatus" data-tone="info" class="hidden search-status-overlay px-4 py-2 text-xs text-blue-300 flex items-center gap-2" role="status" aria-live="polite">
+      <span class="animate-spin" aria-hidden="true">⏳</span><span id="statusText">Выполняется запрос...</span><span class="status-thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span><span id="thinkingTime" class="ml-auto text-[10px]">Прошло 00:00</span>
+    </div>
     <div id="requestContextPins" class="hidden flex flex-wrap gap-1.5 pb-1" role="group" aria-label="Прикреплённый контекст"></div>
     <div id="draftAttachments" class="hidden flex flex-wrap gap-1.5 pb-2" role="group" aria-label="Вложения черновика"></div>
     <div class="flex gap-2 items-end" id="inputArea">
