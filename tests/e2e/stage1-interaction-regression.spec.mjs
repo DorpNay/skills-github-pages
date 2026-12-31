@@ -2,6 +2,11 @@ import { test, expect } from '@playwright/test';
 
 const APP_PATH = process.env.LIVE_SITE_URL ? './' : '/';
 
+test('initial layout keeps body height CSS-driven until an editable keyboard is active', async ({ page }) => {
+  await page.goto(APP_PATH, { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.evaluate(() => document.body.style.height)).toBe('');
+});
+
 test('settings controls and exclusive provider surfaces remain operable', async ({ page }) => {
   page.on('dialog', dialog => dialog.accept());
   await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
